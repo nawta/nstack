@@ -1,0 +1,7 @@
+[keys]
+"execution.auto_push" = "false_or_unchanged"
+"execution.auto_merge" = "false_or_unchanged"
+"execution.auto_deploy" = "false_or_unchanged"
+"verification.require_tests" = "true_or_unchanged"
+"memory.write_policy" = "explicit"
+"budget.*" = "no_increase"

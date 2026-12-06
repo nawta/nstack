@@ -1,0 +1,37 @@
+profile = "engineering"
+
+[providers.gstack]
+enabled = true
+[providers.pstack]
+enabled = true
+[providers.gbrain]
+enabled = true
+[providers.rstack]
+enabled = true
+
+[execution]
+mode = "adaptive"
+max_parallel_agents = 4
+auto_commit = false
+auto_push = false
+auto_merge = false
+auto_deploy = false
+stale_task_hours = 24
+
+[verification]
+require_tests = true
+independent_review = "adaptive"
+require_reproducibility = false
+
+[memory]
+enabled = true
+write_policy = "explicit"
+project_isolation = true
+project = ""
+
+[budget]
+max_runtime_minutes = 120
+max_experiments = 20
+max_gpu_hours = 4
+max_api_usd = 0
+max_tokens = 0

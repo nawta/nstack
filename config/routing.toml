@@ -1,0 +1,36 @@
+[[rules]]
+type = "autonomous"
+patterns = ["overnight", "autonomous", "while i sleep", "land the stack", "自律", "寝"]
+weight = 12
+[[rules]]
+type = "research"
+patterns = ["研究", "新規性", "実験計画", "research", "experiment", "hypothesis"]
+weight = 8
+[[rules]]
+type = "product-development"
+patterns = ["new product", "from scratch", "新しい製品", "新規プロダクト"]
+weight = 8
+[[rules]]
+type = "performance"
+patterns = ["performance", "speed", "latency", "benchmark", "推論速度", "高速", "精度", "最適化"]
+weight = 6
+[[rules]]
+type = "bug-fix"
+patterns = ["bug", "fix", "バグ", "不具合", "直して"]
+weight = 5
+[[rules]]
+type = "refactoring"
+patterns = ["refactor", "リファクタ", "legacy adapter"]
+weight = 7
+[[rules]]
+type = "review-only"
+patterns = ["review my diff", "code review", "レビュー", "査読"]
+weight = 7
+[[rules]]
+type = "investigation"
+patterns = ["how does", "investigate", "調査", "仕組み", "どう動く"]
+weight = 5
+[[rules]]
+type = "feature"
+patterns = ["implement", "feature", "issue", "実装", "機能"]
+weight = 4

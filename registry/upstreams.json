@@ -1,0 +1,61 @@
+{
+  "gstack": {
+    "repo": "https://github.com/garrytan/gstack",
+    "pinned_commit": "5a0f2a3f69db9f9da6bdc092d9631d7f2afbcd1b",
+    "version": "1.109.0.0",
+    "license": "MIT",
+    "hosts": {
+      "claude": {
+        "skill_dir": "~/.claude/skills/gstack/<dir>/SKILL.md",
+        "invocation": "/<name>"
+      },
+      "codex": {
+        "skill_dir": "~/.codex/skills/gstack-<dir>/SKILL.md",
+        "invocation": "$<name>"
+      }
+    },
+    "notes": "ship is invoked as gstack-ship on both hosts"
+  },
+  "pstack": {
+    "repo": "https://github.com/cursor/plugins",
+    "subdir": "pstack",
+    "claude_code_subdir": "harness/pstack/claude-code",
+    "pinned_commit": "ab87fbc2134ca71833bfb23e44ac4cb398960053",
+    "version": "0.15.51",
+    "license": "MIT (pstack/LICENSE)",
+    "hosts": {
+      "cursor": {
+        "install": "/add-plugin pstack",
+        "invocation": "/poteto-mode"
+      },
+      "claude": {
+        "install": "/plugin marketplace add cursor/plugins; /plugin install pstack@cursor-plugins",
+        "invocation": "/pstack:poteto-mode",
+        "detection": "Search ~/.claude/plugins for **/skills/poteto-mode/SKILL.md under a path containing pstack; layout unverified"
+      },
+      "codex": {
+        "status": "unsupported",
+        "unofficial_mirror": "https://github.com/backnotprop/pstack",
+        "mirror_commit": "0ee0b4e6e8f38209605c4c01c94259304b45fd5d",
+        "notes": "Unofficial, not installed by NStack"
+      }
+    }
+  },
+  "gbrain": {
+    "repo": "https://github.com/garrytan/gbrain",
+    "pinned_commit": "af096d47f4e93cebd622a8d2aca139ccc058caca",
+    "tested_versions": [
+      "0.60.806.0",
+      "0.60.809.0"
+    ],
+    "license": "MIT",
+    "cli": "gbrain call <tool> '<json>'",
+    "mcp_http": "http://127.0.0.1:3131/mcp"
+  },
+  "autoresearch": {
+    "repo": "https://github.com/karpathy/autoresearch",
+    "pinned_commit": "228791fb499afffb54b46200aca536f79142f117",
+    "license": null,
+    "status": "reference only; never copy text"
+  }
+}

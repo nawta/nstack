@@ -1,0 +1,213 @@
+{
+  "product_discovery": {
+    "exclusive": false,
+    "owners": [
+      "gstack.office-hours",
+      "gstack.plan-ceo-review",
+      "builtin.investigate"
+    ]
+  },
+  "architecture_review": {
+    "exclusive": false,
+    "owners": [
+      "gstack.plan-eng-review",
+      "pstack.skill.architect",
+      "builtin.investigate"
+    ]
+  },
+  "design_review": {
+    "exclusive": false,
+    "owners": [
+      "gstack.plan-design-review",
+      "gstack.design-review"
+    ]
+  },
+  "implementation": {
+    "exclusive": false,
+    "owners": [
+      "pstack.playbook.bug-fix",
+      "pstack.playbook.feature",
+      "pstack.playbook.refactoring",
+      "builtin.implement"
+    ]
+  },
+  "debugging": {
+    "exclusive": false,
+    "owners": [
+      "pstack.playbook.bug-fix",
+      "builtin.implement"
+    ]
+  },
+  "refactoring": {
+    "exclusive": false,
+    "owners": [
+      "pstack.playbook.refactoring",
+      "builtin.implement"
+    ]
+  },
+  "optimization": {
+    "exclusive": false,
+    "owners": [
+      "pstack.playbook.hillclimb",
+      "builtin.implement"
+    ]
+  },
+  "measurement_validity": {
+    "exclusive": false,
+    "owners": [
+      "pstack.skill.benchmark-checklist",
+      "builtin.investigate"
+    ]
+  },
+  "verification": {
+    "exclusive": false,
+    "owners": [
+      "pstack.skill.tdd",
+      "builtin.test"
+    ]
+  },
+  "code_review": {
+    "exclusive": false,
+    "owners": [
+      "gstack.review",
+      "builtin.review"
+    ]
+  },
+  "independent_review": {
+    "exclusive": false,
+    "owners": [
+      "gstack.review",
+      "pstack.skill.interrogate",
+      "builtin.review"
+    ]
+  },
+  "browser_qa": {
+    "exclusive": false,
+    "owners": [
+      "gstack.qa",
+      "gstack.qa-only",
+      "gstack.browse"
+    ]
+  },
+  "ios_qa": {
+    "exclusive": false,
+    "owners": [
+      "gstack.ios-qa",
+      "gstack.ios-fix"
+    ]
+  },
+  "commit": {
+    "exclusive": true,
+    "owners": [
+      "gstack.ship",
+      "builtin.commit"
+    ]
+  },
+  "open_pr": {
+    "exclusive": true,
+    "owners": [
+      "gstack.ship",
+      "pstack.playbook.opening-a-pr"
+    ]
+  },
+  "push": {
+    "exclusive": true,
+    "owners": [
+      "gstack.ship",
+      "pstack.playbook.opening-a-pr"
+    ]
+  },
+  "merge": {
+    "exclusive": true,
+    "owners": [
+      "gstack.land-and-deploy"
+    ]
+  },
+  "release": {
+    "exclusive": true,
+    "owners": [
+      "gstack.ship",
+      "gstack.document-release",
+      "builtin.release-notes"
+    ]
+  },
+  "deploy": {
+    "exclusive": true,
+    "owners": [
+      "gstack.land-and-deploy"
+    ]
+  },
+  "memory_read": {
+    "exclusive": false,
+    "owners": [
+      "pstack.skill.recall",
+      "gbrain.recall"
+    ]
+  },
+  "memory_write": {
+    "exclusive": true,
+    "owners": [
+      "gstack.learn",
+      "gbrain.save"
+    ]
+  },
+  "autonomous_control": {
+    "exclusive": true,
+    "owners": [
+      "pstack.playbook.autopilot-full",
+      "pstack.playbook.autopilot-stack"
+    ]
+  },
+  "experiment_design": {
+    "exclusive": false,
+    "owners": [
+      "rstack.experiment-design"
+    ]
+  },
+  "research_optimization": {
+    "exclusive": false,
+    "owners": [
+      "rstack.research-hillclimb"
+    ]
+  },
+  "reproducibility": {
+    "exclusive": false,
+    "owners": [
+      "rstack.reproducibility-check"
+    ]
+  },
+  "novelty_assessment": {
+    "exclusive": false,
+    "owners": [
+      "builtin.investigate",
+      "rstack.novelty-check"
+    ]
+  },
+  "statistical_review": {
+    "exclusive": false,
+    "owners": [
+      "builtin.review",
+      "rstack.statistical-review"
+    ]
+  },
+  "paper_review": {
+    "exclusive": false,
+    "owners": [
+      "rstack.paper-review"
+    ]
+  },
+  "research_retro": {
+    "exclusive": false,
+    "owners": [
+      "rstack.research-retro"
+    ]
+  },
+  "investigation": {
+    "exclusive": false,
+    "owners": [
+      "pstack.playbook.investigation",
+      "pstack.skill.blast-radius",
+      "builtin.investigate"
+    ]
+  }
+}

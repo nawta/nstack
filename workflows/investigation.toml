@@ -1,0 +1,12 @@
+name = "investigation"
+description = "investigation"
+[[steps]]
+id = "investigate"
+capability = "investigation"
+fallback = ["builtin.investigate"]
+requires = []
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Read only investigation."
+owner = "pstack.playbook.investigation"

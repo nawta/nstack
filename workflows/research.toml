@@ -1,0 +1,114 @@
+name = "research"
+description = "research"
+[[steps]]
+id = "recall"
+capability = "memory_read"
+fallback = ["pstack.skill.recall"]
+requires = []
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete recall and report evidence."
+owner = "gbrain.recall"
+when = "memory_enabled"
+[[steps]]
+id = "novelty"
+capability = "novelty_assessment"
+fallback = ["builtin.investigate"]
+requires = ["recall"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Manual literature review fallback must be labelled unverified."
+owner = "rstack.novelty-check"
+[[steps]]
+id = "experiment_design"
+capability = "experiment_design"
+fallback = ["builtin.investigate"]
+requires = ["novelty"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete experiment_design and report evidence."
+owner = "rstack.experiment-design"
+[[steps]]
+id = "architecture"
+capability = "architecture_review"
+fallback = ["builtin.investigate"]
+requires = ["experiment_design"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete architecture and report evidence."
+owner = "gstack.plan-eng-review"
+[[steps]]
+id = "implement"
+capability = "implementation"
+fallback = ["builtin.implement"]
+requires = ["architecture"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Implement the experiment while preserving the frozen evaluator; leave the commit to the next step."
+owner = "pstack.playbook.feature"
+[[steps]]
+id = "commit"
+capability = "commit"
+owner = "builtin.commit"
+fallback = []
+requires = ["implement"]
+stop_before = []
+gates = []
+done_when = ["Record a reviewable unit commit."]
+brief = "Commit the research implementation only when explicitly authorized by the host task."
+[[steps]]
+id = "optimize"
+capability = "research_optimization"
+fallback = ["builtin.implement"]
+requires = ["commit"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete optimize and report evidence."
+owner = "rstack.research-hillclimb"
+[[steps]]
+id = "statistics"
+capability = "statistical_review"
+fallback = ["builtin.review"]
+requires = ["optimize"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Fallback review is not a statistical-review skill; label it explicitly."
+owner = "rstack.statistical-review"
+[[steps]]
+id = "reproducibility"
+capability = "reproducibility"
+fallback = ["builtin.test"]
+requires = ["statistics"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete reproducibility and report evidence."
+owner = "rstack.reproducibility-check"
+[[steps]]
+id = "paper_review"
+capability = "paper_review"
+fallback = ["builtin.review"]
+requires = ["reproducibility"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete paper_review and report evidence."
+owner = "rstack.paper-review"
+when = "paper"
+[[steps]]
+id = "retro"
+capability = "research_retro"
+fallback = ["gbrain.save"]
+requires = ["reproducibility"]
+stop_before = []
+gates = ["memory_write"]
+done_when = ["Report outcome with evidence."]
+brief = "Propose memory only; save after approval."
+owner = "rstack.research-retro"

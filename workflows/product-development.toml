@@ -1,0 +1,107 @@
+name = "product-development"
+description = "product-development"
+[[steps]]
+id = "recall"
+capability = "memory_read"
+fallback = ["pstack.skill.recall"]
+requires = []
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete recall and report evidence."
+owner = "gbrain.recall"
+when = "memory_enabled"
+[[steps]]
+id = "discovery"
+capability = "product_discovery"
+fallback = ["builtin.investigate"]
+requires = ["recall"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete discovery and report evidence."
+owner = "gstack.office-hours"
+[[steps]]
+id = "architecture"
+capability = "architecture_review"
+fallback = ["builtin.investigate"]
+requires = ["discovery"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete architecture and report evidence."
+owner = "gstack.plan-eng-review"
+[[steps]]
+id = "design"
+capability = "design_review"
+fallback = []
+requires = ["architecture"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete design and report evidence."
+owner = "gstack.plan-design-review"
+when = "touches_ui"
+[[steps]]
+id = "implement"
+capability = "implementation"
+fallback = ["builtin.implement"]
+requires = ["architecture"]
+stop_before = ["open_pr", "push", "merge"]
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete implement and report evidence."
+owner = "pstack.playbook.feature"
+[[steps]]
+id = "verify"
+capability = "verification"
+fallback = []
+requires = ["implement"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete verify and report evidence."
+owner = "builtin.test"
+[[steps]]
+id = "independent_review"
+capability = "independent_review"
+fallback = ["pstack.skill.interrogate", "builtin.review"]
+requires = ["verify"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Report-only independent review. Do not edit files."
+owner = "gstack.review"
+when = "independent_review"
+[[steps]]
+id = "browser_qa"
+capability = "browser_qa"
+fallback = []
+requires = ["verify"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete browser_qa and report evidence."
+owner = "gstack.qa-only"
+when = "touches_ui"
+[[steps]]
+id = "release"
+capability = "release"
+fallback = ["builtin.release-notes"]
+requires = ["verify"]
+stop_before = []
+gates = ["push", "open_pr"]
+done_when = ["Report outcome with evidence."]
+brief = "Prepare release; push and open PR only with approval."
+owner = "gstack.ship"
+[[steps]]
+id = "memory_propose"
+capability = "memory_write"
+fallback = []
+requires = ["release"]
+stop_before = []
+gates = ["memory_write"]
+done_when = ["Report outcome with evidence."]
+brief = "Propose a memory candidate; save only after approval."
+owner = "gbrain.save"
+when = "memory_enabled"

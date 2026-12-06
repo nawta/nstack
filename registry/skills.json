@@ -1,0 +1,2569 @@
+[
+  {
+    "id": "gstack.router",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "SKILL.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": true,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/router",
+      "codex": "$router",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.autoplan",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "autoplan/SKILL.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": true,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/autoplan",
+      "codex": "$autoplan",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.office-hours",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "office-hours/SKILL.md",
+    "capabilities": [
+      "product_discovery"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/office-hours",
+      "codex": "$office-hours",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.plan-ceo-review",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "plan-ceo-review/SKILL.md",
+    "capabilities": [
+      "product_discovery"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/plan-ceo-review",
+      "codex": "$plan-ceo-review",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.plan-eng-review",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "plan-eng-review/SKILL.md",
+    "capabilities": [
+      "architecture_review"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/plan-eng-review",
+      "codex": "$plan-eng-review",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.plan-design-review",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "plan-design-review/SKILL.md",
+    "capabilities": [
+      "design_review"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/plan-design-review",
+      "codex": "$plan-design-review",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.design-review",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "design-review/SKILL.md",
+    "capabilities": [
+      "design_review"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/design-review",
+      "codex": "$design-review",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.review",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "review/SKILL.md",
+    "capabilities": [
+      "independent_review",
+      "code_review"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "edits_files"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/review",
+      "codex": "$review",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.qa",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "qa/SKILL.md",
+    "capabilities": [
+      "browser_qa"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": true,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "edits_files",
+      "commits"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/qa",
+      "codex": "$qa",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.qa-only",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "qa-only/SKILL.md",
+    "capabilities": [
+      "browser_qa"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/qa-only",
+      "codex": "$qa-only",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.ship",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "ship/SKILL.md",
+    "capabilities": [
+      "release",
+      "commit",
+      "open_pr",
+      "push"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": true,
+      "pushes": true,
+      "opens_pr": true,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "commits",
+      "pushes",
+      "opens_pr"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/gstack-ship",
+      "codex": "$gstack-ship",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.land-and-deploy",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "land-and-deploy/SKILL.md",
+    "capabilities": [
+      "merge",
+      "deploy"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": true,
+      "deploys": true,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "merges",
+      "deploys"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/land-and-deploy",
+      "codex": "$land-and-deploy",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.document-release",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "document-release/SKILL.md",
+    "capabilities": [
+      "release"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "edits_files"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/document-release",
+      "codex": "$document-release",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.ios-qa",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "ios-qa/SKILL.md",
+    "capabilities": [
+      "ios_qa"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "edits_files"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/ios-qa",
+      "codex": "$ios-qa",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.ios-fix",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "ios-fix/SKILL.md",
+    "capabilities": [
+      "ios_qa"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "edits_files"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/ios-fix",
+      "codex": "$ios-fix",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.browse",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "browse/SKILL.md",
+    "capabilities": [
+      "browser_qa"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/browse",
+      "codex": "$browse",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gstack.learn",
+    "provider": "gstack",
+    "kind": "skill",
+    "upstream_path": "learn/SKILL.md",
+    "capabilities": [
+      "memory_write"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": true,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "writes_memory"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "/learn",
+      "codex": "$learn",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.investigation",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/investigation.md",
+    "capabilities": [
+      "investigation"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode investigation"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.bug-fix",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/bug-fix.md",
+    "capabilities": [
+      "debugging",
+      "implementation"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": true,
+      "pushes": false,
+      "opens_pr": true,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "edits_files",
+      "commits",
+      "opens_pr"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode bug-fix"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.perf-issue",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/perf-issue.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode perf-issue"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.hillclimb",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/hillclimb.md",
+    "capabilities": [
+      "optimization"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": true,
+      "pushes": false,
+      "opens_pr": true,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "edits_files",
+      "commits",
+      "opens_pr"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode hillclimb"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.feature",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/feature.md",
+    "capabilities": [
+      "implementation"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": true,
+      "pushes": false,
+      "opens_pr": true,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "edits_files",
+      "commits",
+      "opens_pr"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode feature"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.refactoring",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/refactoring.md",
+    "capabilities": [
+      "refactoring",
+      "implementation"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": true,
+      "pushes": false,
+      "opens_pr": true,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "edits_files",
+      "commits",
+      "opens_pr"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode refactoring"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.prototype",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/prototype.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode prototype"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.eval",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/eval.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode eval"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.opening-a-pr",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/opening-a-pr.md",
+    "capabilities": [
+      "open_pr",
+      "push"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": true,
+      "pushes": true,
+      "opens_pr": true,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "commits",
+      "pushes",
+      "opens_pr"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode opening-a-pr"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.babysit",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/babysit.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": true,
+      "pushes": true,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "commits",
+      "pushes"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode babysit"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.shipping",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/shipping.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": true,
+      "opens_pr": false,
+      "merges": true,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "merges",
+      "pushes"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode shipping"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.autonomous-run",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/autonomous-run.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode autonomous-run"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.autopilot-full",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/autopilot-full.md",
+    "capabilities": [
+      "autonomous_control"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": true,
+      "pushes": true,
+      "opens_pr": true,
+      "merges": true,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "commits",
+      "pushes",
+      "opens_pr",
+      "merges"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode autopilot-full"
+    },
+    "status": {
+      "claude": "degraded",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.autopilot-stack",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/autopilot-stack.md",
+    "capabilities": [
+      "autonomous_control"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": true,
+      "pushes": true,
+      "opens_pr": true,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "commits",
+      "pushes",
+      "opens_pr"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode autopilot-stack"
+    },
+    "status": {
+      "claude": "degraded",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.multi-phase-plan",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/multi-phase-plan.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode multi-phase-plan"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.session-pickup",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/session-pickup.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode session-pickup"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.playbook.pause-safely",
+    "provider": "pstack",
+    "kind": "playbook",
+    "upstream_path": "pstack/skills/poteto-mode/playbooks/pause-safely.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then {playbook_path} and follow that playbook",
+      "codex": null,
+      "cursor": "/poteto-mode pause-safely"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.poteto-mode",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/poteto-mode/SKILL.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": true,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/poteto-mode/SKILL.md",
+      "codex": null,
+      "cursor": "/poteto-mode"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.interrogate",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/interrogate/SKILL.md",
+    "capabilities": [
+      "independent_review"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/interrogate/SKILL.md",
+      "codex": null,
+      "cursor": "/interrogate"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.architect",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/architect/SKILL.md",
+    "capabilities": [
+      "architecture_review"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/architect/SKILL.md",
+      "codex": null,
+      "cursor": "/architect"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.benchmark-checklist",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/benchmark-checklist/SKILL.md",
+    "capabilities": [
+      "measurement_validity"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/benchmark-checklist/SKILL.md",
+      "codex": null,
+      "cursor": "/benchmark-checklist"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.tdd",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/tdd/SKILL.md",
+    "capabilities": [
+      "verification"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/tdd/SKILL.md",
+      "codex": null,
+      "cursor": "/tdd"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.blast-radius",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/blast-radius/SKILL.md",
+    "capabilities": [
+      "investigation"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/blast-radius/SKILL.md",
+      "codex": null,
+      "cursor": "/blast-radius"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.automate-me",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/automate-me/SKILL.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": true,
+      "pushes": false,
+      "opens_pr": true,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "commits",
+      "opens_pr"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/automate-me/SKILL.md",
+      "codex": null,
+      "cursor": "/automate-me"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.reflect",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/reflect/SKILL.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/reflect/SKILL.md",
+      "codex": null,
+      "cursor": "/reflect"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.recall",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/recall/SKILL.md",
+    "capabilities": [
+      "memory_read"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/recall/SKILL.md",
+      "codex": null,
+      "cursor": "/recall"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.swarm",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/swarm/SKILL.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/swarm/SKILL.md",
+      "codex": null,
+      "cursor": "/swarm"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "pstack.skill.arena",
+    "provider": "pstack",
+    "kind": "skill",
+    "upstream_path": "pstack/skills/arena/SKILL.md",
+    "capabilities": [],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Read {poteto_mode_path} then pstack/skills/arena/SKILL.md",
+      "codex": null,
+      "cursor": "/arena"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "builtin.implement",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "implementation",
+      "debugging",
+      "refactoring",
+      "optimization"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Do implement directly and report evidence",
+      "codex": "Do implement directly and report evidence",
+      "cursor": "Do implement directly and report evidence"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "builtin.review",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "code_review",
+      "independent_review",
+      "statistical_review"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Do review directly and report evidence",
+      "codex": "Do review directly and report evidence",
+      "cursor": "Do review directly and report evidence"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "builtin.test",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "verification"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Do test directly and report evidence",
+      "codex": "Do test directly and report evidence",
+      "cursor": "Do test directly and report evidence"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "builtin.investigate",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "investigation",
+      "novelty_assessment",
+      "product_discovery",
+      "architecture_review",
+      "measurement_validity"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Do investigate directly and report evidence",
+      "codex": "Do investigate directly and report evidence",
+      "cursor": "Do investigate directly and report evidence"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "builtin.commit",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "commit"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": true,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "commits"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Do commit directly and report evidence",
+      "codex": "Do commit directly and report evidence",
+      "cursor": "Do commit directly and report evidence"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "builtin.release-notes",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "release"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Do release-notes directly and report evidence",
+      "codex": "Do release-notes directly and report evidence",
+      "cursor": "Do release-notes directly and report evidence"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "rstack.experiment-design",
+    "provider": "rstack",
+    "kind": "skill",
+    "upstream_path": null,
+    "capabilities": [
+      "experiment_design"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Run rstack.experiment-design",
+      "codex": "Run rstack.experiment-design",
+      "cursor": "Run rstack.experiment-design"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "degraded"
+    },
+    "notes": "Run 2 implementation"
+  },
+  {
+    "id": "rstack.research-hillclimb",
+    "provider": "rstack",
+    "kind": "skill",
+    "upstream_path": null,
+    "capabilities": [
+      "research_optimization"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Run rstack.research-hillclimb",
+      "codex": "Run rstack.research-hillclimb",
+      "cursor": "Run rstack.research-hillclimb"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "degraded"
+    },
+    "notes": "Run 2 implementation"
+  },
+  {
+    "id": "rstack.reproducibility-check",
+    "provider": "rstack",
+    "kind": "skill",
+    "upstream_path": null,
+    "capabilities": [
+      "reproducibility"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Run rstack.reproducibility-check",
+      "codex": "Run rstack.reproducibility-check",
+      "cursor": "Run rstack.reproducibility-check"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "degraded"
+    },
+    "notes": "Run 2 implementation"
+  },
+  {
+    "id": "rstack.novelty-check",
+    "provider": "rstack",
+    "kind": "skill",
+    "upstream_path": null,
+    "capabilities": [
+      "novelty_assessment"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": null,
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "planned",
+      "codex": "planned",
+      "cursor": "planned"
+    },
+    "notes": "Planned"
+  },
+  {
+    "id": "rstack.statistical-review",
+    "provider": "rstack",
+    "kind": "skill",
+    "upstream_path": null,
+    "capabilities": [
+      "statistical_review"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": null,
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "planned",
+      "codex": "planned",
+      "cursor": "planned"
+    },
+    "notes": "Planned"
+  },
+  {
+    "id": "rstack.paper-review",
+    "provider": "rstack",
+    "kind": "skill",
+    "upstream_path": null,
+    "capabilities": [
+      "paper_review"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": null,
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "planned",
+      "codex": "planned",
+      "cursor": "planned"
+    },
+    "notes": "Planned"
+  },
+  {
+    "id": "rstack.research-retro",
+    "provider": "rstack",
+    "kind": "skill",
+    "upstream_path": null,
+    "capabilities": [
+      "research_retro"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": null,
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "planned",
+      "codex": "planned",
+      "cursor": "planned"
+    },
+    "notes": "Planned"
+  },
+  {
+    "id": "gbrain.recall",
+    "provider": "gbrain",
+    "kind": "skill",
+    "upstream_path": null,
+    "capabilities": [
+      "memory_read"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Use gbrain recall with project isolation",
+      "codex": "Use gbrain recall with project isolation",
+      "cursor": "Use gbrain recall with project isolation"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "gbrain.save",
+    "provider": "gbrain",
+    "kind": "skill",
+    "upstream_path": null,
+    "capabilities": [
+      "memory_write"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": true,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "writes_memory"
+    ],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Use gbrain save with project isolation",
+      "codex": "Use gbrain save with project isolation",
+      "cursor": "Use gbrain save with project isolation"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": "Save requires approval"
+  }
+]
