@@ -31,13 +31,15 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     cfg = config.load(profile, overrides.get("state_root"))
     classification = classify(request, overrides.get("type"))
     workflow = tomllib.loads((repo_root() / f"workflows/{classification['task_type']}.toml").read_text())
-    availability = availability or registry.detect_availability()
+    availability = availability if availability is not None else registry.detect_availability(host=host)
     providers = availability.get("providers", availability)
     paths = availability.get("paths", {})
     def usable(skill):
         if skill["orchestrator"]:
             return False
         if skill["status"][host] not in ("available", "degraded"):
+            return False
+        if skill["provider"] == "gstack" and availability.get("gstack", {}).get("skills", {}).get(skill["id"]) is False:
             return False
         if skill["provider"] not in ("builtin", "rstack") and not cfg["providers"][skill["provider"]]["enabled"]:
             return False
@@ -54,8 +56,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         reason = ""
         if not _condition(raw.get("when"), classification, cfg):
             reason = f"Condition false: {raw['when']}"
-        if raw["capability"] == "memory_write" and not cfg["memory"]["enabled"]:
-            reason = "Memory disabled"
+        if raw["capability"] in ("memory_read", "memory_write") and (not cfg["memory"]["enabled"] or not providers.get("gbrain", False)):
+            reason = "gbrain unavailable (optional)"
         candidates = [owner_id] if owner_id else []
         candidates += raw.get("fallback", [])
         candidates += registry.capabilities()[raw["capability"]]["owners"]
@@ -66,14 +68,15 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         planned = bool(original and original["status"][host] == "planned")
         if not chosen:
             reason = reason or "No available owner"
-        status = "skipped" if reason and reason != "No available owner" else "blocked" if not chosen else "planned" if planned else "degraded" if (chosen["id"] != owner_id or chosen["status"][host] == "degraded") else "available"
+        status = "skipped" if reason and reason != "No available owner" else "blocked" if not chosen else "degraded" if (planned or chosen["id"] != owner_id or chosen["status"][host] == "degraded") else "available"
         if planned and chosen:
             warnings.append(f"{raw['id']}: planned skill replaced by {chosen['id']}; result requires manual verification")
-        owner = chosen or original
-        invoke = owner["invoke"][host] if owner else None
-        if invoke and owner["provider"] == "pstack":
-            invoke = invoke.format(poteto_mode_path=paths.get("poteto_mode", "<installed pstack poteto-mode/SKILL.md>"),playbook_path=paths.get(raw['id'], paths.get(owner['id'], f"<installed {owner['upstream_path']}>")))
+        owner = original if status == "skipped" and original else chosen or original
+        from .adapters.hosts import render_invoke
+        invoke = render_invoke(owner, host, paths) if owner else None
         brief = raw["brief"]
+        if host == "codex" and original and original["provider"] == "pstack" and chosen and chosen["provider"] == "builtin":
+            brief += " Do this step directly. Original playbook done criteria: " + "; ".join(original["done_when"])
         if owner and owner["provider"] == "pstack":
             brief += " " + GUARD + " Stop before " + ", ".join(raw.get("stop_before", [])) + " unless approved."
         if raw["capability"] == "independent_review":

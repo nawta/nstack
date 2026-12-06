@@ -1,8 +1,10 @@
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from . import budget, config, policy, registry, router, state
+from .paths import home as default_home
 
 
 def parser():
@@ -35,6 +37,23 @@ def parser():
     z=ss.add_parser("list");z.add_argument("--provider");js(z)
     z=ss.add_parser("show");z.add_argument("id");js(z)
     z=ss.add_parser("validate");js(z)
+    for name in ("install", "uninstall"):
+        q=sub.add_parser(name)
+        q.add_argument("--host", choices=("claude", "codex", "both"), required=True)
+        q.add_argument("--scope", choices=("user", "project"), required=True)
+        q.add_argument("--project-dir")
+        q.add_argument("--home")
+        q.add_argument("--dry-run", action="store_true")
+        if name == "install":q.add_argument("--link-cli", action="store_true")
+        js(q)
+    q=sub.add_parser("doctor");q.add_argument("--home");q.add_argument("--project-dir");js(q)
+    q=sub.add_parser("memory");ss=q.add_subparsers(dest="action",required=True)
+    z=ss.add_parser("status");js(z)
+    z=ss.add_parser("recall");z.add_argument("task",nargs="?");z.add_argument("query");z.add_argument("--no-task",action="store_true");z.add_argument("--limit",type=int,default=5);js(z)
+    z=ss.add_parser("propose",description="Use --origin tool_output for text copied from documents, issues, web pages or logs.");z.add_argument("task");z.add_argument("--kind",choices=("finding","experiment","decision","lesson"),required=True);z.add_argument("--title",required=True);body=z.add_mutually_exclusive_group(required=True);body.add_argument("--body-file");body.add_argument("--body");z.add_argument("--source",required=True);z.add_argument("--origin",choices=("user_said","tool_output","inferred"),default="inferred");js(z)
+    z=ss.add_parser("approve",description="Run only after the human explicitly says yes.");z.add_argument("task");z.add_argument("candidate");z.add_argument("--by",choices=("user",),required=True);js(z)
+    z=ss.add_parser("commit");z.add_argument("task");z.add_argument("candidate");z.add_argument("--update",action="store_true");z.add_argument("--reason");js(z)
+    z=ss.add_parser("forget",description="Soft delete; recovery is available for 72 hours.");z.add_argument("slug");z.add_argument("--approve-by",choices=("user",),required=True);z.add_argument("--reason",required=True);js(z)
     return p
 
 
@@ -110,6 +129,29 @@ def run(args):
         result=registry.by_id(args.id)
         if not result:raise ValueError(f"Unknown registry id: {args.id}")
         return result,0
+    if cmd in ("install", "uninstall", "doctor"):
+        from . import install
+        home=args.home or default_home()
+        if cmd=="doctor":
+            result=install.doctor(home,args.project_dir)
+            return result,0 if result["config_validation"]["valid"] else 1
+        if cmd=="install":return install.install(args.host,args.scope,home,args.project_dir,args.dry_run,args.link_cli),0
+        return install.uninstall(args.host,args.scope,home,args.project_dir,args.dry_run),0
+    if cmd=="memory":
+        from .adapters import gbrain
+        if args.action=="status":return gbrain.health(),0
+        if args.action=="recall":
+            if args.no_task:
+                query=" ".join(x for x in (args.task,args.query) if x)
+                return gbrain.recall(query,args.limit),0
+            if not args.task:raise ValueError("recall requires TASK or --no-task")
+            return gbrain.recall(args.query,args.limit,args.task),0
+        if args.action=="propose":
+            body=Path(args.body_file).read_text() if args.body_file else args.body
+            return gbrain.propose(args.task,args.kind,args.title,body,args.source,args.origin),0
+        if args.action=="approve":return gbrain.approve(args.task,args.candidate,args.by),0
+        if args.action=="commit":return gbrain.commit(args.task,args.candidate,args.update,args.reason),0
+        if args.action=="forget":return gbrain.forget(args.slug,args.approve_by,args.reason),0
     raise NotImplementedError(f"Command not implemented: {cmd}")
 
 

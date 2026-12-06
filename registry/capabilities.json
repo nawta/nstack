@@ -107,14 +107,16 @@
     "exclusive": true,
     "owners": [
       "gstack.ship",
-      "pstack.playbook.opening-a-pr"
+      "pstack.playbook.opening-a-pr",
+      "builtin.open-pr"
     ]
   },
   "push": {
     "exclusive": true,
     "owners": [
       "gstack.ship",
-      "pstack.playbook.opening-a-pr"
+      "pstack.playbook.opening-a-pr",
+      "builtin.open-pr"
     ]
   },
   "merge": {

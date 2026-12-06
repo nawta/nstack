@@ -1,6 +1,9 @@
 import json
+import os
+import subprocess
+from pathlib import Path
 
-from .paths import repo_root
+from .paths import repo_root, home as default_home
 
 SIDE_EFFECTS = ("edits_files", "commits", "pushes", "opens_pr", "merges", "deploys", "writes_memory", "calls_paid_api")
 HOSTS = ("claude", "codex", "cursor")
@@ -54,6 +57,76 @@ def validate():
     return {"valid": True, "skills": len(entries), "capabilities": len(caps)}
 
 
-def detect_availability(home=None):
-    # TODO: run 2 implements real upstream detection.
-    return {"providers": {"gstack": False, "pstack": False, "gbrain": False, "builtin": True, "rstack": True}, "paths": {}}
+def _plugin_skill(base):
+    """Walk only the usual plugin cache depth, without following links."""
+    if not base.is_dir():
+        return None
+    for root, dirs, files in os.walk(base, followlinks=False):
+        current = Path(root)
+        if len(current.relative_to(base).parts) > 9:
+            dirs[:] = []
+            continue
+        dirs[:] = [d for d in dirs if not (current / d).is_symlink()]
+        if current.name == "poteto-mode" and "pstack" in current.parts and "SKILL.md" in files:
+            return current / "SKILL.md"
+    return None
+
+
+def detect_availability(home=None, project_dir=None, host="claude"):
+    home = Path(home or default_home()).expanduser().resolve()
+    project = Path(project_dir).resolve() if project_dir else None
+    if host not in HOSTS:
+        raise ValueError(f"Unknown host: {host}")
+    roots = []
+    if host == "claude":
+        roots = [home / ".claude/skills/gstack"]
+        if project:
+            roots.append(project / ".claude/skills/gstack")
+    elif host == "codex":
+        roots = [home / ".codex/skills/gstack"]
+        roots += sorted((home / ".codex/skills").glob("gstack-*"))
+        if project:
+            roots += [project / ".agents/skills/gstack"] + sorted((project / ".agents/skills").glob("gstack-*"))
+    root = next((r for r in roots if (r / "SKILL.md").is_file()), None)
+    installed = root is not None
+    skills_found = {}
+    for item in query(provider="gstack"):
+        if item["orchestrator"]:
+            continue
+        name = item["id"].split(".", 1)[1]
+        if host == "claude":
+            found = any((r / name / "SKILL.md").is_file() for r in roots)
+        elif host == "codex":
+            found = (home / ".codex/skills" / f"gstack-{name}" / "SKILL.md").is_file() or bool(project and (project / ".agents/skills" / f"gstack-{name}" / "SKILL.md").is_file())
+        else:
+            found = False
+        skills_found[item["id"]] = found
+    commit = None
+    version = None
+    if root:
+        version_file = root / "VERSION"
+        if version_file.is_file():
+            version = version_file.read_text().strip()
+        if (root / ".git").exists():
+            try:
+                result = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=5)
+                if result.returncode == 0:
+                    commit = result.stdout.strip()
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    plugin = _plugin_skill(home / (".cursor/plugins" if host == "cursor" else ".claude/plugins")) if host != "codex" else None
+    mirror = False
+    if host == "codex":
+        mirror = any((base / "poteto-mode/SKILL.md").is_file() for base in [home / ".codex/skills", project / ".agents/skills" if project else home / ".agents/skills"])
+    paths = {}
+    if plugin:
+        paths["poteto_mode"] = str(plugin.resolve())
+        paths["playbooks_dir"] = str((plugin.parent / "playbooks").resolve())
+        for item in query(provider="pstack"):
+            if item["kind"] == "playbook":
+                paths[item["id"]] = str((plugin.parent / "playbooks" / Path(item["upstream_path"]).name).resolve())
+    from .adapters import gbrain
+    health = gbrain.health()
+    gstack = {"installed": installed, "root": str(root.resolve()) if root else None, "commit": commit, "version": version, "matches_pin": commit == load("upstreams")["gstack"]["pinned_commit"] if commit else False, "skills": skills_found}
+    pstack = {"installed": bool(plugin), "status": "degraded" if host == "codex" else "available" if plugin else "unavailable", "poteto_mode_path": paths.get("poteto_mode"), "playbooks_dir": paths.get("playbooks_dir"), "unofficial_mirror_detected": mirror}
+    return {"providers": {"gstack": installed, "pstack": bool(plugin), "gbrain": health["available"], "builtin": True, "rstack": True}, "paths": paths, "gstack": gstack, "pstack": pstack, "gbrain": health}

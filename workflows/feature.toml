@@ -45,7 +45,7 @@ when = "independent_review"
 [[steps]]
 id = "open_pr"
 capability = "open_pr"
-fallback = ["builtin.release-notes"]
+fallback = ["builtin.open-pr"]
 requires = ["verify"]
 stop_before = []
 gates = ["open_pr", "push"]

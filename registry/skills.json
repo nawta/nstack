@@ -2565,5 +2565,51 @@
       "cursor": "available"
     },
     "notes": "Save requires approval"
+  },
+  {
+    "id": "builtin.open-pr",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "open_pr",
+      "push"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": true,
+      "opens_pr": true,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "task context"
+    ],
+    "outputs": [
+      "step result"
+    ],
+    "permissions": [
+      "push",
+      "open_pr"
+    ],
+    "done_when": [
+      "Open the PR and report its URL after approval."
+    ],
+    "invoke": {
+      "claude": "Open the PR and push only after approval",
+      "codex": "Open the PR and push only after approval",
+      "cursor": "Open the PR and push only after approval"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
   }
 ]

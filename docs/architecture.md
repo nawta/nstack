@@ -34,7 +34,7 @@ User request
 /nstack skill (host-specific SKILL.md, thin)
    │  runs
    ▼
-nstack CLI (core/, Python stdlib)
+nstack CLI (nstack/, Python stdlib)
    ├── classify      request → task type, size, risk, flags
    ├── route         task type + profile + installed providers → workflow plan
    ├── registry      skills.json / capabilities.json / upstreams.json + host detection
@@ -75,7 +75,7 @@ Host detection checks real files:
 | pstack on Claude Code | the Claude plugin cache, found by searching `~/.claude/plugins` for `pstack/**/skills/poteto-mode/SKILL.md` |
 | gbrain | `gbrain` on `PATH`, answering `gbrain call get_brain_health '{}'` |
 
-### Classifier and router (`core/router/`)
+### Classifier and router (`nstack/classify.py`, `nstack/router.py`)
 
 The classifier assigns one of nine task types:
 
@@ -99,7 +99,7 @@ The router loads `workflows/<type>.toml`, drops steps whose `when` condition is 
 
 Bug fixes and refactorings never get product-discovery or design-review steps, because those workflow files do not contain them.
 
-### Policy (`core/policy/`)
+### Policy (`nstack/policy.py`)
 
 - **Conflict detection.** It rejects a plan in which an exclusive capability has two owners. A second review is allowed only as an *independent review*, and only when three conditions hold: `verification.independent_review` is `always`, or it is `adaptive` and the risk is high or the diff is large; the reviewer's provider or model differs from the implementer's; and the review step is asked to report without editing. gstack `/review` can apply fixes in its interactive mode, and the skill decides its read-only mode in its own instructions rather than through a flag (upstream-analysis.md, gstack section). The registry therefore marks it `edits_files: true`, and the plan brief asks it to report and stop. gstack `/qa` commits its fixes, so it is never used as an independent reviewer.
 - **Recursion guard.** Plans never route to an upstream orchestrator: `gstack.router`, `gstack.autoplan`, and pstack `poteto-mode` without a named playbook. The plan for a pstack step names one playbook and tells the agent not to invoke `/nstack`, `/gstack` or `/autoplan` inside it. The task state stores `orchestrator_depth`, `parent_task` and `active_step`. The guard follows lineage, not the project:
@@ -139,7 +139,7 @@ Each step records a `status`: `pending`, `running`, `done`, `failed`, `skipped` 
 - **Fall back.** A step whose provider is missing or degraded on this host runs its fallback owner: another provider with the same capability, then `builtin`.
 - **Stop.** A second failure, a failed gate or an exceeded budget sets the task to `blocked`. NStack writes a checkpoint and reports what is needed to continue. It keeps the acceptance criteria as they are.
 
-### Task state (`core/state/`)
+### Task state (`nstack/state.py`)
 
 The state root is `.nstack/` next to the **main** checkout. NStack finds it with `git rev-parse --git-common-dir`, so a worker in a `git worktree` sees the same tasks as the coordinator. Outside git, the root is `.nstack/` in the current directory. The directory is gitignored by default. Each task lives in `.nstack/tasks/<task-id>/`:
 
@@ -155,7 +155,7 @@ The state root is `.nstack/` next to the **main** checkout. NStack finds it with
 
 The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack state summary` (a fixed-size digest) and `nstack resume` (the summary plus the next step). Writes go through `nstack state set/append`. Each write takes an `fcntl` lock on the task directory and replaces the file atomically, so parallel agents do not corrupt it.
 
-### Budget (`core/budget/`)
+### Budget (`nstack/budget.py`)
 
 | Item | How it is measured |
 | --- | --- |
@@ -166,7 +166,7 @@ The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack st
 
 `nstack budget check` exits non-zero when a measured value exceeds its limit. It prints which items are unmeasured.
 
-### Adapters (`adapters/`)
+### Adapters (`nstack/adapters/`)
 
 - **gstack.** Maps registry ids to host invocations: `/review` on Claude Code and `$review` on Codex. `ship` is `/gstack-ship` and `$gstack-ship` on both hosts. It never routes to `/gstack` or `/autoplan`. It reads `~/.gstack` config only to report it, never to change it.
 - **pstack.** pstack skills set `disable-model-invocation: true`, so the Skill tool cannot start them. The pstack adapter in Claude Code uses the method pstack documents for its Claude Code harness:
@@ -185,7 +185,7 @@ The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack st
 
 ### RStack (`rstack/`)
 
-The MVP ships three skills:
+Run 2 installs placeholders for three skills. Run 3 will implement these procedures:
 
 - **`experiment-design`.** Writes a preregistration file, `experiment.toml`, holding the research question, hypotheses, metric, splits, baselines, ablations, seeds, budget and stop rule.
 - **`research-hillclimb`.** Follows pstack's hillclimb loop with research guards. `nstack research freeze` hashes the evaluator files and the split manifest. Every trial runs `nstack research verify-frozen` first and is rejected if the hashes changed. Trials are labelled `exploratory` or `confirmatory`. The test split can be evaluated only through `nstack research confirm`, which needs an approval and runs once per frozen spec. Every trial, kept or discarded, is appended to `trials.jsonl`.
@@ -198,7 +198,7 @@ The MVP ships three skills:
 
 `novelty-check`, `statistical-review`, `paper-review` and `research-retro` exist as registry entries with status `planned` and a SKILL.md that states they are not implemented.
 
-### Workflow improvement (`core/retro/`)
+### Workflow improvement (planned for run 3)
 
 `nstack retro` reads `events.jsonl` across finished tasks and counts four things:
 
@@ -209,7 +209,7 @@ The MVP ships three skills:
 
 It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `config/` or `workflows/`. It never applies them. The user applies a proposal by editing the files, which are in git, so rollback is `git revert`. Proposals that loosen a protected key are rejected when they are generated.
 
-### Parallel work (`core/parallel/`)
+### Parallel work (planned for run 3)
 
 - `nstack parallel waves` groups plan steps into waves from their `requires` edges and declared file sets. It puts two steps in the same wave only if they are independent and their file sets do not overlap.
 - `nstack worktree add <task> <step>` creates `git worktree` checkouts under `.nstack/worktrees/`.
@@ -222,18 +222,18 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 | Component | Status in this MVP |
 | --- | --- |
 | Registry, classifier, router, workflows | implemented |
-| Conflict detection, recursion guard, approval gates, protected settings | implemented; gates are advisory (see security.md) |
+| Conflict detection, recursion guard, approval gates, protected settings | implemented; gates are advisory |
 | Task state, events, checkpoints, resume | implemented |
 | gstack, pstack and host adapters | implemented |
 | gbrain adapter (recall, propose, approved commit) | implemented |
 | Installer, uninstaller, doctor | implemented |
-| RStack experiment-design, research-hillclimb, reproducibility-check | implemented |
+| RStack experiment-design, research-hillclimb, reproducibility-check | placeholders; planned for run 3 |
 | RStack novelty-check, statistical-review, paper-review, research-retro | planned |
 | Budget: wall-clock time and experiment counts | implemented; GPU hours, tokens and cost count only when recorded |
-| Parallel waves, worktrees, locks | implemented as helpers; no scheduler |
-| Retro proposals | implemented; proposals are never applied automatically |
+| Parallel waves, worktrees, locks | planned for run 3 |
+| Retro proposals | planned for run 3 |
 | SSH and Slurm executors | planned |
-| Benchmark harness | harness and fixtures only; no results |
+| Benchmark harness | planned for run 3 |
 
 This table is updated at the end of each phase to match what the tests cover.
 
@@ -243,7 +243,7 @@ This table is updated at the end of each phase to match what the tests cover.
 
 ## Installation
 
-`./install.sh` runs `python3 -m nstack install`, with these options:
+`./install.sh` runs `python3 bin/nstack install`, with these options:
 
 - `--host claude|codex|both`
 - `--scope user|project`

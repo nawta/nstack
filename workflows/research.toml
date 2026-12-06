@@ -105,10 +105,21 @@ when = "paper"
 [[steps]]
 id = "retro"
 capability = "research_retro"
-fallback = ["gbrain.save"]
+fallback = ["builtin.investigate"]
 requires = ["reproducibility"]
 stop_before = []
-gates = ["memory_write"]
+gates = []
 done_when = ["Report outcome with evidence."]
-brief = "Propose memory only; save after approval."
+brief = "Record reusable findings as memory_candidates in task state."
 owner = "rstack.research-retro"
+[[steps]]
+id = "memory_save"
+capability = "memory_write"
+fallback = []
+requires = ["retro"]
+stop_before = []
+gates = ["memory_write"]
+done_when = ["Save only approved candidates."]
+brief = "Save approved memory candidates only after explicit user approval."
+owner = "gbrain.save"
+when = "memory_enabled"
