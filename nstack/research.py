@@ -182,6 +182,7 @@ def _append(task, record):
 
 def _append_locked(task_folder, folder, record):
     item = json.loads((task_folder / "state.json").read_text())
+    record = state._redact(record)
     with (folder / "trials.jsonl").open("a") as handle:
         handle.write(json.dumps(record) + "\n")
         handle.flush(); os.fsync(handle.fileno())
@@ -218,12 +219,23 @@ def _confirm_locked(task, task_folder, metric, seeds):
     item = json.loads((task_folder / "state.json").read_text())
     approval = item["approvals"].get("final_test_set")
     if not approval or approval.get("by") != "user": raise ResearchError("final_test_set requires user approval", 3)
+    folder = directory(task)
+    journal = folder / "trials.jsonl"
+    journal_rows = [json.loads(line) for line in journal.read_text().splitlines()] if journal.exists() else []
+    test_rows = [x for x in journal_rows if x.get("split") == "test" and x.get("freeze_generation") == frozen["generation"]]
+    if test_rows:
+        if not any(x.get("split") == "test" and x.get("freeze_generation") == frozen["generation"] for x in item["experiment_results"]):
+            item["experiment_results"].append(test_rows[0])
+            item["updated_at"] = state.now()
+            state._write(task_folder, item)
+            state._event(task_folder, "research_trial_recovered", data={"freeze_generation": frozen["generation"]})
+        raise ResearchError("Test result already recorded for this freeze")
     if any(x.get("split") == "test" and x.get("freeze_generation") == frozen["generation"]
            for x in item["experiment_results"]): raise ResearchError("Test result already recorded for this freeze")
     record = {"timestamp": state.now(), "hypothesis": None, "phase": "confirmatory", "split": "test",
               "metric": float(metric), "seeds": seeds or [], "status": "keep", "commit": _git("rev-parse", "HEAD"),
               "freeze_generation": frozen["generation"]}
-    _append_locked(task_folder, directory(task), record)
+    _append_locked(task_folder, folder, record)
     return record
 
 

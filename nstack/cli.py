@@ -7,8 +7,15 @@ from . import budget, config, policy, registry, research, router, state
 from .paths import home as default_home
 
 
+class RedactingArgumentParser(argparse.ArgumentParser):
+    def _print_message(self, message, file=None):
+        if message:
+            from .adapters.gbrain import redact
+            super()._print_message(redact(message), file)
+
+
 def parser():
-    p=argparse.ArgumentParser(prog="nstack")
+    p=RedactingArgumentParser(prog="nstack")
     sub=p.add_subparsers(dest="command",required=True)
     def js(x): x.add_argument("--json",action="store_true")
     q=sub.add_parser("plan");q.add_argument("request");q.add_argument("--type");q.add_argument("--profile");q.add_argument("--host",choices=registry.HOSTS,default="claude");q.add_argument("--child-of");q.add_argument("--step");q.add_argument("--no-save",action="store_true");js(q)
@@ -24,10 +31,12 @@ def parser():
         z=ss.add_parser(name);z.add_argument("task")
         if name in ("get","set","append"):z.add_argument("path")
         if name in ("set","append"):z.add_argument("value")
+        if name=="append":z.add_argument("--step")
         js(z)
     q=sub.add_parser("step");ss=q.add_subparsers(dest="action",required=True)
     for name in ("start","done","fail","skip"):
         z=ss.add_parser(name);z.add_argument("task");z.add_argument("step");z.add_argument("--note");js(z)
+        if name=="start":z.add_argument("--force",action="store_true")
         if name=="done":z.add_argument("--no-changes",action="store_true");z.add_argument("--unverified",action="store_true")
     q=sub.add_parser("approve");q.add_argument("task");q.add_argument("action",choices=policy.ACTIONS);q.add_argument("--by",required=True);q.add_argument("--note");js(q)
     q=sub.add_parser("gate");ss=q.add_subparsers(dest="action",required=True);z=ss.add_parser("check");z.add_argument("task");z.add_argument("step");js(z)
@@ -131,18 +140,18 @@ def run(args):
         if args.action=="summary":return state.summary(args.task),0
         if args.action=="get":return state.dotted_get(state.get(args.task),args.path),0
         value=json.loads(args.value)
-        return state.dotted_update(args.task,args.path,value,args.action=="append"),0
-    if cmd=="step":return state.step_transition(args.task,args.action,args.step,args.note,no_changes=getattr(args,"no_changes",False),unverified=getattr(args,"unverified",False)),0
+        return state.dotted_update(args.task,args.path,value,args.action=="append",step=getattr(args,"step",None)),0
+    if cmd=="step":return state.step_transition(args.task,args.action,args.step,args.note,no_changes=getattr(args,"no_changes",False),unverified=getattr(args,"unverified",False),force=getattr(args,"force",False)),0
     if cmd=="approve":return state.approve(args.task,args.action,args.by,args.note),0
     if cmd=="gate":
-        item=state.get(args.task); missing=policy.gate_check(item,args.step)
-        if missing:
-            state.mutate(args.task,lambda s:s.update(status="blocked"),"gate_failed",args.step,{"missing":missing})
-            state.checkpoint(args.task,"gate failed")
-        elif item.get("status")=="blocked" and _blocked_by_gate(item,args.step):
-            # The task was blocked only because this gate lacked approval;
-            # now that the approvals exist the task can continue.
-            state.mutate(args.task,lambda s:s.update(status="active"),"gate_passed",args.step,{})
+        def check(item):
+            missing = policy.gate_check(item,args.step)
+            if item["status"] == "active" and missing:
+                item.update(status="blocked",block_reason={"kind":"gate","step":args.step})
+            elif item["status"] == "blocked" and item.get("block_reason") == {"kind":"gate","step":args.step} and not missing:
+                item.update(status="active",block_reason=None)
+            return missing
+        missing=state.mutate(args.task,check,"gate_checked",args.step)
         return {"approved":not missing,"missing":missing},3 if missing else 0
     if cmd=="budget":
         if args.action=="record":
@@ -154,7 +163,9 @@ def run(args):
             return budget.record(args.task,values),0
         result=budget.check(args.task)
         if result["exceeded"]:
-            state.mutate(args.task,lambda s:s.update(status="blocked"),"budget_exceeded",data={"exceeded":result["exceeded"]})
+            def block(s):
+                if s["status"] != "closed": s.update(status="blocked",block_reason={"kind":"budget","step":s.get("current_phase")})
+            state.mutate(args.task,block,"budget_exceeded",data={"exceeded":result["exceeded"]})
             state.checkpoint(args.task,"budget exceeded")
         return result,4 if result["exceeded"] else 0
     if cmd=="registry":
@@ -216,18 +227,6 @@ def run(args):
 
 
 
-def _blocked_by_gate(item,step):
-    """True if the task is blocked only because this step's gate lacked approval."""
-    if any(sum(f["step"]==x["step"] for f in item["known_failures"])>=2 for x in item["known_failures"]):
-        return False
-    for event in reversed(state.events(item["task_id"])):
-        if event["type"]=="gate_failed":
-            return event["step"]==step
-        if event["type"] in ("budget_exceeded","closed","reopened","gate_passed"):
-            return False
-    return False
-
-
 def main(argv=None):
     args=parser().parse_args(argv)
     try:
@@ -240,7 +239,7 @@ def main(argv=None):
     except research.ResearchError as error:
         from .adapters.gbrain import redact
         print(f"nstack: {redact(str(error))}",file=sys.stderr);return error.code
-    except state.EvidenceError as error:
+    except (state.EvidenceError, state.StepDependencyError) as error:
         from .adapters.gbrain import redact
         print(f"nstack: {redact(str(error))}",file=sys.stderr);return 2
     except (ValueError,KeyError,FileNotFoundError,NotImplementedError,json.JSONDecodeError) as error:

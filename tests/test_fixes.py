@@ -16,15 +16,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def confirm_worker(task, queue, barrier):
     try:
-        original = research._append
-        def synchronize_append(task_id, record):
-            barrier.wait()
-            return original(task_id, record)
-        with patch.object(research, "_append", synchronize_append):
-            research.confirm(task, 1.0)
+        barrier.wait()
+        research.confirm(task, 1.0)
         queue.put("ok")
     except research.ResearchError:
         queue.put("duplicate")
+
+
+def refreeze_worker(task, queue, barrier):
+    try:
+        barrier.wait()
+        research.freeze(task, refreeze=True, reason="new evaluator")
+        queue.put("refrozen")
+    except Exception as error:
+        queue.put(type(error).__name__)
 
 
 def child_worker(root, parent, plan, queue):
@@ -111,6 +116,22 @@ class FixTests(unittest.TestCase):
         for worker in workers: worker.join(5); self.assertEqual(worker.exitcode, 0)
         self.assertEqual(sorted(queue.get() for _ in workers), ["duplicate", "ok"])
         self.assertEqual(sum(x["split"] == "test" for x in state.get(task)["experiment_results"]), 1)
+
+    def test_run5_confirm_and_refreeze_are_serialized(self):
+        task = self.task(); folder = research.directory(task); folder.mkdir(parents=True)
+        (folder / "experiment.toml").write_text('question="q"\nhypotheses=["h"]\nbaselines=["b"]\nstop_rule="s"\n[metric]\nname="m"\ndirection="maximize"\ndefinition="d"\n[splits]\ntrain="a"\ndev="b"\ntest="c"\ntest_locked=true\n[statistics]\ntest=""\nalpha=0.05\ncorrection=""\nmin_effect=""\npower_note=""\n[budget]\ngpu_hours=0\nmax_trials=2\nwall_minutes=2\n[evaluator]\nfiles=["nstack/research.py"]\n')
+        (folder / "freeze.json").write_text(json.dumps({"generation": 1, "files": {}}))
+        state.approve(task, "final_test_set", "user")
+        queue = multiprocessing.Queue(); barrier = multiprocessing.Barrier(2, timeout=5)
+        workers = [multiprocessing.Process(target=confirm_worker, args=(task, queue, barrier)),
+                   multiprocessing.Process(target=refreeze_worker, args=(task, queue, barrier))]
+        for worker in workers: worker.start()
+        for worker in workers: worker.join(10); self.assertEqual(worker.exitcode, 0)
+        self.assertEqual(sorted(queue.get() for _ in workers), ["ok", "refrozen"])
+        rows = [json.loads(line) for line in (folder / "trials.jsonl").read_text().splitlines()]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows, state.get(task)["experiment_results"])
+        self.assertEqual(json.loads((folder / "freeze.json").read_text())["generation"], 2)
 
     def test_w2_conditional_memory_brief(self):
         self.assertTrue(registry.validate()["valid"])

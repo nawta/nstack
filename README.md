@@ -38,7 +38,7 @@ The plan has no product-discovery or design-review steps.
 
 ## Install
 
-Requirements: Python 3.11 or newer (developed and tested on 3.14 and 3.15; 3.11 itself is untested), Git. NStack uses only the Python standard library. gstack, pstack and GBrain are optional and are installed with their own installers; NStack detects them and never runs their install scripts or hooks.
+Requirements: Python 3.11 or newer (tests pass on 3.11, 3.14 and 3.15), Git. NStack uses only the Python standard library. gstack, pstack and GBrain are optional and are installed with their own installers; NStack detects them and never runs their install scripts or hooks.
 
 Start with a project-scope install. It writes only inside the project:
 

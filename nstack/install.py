@@ -110,13 +110,14 @@ def install(host, scope, home, project_dir=None, dry_run=False, link_cli=False):
     detection = {h: registry.detect_availability(home, project_dir, h) for h in hosts}
     detected = {h: {k: detection[h]["providers"][k] for k in ("gstack", "pstack", "gbrain")} for h in hosts}
     versions = {h: {"gstack": detection[h]["gstack"]["version"], "gstack_commit": detection[h]["gstack"]["commit"], "pstack": Path(detection[h]["pstack"]["poteto_mode_path"]).parents[2].name if detection[h]["pstack"]["poteto_mode_path"] else None, "gbrain": detection[h]["gbrain"].get("version")} for h in hosts}
-    result = {"changes": len(actions), "actions": actions, "dependencies": {"python": sys.version.split()[0], "git": shutil.which("git"), "upstreams": detected}, "dry_run": dry_run}
+    result = {"changes": len(actions), "actions": actions, "dependencies": {"python": sys.version.split()[0], "git": shutil.which("git"), "upstreams": detected}, "dry_run": dry_run, "protected_backups": []}
     if dry_run or not actions:
         return result
     created = []
     backups = []
     original_backups = list(old.get("original_backups", old.get("backups", [])))
     update_backups = list(old.get("update_backups", []))
+    protected_backups = list(old.get("protected_backups", []))
     created_dirs = []
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     try:
@@ -133,7 +134,11 @@ def install(host, scope, home, project_dir=None, dry_run=False, link_cli=False):
                 entry = {"path": str(dest), "backup": str(backup)}
                 backups.append(entry)
                 if str(dest) in old["created"]:
-                    update_backups.append(entry)
+                    if old.get("hashes", {}).get(str(dest)) != _hash(backup):
+                        protected_backups.append(entry)
+                        result["protected_backups"].append(str(backup))
+                    else:
+                        update_backups.append(entry)
                 elif not any(x["path"] == str(dest) for x in original_backups):
                     original_backups.append(entry)
             if source is None:
@@ -144,7 +149,7 @@ def install(host, scope, home, project_dir=None, dry_run=False, link_cli=False):
         _mkdir(manifest_path.parent, created_dirs)
         hashes = dict(old.get("hashes", {}))
         hashes.update({str(dest): _hash(dest) for dest, _, _ in targets if dest.exists() or dest.is_symlink()})
-        manifest = {"created": list(dict.fromkeys(old["created"] + created)), "backups": original_backups + update_backups, "original_backups": original_backups, "update_backups": update_backups, "hashes": hashes, "created_dirs": list(dict.fromkeys(old["created_dirs"] + created_dirs)), "versions": versions, "host": host, "scope": scope, "timestamp": stamp, "nstack_version": __version__, "repo_commit": _commit()}
+        manifest = {"created": list(dict.fromkeys(old["created"] + created)), "backups": original_backups + update_backups + protected_backups, "original_backups": original_backups, "update_backups": update_backups, "protected_backups": protected_backups, "hashes": hashes, "created_dirs": list(dict.fromkeys(old["created_dirs"] + created_dirs)), "versions": versions, "host": host, "scope": scope, "timestamp": stamp, "nstack_version": __version__, "repo_commit": _commit()}
         temp = manifest_path.with_suffix(".tmp")
         temp.write_text(json.dumps(manifest, indent=2) + "\n")
         os.replace(temp, manifest_path)
@@ -166,6 +171,8 @@ def uninstall(host, scope, home, project_dir=None, dry_run=False):
         raise ValueError("Manifest host or scope does not match")
     removable = []
     warnings = []
+    for item in manifest.get("protected_backups", []):
+        warnings.append(f"Edited backup retained: {item['backup']}")
     for raw in manifest["created"]:
         path = Path(raw)
         if (path.is_file() or path.is_symlink()) and manifest.get("hashes", {}).get(raw) == _hash(path):

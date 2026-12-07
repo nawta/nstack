@@ -111,9 +111,9 @@ class StateTests(TempCase):
         json.loads((state.task_dir(item["task_id"],self.temp.name)/"state.json").read_text())
     def test_failure_checkpoint_and_resume(self):
         item=self.task();tid=item["task_id"]
-        state.step_transition(tid,"start","implement",root=self.temp.name)
+        state.step_transition(tid,"start","implement",note="fixture bypasses recall",force=True,root=self.temp.name)
         state.step_transition(tid,"fail","implement",root=self.temp.name)
-        state.step_transition(tid,"start","implement",root=self.temp.name)
+        state.step_transition(tid,"start","implement",note="fixture bypasses recall",force=True,root=self.temp.name)
         result=state.step_transition(tid,"fail","implement",root=self.temp.name)
         self.assertEqual(result["status"],"blocked")
         self.assertTrue(state.summary(tid,self.temp.name)["last_checkpoint"])

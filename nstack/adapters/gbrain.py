@@ -24,19 +24,22 @@ RULES = {
     "email_address": r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}",
 }
 
-FIELD_VALUE = re.compile(r'''(?i)(["']?(?:password|api[_-]?key|token|secret|authorization)["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,}]+)''')
+FIELD_VALUE = re.compile(r'''(?i)(["']?(?:password|passwd|secret|token|api[_-]?key|apikey|access[_-]?key|authorization|private[_-]?key|credential)["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,}]+)''')
+SENSITIVE_KEY = re.compile(r"^(?:password|passwd|secret|token|api_key|apikey|access_key|authorization|private_key|credential)$", re.I)
+PRIVATE_KEY_BLOCK = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----", re.I)
 
 
 def redact(value):
     if isinstance(value, str):
+        value = PRIVATE_KEY_BLOCK.sub("[REDACTED]", value)
         value = FIELD_VALUE.sub(lambda m: m.group(1) + "[REDACTED]", value)
         for pattern in (r"sk-ant-[A-Za-z0-9_-]+", r"sk-[A-Za-z0-9]{20,}", r"(?:ghp_|github_pat_)[A-Za-z0-9_]+", r"AKIA[0-9A-Z]{16}", r"xox[abprs]-[A-Za-z0-9-]+", r"(?i)bearer\s+\S+", r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"):
-            value = re.sub(pattern, "[REDACTED]", value)
+            value = re.sub(pattern, "[REDACTED]", value, flags=re.I)
         return value
     if isinstance(value, list):
         return [redact(x) for x in value]
     if isinstance(value, dict):
-        return {redact(k): redact(v) for k, v in value.items()}
+        return {k: "[REDACTED]" if isinstance(k, str) and SENSITIVE_KEY.fullmatch(k) else redact(v) for k, v in value.items()}
     return value
 
 
