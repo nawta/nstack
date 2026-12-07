@@ -124,3 +124,14 @@ class ThirdReviewTests(unittest.TestCase):
             state.mutate(task, lambda s: s.pop("failures_since_reopen", None))
             state.step_transition(task, "start", "work")
             self.assertEqual(state.step_transition(task, "fail", "work", "second")["status"], "blocked")
+
+
+class FourthReviewTests(unittest.TestCase):
+    def test_redacted_keys_do_not_collide(self):
+        from nstack.adapters.gbrain import redact
+        data = {"a@example.com": {"result": "first"}, "b@example.com": {"result": "second"}, "[REDACTED]": "kept"}
+        out = redact(data)
+        self.assertEqual(len(out), 3)
+        self.assertEqual(sorted(json.dumps(v) for v in out.values()), sorted(json.dumps(v) for v in data.values()))
+        self.assertNotIn("example.com", json.dumps(out))
+        self.assertEqual(redact(out), out)

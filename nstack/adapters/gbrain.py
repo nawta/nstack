@@ -44,7 +44,17 @@ def redact(value):
     if isinstance(value, list):
         return [redact(x) for x in value]
     if isinstance(value, dict):
-        return {redact(k) if isinstance(k, str) else k: "[REDACTED]" if isinstance(k, str) and _sensitive_key(k) else redact(v) for k, v in value.items()}
+        result = {}
+        for k, v in value.items():
+            new_v = "[REDACTED]" if isinstance(k, str) and _sensitive_key(k) else redact(v)
+            new_k = redact(k) if isinstance(k, str) else k
+            if new_k != k or new_k in result:
+                # Two keys can redact to the same text; number them so no value is lost.
+                base, n = new_k, 2
+                while new_k in result or (new_k != k and new_k in value):
+                    new_k = f"{base} #{n}"; n += 1
+            result[new_k] = new_v
+        return result
     return value
 
 
