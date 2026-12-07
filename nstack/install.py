@@ -1,5 +1,6 @@
 """Transactional skill installation; never edits host settings."""
 import json
+import hashlib
 import os
 import shutil
 import subprocess
@@ -36,6 +37,12 @@ def _render(source, host):
 
 def _managed(path):
     return path.is_file() and MARKER in path.read_text()[:500]
+
+
+def _hash(path):
+    if path.is_symlink():
+        return hashlib.sha256(("link:" + os.readlink(path)).encode()).hexdigest()
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _manifest_path(home, scope, project_dir):
@@ -83,12 +90,13 @@ def install(host, scope, home, project_dir=None, dry_run=False, link_cli=False):
     home = Path(home).expanduser().resolve()
     project_dir = Path(project_dir).resolve() if project_dir else None
     manifest_path = _manifest_path(home, scope, project_dir)
-    old = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"created": [], "backups": [], "created_dirs": []}
+    old = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"created": [], "backups": [], "created_dirs": [], "hashes": {}}
     hosts = ("claude", "codex") if host == "both" else (host,)
     targets = []
     for current in hosts:
         for source in _templates():
-            targets.append((skill_dir(current, scope, home, project_dir) / source.parent.name / "SKILL.md", _render(source, current), source))
+            name = ("rstack-" if "rstack" in source.parts else "") + source.parent.name
+            targets.append((skill_dir(current, scope, home, project_dir) / name / "SKILL.md", _render(source, current), source))
     if link_cli:
         targets.append((home / ".local/bin/nstack", str((repo_root() / "bin/nstack").resolve()), None))
     actions = []
@@ -107,6 +115,8 @@ def install(host, scope, home, project_dir=None, dry_run=False, link_cli=False):
         return result
     created = []
     backups = []
+    original_backups = list(old.get("original_backups", old.get("backups", [])))
+    update_backups = list(old.get("update_backups", []))
     created_dirs = []
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     try:
@@ -120,14 +130,21 @@ def install(host, scope, home, project_dir=None, dry_run=False, link_cli=False):
                 backup = (home / ".nstack/backups" / stamp / mirror)
                 _mkdir(backup.parent, created_dirs)
                 os.replace(dest, backup)
-                backups.append({"path": str(dest), "backup": str(backup)})
+                entry = {"path": str(dest), "backup": str(backup)}
+                backups.append(entry)
+                if str(dest) in old["created"]:
+                    update_backups.append(entry)
+                elif not any(x["path"] == str(dest) for x in original_backups):
+                    original_backups.append(entry)
             if source is None:
                 dest.symlink_to(content)
             else:
                 dest.write_text(content)
             created.append(str(dest))
         _mkdir(manifest_path.parent, created_dirs)
-        manifest = {"created": list(dict.fromkeys(old["created"] + created)), "backups": old["backups"] + backups, "created_dirs": list(dict.fromkeys(old["created_dirs"] + created_dirs)), "versions": versions, "host": host, "scope": scope, "timestamp": stamp, "nstack_version": __version__, "repo_commit": _commit()}
+        hashes = dict(old.get("hashes", {}))
+        hashes.update({str(dest): _hash(dest) for dest, _, _ in targets if dest.exists() or dest.is_symlink()})
+        manifest = {"created": list(dict.fromkeys(old["created"] + created)), "backups": original_backups + update_backups, "original_backups": original_backups, "update_backups": update_backups, "hashes": hashes, "created_dirs": list(dict.fromkeys(old["created_dirs"] + created_dirs)), "versions": versions, "host": host, "scope": scope, "timestamp": stamp, "nstack_version": __version__, "repo_commit": _commit()}
         temp = manifest_path.with_suffix(".tmp")
         temp.write_text(json.dumps(manifest, indent=2) + "\n")
         os.replace(temp, manifest_path)
@@ -151,7 +168,7 @@ def uninstall(host, scope, home, project_dir=None, dry_run=False):
     warnings = []
     for raw in manifest["created"]:
         path = Path(raw)
-        if _managed(path) or (path.is_symlink() and path.name == "nstack" and os.readlink(path) == str((repo_root() / "bin/nstack").resolve())):
+        if (path.is_file() or path.is_symlink()) and manifest.get("hashes", {}).get(raw) == _hash(path):
             removable.append(raw)
         elif path.exists() or path.is_symlink():
             warnings.append(f"Edited file retained: {raw}")
@@ -160,12 +177,23 @@ def uninstall(host, scope, home, project_dir=None, dry_run=False):
         return result
     for raw in removable:
         Path(raw).unlink()
-    for item in reversed(manifest["backups"]):
+    unresolved = []
+    for item in reversed(manifest.get("original_backups", manifest["backups"])):
         if not Path(item["path"]).exists() and not Path(item["path"]).is_symlink():
             _restore([item])
         else:
             warnings.append(f"Backup retained: {item['backup']}")
-    manifest_path.unlink()
+            unresolved.append(item)
+    for item in manifest.get("update_backups", []):
+        Path(item["backup"]).unlink(missing_ok=True)
+    manifest["update_backups"] = []
+    if unresolved:
+        manifest["original_backups"] = unresolved
+        manifest["backups"] = unresolved
+        manifest["created"] = [raw for raw in manifest["created"] if raw not in removable]
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    else:
+        manifest_path.unlink()
     # Remove empty backup directories without touching unrelated files.
     for item in manifest["backups"]:
         node = Path(item["backup"]).parent

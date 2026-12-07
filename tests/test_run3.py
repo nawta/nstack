@@ -107,8 +107,10 @@ class Run3Tests(unittest.TestCase):
 
     def test_retro_synthetic(self):
         state.step_transition(self.task, "skip", "b", "not needed")
+        state.step_transition(self.task, "start", "c")
         state.step_transition(self.task, "fail", "c", "Timeout 123")
         state.step_transition(self.task, "start", "c")
+        state.dotted_update(self.task, "test_results", {"result": "passed"}, append=True)
         state.step_transition(self.task, "done", "c")
         state.mutate(self.task, lambda s: s.update(status="closed"))
         result = retro.report(root=self.repo / ".nstack", write=True)

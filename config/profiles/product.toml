@@ -1,1 +1,3 @@
 profile = "product"
+[verification]
+independent_review = "always"

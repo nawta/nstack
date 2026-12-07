@@ -13,7 +13,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": true,
@@ -53,7 +54,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": true,
@@ -95,7 +97,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": true
     },
     "read_only": false,
     "orchestrator": false,
@@ -137,7 +140,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": true
     },
     "read_only": false,
     "orchestrator": false,
@@ -179,7 +183,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": true
     },
     "read_only": false,
     "orchestrator": false,
@@ -221,7 +226,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": true
     },
     "read_only": false,
     "orchestrator": false,
@@ -263,7 +269,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": true
     },
     "read_only": false,
     "orchestrator": false,
@@ -306,7 +313,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": true
     },
     "read_only": false,
     "orchestrator": false,
@@ -350,7 +358,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -395,7 +404,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": true,
     "orchestrator": false,
@@ -440,7 +450,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": true
     },
     "read_only": false,
     "orchestrator": false,
@@ -487,7 +498,8 @@
       "merges": true,
       "deploys": true,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": true
     },
     "read_only": false,
     "orchestrator": false,
@@ -532,7 +544,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": true
     },
     "read_only": false,
     "orchestrator": false,
@@ -576,7 +589,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -620,7 +634,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -664,7 +679,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -706,7 +722,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": true,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": true
     },
     "read_only": false,
     "orchestrator": false,
@@ -750,7 +767,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": true,
     "orchestrator": false,
@@ -793,7 +811,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -837,7 +856,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -879,7 +899,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -925,7 +946,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -972,7 +994,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1016,7 +1039,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1056,7 +1080,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1099,7 +1124,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1143,7 +1169,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1186,7 +1213,8 @@
       "merges": true,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1229,7 +1257,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1271,7 +1300,8 @@
       "merges": true,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1318,7 +1348,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1362,7 +1393,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": true,
     "orchestrator": false,
@@ -1402,7 +1434,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1442,7 +1475,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1482,7 +1516,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": true,
@@ -1524,7 +1559,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": true,
     "orchestrator": false,
@@ -1566,7 +1602,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1608,7 +1645,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1650,7 +1688,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1692,7 +1731,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1732,7 +1772,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1775,7 +1816,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1817,7 +1859,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1857,7 +1900,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1897,7 +1941,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1942,7 +1987,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -1986,7 +2032,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": true,
     "orchestrator": false,
@@ -2028,7 +2075,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2074,7 +2122,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": true,
     "orchestrator": false,
@@ -2116,7 +2165,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2160,7 +2210,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2202,7 +2253,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2217,9 +2269,9 @@
       "Report the outcome and evidence."
     ],
     "invoke": {
-      "claude": "Run rstack.experiment-design",
-      "codex": "Run rstack.experiment-design",
-      "cursor": "Run rstack.experiment-design"
+      "claude": "/rstack-experiment-design",
+      "codex": "$rstack-experiment-design",
+      "cursor": "/rstack-experiment-design"
     },
     "status": {
       "claude": "available",
@@ -2244,7 +2296,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2259,9 +2312,9 @@
       "Report the outcome and evidence."
     ],
     "invoke": {
-      "claude": "Run rstack.research-hillclimb",
-      "codex": "Run rstack.research-hillclimb",
-      "cursor": "Run rstack.research-hillclimb"
+      "claude": "/rstack-research-hillclimb",
+      "codex": "$rstack-research-hillclimb",
+      "cursor": "/rstack-research-hillclimb"
     },
     "status": {
       "claude": "available",
@@ -2286,7 +2339,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2301,9 +2355,9 @@
       "Report the outcome and evidence."
     ],
     "invoke": {
-      "claude": "Run rstack.reproducibility-check",
-      "codex": "Run rstack.reproducibility-check",
-      "cursor": "Run rstack.reproducibility-check"
+      "claude": "/rstack-reproducibility-check",
+      "codex": "$rstack-reproducibility-check",
+      "cursor": "/rstack-reproducibility-check"
     },
     "status": {
       "claude": "available",
@@ -2328,7 +2382,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2343,9 +2398,9 @@
       "Report the outcome and evidence."
     ],
     "invoke": {
-      "claude": null,
-      "codex": null,
-      "cursor": null
+      "claude": "/rstack-novelty-check",
+      "codex": "$rstack-novelty-check",
+      "cursor": "/rstack-novelty-check"
     },
     "status": {
       "claude": "planned",
@@ -2370,7 +2425,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2385,9 +2441,9 @@
       "Report the outcome and evidence."
     ],
     "invoke": {
-      "claude": null,
-      "codex": null,
-      "cursor": null
+      "claude": "/rstack-statistical-review",
+      "codex": "$rstack-statistical-review",
+      "cursor": "/rstack-statistical-review"
     },
     "status": {
       "claude": "planned",
@@ -2412,7 +2468,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2427,9 +2484,9 @@
       "Report the outcome and evidence."
     ],
     "invoke": {
-      "claude": null,
-      "codex": null,
-      "cursor": null
+      "claude": "/rstack-paper-review",
+      "codex": "$rstack-paper-review",
+      "cursor": "/rstack-paper-review"
     },
     "status": {
       "claude": "planned",
@@ -2454,7 +2511,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2469,9 +2527,9 @@
       "Report the outcome and evidence."
     ],
     "invoke": {
-      "claude": null,
-      "codex": null,
-      "cursor": null
+      "claude": "/rstack-research-retro",
+      "codex": "$rstack-research-retro",
+      "cursor": "/rstack-research-retro"
     },
     "status": {
       "claude": "planned",
@@ -2496,7 +2554,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": true,
     "orchestrator": false,
@@ -2538,7 +2597,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": true,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,
@@ -2583,7 +2643,8 @@
       "merges": false,
       "deploys": false,
       "writes_memory": false,
-      "calls_paid_api": false
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
     },
     "read_only": false,
     "orchestrator": false,

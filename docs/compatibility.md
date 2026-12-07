@@ -71,3 +71,5 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 PStack has no supported Codex adapter. NStack selects built-in agent work with the playbook done criteria. PStack autopilot is degraded on Claude Code because it depends on Cursor cloud agents and `/loop`. Gstack is not registered for Cursor; the built-in agent handles unavailable steps. RStack skill installation is degraded on Cursor; its CLI can still be used directly. Other Skills-compatible agents need a host adapter before registry entries become available.
 
 NStack CLI planning, state, RStack and retro are host-independent. Host invocation of installed skills still depends on each host. Approval gates are advisory.
+
+Installed RStack skill directories and frontmatter names use the `rstack-` prefix (for example, `rstack-experiment-design`); the registry ids in the table retain their `rstack.` namespace.

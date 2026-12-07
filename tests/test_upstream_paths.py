@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -12,6 +13,15 @@ class UpstreamPathTests(unittest.TestCase):
         pstack=os.environ.get("NSTACK_UPSTREAM_PSTACK")
         if not gstack and not pstack:self.skipTest("Set NSTACK_UPSTREAM_GSTACK or NSTACK_UPSTREAM_PSTACK")
         entries=json.loads((ROOT/"registry/skills.json").read_text())
+        pins=json.loads((ROOT/"registry/upstreams.json").read_text())
+        for provider, checkout in (("gstack",gstack),("pstack",pstack)):
+            if not checkout: continue
+            probe=subprocess.run(["git","-C",checkout,"rev-parse","--show-toplevel"],capture_output=True,text=True)
+            if probe.returncode or Path(probe.stdout.strip()).resolve()!=Path(checkout).resolve():
+                print(f"Skipping HEAD pin check for {provider}: directory is not a git repository")
+                continue
+            head=subprocess.run(["git","-C",checkout,"rev-parse","HEAD"],capture_output=True,text=True,check=True).stdout.strip()
+            self.assertEqual(head,pins[provider]["pinned_commit"],provider)
         for item in entries:
             path=item["upstream_path"]
             if not path:continue

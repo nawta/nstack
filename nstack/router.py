@@ -1,4 +1,6 @@
 import tomllib
+import subprocess
+from pathlib import Path
 
 from . import config, registry, policy
 from .classify import classify
@@ -31,7 +33,10 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     cfg = config.load(profile, overrides.get("state_root"))
     classification = classify(request, overrides.get("type"))
     workflow = tomllib.loads((repo_root() / f"workflows/{classification['task_type']}.toml").read_text())
-    availability = availability if availability is not None else registry.detect_availability(host=host)
+    if availability is None:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+        project_dir = Path(top.stdout.strip()) if top.returncode == 0 else Path.cwd()
+        availability = registry.detect_availability(project_dir=project_dir, host=host)
     providers = availability.get("providers", availability)
     paths = availability.get("paths", {})
     def usable(skill):
@@ -40,6 +45,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if skill["status"][host] not in ("available", "degraded"):
             return False
         if skill["provider"] == "gstack" and availability.get("gstack", {}).get("skills", {}).get(skill["id"]) is False:
+            return False
+        if skill["provider"] == "pstack" and skill["kind"] == "playbook" and not (paths.get(skill["id"]) and Path(paths[skill["id"]]).is_file()):
             return False
         if skill["provider"] not in ("builtin", "rstack") and not cfg["providers"][skill["provider"]]["enabled"]:
             return False
@@ -79,6 +86,9 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             brief += " Do this step directly. Original playbook done criteria: " + "; ".join(original["done_when"])
         if owner and owner["provider"] == "pstack":
             brief += " " + GUARD + " Stop before " + ", ".join(raw.get("stop_before", [])) + " unless approved."
+        if owner and owner["side_effects"].get("writes_memory_conditional"):
+            brief += " If this skill offers to save to GBrain, decline; record candidates with nstack memory propose instead."
+            warnings.append(f"{raw['id']}: {owner['id']} may write GBrain conditionally; use nstack memory propose")
         if raw["capability"] == "independent_review":
             impl = next((s for s in steps if s["capability"] in ("implementation", "debugging", "refactoring", "optimization", "autonomous_control")), None)
             if impl and owner and impl["provider"] == owner["provider"]:

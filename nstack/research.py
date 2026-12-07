@@ -126,6 +126,11 @@ def _files(task, data):
 
 
 def freeze(task, refreeze=False, reason=None):
+    with state.locked(task) as task_folder:
+        return _freeze_locked(task, task_folder, refreeze, reason)
+
+
+def _freeze_locked(task, task_folder, refreeze, reason):
     checked = validate(task)
     if not checked["valid"]: raise ResearchError("; ".join(checked["problems"]))
     folder = directory(task)
@@ -149,8 +154,11 @@ def freeze(task, refreeze=False, reason=None):
                 temp = folder / ".trials.refreeze.tmp"
                 temp.write_text("".join(json.dumps(x) + "\n" for x in records))
                 os.replace(temp, journal)
-        state.mutate(task, mark_refreeze,
-                     "research_refreeze", data={"reason": reason})
+        item = json.loads((task_folder / "state.json").read_text())
+        mark_refreeze(item)
+        item["updated_at"] = state.now()
+        state._write(task_folder, item)
+        state._event(task_folder, "research_refreeze", data={"reason": reason})
     else: record["generation"] = 1
     target.write_text(json.dumps(record, indent=2) + "\n")
     return record
@@ -169,14 +177,18 @@ def verify_frozen(task):
 def _append(task, record):
     folder = directory(task)
     with state.locked(task) as task_folder:
-        item = json.loads((task_folder / "state.json").read_text())
-        with (folder / "trials.jsonl").open("a") as handle:
-            handle.write(json.dumps(record) + "\n")
-            handle.flush(); os.fsync(handle.fileno())
-        item["experiment_results"].append(record)
-        item["updated_at"] = state.now()
-        state._write(task_folder, item)
-        state._event(task_folder, "research_trial", data={"phase": record["phase"], "split": record["split"]})
+        _append_locked(task_folder, folder, record)
+
+
+def _append_locked(task_folder, folder, record):
+    item = json.loads((task_folder / "state.json").read_text())
+    with (folder / "trials.jsonl").open("a") as handle:
+        handle.write(json.dumps(record) + "\n")
+        handle.flush(); os.fsync(handle.fileno())
+    item["experiment_results"].append(record)
+    item["updated_at"] = state.now()
+    state._write(task_folder, item)
+    state._event(task_folder, "research_trial", data={"phase": record["phase"], "split": record["split"]})
 
 
 def trial(task, hypothesis, phase, split, metric, seed=None, status="keep", commit=None, note=None):
@@ -197,8 +209,13 @@ def trial(task, hypothesis, phase, split, metric, seed=None, status="keep", comm
 
 
 def confirm(task, metric, seeds=None):
+    with state.locked(task) as task_folder:
+        return _confirm_locked(task, task_folder, metric, seeds)
+
+
+def _confirm_locked(task, task_folder, metric, seeds):
     frozen = verify_frozen(task)
-    item = state.get(task)
+    item = json.loads((task_folder / "state.json").read_text())
     approval = item["approvals"].get("final_test_set")
     if not approval or approval.get("by") != "user": raise ResearchError("final_test_set requires user approval", 3)
     if any(x.get("split") == "test" and x.get("freeze_generation") == frozen["generation"]
@@ -206,13 +223,21 @@ def confirm(task, metric, seeds=None):
     record = {"timestamp": state.now(), "hypothesis": None, "phase": "confirmatory", "split": "test",
               "metric": float(metric), "seeds": seeds or [], "status": "keep", "commit": _git("rev-parse", "HEAD"),
               "freeze_generation": frozen["generation"]}
-    _append(task, record)
+    _append_locked(task_folder, directory(task), record)
     return record
 
 
-def summary(task):
+def summary(task, all_generations=False):
     _, data = spec(task)
-    rows = state.get(task)["experiment_results"]
+    freeze_path = directory(task) / "freeze.json"
+    generation = json.loads(freeze_path.read_text()).get("generation", 1) if freeze_path.exists() else 1
+    if all_generations:
+        return {"current_generation": generation, "generations": {str(g): _summary_rows(task, data, g) for g in sorted({x.get("freeze_generation", 1) for x in state.get(task)["experiment_results"]} | {generation})}}
+    return _summary_rows(task, data, generation)
+
+
+def _summary_rows(task, data, generation):
+    rows = [x for x in state.get(task)["experiment_results"] if x.get("freeze_generation", 1) == generation]
     counts = {phase: {status: sum(x["phase"] == phase and x["status"] == status for x in rows)
                       for status in ("keep", "discard", "crash")}
               for phase in ("exploratory", "confirmatory")}
@@ -225,7 +250,7 @@ def summary(task):
     if any(len({x.get("seed") for x in rows if x["hypothesis"] == h and x["split"] == "dev"}) < 2 for h in best): warnings.append("single seed")
     if (directory(task) / "freeze.json").exists() and json.loads((directory(task) / "freeze.json").read_text()).get("generation", 1) > 1: warnings.append("refreeze happened")
     if counts["confirmatory"]["keep"] + counts["confirmatory"]["discard"] + counts["confirmatory"]["crash"] == 0: warnings.append("confirmatory count 0")
-    return {"counts": counts, "best_dev_by_hypothesis": best, "failed_hypotheses": failed,
+    return {"freeze_generation": generation, "counts": counts, "best_dev_by_hypothesis": best, "failed_hypotheses": failed,
             "test_result_exists": any(x["split"] == "test" for x in rows), "warnings": warnings,
             "statistics": "No p-values are computed; statistical review is planned."}
 
@@ -239,10 +264,12 @@ def repro(task, commands_file=None, config_glob=None):
     gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"], capture_output=True, text=True) if __import__("shutil").which("nvidia-smi") else None
     configs = sorted(root.glob(config_glob)) if config_glob else []
     issues = []
+    checked = 0
     for key, value in data.get("hyperparameters", {}).items():
         for path in configs:
             text = path.read_text()
             found = re.search(r"(?m)^\s*" + re.escape(key) + r"\s*[:=]\s*([^\s#]+)", text)
+            if found: checked += 1
             if found and found.group(1).strip('"\'').lower() != str(value).lower():
                 issues.append(f"{path}: {key}={found.group(1)} differs from experiment.toml {value}")
     result = {"python": sys.version, "platform": platform.platform(), "files_sha256": files,
@@ -250,6 +277,6 @@ def repro(task, commands_file=None, config_glob=None):
               "untracked_count": len((_git("ls-files", "--others", "--exclude-standard") or "").splitlines()),
               "gpu": gpu.stdout.strip() if gpu and gpu.returncode == 0 else "unavailable", "cpu_count": os.cpu_count(),
               "seeds": data.get("seeds", []), "commands": Path(commands_file).read_text().splitlines() if commands_file else [],
-              "status": "ok" if not issues else "issues", "issues": issues}
+              "status": "issues" if issues else "ok" if checked else "unknown", "checked_hyperparameters": checked, "issues": issues}
     (directory(task) / "repro.json").write_text(json.dumps(result, indent=2) + "\n")
     return result

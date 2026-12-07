@@ -10,6 +10,10 @@ from pathlib import Path
 from .paths import state_root
 
 
+class EvidenceError(ValueError):
+    pass
+
+
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -75,12 +79,23 @@ def create(plan, request, parent=None, parent_step=None, root=None):
     task_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     timestamp = now()
     steps = plan["steps"]
-    state = {"task_id":task_id,"task_type":plan["task_type"],"user_intent":request,"requirements":[],"constraints":[],"acceptance_criteria":[],"current_phase":"planned","selected_skills":steps,"design_decisions":[],"modified_files":[],"test_results":[],"experiment_results":[],"known_failures":[],"remaining_tasks":[],"resource_budget":{"limits":{},"used":{},"unmeasured":[]},"approvals":{},"orchestrator_depth":parent["orchestrator_depth"]+1 if parent else 0,"parent_task":parent["task_id"] if parent else None,"parent_step":parent_step,"status":"active","created_at":timestamp,"updated_at":timestamp,"profile":plan["profile"],"host":plan["host"],"step_status":{s["id"]:"skipped" if s["status"]=="skipped" else "blocked" if s["status"]=="blocked" else "pending" for s in steps}}
+    state = {"task_id":task_id,"task_type":plan["task_type"],"user_intent":request,"requirements":[],"constraints":[],"acceptance_criteria":[],"current_phase":"planned","selected_skills":steps,"design_decisions":[],"modified_files":[],"test_results":[],"review_findings":[],"experiment_results":[],"known_failures":[],"remaining_tasks":[],"unverified_done":[],"resource_budget":{"limits":{},"used":{},"unmeasured":[]},"approvals":{},"orchestrator_depth":parent["orchestrator_depth"]+1 if parent else 0,"parent_task":parent["task_id"] if parent else None,"parent_step":parent_step,"status":"active","created_at":timestamp,"updated_at":timestamp,"profile":plan["profile"],"host":plan["host"],"step_status":{s["id"]:"skipped" if s["status"]=="skipped" else "blocked" if s["status"]=="blocked" else "pending" for s in steps}}
     with locked(task_id, root) as directory:
         (directory / "checkpoints").mkdir(exist_ok=True)
         _write(directory,state)
         _event(directory,"created",data={"task_type":plan["task_type"]})
     return state
+
+
+def create_child(plan, request, parent_id, parent_step, root=None):
+    from .policy import PolicyConflict, check_lineage
+    with locked(parent_id, root) as directory:
+        parent = json.loads((directory / "state.json").read_text())
+        children = [get(x["task_id"], root) for x in list_tasks(root=root) if x["status"] in ("active", "blocked")]
+        check_lineage(parent, parent_step, children)
+        if parent["status"] != "active":
+            raise PolicyConflict("Parent task is not active")
+        return create(plan, request, parent, parent_step, root)
 
 
 def dotted_get(state, path):
@@ -118,18 +133,37 @@ def checkpoint(task_id, label=None, root=None):
         return str(target)
 
 
-def step_transition(task_id, action, step, note=None, root=None):
+def step_transition(task_id, action, step, note=None, root=None, no_changes=False, unverified=False):
     if action not in ("start","done","fail","skip"):
         raise ValueError(f"Unknown step action: {action}")
     def change(state):
         if step not in state["step_status"]: raise ValueError(f"Unknown step: {step}")
+        if state["status"] != "active": raise ValueError("Task is blocked or closed; run nstack reopen TASK --reason R")
+        current = state["step_status"][step]
+        allowed = {"start": ("pending", "failed"), "done": ("running",), "fail": ("running",), "skip": ("pending", "failed")}
+        if current not in allowed[action]: raise ValueError(f"Cannot {action} step {step} from {current}")
+        if action == "done":
+            if (no_changes or unverified) and not note:
+                raise EvidenceError("--no-changes and --unverified require --note <why>")
+            selected = next(s for s in state["selected_skills"] if s["id"] == step)
+            capability = selected.get("capability")
+            if not unverified and not no_changes:
+                history = events(task_id, root)
+                start = max(i for i, event in enumerate(history) if event["type"] == "step_start" and event["step"] == step)
+                fields = {e["data"].get("path") for e in history[start + 1:] if e["type"] == "state_append"}
+                needed = {"test_results", "review_findings"} if capability in ("verification", "independent_review", "browser_qa") else {"modified_files"} if capability in ("implementation", "debugging", "refactoring", "optimization") else set()
+                if needed and not fields.intersection(needed):
+                    raise EvidenceError(f"Step {step} needs evidence after step start: append {' or '.join(sorted(needed))}; or use --unverified --note <why>")
+            if no_changes and capability not in ("implementation", "debugging", "refactoring", "optimization"):
+                raise EvidenceError("--no-changes applies only to implementation steps")
+            if unverified: state.setdefault("unverified_done", []).append({"step": step, "note": note, "at": now()})
         value={"start":"running","done":"done","fail":"failed","skip":"skipped"}[action]
         state["step_status"][step]=value
         state["current_phase"]=step
         if action=="fail":
             state["known_failures"].append({"step":step,"note":note,"at":now()})
             if sum(x["step"]==step for x in state["known_failures"])>=2: state["status"]="blocked"
-    result=mutate(task_id,change,"step_"+action,step,{"note":note},root)
+    result=mutate(task_id,change,"unverified_done" if action == "done" and unverified else "step_"+action,step,{"note":note,"no_changes":no_changes},root)
     if result["status"]=="blocked": checkpoint(task_id,"second failure",root)
     return result
 
@@ -147,14 +181,15 @@ def events(task_id,root=None):
 
 def next_step(state):
     done={s for s,v in state["step_status"].items() if v in ("done","skipped")}
-    return next((s["id"] for s in state["selected_skills"] if state["step_status"][s["id"]]=="pending" and all(r in done for r in s["requires"])),None)
+    return next((s["id"] for s in state["selected_skills"] if state["step_status"][s["id"]]=="failed" and all(r in done for r in s["requires"])),None) or next((s["id"] for s in state["selected_skills"] if state["step_status"][s["id"]]=="pending" and all(r in done for r in s["requires"])),None)
 
 
 def summary(task_id,root=None):
     state=get(task_id,root); ev=events(task_id,root)
     counts={v:list(state["step_status"].values()).count(v) for v in ("pending","running","done","failed","skipped","blocked")}
     points=list((task_dir(task_id,root)/"checkpoints").glob("[0-9][0-9][0-9][0-9].json"))
-    return {"task_id":task_id,"task_type":state["task_type"],"status":state["status"],"phase":state["current_phase"],"step_counts":counts,"failures":state["known_failures"][-5:],"last_events":ev[-5:],"next_step":next_step(state),"last_checkpoint":str(sorted(points)[-1]) if points else None}
+    next_id=next_step(state) if state["status"]=="active" else None
+    return {"task_id":task_id,"task_type":state["task_type"],"status":state["status"],"phase":state["current_phase"],"step_counts":counts,"failures":state["known_failures"][-5:],"unverified_done":state.get("unverified_done",[]),"last_events":ev[-5:],"next_step":next_id,"next_action":"retry" if next_id and state["step_status"][next_id]=="failed" else "start" if next_id else None,"last_checkpoint":str(sorted(points)[-1]) if points else None}
 
 
 def list_tasks(hours=24,root=None):
@@ -171,3 +206,13 @@ def list_tasks(hours=24,root=None):
 
 def close(task_id,reason,root=None):
     return mutate(task_id,lambda s:s.update(status="closed"),"closed",data={"reason":reason},root=root)
+
+
+def reopen(task_id, reason, root=None):
+    if not reason: raise ValueError("reopen requires --reason")
+    def change(s):
+        if s["status"] not in ("blocked", "closed"): raise ValueError("Task is already active")
+        s["status"] = "active"
+        for key, value in s["step_status"].items():
+            if value == "blocked": s["step_status"][key] = "pending"
+    return mutate(task_id, change, "reopened", data={"reason": reason}, root=root)

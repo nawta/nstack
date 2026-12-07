@@ -1,42 +1,75 @@
 # Roadmap
 
-Each item is sized for an issue. "Done in this MVP" means the repository contains implementation and tests; it does not claim benchmark gains.
+The phases follow the NStack design brief. Each row is sized to become one GitHub issue. "Done" means the repository has the implementation and tests for it as of 0.1.0 (2026-12-07). "Partial" says what is missing. "Planned" means nothing is implemented yet.
 
-## Phase 1: routing and policy
+| Phase | Done | Partial | Planned |
+| --- | --- | --- | --- |
+| 1. Upstream investigation | 5 | 0 | 0 |
+| 2. MVP | 11 | 0 | 0 |
+| 3. Memory and autonomous development | 4 | 4 | 1 |
+| 4. Research factory | 3 | 0 | 4 |
+| 5. Evaluation and continuous improvement | 2 | 1 | 4 |
 
-| Title | Description | Acceptance criteria | Dependencies | Status |
-| --- | --- | --- | --- | --- |
-| Registry and pinned upstreams | Record host entry points and side effects. | Registry validation and upstream path test pass. | None | done in this MVP |
-| Classifier and router | Select one workflow and owner per step. | Routing tests cover task types and profiles. | Registry | done in this MVP |
-| Policy gates | Check conflicts, lineage and approvals. | Policy tests pass; gates state their advisory limit. | Router | done in this MVP |
+## Phase 1: Upstream investigation
 
-## Phase 2: state and host integration
+| Issue | Acceptance criteria | Status |
+| --- | --- | --- |
+| Inventory gstack skills, packs, hooks, installer and hosts | `docs/upstream-analysis.md` §2 with file evidence at the pinned commit | done |
+| Inventory pstack skills, poteto-mode playbooks and host adapters | §3, including the absence of a Codex adapter | done |
+| Inventory GBrain tools, page model, concurrency, access control and paid features | §4, checked against the live 0.60.806.0 server | done |
+| Overlap matrix and one owner per responsibility | §6 and `registry/capabilities.json` | done |
+| License review | §8; nothing copied from autoresearch (no license file) | done |
 
-| Title | Description | Acceptance criteria | Dependencies | Status |
-| --- | --- | --- | --- | --- |
-| Durable task state | Store events, checkpoints and resumable status. | Concurrent append and resume tests pass. | Phase 1 | done in this MVP |
-| Host adapters and installer | Render skills for Claude Code and Codex. | Install, doctor and uninstall round trip passes. | Registry | done in this MVP |
-| GBrain memory contract | Recall and approve writes. | Secret scan and approval tests pass. | State | done in this MVP |
+## Phase 2: MVP
 
-## Phase 3: research and local coordination
+| Issue | Acceptance criteria | Status |
+| --- | --- | --- |
+| Skill and capability registry pinned to upstream commits | `registry validate` passes; upstream path test passes at pinned commits | done |
+| Task classifier (English and Japanese) | classifier tests for the nine task types | done |
+| Workflow router with fallback | every workflow × profile × host × availability combination builds without conflicts | done |
+| Conflict detection and recursion guard | tests for duplicate publishers, depth limit and concurrent child reservation | done |
+| gstack adapter | host invocation strings; orchestrators refused | done |
+| pstack adapter | playbook file paths on Claude Code; built-in fallback on Codex | done |
+| `/nstack` skill for Claude Code and Codex | rendered by the installer; real-host smoke test on both hosts | done |
+| Feature, bug-fix and product-development workflows | plan tests; bug fix has no discovery or design steps | done |
+| Installer and uninstaller | dry run, idempotent reinstall, backups, rollback, hash-checked uninstall | done |
+| `doctor` | reports installs, pins, GBrain reachability, degraded capabilities | done |
+| Documentation | README, architecture, compatibility, security, development | done |
 
-| Title | Description | Acceptance criteria | Dependencies | Status |
-| --- | --- | --- | --- | --- |
-| RStack trial ledger | Freeze evaluator, record trials and gate test use. | Mutation, discarded trial and confirmation tests pass. | State | done in this MVP |
-| Reproducibility record | Capture environment and config differences. | Temp Git repo test passes. | RStack | done in this MVP |
-| Parallel helpers and retro | Compute waves, manage worktrees and locks, draft retro diffs. | Synthetic and temp repo tests pass. | State and policy | done in this MVP |
+## Phase 3: Memory and autonomous development
 
-## Phase 4: validation and expanded review
+| Issue | Acceptance criteria | Status |
+| --- | --- | --- |
+| GBrain adapter: recall, propose, approve, commit, forget | tests with a fake `gbrain`; live probe on 0.60.806.0 | done |
+| Shared task state, events and checkpoints | concurrent-write and resume tests | done |
+| Performance workflow with pstack hillclimb | plan tests | done |
+| Autonomous workflow with pstack autopilot-stack | plan tests; never merges without approval | done |
+| Budget tracking | wall-clock and experiment counts measured; others recorded | partial: GPU sampling from `nvidia-smi` and host token or cost reporting are missing |
+| Parallel execution | waves, worktrees and locks exist as helpers | partial: no scheduler that launches parallel agents |
+| Memory deduplication across pages | near-duplicate detection before commit | partial: only an exact-slug check |
+| Live run of pstack playbooks through NStack | a real task with pstack installed on Claude Code | partial: tested only with fake pstack installs; pstack is not installed on the test machines |
+| SSH and Slurm executors | dispatch a step remotely with state and artifact transfer; job submission, monitoring, cancellation | planned |
 
-| Title | Description | Acceptance criteria | Dependencies | Status |
-| --- | --- | --- | --- | --- |
-| Controlled benchmark study | Run repeated, randomized conditions with seeded warm and cold GBrain sources. | Matched model and budget records with results. | Benchmark harness | planned |
-| Statistical review | Analyze uncertainty and multiplicity without changing the frozen metric. | Tests on known synthetic datasets. | RStack | planned |
-| Novelty and paper review | Check primary sources and research claims. | Review artifacts cite verifiable sources. | RStack | planned |
+## Phase 4: Research factory
 
-## Phase 5: remote execution
+| Issue | Acceptance criteria | Status |
+| --- | --- | --- |
+| `rstack-experiment-design` | `experiment.toml` template, validation, freeze | done |
+| `rstack-research-hillclimb` | frozen evaluator, logged trials, dev-only trials, one approved test run per freeze | done |
+| `rstack-reproducibility-check` | environment record and hyperparameter comparison; unknown when nothing was checked | done |
+| `rstack-statistical-review` | effect sizes, confidence intervals, multiple-comparison correction and seed variance on synthetic data with known answers | planned |
+| `rstack-novelty-check` | closest prior work found from primary sources; every citation checked | planned |
+| `rstack-paper-review` | venue-specific review criteria; separate scores for novelty, soundness, experiments, reproducibility | planned |
+| `rstack-research-retro` | memory candidates for confirmed and failed hypotheses | planned |
 
-| Title | Description | Acceptance criteria | Dependencies | Status |
-| --- | --- | --- | --- | --- |
-| SSH executor | Dispatch a step with state and artifact transfer. | Integration test against an isolated remote host. | Parallel helpers | planned |
-| Slurm executor | Submit and monitor budgeted research jobs. | Job lifecycle and cancellation tests on Slurm. | RStack and SSH executor | planned |
+## Phase 5: Evaluation and continuous improvement
+
+| Issue | Acceptance criteria | Status |
+| --- | --- | --- |
+| Benchmark harness and fixtures | six conditions; fixture acceptance checks fail on unmodified code | done |
+| Workflow retro and proposals | proposals written, never applied; protected keys enforced | done |
+| Benchmark study | repeated, randomized runs with the same model, task, starting commit and budget; cold and warm GBrain | planned (needs approval for paid quota) |
+| Cost-aware routing | choose cheaper owners when recorded costs justify it | planned |
+| Cross-project knowledge transfer | recall across projects with explicit opt-in | partial: `where` filter per project only |
+| CI | test suite and upstream check on each push | planned |
+| Workflow versioning | tag workflow and config sets so a run records which version it used | planned |

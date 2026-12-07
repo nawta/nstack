@@ -51,8 +51,9 @@ def check_lineage(parent, step, active_children):
         raise PolicyConflict("Nested orchestration depth exceeds 1")
     if step not in parent["step_status"]:
         raise PolicyConflict(f"Unknown parent step: {step}")
-    if any(child["parent_task"] == parent["task_id"] and child["parent_step"] == step and child["status"] == "active" for child in active_children):
-        raise PolicyConflict(f"Parent step already has a running child: {step}")
+    child = next((child for child in active_children if child["parent_task"] == parent["task_id"] and child["parent_step"] == step and child["status"] in ("active", "blocked")), None)
+    if child:
+        raise PolicyConflict(f"Parent step already has an active or blocked child: {step}; run nstack close {child['task_id']} --reason R if it is stale")
 
 
 def gate_check(state, step):

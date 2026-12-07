@@ -13,11 +13,11 @@ def parser():
     def js(x): x.add_argument("--json",action="store_true")
     q=sub.add_parser("plan");q.add_argument("request");q.add_argument("--type");q.add_argument("--profile");q.add_argument("--host",choices=registry.HOSTS,default="claude");q.add_argument("--child-of");q.add_argument("--step");q.add_argument("--no-save",action="store_true");js(q)
     q=sub.add_parser("classify");q.add_argument("request");js(q)
-    for name in ("status","show","resume","checkpoint","close"):
+    for name in ("status","show","resume","checkpoint","close","reopen"):
         q=sub.add_parser(name)
         if name!="status":q.add_argument("task")
         if name=="checkpoint":q.add_argument("--label")
-        if name=="close":q.add_argument("--reason",required=True)
+        if name in ("close","reopen"):q.add_argument("--reason",required=True)
         js(q)
     q=sub.add_parser("state");ss=q.add_subparsers(dest="action",required=True)
     for name in ("get","set","append","summary"):
@@ -28,6 +28,7 @@ def parser():
     q=sub.add_parser("step");ss=q.add_subparsers(dest="action",required=True)
     for name in ("start","done","fail","skip"):
         z=ss.add_parser(name);z.add_argument("task");z.add_argument("step");z.add_argument("--note");js(z)
+        if name=="done":z.add_argument("--no-changes",action="store_true");z.add_argument("--unverified",action="store_true")
     q=sub.add_parser("approve");q.add_argument("task");q.add_argument("action",choices=policy.ACTIONS);q.add_argument("--by",required=True);q.add_argument("--note");js(q)
     q=sub.add_parser("gate");ss=q.add_subparsers(dest="action",required=True);z=ss.add_parser("check");z.add_argument("task");z.add_argument("step");js(z)
     q=sub.add_parser("budget");ss=q.add_subparsers(dest="action",required=True)
@@ -66,6 +67,7 @@ def parser():
             z.add_argument("--commit");z.add_argument("--note")
         if name=="confirm":z.add_argument("--metric",type=float,required=True);z.add_argument("--seed",type=int,action="append")
         if name=="repro":z.add_argument("--commands-file");z.add_argument("--config-glob")
+        if name=="summary":z.add_argument("--all-generations",action="store_true")
     q=sub.add_parser("parallel");ss=q.add_subparsers(dest="action",required=True)
     z=ss.add_parser("waves");z.add_argument("task");z.add_argument("--files-json");js(z)
     q=sub.add_parser("worktree");ss=q.add_subparsers(dest="action",required=True)
@@ -83,6 +85,8 @@ def parser():
 
 
 def _emit(value,as_json=False):
+    from .adapters.gbrain import redact
+    value = redact(value)
     if as_json:print(json.dumps(value,ensure_ascii=False,indent=2));return
     if isinstance(value,dict):
         for key,item in value.items():
@@ -103,11 +107,11 @@ def run(args):
         parent=None
         if args.child_of:
             parent=state.get(args.child_of)
-            policy.check_lineage(parent,args.step,[state.get(x["task_id"]) for x in state.list_tasks() if x["status"]=="active"])
+            policy.check_lineage(parent,args.step,[state.get(x["task_id"]) for x in state.list_tasks() if x["status"] in ("active","blocked")])
         plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type})
         if any(isinstance(w,dict) and "policy_conflicts" in w for w in plan["warnings"]):return plan,2
         if args.no_save:return plan,0
-        created=state.create(plan,args.request,parent,args.step)
+        created=state.create_child(plan,args.request,args.child_of,args.step) if args.child_of else state.create(plan,args.request)
         created["resource_budget"]["limits"]=config.load(args.profile)["budget"]
         created["resource_budget"]["unmeasured"]=[key for key,limit_key in budget.KEYS.items() if key in ("gpu_hours","api_usd","tokens") and created["resource_budget"]["limits"].get(limit_key,0)>0]
         state.mutate(created["task_id"],lambda x:x["resource_budget"].update(created["resource_budget"]),"budget_initialized")
@@ -122,12 +126,13 @@ def run(args):
     if cmd=="resume":return state.summary(args.task),0
     if cmd=="checkpoint":return {"path":state.checkpoint(args.task,args.label)},0
     if cmd=="close":return state.close(args.task,args.reason),0
+    if cmd=="reopen":return state.reopen(args.task,args.reason),0
     if cmd=="state":
         if args.action=="summary":return state.summary(args.task),0
         if args.action=="get":return state.dotted_get(state.get(args.task),args.path),0
         value=json.loads(args.value)
         return state.dotted_update(args.task,args.path,value,args.action=="append"),0
-    if cmd=="step":return state.step_transition(args.task,args.action,args.step,args.note),0
+    if cmd=="step":return state.step_transition(args.task,args.action,args.step,args.note,no_changes=getattr(args,"no_changes",False),unverified=getattr(args,"unverified",False)),0
     if cmd=="approve":return state.approve(args.task,args.action,args.by,args.note),0
     if cmd=="gate":
         item=state.get(args.task); missing=policy.gate_check(item,args.step)
@@ -185,7 +190,7 @@ def run(args):
         if args.action=="verify-frozen":return research.verify_frozen(args.task),0
         if args.action=="trial":return research.trial(args.task,args.hypothesis,args.phase,args.split,args.metric,args.seed,args.status,args.commit,args.note)
         if args.action=="confirm":return research.confirm(args.task,args.metric,args.seed),0
-        if args.action=="summary":return research.summary(args.task),0
+        if args.action=="summary":return research.summary(args.task,args.all_generations),0
         if args.action=="repro":return research.repro(args.task,args.commands_file,args.config_glob),0
     if cmd=="parallel":
         from . import parallel
@@ -213,11 +218,17 @@ def main(argv=None):
         _emit(result,args.json)
         return code
     except policy.PolicyConflict as error:
-        print(f"Policy refusal: {error}",file=sys.stderr);return 2
+        from .adapters.gbrain import redact
+        print(f"Policy refusal: {redact(str(error))}",file=sys.stderr);return 2
     except research.ResearchError as error:
-        print(f"nstack: {error}",file=sys.stderr);return error.code
+        from .adapters.gbrain import redact
+        print(f"nstack: {redact(str(error))}",file=sys.stderr);return error.code
+    except state.EvidenceError as error:
+        from .adapters.gbrain import redact
+        print(f"nstack: {redact(str(error))}",file=sys.stderr);return 2
     except (ValueError,KeyError,FileNotFoundError,NotImplementedError,json.JSONDecodeError) as error:
-        print(f"nstack: {error}",file=sys.stderr);return 1
+        from .adapters.gbrain import redact
+        print(f"nstack: {redact(str(error))}",file=sys.stderr);return 1
 
 
 if __name__=="__main__":sys.exit(main())

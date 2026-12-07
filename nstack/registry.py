@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .paths import repo_root, home as default_home
 
-SIDE_EFFECTS = ("edits_files", "commits", "pushes", "opens_pr", "merges", "deploys", "writes_memory", "calls_paid_api")
+SIDE_EFFECTS = ("edits_files", "commits", "pushes", "opens_pr", "merges", "deploys", "writes_memory", "writes_memory_conditional", "calls_paid_api")
 HOSTS = ("claude", "codex", "cursor")
 STATUSES = ("available", "degraded", "unsupported", "planned")
 
@@ -124,7 +124,8 @@ def detect_availability(home=None, project_dir=None, host="claude"):
         paths["playbooks_dir"] = str((plugin.parent / "playbooks").resolve())
         for item in query(provider="pstack"):
             if item["kind"] == "playbook":
-                paths[item["id"]] = str((plugin.parent / "playbooks" / Path(item["upstream_path"]).name).resolve())
+                playbook = plugin.parent / "playbooks" / Path(item["upstream_path"]).name
+                if playbook.is_file(): paths[item["id"]] = str(playbook.resolve())
     from .adapters import gbrain
     health = gbrain.health()
     gstack = {"installed": installed, "root": str(root.resolve()) if root else None, "commit": commit, "version": version, "matches_pin": commit == load("upstreams")["gstack"]["pinned_commit"] if commit else False, "skills": skills_found}

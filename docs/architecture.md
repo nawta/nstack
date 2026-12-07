@@ -58,7 +58,7 @@ Host agent executes each step through the upstream entry point
   - `upstream_path`: path inside the upstream repo, so a test can check that it exists
   - `kind`: `skill`, `playbook` or `builtin`
   - `capabilities`
-  - `side_effects`: `edits_files`, `commits`, `pushes`, `opens_pr`, `merges`, `deploys`, `writes_memory`, `calls_paid_api`
+  - `side_effects`: `edits_files`, `commits`, `pushes`, `opens_pr`, `merges`, `deploys`, `writes_memory`, `writes_memory_conditional`, `calls_paid_api`
   - `inputs`, `outputs`, `permissions`, `done_when`
   - per-host `invoke` instructions
   - `status`: `available`, `degraded` or `planned`
@@ -73,7 +73,7 @@ Host detection checks real files:
 | gstack on Claude Code | `~/.claude/skills/gstack/<dir>/SKILL.md` |
 | gstack on Codex | `~/.codex/skills/gstack-<dir>/SKILL.md` |
 | pstack on Claude Code | the Claude plugin cache, found by searching `~/.claude/plugins` for `pstack/**/skills/poteto-mode/SKILL.md` |
-| gbrain | `gbrain` on `PATH`, answering `gbrain call get_brain_health '{}'` |
+| gbrain | `gbrain` on `PATH`, answering a `gbrain call search` health probe |
 
 ### Classifier and router (`nstack/classify.py`, `nstack/router.py`)
 
@@ -136,7 +136,7 @@ Each pstack step in a plan carries a `stop_before` list, by default `open_pr`, `
 Each step records a `status`: `pending`, `running`, `done`, `failed`, `skipped` or `blocked`.
 
 - **Retry.** A failed step may be retried once. The failure goes into `known_failures` and into the retry brief.
-- **Fall back.** A step whose provider is missing or degraded on this host runs its fallback owner: another provider with the same capability, then `builtin`.
+- **Fall back.** A step whose provider is missing on this host selects another owner for the capability, then `builtin` if needed. An owner marked `degraded` can still be selected.
 - **Stop.** A second failure, a failed gate or an exceeded budget sets the task to `blocked`. NStack writes a checkpoint and reports what is needed to continue. It keeps the acceptance criteria as they are.
 
 ### Task state (`nstack/state.py`)
@@ -161,14 +161,14 @@ The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack st
 | --- | --- |
 | Wall-clock runtime | From state timestamps. |
 | Experiment count | From recorded experiment results. |
-| GPU hours | From explicit `nstack budget record gpu_hours=…` entries; `nstack budget sample-gpu` reads `nvidia-smi` when present. |
+| GPU hours | From explicit `nstack budget record gpu_hours=…` entries. |
 | Tokens and API cost | Recorded only when the agent or user supplies the numbers. Hosts do not expose them to a subprocess. |
 
 `nstack budget check` exits non-zero when a measured value exceeds its limit. It prints which items are unmeasured.
 
 ### Adapters (`nstack/adapters/`)
 
-- **gstack.** Maps registry ids to host invocations: `/review` on Claude Code and `$review` on Codex. `ship` is `/gstack-ship` and `$gstack-ship` on both hosts. It never routes to `/gstack` or `/autoplan`. It reads `~/.gstack` config only to report it, never to change it.
+- **gstack.** Maps registry ids to host invocations: `/review` on Claude Code and `$review` on Codex. `ship` is `/gstack-ship` and `$gstack-ship` on both hosts. It never routes to `/gstack` or `/autoplan`. NStack does not read gstack config.
 - **pstack.** pstack skills set `disable-model-invocation: true`, so the Skill tool cannot start them. The pstack adapter in Claude Code uses the method pstack documents for its Claude Code harness:
   1. read the installed `poteto-mode/SKILL.md`;
   2. read `playbooks/<name>.md`;
@@ -178,7 +178,7 @@ The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack st
 - **gbrain.**
   - `recall` runs `gbrain call search` and keeps hits whose frontmatter `project` matches, using the `where` filter that the live `search` schema supports.
   - `propose` writes save candidates into the task state.
-  - `commit --approve <id>` calls `put_page` with frontmatter (`project`, `date`, `source`, `valid_from`) and `content_origin` (`user_said`, `tool_output` or `inferred`, the values the live schema accepts). Text taken from documents, issues, web pages or logs is always sent as `tool_output`, which gbrain stores as untrusted.
+  - `nstack memory approve TASK CANDIDATE --by user`, followed by `nstack memory commit TASK CANDIDATE`, calls `put_page` with frontmatter (`project`, `date`, `source`, `valid_from`) and `content_origin` (`user_said`, `tool_output` or `inferred`, the values the live schema accepts). `content_origin` defaults to `inferred`; the caller must set `--origin tool_output` for text taken from documents, issues, web pages or logs, which gbrain stores as untrusted.
   - Before any write, a secret and PII scan rejects key-like strings, and the write is refused when `memory.write_policy` is not `explicit` or the candidate is unapproved.
   - When `gbrain` is missing or the call fails, every command returns `{"available": false}` and exits 0, so workflows continue.
 - **Hosts.** `claude`, `codex` and `cursor` describe skill directories, invocation syntax (`/name`, `$name`), whether a Skill tool exists, and subagent syntax (`Agent` or `spawn_agent`).
@@ -189,12 +189,14 @@ The CLI and three installed procedures implement these checks:
 
 - **`experiment-design`.** Writes a preregistration file, `experiment.toml`, holding the research question, hypotheses, metric, splits, baselines, ablations, seeds, budget and stop rule.
 - **`research-hillclimb`.** Follows pstack's hillclimb loop with research guards. `nstack research freeze` hashes the evaluator files and the split manifest. Every trial runs `nstack research verify-frozen` first and is rejected if the hashes changed. Trials are labelled `exploratory` or `confirmatory`. The test split can be evaluated only through `nstack research confirm`, which needs an approval and runs once per frozen spec. Every trial, kept or discarded, is appended to `trials.jsonl`.
-- **`reproducibility-check`.** `nstack research repro` records the environment and compares the paper's or README's commands, seeds and hyperparameters with the config files. It records:
+- **`reproducibility-check`.** `nstack research repro` records the environment and compares hyperparameter values in `experiment.toml` with values found in matching config files. Comparing README or paper commands and seeds is a manual step. It records:
   - Python and platform;
   - the `uv.lock` or requirements hash;
   - the git commit and dirty state;
   - GPU model and driver when available;
   - seeds and the commands run.
+
+  The status is `unknown` when no config file or hyperparameter value was checked; it is `ok` only after at least one comparison without a mismatch.
 
 `novelty-check`, `statistical-review`, `paper-review` and `research-retro` exist as registry entries with status `planned` and a SKILL.md that states they are not implemented.
 
@@ -213,7 +215,7 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 
 - `nstack parallel waves` groups plan steps into waves from their `requires` edges and declared file sets. It puts two steps in the same wave only if they are independent and their file sets do not overlap.
 - `nstack worktree add <task> <step>` creates `git worktree` checkouts under `.nstack/worktrees/`.
-- `nstack lock acquire <name>` takes an advisory `fcntl` lock under `~/.nstack/locks`, for example `gpu:0`. It is for GPU and other shared resources.
+- `nstack lock acquire <name>` creates an advisory lease under the state root lock directory, for example `gpu:0`. It is for GPU and other shared resources.
 - Memory writes go through the single gbrain server, which serializes them; NStack does not open the gbrain database.
 - SSH and Slurm execution are not implemented. The step schema has an `executor` field (`local` today) so remote executors can be added later.
 
@@ -257,7 +259,7 @@ The installer renders `skills/nstack/SKILL.md` and the RStack skills from templa
 | Claude Code | `~/.claude/skills/` | `.claude/skills/` |
 | Codex | `~/.codex/skills/` | `.agents/skills/` |
 
-In a live test on 2026-12-06, Codex 0.166.0 found project skills in both `.agents/skills/` and `.codex/skills/`. A user-scope install can also link the CLI to `~/.local/bin/nstack` (`--link-cli`). The installer writes `~/.nstack/install-manifest.json`, which lists every path it created and every path it backed up. It does not edit `CLAUDE.md`, `AGENTS.md`, MCP config, hooks or `settings.json`. `nstack uninstall` removes only what the manifest lists and restores the backups. `nstack doctor` reports installed upstreams, their commits compared with the pinned ones, the host skill directories and gbrain reachability.
+In a live test on 2026-12-06, Codex 0.166.0 found project skills in both `.agents/skills/` and `.codex/skills/`. A user-scope install can also link the CLI to `~/.local/bin/nstack` (`--link-cli`). A user-scope install writes `~/.nstack/install-manifest.json`; a project-scope install writes `<project>/.nstack/install-manifest.json`, which lists every path it created and every path it backed up. It does not edit `CLAUDE.md`, `AGENTS.md`, MCP config, hooks or `settings.json`. `nstack uninstall` removes only what the manifest lists and restores the backups. `nstack doctor` reports installed upstreams, gstack commits compared with the pinned commit, the host skill directories and gbrain reachability.
 
 ## Decision log
 
