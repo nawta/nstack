@@ -1,20 +1,20 @@
 # NStack
 
-NStack picks a development or research process for a task and runs it through skills you already have installed: [gstack](https://github.com/garrytan/gstack) for planning, review, QA and release; [pstack](https://github.com/cursor/plugins/tree/main/pstack) for engineering playbooks such as bug fixing, refactoring and hillclimbing; and, optionally, [GBrain](https://github.com/garrytan/gbrain) for memory that lasts across sessions and projects. It adds RStack, a small set of research checks that the other packs do not cover.
+NStack picks a development or research process for a task and runs it through skills you already have installed: [gstack](https://github.com/garrytan/gstack) for planning, review, QA and release; [pstack](https://github.com/cursor/plugins/tree/main/pstack) for engineering playbooks such as bug fixing, refactoring and hillclimbing; and, optionally, [GBrain](https://github.com/garrytan/gbrain) for memory that lasts across sessions and projects. It also adds RStack, a few research skills that neither pack provides.
 
 NStack is a Python command-line tool plus one skill, `/nstack`, for Claude Code and Codex. The CLI classifies the request, builds a plan that names one owner for every step, keeps the task's state on disk, and checks approvals and budgets. The host agent does the actual work by calling the upstream skills the plan names.
 
 Status: **MVP (0.1.0)**. The planner, state store, adapters, installer and the first three RStack skills are implemented and tested. No benchmark results exist yet, so this README makes no claim that NStack performs better than the upstream packs alone.
 
-## Why a separate layer
+## Why NStack exists
 
-Installing gstack and pstack side by side leaves three problems. The details and evidence are in [docs/upstream-analysis.md](docs/upstream-analysis.md).
+With gstack and pstack both installed, three problems remain. The details and evidence are in [docs/upstream-analysis.md](docs/upstream-analysis.md).
 
-1. **Two routers compete for the top.** gstack's `/gstack` and `/autoplan` and pstack's `poteto-mode` each choose workflows, and neither knows about the other. Neither has a limit on how deeply one orchestrator may call another.
-2. **Steps overlap, with different side effects.** Both packs review, test, commit and open PRs, and they differ on what they publish. gstack `/review` never commits; `/gstack-ship` pushes and opens a PR; pstack's `hillclimb` commits every accepted change; `autopilot-full` merges. Running both packs' versions of a step costs twice as much and can publish twice.
-3. **No research process or shared memory contract.** Neither pack freezes an evaluator, keeps the test set out of the optimization loop, or records failed hypotheses where a later session can find them.
+1. **Both packs have a top-level router.** gstack's `/gstack` and `/autoplan` and pstack's `poteto-mode` each choose workflows, and neither knows about the other. Neither has a limit on how deeply one orchestrator may call another.
+2. **Steps overlap, with different side effects.** Both packs review, test, commit and open PRs, and they differ on what they publish. gstack `/review` never commits; `/gstack-ship` pushes and opens a PR; pstack's `hillclimb` commits every accepted change; `autopilot-full` merges. If both packs run their version of a step, the work is done twice and can be published twice.
+3. **Neither pack supports a research process or shared memory.** Neither freezes an evaluator, keeps the test set out of the optimization loop, or records failed hypotheses where a later session can find them.
 
-NStack is the only router. It never sends work to an upstream router. It gives each step exactly one owner and keeps commit, PR, push, merge and memory-write rights with a single owner per task. It stores decisions, results and failures in a task state that survives a session ending.
+NStack is the only router. It never sends work to an upstream router. It gives each step exactly one owner, and in each task only one step may commit, open a PR, push, merge or write memory. It saves decisions, results and failures to disk, so a later session can resume the task.
 
 ## How a task runs
 
