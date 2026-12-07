@@ -25,7 +25,12 @@ RULES = {
 }
 
 FIELD_VALUE = re.compile(r'''(?i)(["']?(?:password|passwd|secret|token|api[_-]?key|apikey|access[_-]?key|authorization|private[_-]?key|credential)["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,}]+)''')
-SENSITIVE_KEY = re.compile(r"^(?:password|passwd|secret|token|api_key|apikey|access_key|authorization|private_key|credential)$", re.I)
+SENSITIVE_KEY = re.compile(r"(?:^|_)(?:password|passwd|secret|token|api_key|apikey|access_key|authorization|private_key|credentials?)(?:$|_)")
+
+
+def _sensitive_key(key):
+    # Normalize "API-Key", "api key" and "apiKey"-style separators before matching.
+    return bool(SENSITIVE_KEY.search(re.sub(r"[-\s.]+", "_", key.strip().lower())))
 PRIVATE_KEY_BLOCK = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----", re.I)
 
 
@@ -39,7 +44,7 @@ def redact(value):
     if isinstance(value, list):
         return [redact(x) for x in value]
     if isinstance(value, dict):
-        return {k: "[REDACTED]" if isinstance(k, str) and SENSITIVE_KEY.fullmatch(k) else redact(v) for k, v in value.items()}
+        return {redact(k) if isinstance(k, str) else k: "[REDACTED]" if isinstance(k, str) and _sensitive_key(k) else redact(v) for k, v in value.items()}
     return value
 
 

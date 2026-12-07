@@ -182,7 +182,16 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         state["current_phase"]=step
         if action=="fail":
             state["known_failures"].append({"step":step,"note":note,"at":now()})
-            counts = state.setdefault("failures_since_reopen", {})
+            if "failures_since_reopen" not in state:
+                # State written before this counter existed: rebuild it from the
+                # failures recorded after the most recent reopen.
+                history = events(task_id, root)
+                last = max((i for i, e in enumerate(history) if e["type"] == "reopened"), default=-1)
+                rebuilt = {}
+                for e in history[last + 1:]:
+                    if e["type"] == "step_fail": rebuilt[e["step"]] = rebuilt.get(e["step"], 0) + 1
+                state["failures_since_reopen"] = rebuilt
+            counts = state["failures_since_reopen"]
             counts[step] = counts.get(step, 0) + 1
             if counts[step]>=2:
                 state["status"]="blocked"

@@ -103,3 +103,24 @@ class Run5Tests(unittest.TestCase):
 
 
 if __name__ == "__main__": unittest.main()
+
+
+class ThirdReviewTests(unittest.TestCase):
+    def test_secret_in_dict_key_and_hyphenated_field(self):
+        from nstack.adapters.gbrain import redact
+        out = json.dumps(redact({"user@example.com": 1, "api-key": "DEMO_VALUE_123", "nested": {"OpenAI_API_Key": "x" * 12}, "max_tokens": 5}))
+        self.assertNotIn("user@example.com", out)
+        self.assertNotIn("DEMO_VALUE_123", out)
+        self.assertNotIn("x" * 12, out)
+        self.assertIn('"max_tokens": 5', out)
+
+    def test_legacy_state_rebuilds_failure_count(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"NSTACK_STATE_ROOT": tmp}):
+            plan = {"task_type": "feature", "profile": "engineering", "host": "claude", "steps": [
+                {"id": "work", "status": "available", "capability": "implementation", "requires": []}]}
+            task = state.create(plan, "task")["task_id"]
+            state.step_transition(task, "start", "work")
+            state.step_transition(task, "fail", "work", "first")
+            state.mutate(task, lambda s: s.pop("failures_since_reopen", None))
+            state.step_transition(task, "start", "work")
+            self.assertEqual(state.step_transition(task, "fail", "work", "second")["status"], "blocked")
