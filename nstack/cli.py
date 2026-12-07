@@ -139,6 +139,10 @@ def run(args):
         if missing:
             state.mutate(args.task,lambda s:s.update(status="blocked"),"gate_failed",args.step,{"missing":missing})
             state.checkpoint(args.task,"gate failed")
+        elif item.get("status")=="blocked" and _blocked_by_gate(item,args.step):
+            # The task was blocked only because this gate lacked approval;
+            # now that the approvals exist the task can continue.
+            state.mutate(args.task,lambda s:s.update(status="active"),"gate_passed",args.step,{})
         return {"approved":not missing,"missing":missing},3 if missing else 0
     if cmd=="budget":
         if args.action=="record":
@@ -209,6 +213,19 @@ def run(args):
         from . import retro
         return retro.report(args.since,args.write),0
     raise NotImplementedError(f"Command not implemented: {cmd}")
+
+
+
+def _blocked_by_gate(item,step):
+    """True if the task is blocked only because this step's gate lacked approval."""
+    if any(sum(f["step"]==x["step"] for f in item["known_failures"])>=2 for x in item["known_failures"]):
+        return False
+    for event in reversed(state.events(item["task_id"])):
+        if event["type"]=="gate_failed":
+            return event["step"]==step
+        if event["type"] in ("budget_exceeded","closed","reopened","gate_passed"):
+            return False
+    return False
 
 
 def main(argv=None):

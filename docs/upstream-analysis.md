@@ -211,7 +211,7 @@ The playbooks use Cursor cloud agents and external `cursor-team-kit` controls.
 The Claude adapter maps cloud work to local worktrees but does not establish identical supervision.
 The PR watcher is a Bun/TypeScript status tool; separate playbook steps perform mutations.
 Successful live pushes, CI runs, merges, and cloud-agent recovery are **UNVERIFIED**.
-NStack selects `autopilot-stack`; `autopilot-full` needs explicit merge approval.
+NStack selects `autopilot-stack` and never selects `autopilot-full`.
 Evidence: `cursor/plugins:pstack/docs/harness/claude-code.md`, `cursor/plugins:pstack/skills/poteto-mode/scripts/watch-pr/cli.ts`.
 
 ### 3.4 automate-me

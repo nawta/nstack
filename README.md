@@ -38,7 +38,7 @@ The plan has no product-discovery or design-review steps.
 
 ## Install
 
-Requirements: Python 3.11 or newer, Git. NStack uses only the Python standard library. gstack, pstack and GBrain are optional and are installed with their own installers; NStack detects them and never runs their install scripts or hooks.
+Requirements: Python 3.11 or newer (developed and tested on 3.14 and 3.15; 3.11 itself is untested), Git. NStack uses only the Python standard library. gstack, pstack and GBrain are optional and are installed with their own installers; NStack detects them and never runs their install scripts or hooks.
 
 Start with a project-scope install. It writes only inside the project:
 
@@ -85,13 +85,13 @@ Run `bin/nstack <command> --help` for options. Exit codes are 0 (ok), 1 (error),
 
 ## Tests on real hosts
 
-On 2026-12-07 we installed NStack at project scope in a throwaway repository with one off-by-one bug and one failing test. We then ran `/nstack <fix the bug>` in Claude Code (headless, `claude-sonnet-5-5`) and `$nstack <fix the bug>` in Codex (`codex exec`, `gpt-6-sol`).
+On 2026-12-07 we installed NStack at project scope in a throwaway repository with one off-by-one bug and one failing test. We ran `/nstack <fix the bug>` in Claude Code (headless, `claude-sonnet-5-5`) and `$nstack <fix the bug>` in Codex (`codex exec`, `gpt-6-sol`), once on each host.
 
-- **Both runs.** The request was classified as `bug-fix`, the bug was fixed, and all tests passed. Both stopped before the gated `open_pr` step.
-- **Codex.** It recorded decisions, changed files and test results in the task state, wrote checkpoints, and proposed a memory entry without saving it.
-- **Claude Code.** It marked steps done without recording evidence. NStack now refuses `step done` for implementation and verification steps that have no recorded changes or test results, unless the agent explains why.
+- **Both hosts.** The request was classified as `bug-fix`, the bug was fixed with a regression test, and all 3 tests passed. Both recorded the changed files and test results in the task state and stopped before the gated `open_pr` step.
+- **Claude Code.** It recorded all step events at the end of the run, not as each step ran, and skipped `budget check` and `memory propose`.
+- **Codex.** It skipped `open_pr` with a recorded reason and closed the task.
 
-This was one small task per host. It is a smoke test, not a benchmark.
+An earlier run showed Claude Code marking steps done with no evidence; `step done` has refused that since. This is one small task per host: a smoke test, not a benchmark. The pstack playbooks were not exercised, because pstack is not installed on the test machine, so pstack steps ran as built-in work.
 
 ## Configuration
 

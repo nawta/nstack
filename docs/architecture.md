@@ -13,7 +13,7 @@ Status: MVP implementation, 2026-12-06. Upstream facts cited here are verified i
 | Execution | The host agent executes each step. NStack emits a plan that names the upstream entry point and how to call it on the current host, then records results. |
 | Upstream coupling | Upstreams stay separate installs. NStack keeps a pinned registry (`registry/`) and checks it against real checkouts in tests. |
 | Memory | gbrain is optional. NStack reads from it, proposes save candidates, and writes only after an explicit approval command. |
-| Research | RStack lives in `rstack/`. MVP ships experiment-design, research-hillclimb and reproducibility-check; the other four skills are registered as `planned`. |
+| Research | RStack lives in `rstack/`. MVP ships `rstack-experiment-design`, `rstack-research-hillclimb` and `rstack-reproducibility-check`; the other four skills are registered as `planned`. |
 
 ## Why a separate layer is needed
 
@@ -126,7 +126,7 @@ gstack `/gstack-ship` also commits, pushes and opens a PR. NStack therefore give
 | product-development | pstack `feature` playbook | pstack playbook (unit commits) | gstack `/gstack-ship`, after approval |
 | feature, bug-fix, refactoring | pstack playbook | pstack playbook | pstack `opening-a-pr`, after approval |
 | performance | pstack `hillclimb` | pstack `hillclimb` (one commit per accepted win) | pstack `opening-a-pr`, after approval |
-| autonomous | pstack `autopilot-stack` | pstack playbook | pstack `autopilot-stack`, which never merges. `autopilot-full` is used only after the user approves `merge`. |
+| autonomous | pstack `autopilot-stack` | pstack playbook | pstack `autopilot-stack`, which never merges. NStack never selects `autopilot-full`; merging stays with the user. |
 | research | builtin agent work and RStack skills | builtin | none by default |
 
 Each pstack step in a plan carries a `stop_before` list, by default `open_pr`, `push` and `merge`. The plan text tells the agent to stop at that point unless `nstack approve` has recorded the action. Both autopilot playbooks are `degraded` on Claude Code, because they depend on Cursor cloud agents and Cursor's `/loop`.
@@ -187,9 +187,9 @@ The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack st
 
 The CLI and three installed procedures implement these checks:
 
-- **`experiment-design`.** Writes a preregistration file, `experiment.toml`, holding the research question, hypotheses, metric, splits, baselines, ablations, seeds, budget and stop rule.
-- **`research-hillclimb`.** Follows pstack's hillclimb loop with research guards. `nstack research freeze` hashes the evaluator files and the split manifest. Every trial runs `nstack research verify-frozen` first and is rejected if the hashes changed. Trials are labelled `exploratory` or `confirmatory`. The test split can be evaluated only through `nstack research confirm`, which needs an approval and runs once per frozen spec. Every trial, kept or discarded, is appended to `trials.jsonl`.
-- **`reproducibility-check`.** `nstack research repro` records the environment and compares hyperparameter values in `experiment.toml` with values found in matching config files. Comparing README or paper commands and seeds is a manual step. It records:
+- **`rstack-experiment-design`.** Writes a preregistration file, `experiment.toml`, holding the research question, hypotheses, metric, splits, baselines, ablations, seeds, budget and stop rule.
+- **`rstack-research-hillclimb`.** Follows pstack's hillclimb loop with research guards. `nstack research freeze` hashes the evaluator files and the split manifest. Every trial runs `nstack research verify-frozen` first and is rejected if the hashes changed. Trials are labelled `exploratory` or `confirmatory`. The test split can be evaluated only through `nstack research confirm`, which needs an approval and runs once per frozen spec. Every trial, kept or discarded, is appended to `trials.jsonl`.
+- **`rstack-reproducibility-check`.** `nstack research repro` records the environment and compares hyperparameter values in `experiment.toml` with values found in matching config files. Comparing README or paper commands and seeds is a manual step. It records:
   - Python and platform;
   - the `uv.lock` or requirements hash;
   - the git commit and dirty state;

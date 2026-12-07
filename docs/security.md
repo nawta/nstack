@@ -9,7 +9,7 @@ Every action below needs a recorded approval (`nstack approve TASK ACTION --by u
 | Action | Mechanism | Limit |
 | --- | --- | --- |
 | Push to a remote, open a PR | `push` and `open_pr` gates on the publishing step; `execution.auto_push = false` in every profile (enforced by a test) | The agent must run the gate check before pushing. |
-| Merge | `merge` gate; plans use pstack `autopilot-stack`, which never merges; `autopilot-full` is chosen only after `merge` is approved | Same as above. |
+| Merge | `merge` gate; plans use pstack `autopilot-stack`, which never merges; NStack never selects `autopilot-full` | Same as above. |
 | Deploy to production | `deploy` gate; `auto_deploy = false` | Same as above. |
 | Destructive file deletion | `destructive_delete` gate; the uninstaller deletes only files it created and whose hash is unchanged | NStack installs no filesystem guard. gstack's `careful` hook, if installed, adds one for shell commands. |
 | Reading or sending credentials | memory candidates and search results are scanned for API keys, tokens, private keys, passwords (including JSON form) and e-mail addresses; matches are refused or redacted and never printed | The scan uses patterns, so an unusual secret format can pass. It covers NStack's own output, not other tools the agent runs. |
