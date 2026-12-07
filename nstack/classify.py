@@ -25,9 +25,17 @@ def classify(request, override=None):
             scores[rule["type"]] += rule["weight"] * len(hits)
             matched.append({"type": rule["type"], "patterns": hits, "weight": rule["weight"]})
     flags = {key: bool(re.search(pattern, request, re.I)) for key, pattern in FLAGS.items()}
+    ranked = sorted(scores.values(), reverse=True)
     selected = override or max(TYPES, key=lambda name: scores[name])
-    if max(scores.values()) == 0 and not override:
+    if override:
+        confidence = "override"
+    elif ranked[0] == 0:
         selected = "investigation"
+        confidence = "none"
+    elif ranked[0] == ranked[1] or ranked[0] - ranked[1] <= 2:
+        confidence = "low"
+    else:
+        confidence = "high"
     risk = "high" if selected == "autonomous" or re.search(r"auth|payment|migration|delete|production|本番|認証", request, re.I) else "low" if selected in ("investigation", "review-only") else "medium"
     size = "large" if len(request) > 600 or (flags["unattended"] and selected != "investigation") else "small" if len(request) < 80 else "medium"
-    return {"task_type": selected, "risk": risk, "size": size, "flags": flags, "matched_rules": matched}
+    return {"task_type": selected, "confidence": confidence, "risk": risk, "size": size, "flags": flags, "matched_rules": matched}

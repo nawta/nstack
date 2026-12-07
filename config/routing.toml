@@ -1,36 +1,50 @@
+# Classifier rules. Each pattern is a case-insensitive regular expression.
+# A request's score for a type is weight x number of matching patterns; the
+# highest score wins. English patterns use \b word boundaries so that "fix"
+# does not match "prefix". When nothing matches, the type is "investigation"
+# (read-only) with confidence "none", and the agent should confirm the type.
+
 [[rules]]
 type = "autonomous"
-patterns = ["overnight", "autonomous", "while i sleep", "land the stack", "自律", "寝"]
+patterns = ['\bovernight\b', '\bautonomous(ly)?\b', 'while i sleep', 'land the stack', 'without me', '自律', '寝て', '寝る', '放置']
 weight = 12
+
 [[rules]]
 type = "research"
-patterns = ["研究", "新規性", "実験計画", "research", "experiment", "hypothesis"]
+patterns = ['研究', '新規性', '実験計画', '仮説', '\bresearch\b', '\bexperiments?\b', '\bhypothes[ie]s\b', '\bnovelty\b', '\bablation\b']
 weight = 8
+
 [[rules]]
 type = "product-development"
-patterns = ["new product", "from scratch", "新しい製品", "新規プロダクト"]
+patterns = ['new product', 'from scratch', '\bmvp\b', 'new app\b', '新しい製品', '新規プロダクト', 'プロダクトを作', 'サービスを作', 'アプリを作']
 weight = 8
-[[rules]]
-type = "performance"
-patterns = ["performance", "speed", "latency", "benchmark", "推論速度", "高速", "精度", "最適化"]
-weight = 6
-[[rules]]
-type = "bug-fix"
-patterns = ["bug", "fix", "バグ", "不具合", "直して"]
-weight = 5
+
 [[rules]]
 type = "refactoring"
-patterns = ["refactor", "リファクタ", "legacy adapter"]
+patterns = ['\brefactor', 'clean ?up', 'dead code', '\bsimplify\b', '\brestructure\b', '\bdecouple\b', 'legacy adapter', 'リファクタ', '整理', '共通化', 'デッドコード']
 weight = 7
+
 [[rules]]
 type = "review-only"
-patterns = ["review my diff", "code review", "レビュー", "査読"]
+patterns = ['review (my|the|this) (diff|pr|change|code)', 'code review', '\breview\b.*\b(pr|diff)\b', 'レビューして', 'レビューを', '査読']
 weight = 7
+
+[[rules]]
+type = "performance"
+patterns = ['\bperformance\b', '\bspeed( up)?\b', '\blatency\b', '\bbenchmark', '\bfaster\b', '\bslow(er|ness)?\b', '\bthroughput\b', '\boptimi[sz]e', 'memory usage', '推論速度', '高速', '速く', '遅い', '最適化', 'メモリ使用量']
+weight = 6
+
+[[rules]]
+type = "bug-fix"
+patterns = ['\bbugs?\b', '\bfix(es|ed)?\b', '\bcrash(es|ing)?\b', '\bbroken\b', '\berrors?\b', '\bregression\b', '\bflaky\b', '\bfails?\b', '\bfailing\b', 'バグ', '不具合', '直して', '修正して', 'エラー', '落ちる', '動かない']
+weight = 5
+
 [[rules]]
 type = "investigation"
-patterns = ["how does", "investigate", "調査", "仕組み", "どう動く"]
+patterns = ['how does', 'how do', '^why\b', '\bwhy (is|does|do)\b', '\bexplain\b', '\binvestigate\b', 'where is', 'what (is|does)', '調査', '仕組み', 'どう動', 'なぜ', '説明して', '教えて']
 weight = 5
+
 [[rules]]
 type = "feature"
-patterns = ["implement", "feature", "issue", "実装", "機能"]
+patterns = ['\bimplement', '\bfeature\b', '\bissue\b', '\badd\b', '\bcreate\b', '\bbuild\b', '\bsupport\b', '\bwrite (a|an|the)\b', '\bnew (endpoint|command|option|flag|page|screen)\b', '\bexport\b', '実装', '機能', '追加', '作って', '作成', '対応して', '導入']
 weight = 4
