@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import budget, config, policy, registry, router, state
+from . import budget, config, policy, registry, research, router, state
 from .paths import home as default_home
 
 
@@ -54,6 +54,31 @@ def parser():
     z=ss.add_parser("approve",description="Run only after the human explicitly says yes.");z.add_argument("task");z.add_argument("candidate");z.add_argument("--by",choices=("user",),required=True);js(z)
     z=ss.add_parser("commit");z.add_argument("task");z.add_argument("candidate");z.add_argument("--update",action="store_true");z.add_argument("--reason");js(z)
     z=ss.add_parser("forget",description="Soft delete; recovery is available for 72 hours.");z.add_argument("slug");z.add_argument("--approve-by",choices=("user",),required=True);z.add_argument("--reason",required=True);js(z)
+    q=sub.add_parser("research");ss=q.add_subparsers(dest="action",required=True)
+    for name in ("init","validate","freeze","verify-frozen","trial","confirm","summary","repro"):
+        z=ss.add_parser(name);z.add_argument("task");js(z)
+        if name=="init":z.add_argument("--dir")
+        if name=="freeze":z.add_argument("--refreeze",action="store_true");z.add_argument("--reason")
+        if name=="trial":
+            z.add_argument("--hypothesis",required=True);z.add_argument("--phase",choices=("exploratory","confirmatory"),required=True)
+            z.add_argument("--split",required=True);z.add_argument("--metric",type=float,required=True)
+            z.add_argument("--seed",type=int);z.add_argument("--status",choices=("keep","discard","crash"),default="keep")
+            z.add_argument("--commit");z.add_argument("--note")
+        if name=="confirm":z.add_argument("--metric",type=float,required=True);z.add_argument("--seed",type=int,action="append")
+        if name=="repro":z.add_argument("--commands-file");z.add_argument("--config-glob")
+    q=sub.add_parser("parallel");ss=q.add_subparsers(dest="action",required=True)
+    z=ss.add_parser("waves");z.add_argument("task");z.add_argument("--files-json");js(z)
+    q=sub.add_parser("worktree");ss=q.add_subparsers(dest="action",required=True)
+    for name in ("add","list","remove"):
+        z=ss.add_parser(name);z.add_argument("task");js(z)
+        if name!="list":z.add_argument("step")
+        if name=="add":z.add_argument("--base")
+    q=sub.add_parser("lock");ss=q.add_subparsers(dest="action",required=True)
+    for name in ("acquire","release","status"):
+        z=ss.add_parser(name);js(z)
+        if name!="status":z.add_argument("name")
+        if name=="acquire":z.add_argument("--timeout",type=float,default=0);z.add_argument("--task")
+    q=sub.add_parser("retro");q.add_argument("--since",type=int,default=30);q.add_argument("--write",action="store_true");js(q)
     return p
 
 
@@ -152,6 +177,32 @@ def run(args):
         if args.action=="approve":return gbrain.approve(args.task,args.candidate,args.by),0
         if args.action=="commit":return gbrain.commit(args.task,args.candidate,args.update,args.reason),0
         if args.action=="forget":return gbrain.forget(args.slug,args.approve_by,args.reason),0
+    if cmd=="research":
+        if args.action=="init":return research.init(args.task,args.dir),0
+        if args.action=="validate":
+            result=research.validate(args.task);return result,0 if result["valid"] else 1
+        if args.action=="freeze":return research.freeze(args.task,args.refreeze,args.reason),0
+        if args.action=="verify-frozen":return research.verify_frozen(args.task),0
+        if args.action=="trial":return research.trial(args.task,args.hypothesis,args.phase,args.split,args.metric,args.seed,args.status,args.commit,args.note)
+        if args.action=="confirm":return research.confirm(args.task,args.metric,args.seed),0
+        if args.action=="summary":return research.summary(args.task),0
+        if args.action=="repro":return research.repro(args.task,args.commands_file,args.config_glob),0
+    if cmd=="parallel":
+        from . import parallel
+        return parallel.waves(args.task,args.files_json),0
+    if cmd=="worktree":
+        from . import parallel
+        if args.action=="add":return parallel.worktree_add(args.task,args.step,args.base),0
+        if args.action=="list":return parallel.worktree_list(args.task),0
+        return parallel.worktree_remove(args.task,args.step),0
+    if cmd=="lock":
+        from . import parallel
+        if args.action=="acquire":return parallel.lock_acquire(args.name,args.timeout,args.task),0
+        if args.action=="release":return parallel.lock_release(args.name),0
+        return parallel.lock_status(),0
+    if cmd=="retro":
+        from . import retro
+        return retro.report(args.since,args.write),0
     raise NotImplementedError(f"Command not implemented: {cmd}")
 
 
@@ -163,6 +214,8 @@ def main(argv=None):
         return code
     except policy.PolicyConflict as error:
         print(f"Policy refusal: {error}",file=sys.stderr);return 2
+    except research.ResearchError as error:
+        print(f"nstack: {error}",file=sys.stderr);return error.code
     except (ValueError,KeyError,FileNotFoundError,NotImplementedError,json.JSONDecodeError) as error:
         print(f"nstack: {error}",file=sys.stderr);return 1
 

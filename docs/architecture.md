@@ -1,6 +1,6 @@
 # NStack architecture
 
-Status: MVP design, 2026-12-06. Upstream facts cited here are verified in [upstream-analysis.md](upstream-analysis.md).
+Status: MVP implementation, 2026-12-06. Upstream facts cited here are verified in [upstream-analysis.md](upstream-analysis.md).
 
 ## Summary
 
@@ -183,9 +183,9 @@ The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack st
   - When `gbrain` is missing or the call fails, every command returns `{"available": false}` and exits 0, so workflows continue.
 - **Hosts.** `claude`, `codex` and `cursor` describe skill directories, invocation syntax (`/name`, `$name`), whether a Skill tool exists, and subagent syntax (`Agent` or `spawn_agent`).
 
-### RStack (`rstack/`)
+### RStack (`nstack/research.py`, `rstack/skills/`)
 
-Run 2 installs placeholders for three skills. Run 3 will implement these procedures:
+The CLI and three installed procedures implement these checks:
 
 - **`experiment-design`.** Writes a preregistration file, `experiment.toml`, holding the research question, hypotheses, metric, splits, baselines, ablations, seeds, budget and stop rule.
 - **`research-hillclimb`.** Follows pstack's hillclimb loop with research guards. `nstack research freeze` hashes the evaluator files and the split manifest. Every trial runs `nstack research verify-frozen` first and is rejected if the hashes changed. Trials are labelled `exploratory` or `confirmatory`. The test split can be evaluated only through `nstack research confirm`, which needs an approval and runs once per frozen spec. Every trial, kept or discarded, is appended to `trials.jsonl`.
@@ -198,7 +198,7 @@ Run 2 installs placeholders for three skills. Run 3 will implement these procedu
 
 `novelty-check`, `statistical-review`, `paper-review` and `research-retro` exist as registry entries with status `planned` and a SKILL.md that states they are not implemented.
 
-### Workflow improvement (planned for run 3)
+### Workflow improvement (`nstack/retro.py`)
 
 `nstack retro` reads `events.jsonl` across finished tasks and counts four things:
 
@@ -209,7 +209,7 @@ Run 2 installs placeholders for three skills. Run 3 will implement these procedu
 
 It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `config/` or `workflows/`. It never applies them. The user applies a proposal by editing the files, which are in git, so rollback is `git revert`. Proposals that loosen a protected key are rejected when they are generated.
 
-### Parallel work (planned for run 3)
+### Parallel work (`nstack/parallel.py`)
 
 - `nstack parallel waves` groups plan steps into waves from their `requires` edges and declared file sets. It puts two steps in the same wave only if they are independent and their file sets do not overlap.
 - `nstack worktree add <task> <step>` creates `git worktree` checkouts under `.nstack/worktrees/`.
@@ -227,13 +227,13 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 | gstack, pstack and host adapters | implemented |
 | gbrain adapter (recall, propose, approved commit) | implemented |
 | Installer, uninstaller, doctor | implemented |
-| RStack experiment-design, research-hillclimb, reproducibility-check | placeholders; planned for run 3 |
+| RStack experiment-design, research-hillclimb, reproducibility-check | implemented |
 | RStack novelty-check, statistical-review, paper-review, research-retro | planned |
 | Budget: wall-clock time and experiment counts | implemented; GPU hours, tokens and cost count only when recorded |
-| Parallel waves, worktrees, locks | planned for run 3 |
-| Retro proposals | planned for run 3 |
+| Parallel waves, worktrees, locks | implemented |
+| Retro proposals | implemented |
 | SSH and Slurm executors | planned |
-| Benchmark harness | planned for run 3 |
+| Benchmark harness | implemented; no results yet |
 
 This table is updated at the end of each phase to match what the tests cover.
 

@@ -1,0 +1,73 @@
+# Host compatibility
+
+Entry statuses mirror `registry/skills.json`. Availability assumes the upstream is installed. NStack does not install upstream packs. `degraded` means the host uses the built-in agent or a limited invocation.
+
+| Entry | Claude Code | Codex | Cursor | Other Skills-compatible agents |
+| --- | --- | --- | --- | --- |
+| gstack.router | available | available | unsupported | unsupported |
+| gstack.autoplan | available | available | unsupported | unsupported |
+| gstack.office-hours | available | available | unsupported | unsupported |
+| gstack.plan-ceo-review | available | available | unsupported | unsupported |
+| gstack.plan-eng-review | available | available | unsupported | unsupported |
+| gstack.plan-design-review | available | available | unsupported | unsupported |
+| gstack.design-review | available | available | unsupported | unsupported |
+| gstack.review | available | available | unsupported | unsupported |
+| gstack.qa | available | available | unsupported | unsupported |
+| gstack.qa-only | available | available | unsupported | unsupported |
+| gstack.ship | available | available | unsupported | unsupported |
+| gstack.land-and-deploy | available | available | unsupported | unsupported |
+| gstack.document-release | available | available | unsupported | unsupported |
+| gstack.ios-qa | available | available | unsupported | unsupported |
+| gstack.ios-fix | available | available | unsupported | unsupported |
+| gstack.browse | available | available | unsupported | unsupported |
+| gstack.learn | available | available | unsupported | unsupported |
+| pstack.playbook.investigation | available | unsupported | available | unsupported |
+| pstack.playbook.bug-fix | available | unsupported | available | unsupported |
+| pstack.playbook.perf-issue | available | unsupported | available | unsupported |
+| pstack.playbook.hillclimb | available | unsupported | available | unsupported |
+| pstack.playbook.feature | available | unsupported | available | unsupported |
+| pstack.playbook.refactoring | available | unsupported | available | unsupported |
+| pstack.playbook.prototype | available | unsupported | available | unsupported |
+| pstack.playbook.eval | available | unsupported | available | unsupported |
+| pstack.playbook.opening-a-pr | available | unsupported | available | unsupported |
+| pstack.playbook.babysit | available | unsupported | available | unsupported |
+| pstack.playbook.shipping | available | unsupported | available | unsupported |
+| pstack.playbook.autonomous-run | available | unsupported | available | unsupported |
+| pstack.playbook.autopilot-full | degraded | unsupported | available | unsupported |
+| pstack.playbook.autopilot-stack | degraded | unsupported | available | unsupported |
+| pstack.playbook.multi-phase-plan | available | unsupported | available | unsupported |
+| pstack.playbook.session-pickup | available | unsupported | available | unsupported |
+| pstack.playbook.pause-safely | available | unsupported | available | unsupported |
+| pstack.skill.poteto-mode | available | unsupported | available | unsupported |
+| pstack.skill.interrogate | available | unsupported | available | unsupported |
+| pstack.skill.architect | available | unsupported | available | unsupported |
+| pstack.skill.benchmark-checklist | available | unsupported | available | unsupported |
+| pstack.skill.tdd | available | unsupported | available | unsupported |
+| pstack.skill.blast-radius | available | unsupported | available | unsupported |
+| pstack.skill.automate-me | available | unsupported | available | unsupported |
+| pstack.skill.reflect | available | unsupported | available | unsupported |
+| pstack.skill.recall | available | unsupported | available | unsupported |
+| pstack.skill.swarm | available | unsupported | available | unsupported |
+| pstack.skill.arena | available | unsupported | available | unsupported |
+| builtin.implement | available | available | available | unsupported |
+| builtin.review | available | available | available | unsupported |
+| builtin.test | available | available | available | unsupported |
+| builtin.investigate | available | available | available | unsupported |
+| builtin.commit | available | available | available | unsupported |
+| builtin.release-notes | available | available | available | unsupported |
+| rstack.experiment-design | available | available | degraded | unsupported |
+| rstack.research-hillclimb | available | available | degraded | unsupported |
+| rstack.reproducibility-check | available | available | degraded | unsupported |
+| rstack.novelty-check | planned | planned | planned | unsupported |
+| rstack.statistical-review | planned | planned | planned | unsupported |
+| rstack.paper-review | planned | planned | planned | unsupported |
+| rstack.research-retro | planned | planned | planned | unsupported |
+| gbrain.recall | available | available | available | unsupported |
+| gbrain.save | available | available | available | unsupported |
+| builtin.open-pr | available | available | available | unsupported |
+
+## Fallbacks
+
+PStack has no supported Codex adapter. NStack selects built-in agent work with the playbook done criteria. PStack autopilot is degraded on Claude Code because it depends on Cursor cloud agents and `/loop`. Gstack is not registered for Cursor; the built-in agent handles unavailable steps. RStack skill installation is degraded on Cursor; its CLI can still be used directly. Other Skills-compatible agents need a host adapter before registry entries become available.
+
+NStack CLI planning, state, RStack and retro are host-independent. Host invocation of installed skills still depends on each host. Approval gates are advisory.

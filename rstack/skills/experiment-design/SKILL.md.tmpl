@@ -1,6 +1,12 @@
 ---
 name: experiment-design
-description: Placeholder for NStack experiment design.
+description: Define and freeze an evaluable experiment plan.
 ---
 
-TODO (run 3): Define the research question, hypotheses, metrics, splits, baselines, ablations, seeds, budget, and stop rule in an experiment specification. Until implemented, perform this work manually and label the result as not produced by an NStack skill.
+1. Interview the user about the research question and read the repository's data, evaluator, and prior experiments.
+2. Run `{{NSTACK_CLI}} research init TASK` (or `--dir D` for a project directory).
+3. Fill `experiment.toml`: falsifiable hypotheses with expected directions; metric name, direction, unit and definition; train, dev, and locked test splits; baselines, controls and ablations.
+4. List evaluation code and data manifests in `evaluator.files`. State seeds, statistical test, alpha, correction, minimum effect and power limits.
+5. Estimate GPU hours, trial count and wall time. Define the stop rule before running trials.
+6. Run `{{NSTACK_CLI}} research validate TASK` and fix every problem.
+7. Show the plan and compute estimate to the user. Freeze with `{{NSTACK_CLI}} research freeze TASK` only after agreement. Later changes require `--refreeze --reason R` and mark earlier trials pre-refreeze.

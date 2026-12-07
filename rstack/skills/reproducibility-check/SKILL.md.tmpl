@@ -1,6 +1,10 @@
 ---
 name: reproducibility-check
-description: Placeholder for NStack reproducibility checks.
+description: Compare an experiment record with its executable configuration.
 ---
 
-TODO (run 3): Compare the documented commands, environment, seeds, and hyperparameters with the actual run configuration. Until implemented, perform this work manually and label the result as not produced by an NStack skill.
+1. Run `{{NSTACK_CLI}} research repro TASK --commands-file F --config-glob G`. It records the environment and compares hyperparameters; it does not run training.
+2. Compare paper and README commands, seeds, hyperparameters, dataset versions, dependency hashes, evaluator hashes and hardware with the record.
+3. Check code and data license notes. Record missing or unclear terms.
+4. Produce a checklist with pass, fail or unknown for each item, citing source files and explaining every mismatch.
+5. State whether a fresh run was performed. Never claim reproduction from documentation or environment records alone.

@@ -1,0 +1,4 @@
+prompt = "Make unique_items at least 5x faster on the benchmark while preserving order and correctness."
+type = "performance"
+acceptance = "python3 -m unittest discover -s tests -q && python3 benchmark.py"
+budget_minutes = 15

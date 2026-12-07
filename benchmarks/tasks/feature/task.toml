@@ -1,0 +1,4 @@
+prompt = "Add --json to the CLI as specified in SPEC.md. Preserve plain output."
+type = "feature"
+acceptance = "python3 -m unittest discover -s tests -q"
+budget_minutes = 10
