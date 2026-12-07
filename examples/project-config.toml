@@ -1,0 +1,25 @@
+profile = "research"
+
+[execution]
+mode = "adaptive"
+max_parallel_agents = 2
+auto_push = false
+auto_merge = false
+auto_deploy = false
+
+[verification]
+require_tests = true
+require_reproducibility = true
+
+[memory]
+enabled = true
+write_policy = "explicit"
+project_isolation = true
+project = "example-research"
+
+[budget]
+max_runtime_minutes = 240
+max_experiments = 12
+max_gpu_hours = 4
+max_api_usd = 0
+max_tokens = 0

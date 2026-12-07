@@ -1,0 +1,18 @@
+# TODO
+
+## Done (0.1.0 MVP)
+
+- Phases 1 and 2 of the design brief, plus the Phase 3 to 5 items marked done in docs/roadmap.md.
+
+## Next
+
+- Install pstack (`/plugin marketplace add cursor/plugins`, `/plugin install pstack@cursor-plugins`) and run a real Claude Code task through the pstack playbooks. pstack steps have only been tested with fake installs.
+- The skill should make the agent record events as each step runs. Claude Code recorded them all at the end and skipped `budget check` and `memory propose`.
+- Run the benchmark study (docs/roadmap.md Phase 5). This needs the user's approval because it uses paid model quota.
+- RStack novelty-check, statistical-review, paper-review, research-retro.
+- GPU sampling for budgets; CI.
+
+## For the user
+
+- Approve pushing the branch feat/mvp-orchestrator and opening a PR.
+- Decide whether to install NStack at user scope (`./install.sh --host both --scope user`).

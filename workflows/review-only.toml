@@ -1,0 +1,12 @@
+name = "review-only"
+description = "review-only"
+[[steps]]
+id = "review"
+capability = "code_review"
+fallback = ["pstack.skill.interrogate", "builtin.review"]
+requires = []
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Report-only review. Do not edit files."
+owner = "gstack.review"

@@ -1,0 +1,53 @@
+name = "refactoring"
+description = "refactoring"
+[[steps]]
+id = "inspect"
+capability = "investigation"
+fallback = []
+requires = []
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Inspect architecture and pin current behavior."
+owner = "builtin.investigate"
+[[steps]]
+id = "refactor"
+capability = "refactoring"
+fallback = ["builtin.implement"]
+requires = ["inspect"]
+stop_before = ["open_pr", "push", "merge"]
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Preserve behavior. Success is not measured by added lines; prefer deletion and simplification."
+owner = "pstack.playbook.refactoring"
+[[steps]]
+id = "verify"
+capability = "verification"
+fallback = []
+requires = ["refactor"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete verify and report evidence."
+owner = "builtin.test"
+[[steps]]
+id = "independent_review"
+capability = "independent_review"
+fallback = ["pstack.skill.interrogate", "builtin.review"]
+requires = ["verify"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Report-only independent review. Do not edit files."
+owner = "gstack.review"
+when = "independent_review"
+[[steps]]
+id = "open_pr"
+capability = "open_pr"
+fallback = ["builtin.open-pr"]
+requires = ["verify"]
+stop_before = []
+gates = ["open_pr", "push"]
+done_when = ["Report outcome with evidence."]
+brief = "Prepare publication and stop for approval."
+owner = "pstack.playbook.opening-a-pr"

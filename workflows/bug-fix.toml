@@ -1,0 +1,32 @@
+name = "bug-fix"
+description = "bug-fix"
+[[steps]]
+id = "fix"
+capability = "debugging"
+fallback = ["builtin.implement"]
+requires = []
+stop_before = ["open_pr", "push", "merge"]
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Find root cause, reproduce failure, make a minimal fix and add a regression test."
+owner = "pstack.playbook.bug-fix"
+[[steps]]
+id = "verify"
+capability = "verification"
+fallback = []
+requires = ["fix"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete verify and report evidence."
+owner = "builtin.test"
+[[steps]]
+id = "open_pr"
+capability = "open_pr"
+fallback = ["builtin.open-pr"]
+requires = ["verify"]
+stop_before = []
+gates = ["open_pr", "push"]
+done_when = ["Report outcome with evidence."]
+brief = "Prepare publication and stop for approval."
+owner = "pstack.playbook.opening-a-pr"

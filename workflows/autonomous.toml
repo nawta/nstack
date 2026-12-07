@@ -1,0 +1,64 @@
+name = "autonomous"
+description = "autonomous"
+[[steps]]
+id = "architecture"
+capability = "architecture_review"
+fallback = ["builtin.investigate"]
+requires = []
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete architecture and report evidence."
+owner = "gstack.plan-eng-review"
+[[steps]]
+id = "acceptance"
+capability = "investigation"
+fallback = []
+requires = ["architecture"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Define acceptance criteria and record them in task state."
+owner = "builtin.investigate"
+[[steps]]
+id = "execute"
+capability = "autonomous_control"
+fallback = ["builtin.implement"]
+requires = ["acceptance"]
+stop_before = ["merge"]
+gates = ["push", "open_pr"]
+done_when = ["Report outcome with evidence."]
+brief = "Execute the autonomous stack; stop before merge."
+owner = "pstack.playbook.autopilot-stack"
+[[steps]]
+id = "verify"
+capability = "verification"
+fallback = []
+requires = ["execute"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete verify and report evidence."
+owner = "builtin.test"
+[[steps]]
+id = "independent_review"
+capability = "independent_review"
+fallback = ["pstack.skill.interrogate", "builtin.review"]
+requires = ["verify"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Report-only independent review. Do not edit files."
+owner = "gstack.review"
+when = "independent_review"
+[[steps]]
+id = "browser_qa"
+capability = "browser_qa"
+fallback = []
+requires = ["verify"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete browser_qa and report evidence."
+owner = "gstack.qa-only"
+when = "touches_ui"

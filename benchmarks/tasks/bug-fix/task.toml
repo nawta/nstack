@@ -1,0 +1,4 @@
+prompt = "Fix the inclusive range sum bug and make the tests pass."
+type = "bug-fix"
+acceptance = "python3 -m unittest discover -s tests -q"
+budget_minutes = 10

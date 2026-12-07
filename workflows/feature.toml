@@ -1,0 +1,65 @@
+name = "feature"
+description = "feature"
+[[steps]]
+id = "recall"
+capability = "memory_read"
+fallback = ["pstack.skill.recall"]
+requires = []
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete recall and report evidence."
+owner = "gbrain.recall"
+when = "memory_enabled"
+[[steps]]
+id = "implement"
+capability = "implementation"
+fallback = ["builtin.implement"]
+requires = ["recall"]
+stop_before = ["open_pr", "push", "merge"]
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete implement and report evidence."
+owner = "pstack.playbook.feature"
+[[steps]]
+id = "verify"
+capability = "verification"
+fallback = []
+requires = ["implement"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Complete verify and report evidence."
+owner = "builtin.test"
+[[steps]]
+id = "independent_review"
+capability = "independent_review"
+fallback = ["pstack.skill.interrogate", "builtin.review"]
+requires = ["verify"]
+stop_before = []
+gates = []
+done_when = ["Report outcome with evidence."]
+brief = "Report-only independent review. Do not edit files."
+owner = "gstack.review"
+when = "independent_review"
+[[steps]]
+id = "open_pr"
+capability = "open_pr"
+fallback = ["builtin.open-pr"]
+requires = ["verify"]
+stop_before = []
+gates = ["open_pr", "push"]
+done_when = ["Report outcome with evidence."]
+brief = "Prepare publication and stop for approval."
+owner = "pstack.playbook.opening-a-pr"
+[[steps]]
+id = "memory_propose"
+capability = "memory_write"
+fallback = []
+requires = ["open_pr"]
+stop_before = []
+gates = ["memory_write"]
+done_when = ["Report outcome with evidence."]
+brief = "Propose a memory candidate; save only after approval."
+owner = "gbrain.save"
+when = "memory_enabled"

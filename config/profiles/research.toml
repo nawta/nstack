@@ -1,0 +1,5 @@
+profile = "research"
+[verification]
+require_reproducibility = true
+[providers.rstack]
+enabled = true

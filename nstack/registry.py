@@ -1,0 +1,133 @@
+import json
+import os
+import subprocess
+from pathlib import Path
+
+from .paths import repo_root, home as default_home
+
+SIDE_EFFECTS = ("edits_files", "commits", "pushes", "opens_pr", "merges", "deploys", "writes_memory", "writes_memory_conditional", "calls_paid_api")
+HOSTS = ("claude", "codex", "cursor")
+STATUSES = ("available", "degraded", "unsupported", "planned")
+
+
+def load(name):
+    return json.loads((repo_root() / f"registry/{name}.json").read_text())
+
+
+def skills():
+    return load("skills")
+
+
+def capabilities():
+    return load("capabilities")
+
+
+def by_id(skill_id):
+    return next((s for s in skills() if s["id"] == skill_id), None)
+
+
+def query(capability=None, provider=None):
+    return [s for s in skills() if (capability is None or capability in s["capabilities"]) and (provider is None or s["provider"] == provider)]
+
+
+def validate():
+    entries = skills()
+    ids = [s["id"] for s in entries]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Duplicate skill id")
+    caps = capabilities()
+    for s in entries:
+        for field in ("id", "provider", "kind", "upstream_path", "capabilities", "side_effects", "read_only", "orchestrator", "inputs", "outputs", "permissions", "done_when", "invoke", "status", "notes"):
+            if field not in s:
+                raise ValueError(f"{s.get('id')}: missing {field}")
+        if s["kind"] not in ("skill", "playbook", "builtin") or s["provider"] not in ("gstack", "pstack", "gbrain", "rstack", "builtin"):
+            raise ValueError(f"{s['id']}: invalid kind/provider")
+        if set(s["side_effects"]) != set(SIDE_EFFECTS) or not all(isinstance(v, bool) for v in s["side_effects"].values()):
+            raise ValueError(f"{s['id']}: invalid side effects")
+        if set(s["status"]) != set(HOSTS) or not set(s["status"].values()) <= set(STATUSES):
+            raise ValueError(f"{s['id']}: invalid status")
+        if set(s["invoke"]) != set(HOSTS):
+            raise ValueError(f"{s['id']}: invalid invoke")
+        for cap in s["capabilities"]:
+            if cap not in caps:
+                raise ValueError(f"{s['id']}: unknown capability {cap}")
+    for cap, spec in caps.items():
+        if not isinstance(spec["exclusive"], bool) or any(x not in ids for x in spec["owners"]):
+            raise ValueError(f"Invalid capability: {cap}")
+    return {"valid": True, "skills": len(entries), "capabilities": len(caps)}
+
+
+def _plugin_skill(base):
+    """Walk only the usual plugin cache depth, without following links."""
+    if not base.is_dir():
+        return None
+    for root, dirs, files in os.walk(base, followlinks=False):
+        current = Path(root)
+        if len(current.relative_to(base).parts) > 9:
+            dirs[:] = []
+            continue
+        dirs[:] = [d for d in dirs if not (current / d).is_symlink()]
+        if current.name == "poteto-mode" and "pstack" in current.parts and "SKILL.md" in files:
+            return current / "SKILL.md"
+    return None
+
+
+def detect_availability(home=None, project_dir=None, host="claude"):
+    home = Path(home or default_home()).expanduser().resolve()
+    project = Path(project_dir).resolve() if project_dir else None
+    if host not in HOSTS:
+        raise ValueError(f"Unknown host: {host}")
+    roots = []
+    if host == "claude":
+        roots = [home / ".claude/skills/gstack"]
+        if project:
+            roots.append(project / ".claude/skills/gstack")
+    elif host == "codex":
+        roots = [home / ".codex/skills/gstack"]
+        roots += sorted((home / ".codex/skills").glob("gstack-*"))
+        if project:
+            roots += [project / ".agents/skills/gstack"] + sorted((project / ".agents/skills").glob("gstack-*"))
+    root = next((r for r in roots if (r / "SKILL.md").is_file()), None)
+    installed = root is not None
+    skills_found = {}
+    for item in query(provider="gstack"):
+        if item["orchestrator"]:
+            continue
+        name = item["id"].split(".", 1)[1]
+        if host == "claude":
+            found = any((r / name / "SKILL.md").is_file() for r in roots)
+        elif host == "codex":
+            found = (home / ".codex/skills" / f"gstack-{name}" / "SKILL.md").is_file() or bool(project and (project / ".agents/skills" / f"gstack-{name}" / "SKILL.md").is_file())
+        else:
+            found = False
+        skills_found[item["id"]] = found
+    commit = None
+    version = None
+    if root:
+        version_file = root / "VERSION"
+        if version_file.is_file():
+            version = version_file.read_text().strip()
+        if (root / ".git").exists():
+            try:
+                result = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=5)
+                if result.returncode == 0:
+                    commit = result.stdout.strip()
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    plugin = _plugin_skill(home / (".cursor/plugins" if host == "cursor" else ".claude/plugins")) if host != "codex" else None
+    mirror = False
+    if host == "codex":
+        mirror = any((base / "poteto-mode/SKILL.md").is_file() for base in [home / ".codex/skills", project / ".agents/skills" if project else home / ".agents/skills"])
+    paths = {}
+    if plugin:
+        paths["poteto_mode"] = str(plugin.resolve())
+        paths["playbooks_dir"] = str((plugin.parent / "playbooks").resolve())
+        for item in query(provider="pstack"):
+            if item["kind"] == "playbook":
+                playbook = plugin.parent / "playbooks" / Path(item["upstream_path"]).name
+                if playbook.is_file(): paths[item["id"]] = str(playbook.resolve())
+    from .adapters import gbrain
+    health = gbrain.health()
+    gstack = {"installed": installed, "root": str(root.resolve()) if root else None, "commit": commit, "version": version, "matches_pin": commit == load("upstreams")["gstack"]["pinned_commit"] if commit else False, "skills": skills_found}
+    pstack = {"installed": bool(plugin), "status": "degraded" if host == "codex" else "available" if plugin else "unavailable", "poteto_mode_path": paths.get("poteto_mode"), "playbooks_dir": paths.get("playbooks_dir"), "unofficial_mirror_detected": mirror}
+    return {"providers": {"gstack": installed, "pstack": bool(plugin), "gbrain": health["available"], "builtin": True, "rstack": True}, "paths": paths, "gstack": gstack, "pstack": pstack, "gbrain": health}

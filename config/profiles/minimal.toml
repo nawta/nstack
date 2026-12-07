@@ -1,0 +1,13 @@
+profile = "minimal"
+[providers.gstack]
+enabled = false
+[providers.pstack]
+enabled = false
+[providers.gbrain]
+enabled = false
+[providers.rstack]
+enabled = false
+[verification]
+independent_review = "never"
+[memory]
+enabled = false

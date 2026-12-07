@@ -1,0 +1,15 @@
+---
+name: rstack-research-hillclimb
+description: Run bounded, recorded dev-split research trials.
+---
+
+This adapts the trial pattern in `pstack/skills/poteto-mode/playbooks/hillclimb.md` and references `karpathy/autoresearch` as a loop design. No upstream text is copied.
+
+1. Read the frozen experiment, budget and stop rule. Run the baseline first on the dev split.
+2. Before each trial, run `{{NSTACK_CLI}} research verify-frozen TASK`. Stop if an evaluator or manifest changed. Never alter evaluator files or metric definitions to raise a score.
+3. Change one hypothesis at a time. Use only the dev split. Label runs exploratory or confirmatory and record their seed and candidate commit.
+4. Record every run, including discarded candidates and crashes, with `{{NSTACK_CLI}} research trial TASK --hypothesis H --phase exploratory --split dev --metric VALUE --seed S --status keep|discard|crash`.
+5. Compare with the baseline under the metric direction. If the difference is within noise, run multiple seeds before retaining it.
+6. Check trial and compute budgets after each loop. Stop at the declared rule. Keep failed hypotheses in the record.
+7. Request explicit user approval for `final_test_set`. After that approval is recorded, run `{{NSTACK_CLI}} research confirm TASK --metric VALUE` once for this freeze.
+8. Finish with `{{NSTACK_CLI}} research summary TASK`. Report exploration and confirmation separately. The command computes no p-values.
