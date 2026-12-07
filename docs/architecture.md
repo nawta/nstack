@@ -223,16 +223,17 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 
 | Component | Status in this MVP |
 | --- | --- |
-| Registry, classifier, router, workflows | implemented |
+| Registry, classifier (with confidence), router, workflows | implemented |
+| Evidence check on `step done` (changes or test results after `step start`) | implemented; overrides are logged |
 | Conflict detection, recursion guard, approval gates, protected settings | implemented; gates are advisory |
 | Task state, events, checkpoints, resume | implemented |
 | gstack, pstack and host adapters | implemented |
 | gbrain adapter (recall, propose, approved commit) | implemented |
 | Installer, uninstaller, doctor | implemented |
-| RStack experiment-design, research-hillclimb, reproducibility-check | implemented |
+| RStack `rstack-experiment-design`, `rstack-research-hillclimb`, `rstack-reproducibility-check` | implemented |
 | RStack novelty-check, statistical-review, paper-review, research-retro | planned |
 | Budget: wall-clock time and experiment counts | implemented; GPU hours, tokens and cost count only when recorded |
-| Parallel waves, worktrees, locks | implemented |
+| Parallel waves, worktrees, locks | implemented as helpers; no scheduler launches parallel agents |
 | Retro proposals | implemented |
 | SSH and Slurm executors | planned |
 | Benchmark harness | implemented; no results yet |
