@@ -1,6 +1,5 @@
 import copy
 import fcntl
-import hashlib
 import json
 import os
 import uuid
@@ -10,7 +9,7 @@ from pathlib import Path
 
 from . import policy, reading, registry
 from .paths import state_root
-from .text import visible
+from .text import fingerprint, visible
 
 
 def _redact(value):
@@ -102,9 +101,9 @@ def every(root=None):
 
 
 def request_id(request):
-    """What tells the same request. It is taken before anything in the request is redacted."""
+    """What tells the same request."""
     words = request.split()
-    return hashlib.sha256(" ".join(words[1:] if words and words[0].lower() in CALLS else words).encode(errors="surrogatepass")).hexdigest()
+    return fingerprint(" ".join(words[1:] if words and words[0].lower() in CALLS else words))
 
 
 def _same_request(one, other):
@@ -130,7 +129,7 @@ def _new(plan, request, parent=None, parent_step=None):
     task_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     timestamp = now()
     steps = plan["steps"]
-    return {"task_id":task_id,"task_type":plan["task_type"],"user_intent":request,"request_id":request_id(request),"requirements":[],"constraints":[],"acceptance_criteria":[],"current_phase":"planned","selected_skills":steps,"reading":plan.get("reading"),"supersedes":plan.get("supersedes"),"design_decisions":[],"modified_files":[],"test_results":[],"review_findings":[],"experiment_results":[],"known_failures":[],"failures_since_reopen":{},"block_reason":None,"remaining_tasks":[],"unverified_done":[],"resource_budget":{"limits":{},"used":{},"unmeasured":[]},"approvals":{},"orchestrator_depth":parent["orchestrator_depth"]+1 if parent else 0,"parent_task":parent["task_id"] if parent else None,"parent_step":parent_step,"status":"active","created_at":timestamp,"updated_at":timestamp,"profile":plan["profile"],"host":plan["host"],"step_status":{s["id"]:"skipped" if s["status"]=="skipped" else "blocked" if s["status"]=="blocked" else "pending" for s in steps}}
+    return {"task_id":task_id,"task_type":plan["task_type"],"user_intent":request,"request_id":request_id(request),"requirements":[],"constraints":[],"acceptance_criteria":[],"current_phase":"planned","selected_skills":steps,"reading":plan.get("reading"),"target_id":fingerprint(plan["reading"]["target"]) if plan.get("reading") else None,"supersedes":plan.get("supersedes"),"design_decisions":[],"modified_files":[],"test_results":[],"review_findings":[],"experiment_results":[],"known_failures":[],"failures_since_reopen":{},"block_reason":None,"remaining_tasks":[],"unverified_done":[],"resource_budget":{"limits":{},"used":{},"unmeasured":[]},"approvals":{},"orchestrator_depth":parent["orchestrator_depth"]+1 if parent else 0,"parent_task":parent["task_id"] if parent else None,"parent_step":parent_step,"status":"active","created_at":timestamp,"updated_at":timestamp,"profile":plan["profile"],"host":plan["host"],"step_status":{s["id"]:"skipped" if s["status"]=="skipped" else "blocked" if s["status"]=="blocked" else "pending" for s in steps}}
 
 
 def _store(item, root):
@@ -170,8 +169,17 @@ def barred(item, tasks):
         return f"The parent of task {name} is gone"
     parent = tasks[item["parent_task"]]
     if parent["step_status"].get(item["parent_step"]) in ("done", "skipped"):
-        return f"Step {item['parent_step']} of the parent task is over, so its child {name} has no work left"
+        return f"Step {item['parent_step']} of the parent task is over, so its child {name} has no work left. End it with nstack close {name} --reason R"
     return barred(parent, tasks)
+
+
+def _not_ready(parent, step):
+    """Why no child may work for this step yet, as the error to raise, or None when the step could start now or runs."""
+    if parent["step_status"][step] != "running" and (unmet := _unmet(parent, step)):
+        return StepDependencyError(f"Step {step} of the parent task {parent['task_id']} requires completed steps: {', '.join(unmet)}. Its child can work after them")
+    if missing := policy.gate_check(parent, step):
+        return policy.ApprovalRequired(f"Step {step} of the parent task {parent['task_id']} needs the user's approval for {', '.join(missing)} before its child can work. {policy.ask_user(parent['task_id'], *missing)}")
+    return None
 
 
 def refusal(item, tasks, during=("active",)):
@@ -186,7 +194,7 @@ def refusal(item, tasks, during=("active",)):
     if item["status"] not in during:
         return policy.stopped(item)
     parent = tasks.get(item["parent_task"])
-    return refusal(parent, tasks) if parent else None
+    return (refusal(parent, tasks) or _not_ready(parent, item["parent_step"])) if parent else None
 
 
 def permit(item, root=None, during=("active",)):
@@ -198,6 +206,11 @@ def rivals(item, tasks, leaving=()):
     """The tasks for the same request that can still run, when this task or the other one is a writing task."""
     return [name for name, other in tasks.items() if name != item["task_id"] and name not in leaving and other["status"] in ("active", "blocked") and set(other["step_status"]) - over(other)
             and (item.get("reading") or other.get("reading")) and _same_request(item, other) and not barred(other, tasks)]
+
+
+def lineage(parent_id, parent_step, tasks, old=None):
+    """The parent and the parent step of a new task. A task that replaces a child works for the same step, unless the command names another one."""
+    return (tasks[old]["parent_task"], tasks[old]["parent_step"]) if old and parent_id is None else (parent_id, parent_step)
 
 
 def check_parent(parent_id, parent_step, tasks, leaving=()):
@@ -226,7 +239,8 @@ def save(plan, request, parent_id=None, parent_step=None, budget=None, approvals
             if later := _successor(old, tasks):
                 raise policy.PolicyConflict(f"Task {old} was already replaced by {later}. Add --supersedes {later} to replace that one")
             leaving = _family(old, tasks)
-        parent = check_parent(parent_id, parent_step, tasks, leaving) if parent_id else None
+        parent_id, parent_step = lineage(parent_id, parent_step, tasks, old)
+        parent = check_parent(parent_id, parent_step, tasks, leaving) if parent_id is not None else None
         if parent:
             policy.check_child(plan, parent, parent_step)
         item = _new(plan, request, parent, parent_step)
@@ -311,8 +325,9 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         raise EvidenceError("--force, --no-changes and --unverified need --note with the reason")
     def change(state):
         if step not in state["step_status"]: raise ValueError(f"Unknown step: {step}")
-        permit(state, root)
         current = state["step_status"][step]
+        # A running attempt can be ended in any task, so that none is on record as running after its task lost the right to work.
+        if (action, current) != ("fail", "running"): permit(state, root)
         allowed = {"start": ("pending", "failed"), "done": ("running",), "fail": ("running",), "skip": ("pending", "failed")}
         if current not in allowed[action]: raise ValueError(f"Cannot {action} step {step} from {current}")
         selected = next(s for s in state["selected_skills"] if s["id"] == step)
@@ -350,11 +365,11 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
                 state["failures_since_reopen"] = rebuilt
             counts = state["failures_since_reopen"]
             counts[step] = counts.get(step, 0) + 1
-            if counts[step]>=2:
+            if counts[step]>=2 and state["status"]=="active":
                 state["status"]="blocked"
                 state["block_reason"]={"kind":"failures","step":step}
     result=mutate(task_id,change,"unverified_done" if action == "done" and unverified else "step_"+action,step,{"note":note,"no_changes":no_changes,"force":force},root)
-    if result["status"]=="blocked": checkpoint(task_id,"second failure",root)
+    if action=="fail" and result.get("block_reason")=={"kind":"failures","step":step}: checkpoint(task_id,"second failure",root)
     return result
 
 

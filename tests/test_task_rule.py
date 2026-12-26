@@ -77,6 +77,11 @@ class RuleCase(WritingCase):
         code, out, error = WritingCase.cli(self, "plan", request, "--type", kind, *given, "--child-of", parent, "--step", step, "--json")
         return code, json.loads(out)["task_id"] if not code else None, error
 
+    def replace(self, old, request, *options, kind="prose-polish", **changes):
+        """The exit code, the id and the error of a plan that the command line saves in the place of another."""
+        code, out, error = WritingCase.cli(self, "plan", request, "--type", kind, "--reading", json.dumps(least(kind, **changes), ensure_ascii=False), "--supersedes", old, *options, "--json")
+        return code, json.loads(out).get("task_id") if out else None, error
+
     def call(self, command, arguments, task, step="polish"):
         names = {TASK: task, STEP: step, CANDIDATE: self.candidate(task), FOLDER: str(self.root / "experiment")}
         return self.cli(*command, *(names.get(x, x) for x in arguments))
@@ -285,6 +290,137 @@ class ChildTests(RuleCase):
         self.assertIn(f"Task {parent} is closed", error)
         self.assertEqual(self.cli("reopen", parent, "--reason", "now")[0], 0)
         self.assertEqual(self.cli("step", "start", child, "polish")[0], 0)
+
+    def test_a_task_that_replaces_a_child_works_for_the_same_step_with_the_same_authority(self):
+        request = "Polish my abstract. Do not edit any files."
+        parent = self.task(request=request, refuse="all", limits=["Do not edit any files."], ruled_out=["text"])
+        child = self.child(parent, "polish", request="Polish line 1")[1]
+        for changes, code, reason in (({"text": "edit"}, 2, "step polish of its parent does not allow this edit"), ({"language": "en", "use": ["humanizer"]}, 1, "the parent task rules out humanizer")):
+            for options in ((), ("--no-save",)):
+                with self.subTest(reading=changes, options=options):
+                    result = self.replace(child, "Polish line 1", *options, **changes)
+                    self.assertEqual((result[0], result[1]), (code, None))
+                    self.assertIn(reason, result[2])
+                    self.assertEqual(state.get(child)["status"], "active")
+        code, second, error = self.replace(child, "Polish line 1", language="en")
+        self.assertEqual((code, error), (0, ""))
+        item = state.get(second)
+        self.assertEqual((item["parent_task"], item["parent_step"], item["orchestrator_depth"], item["selected_skills"][0]["owner"]), (parent, "polish", 1, "builtin.write"))
+        self.assertIn("Do not edit any files.", item["selected_skills"][0]["brief"])
+        # The task that replaces the second one keeps them too, and it stops with the parent.
+        third = self.replace(second, "Polish line 1")[1]
+        self.assertEqual(state.get(third)["parent_task"], parent)
+        state.close(parent, "later")
+        self.assertEqual(self.cli("step", "start", third, "polish")[0], 1)
+        self.assertEqual(self.replace(third, "Polish line 1")[0], 2)
+
+    def test_a_task_that_replaces_a_child_can_name_another_parent_which_is_checked(self):
+        first, second, closed = self.task(text="edit"), self.task(text="edit"), self.task(text="edit")
+        state.close(closed, "done")
+        proposal = self.task()
+        child = self.child(first, "polish", request="Polish line 1", text="edit")[1]
+        for parent in (closed, proposal):
+            self.assertEqual(self.replace(child, "Polish line 1", "--child-of", parent, "--step", "polish", text="edit")[0], 2)
+        for options in (("--step", "polish"), ("--child-of", second), ("--child-of", "", "--step", "polish"), ("--child-of", "", "--step", "")):
+            with self.subTest(options=options):
+                self.assertEqual(self.replace(child, "Polish line 1", *options, text="edit")[0], 1)
+        self.assertEqual(state.get(child)["status"], "active")
+        code, task, error = self.replace(child, "Polish line 1", "--child-of", second, "--step", "polish", text="edit")
+        self.assertEqual((code, error, state.get(task)["parent_task"]), (0, "", second))
+
+    def test_an_empty_parent_or_an_empty_task_to_replace_is_not_the_same_as_none(self):
+        for options in (("--child-of", "", "--step", ""), ("--supersedes", "")):
+            with self.subTest(options=options):
+                self.assertEqual(WritingCase.cli(self, "plan", "Polish line 1", "--type", "prose-polish", "--reading", json.dumps(least("prose-polish")), *options)[0], 1)
+        self.assertEqual(state.every(), {})
+
+    def test_a_child_that_edits_works_on_the_target_of_its_parent(self):
+        for above, step, kind, editing in (("prose-polish", "polish", "prose-polish", {"text": "edit"}), ("paper-figures", "design", "paper-figures", {"figures": "design"}), ("paper-revision", "revise", "paper-revision", {"manuscript": "revise"})):
+            parent = self.task(above, target="abstract.tex", **editing)
+            for target, allowed in (("appendix.tex", False), ("the first line of abstract.tex", False), ("abstract", False), ("abstract.tex", True)):
+                with self.subTest(parent=above, target=target):
+                    code, task, error = self.child(parent, step, kind, target=target, **editing)
+                    self.assertEqual(code, 0 if allowed else 2, error)
+                    if not allowed:
+                        self.assertIn('Give "target": "abstract.tex"', error)
+            # A child that changes no file may look elsewhere, and it cannot turn into one that does.
+            state.close(task, "next case")
+            request = f"Look at the appendix for the {above}"
+            code, task, error = self.child(parent, step, kind, target="appendix.tex", request=request)
+            self.assertEqual(code, 0, error)
+            self.assertEqual(self.replace(task, request, kind=kind, target="appendix.tex", **editing)[0], 2)
+
+    def test_two_targets_that_look_the_same_after_redaction_are_two_targets(self):
+        parent = self.task(target="the letter to a@example.org", text="edit")
+        self.assertNotIn("example.org", (state.task_dir(parent) / "state.json").read_text())
+        self.assertEqual(self.child(parent, "polish", target="the letter to b@example.org", text="edit")[0], 2)
+        self.assertEqual(self.child(parent, "polish", target="the letter to  a@example.org", text="edit")[0], 0)
+
+    def test_a_child_of_an_engineering_task_names_its_own_target(self):
+        parent = state.save(router.build_plan("Look at the paper pipeline", None, self.found, "claude", {"type": "feature", "state_root": self.state}), "Look at the paper pipeline")["task_id"]
+        self.assertEqual(self.child(parent, "implement", target="README.md", text="edit")[0], 0)
+
+    def test_a_child_is_planned_ahead_and_works_only_when_the_step_of_its_parent_can_start(self):
+        parent = self.task("paper-draft", text="edit", polish="edit", refuse="all")
+        child = self.child(parent, "polish", text="edit")[1]
+        before = (state.task_dir(child) / "state.json").read_bytes()
+        for done, waits_for in ((None, "draft, claims, rubric"), ("rubric", "draft, claims"), ("claims", "draft")):
+            if done:
+                state.step_transition(parent, "start", done)
+                state.step_transition(parent, "done", done, "test", unverified=True)
+            for command, arguments in WORKS.items():
+                if command != ("plan",):  # A child has no children in any state.
+                    with self.subTest(done=done, command=command):
+                        code, error = self.call(command, arguments, child)
+                        self.assertEqual(code, 2)
+                        self.assertIn(f"Step polish of the parent task {parent} requires completed steps: {waits_for}.", error)
+            shown = state.summary(child)
+            self.assertIsNone(shown["next_step"])
+            self.assertIn(f"requires completed steps: {waits_for}.", shown["cannot_run"])
+        self.assertEqual((state.task_dir(child) / "state.json").read_bytes(), before)
+        state.step_transition(parent, "skip", "draft")
+        self.assertEqual(state.summary(child)["next_step"], "polish")
+        self.assertEqual(self.cli("step", "start", child, "polish")[0], 0)
+
+    def test_a_child_works_for_a_step_that_runs_although_it_was_started_early(self):
+        parent = self.task("paper-draft", text="edit", polish="edit", refuse="all")
+        child = self.child(parent, "polish", text="edit")[1]
+        state.step_transition(parent, "start", "polish", "the user has the draft", force=True)
+        self.assertEqual(self.cli("step", "start", child, "polish")[0], 0)
+
+    def test_a_child_waits_for_the_approvals_of_the_step_of_its_parent(self):
+        parent = self.task(text="edit", document="paper", language="en")
+        self.assertEqual(state.get(parent)["selected_skills"][0]["gates"], ["paid_api"])
+        child = self.child(parent, "polish", text="edit", refuse=["humanizer_academic"], document="paper", language="en")[1]
+        code, error = self.cli("step", "start", child, "polish")
+        self.assertEqual(code, 3)
+        self.assertIn(f"nstack approve {parent} paid_api --by user", error)
+        self.assertEqual(self.cli("approve", parent, "paid_api", "--by", "user")[0], 0)
+        self.assertEqual(self.cli("step", "start", child, "polish")[0], 0)
+
+    def test_an_attempt_that_runs_can_be_ended_after_its_task_lost_the_right_to_work(self):
+        def parent_step(parent, child): state.step_transition(parent, "skip", "polish")
+        def parent_closed(parent, child): state.close(parent, "later")
+        def parent_replaced(parent, child): self.task(old=parent)
+        def closed(parent, child): state.close(child, "later")
+        for lose in (parent_step, parent_closed, parent_replaced, closed):
+            for end in (("step", "fail", "CHILD", "polish", "--note", "stopped"), ("close", "CHILD", "--reason", "stopped")):
+                parent = self.task(text="edit")
+                child = self.child(parent, "polish", text="edit")[1]
+                # The second failure of a step blocks an active task, and it must not wake a closed one.
+                for action in ("start", "fail", "start"):
+                    state.step_transition(child, action, "polish")
+                lose(parent, child)
+                status = state.get(child)["status"]
+                with self.subTest(lose=lose.__name__, end=end[0]):
+                    for action in ("done", "skip", "start"):
+                        self.assertNotEqual(self.cli("step", action, child, "polish")[0], 0)
+                    self.assertEqual(self.cli(*(child if x == "CHILD" else x for x in end)), (0, ""))
+                    item = state.get(child)
+                    if end[0] == "step":
+                        self.assertEqual((item["step_status"]["polish"], item["known_failures"][-1]["note"]), ("failed", "stopped"))
+                        self.assertEqual(item["status"], "blocked" if status == "active" else "closed")
+                        self.assertNotEqual(self.cli("step", "fail", child, "polish", "--note", "again")[0], 0)
 
     def test_a_replaced_parent_takes_its_children_with_it(self):
         parent = self.task(text="edit")

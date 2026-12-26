@@ -112,20 +112,22 @@ def run(args):
         from .classify import classify
         return classify(args.request),0
     if cmd=="plan":
-        if bool(args.child_of)!=bool(args.step):raise ValueError("--child-of and --step must be used together")
-        if args.supersedes:
+        if (args.child_of is None)!=(args.step is None):raise ValueError("--child-of and --step must be used together")
+        if args.supersedes is not None:
             state.get(args.supersedes)
             if args.supersedes==args.child_of:raise ValueError("--supersedes cannot replace the parent of the new task")
-        parent=state.check_parent(args.child_of,args.step,state.every(),[args.supersedes]) if args.child_of else None
+        tasks=state.every() if args.child_of is not None or args.supersedes is not None else {}
+        parent_id,parent_step=state.lineage(args.child_of,args.step,tasks,args.supersedes)
+        parent=state.check_parent(parent_id,parent_step,tasks,[args.supersedes]) if parent_id is not None else None
         plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type,"reading":None if args.reading is None else reading.load(args.reading),"parent":parent})
         if any(isinstance(w,dict) and "policy_conflicts" in w for w in plan["warnings"]):return plan,2
-        if parent:policy.check_child(plan,parent,args.step)
+        if parent:policy.check_child(plan,parent,parent_step)
         if args.no_save:return plan,0
         if args.supersedes:plan["supersedes"]=args.supersedes
         settings=config.load(args.profile);limits=settings["budget"]
         unmeasured=[key for key in ("gpu_hours","api_usd","tokens") if limits.get(budget.KEYS[key],0)>0]
         approvals={action:f"execution.auto_{action}=true" for action in ("push","merge","deploy") if settings["execution"].get("auto_"+action)}
-        plan["task_id"]=state.save(plan,args.request,args.child_of,args.step,{"limits":limits,"unmeasured":unmeasured},approvals)["task_id"]
+        plan["task_id"]=state.save(plan,args.request,parent_id,parent_step,{"limits":limits,"unmeasured":unmeasured},approvals)["task_id"]
         return plan,0
     if cmd=="status":return state.list_tasks(config.load()["execution"]["stale_task_hours"]),0
     if cmd=="show":return state.get(args.task),0

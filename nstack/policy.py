@@ -2,6 +2,7 @@ import tomllib
 
 from . import registry
 from .paths import repo_root
+from .text import fingerprint
 
 ACTIONS = ("push", "merge", "deploy", "destructive_delete", "paid_api", "memory_write", "budget_increase", "final_test_set", "open_pr")
 # Only the user can approve these, and a step that has one of them as a gate waits for it.
@@ -65,13 +66,16 @@ def check_lineage(parent, step, active_children):
 
 
 def check_child(plan, parent, step):
-    """Refuse a writing child that edits more than the step of its parent may edit, and an engineering child of a writing parent. An engineering child of an engineering parent is not checked. The limits and the refused skills of the parent are in the plan already."""
+    """Refuse a writing child that edits more than the step of its parent may edit or another target, and an engineering child of a writing parent. An engineering child of an engineering parent is not checked. The limits and the refused skills of the parent are in the plan already."""
     if parent.get("reading") and not plan.get("reading"):
         raise PolicyConflict(f"A {plan['task_type']} plan cannot keep to the limits of a writing task, so its child needs a writing type and a reading")
     above = next(s for s in parent["selected_skills"] if s["id"] == step)
-    for child in plan["steps"]:
-        if "edits_files" in child.get("side_effects", []) and not _allows(above, child):
+    edits = [child for child in plan["steps"] if "edits_files" in child.get("side_effects", [])]
+    for child in edits:
+        if not _allows(above, child):
             raise PolicyConflict(f"Step {child['id']} of the child would edit files, and step {step} of its parent does not allow this edit")
+    if edits and parent.get("reading") and fingerprint(plan["reading"]["target"]) != parent.get("target_id"):
+        raise PolicyConflict(f"A child that edits works on the target of its parent, because NStack cannot tell whether another target lies inside it. Give \"target\": \"{parent['reading']['target']}\" and name the part in the request of the child")
 
 
 def _allows(above, child):
@@ -126,5 +130,5 @@ def require_user(state, step):
         raise ApprovalRequired(f"Step {step['id']} needs the user's approval for {', '.join(missing)}. {ask_user(state['task_id'], missing[0])}")
 
 
-def ask_user(task_id, action):
-    return f"Ask the user. Only after an explicit yes, run: nstack approve {task_id} {action} --by user"
+def ask_user(task_id, *actions):
+    return "Ask the user. Only after an explicit yes, run: " + ", ".join(f"nstack approve {task_id} {action} --by user" for action in actions)
