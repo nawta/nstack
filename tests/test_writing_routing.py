@@ -256,10 +256,18 @@ class HostProcedureTests(unittest.TestCase):
     def test_planning_asks_for_the_type_the_reading_and_the_replacement(self):
         planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
         for words in (*WRITING_TYPES, "word for word", "whether or not `classification.writing_hint` names it", "Fill it in from the user's own words", "Allow an edit only if the user asked for a change to a file or a text in place",
-                      "ask the user or take the value that changes nothing", "add `--supersedes TASK`"):
+                      "ask the user or take the value that changes nothing", "add `--supersedes TASK`", "Leave out the `/nstack` or `$nstack` that calls this skill", '`"text": "edit"` with `"polish": "propose"`',
+                      "Name in `ruled_out` every edit that a limit rules out"):
             with self.subTest(words=words):
                 self.assertIn(words, planning)
         self.assertIn("Before a writing step changes a file, read the request once more", self.TEXT)
+
+    def test_consent_comes_in_the_order_that_the_command_line_accepts(self):
+        gate = self.TEXT.split("\n5. ")[1].split("\n6. ")[0]
+        yes = gate.split("**After an explicit yes,**")[1].split("\n")[0]
+        order = [yes.index(words) for words in ("`approve TASK ACTION --by user`", "then `gate check TASK STEP` again", "then start the step")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("move the skill from `skills.use` to `skills.refuse`", gate)
 
 
 if __name__ == "__main__":

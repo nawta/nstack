@@ -89,6 +89,14 @@ class ConsentTests(SafeguardCase):
         self.assertEqual(self.cli("gate", "check", self.paid, "polish")[0], 0)
         self.assertEqual(self.cli("step", "start", self.paid, "polish")[0], 0)
 
+    def test_after_a_no_the_task_goes_on_without_the_step(self):
+        task = self.engineering()
+        self.assertEqual(self.cli("gate", "check", task, "open_pr")[0], 3)
+        self.assertEqual(self.cli("step", "skip", task, "open_pr")[0], 3)
+        self.assertEqual(self.cli("reopen", task, "--reason", "the user opens the PR")[0], 0)
+        self.assertEqual(self.cli("step", "skip", task, "open_pr", "--note", "the user opens the PR")[0], 0)
+        self.assertIsNone(state.summary(task)["cannot_run"])
+
     def test_a_task_that_failed_twice_still_needs_to_be_reopened(self):
         task = self.task("prose-polish", text="edit")
         for _ in range(2):

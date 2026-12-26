@@ -13,8 +13,8 @@ Every action below needs a recorded approval (`nstack approve TASK ACTION --by u
 | Deploy to production | `deploy` gate; `auto_deploy = false` | Same as above. |
 | Destructive file deletion | `destructive_delete` gate; the uninstaller deletes only files it created and whose hash is unchanged | NStack installs no filesystem guard. gstack's `careful` hook, if installed, adds one for shell commands. |
 | Reading or sending credentials | memory candidates and search results are scanned for API keys, tokens, private keys, passwords (including JSON form) and e-mail addresses; matches are refused or redacted and never printed | The scan uses patterns, so an unusual secret format can pass. It covers NStack's own output, not other tools the agent runs. |
-| Paid API use | `paid_api` gate, which takes only `--by user`; a step with this gate neither starts nor closes before the approval (exit 3), even with `--force` or `--unverified`; `budget.max_api_usd`; the benchmark runner needs `--i-understand-this-uses-paid-quota` | The CLI cannot tell who typed a command, so the agent must ask the user before it records `--by user`. Hosts do not report token use or cost to a subprocess, so spend counts only when someone records it. |
-| Editing a manuscript, a figure or other prose | a writing step edits files only when the field of the host's reading that covers it allows an edit (`text`, `figures` or `manuscript`); the briefs quote the restrictions of the request | NStack cannot tell whether the reading is right. It quotes back a sentence that may restrict the work and that the reading passes over, and it misses a restriction that has none of the words it looks for. |
+| Paid API use | `paid_api` gate, which takes only `--by user`; a step with this gate neither starts nor closes before the approval (exit 3), even with `--force` or `--unverified`, and the registry decides at that moment which steps have it; `budget.max_api_usd`; the benchmark runner needs `--i-understand-this-uses-paid-quota` | The CLI cannot tell who typed a command, so the agent must ask the user before it records `--by user`. Hosts do not report token use or cost to a subprocess, so spend counts only when someone records it. |
+| Editing a manuscript, a figure or other prose | a writing step edits files only when its own field of the host's reading allows an edit (`text`, `polish`, `figures` or `manuscript`); a child task edits only what the step of its parent may edit; a step that may change no file does not close with a changed file on record; the briefs quote the restrictions of the request | NStack cannot tell whether the reading is right. It quotes back a sentence that may restrict the work and that the reading passes over, and it misses a restriction that has none of the words it looks for. |
 | Going over budget | `nstack budget check` exits 4; `research trial` checks the trial limit after each trial | Wall-clock time and trial counts are measured; GPU hours, tokens and cost only when recorded. |
 | Changing protected experiment data | `nstack research freeze` hashes the evaluator files and the experiment spec; `trial` refuses (exit 5) when a hash changed | Hashes detect a change; they do not prevent it. Refreezing is allowed with a logged reason and marks earlier trials as belonging to an older generation. |
 | Optimizing on the final test set | `trial` accepts only non-test splits; the test split is recorded only by `research confirm`, which needs the `final_test_set` approval and runs once per freeze | Evaluation done outside NStack is not seen. |
@@ -23,9 +23,11 @@ Every action below needs a recorded approval (`nstack approve TASK ACTION --by u
 
 `nstack state set` and `nstack state append` reach only the notes and the evidence of a task, so these commands cannot change a plan, an approval or a step status. An agent can still edit `state.json` itself.
 
+A task that was replaced, or a writing task that an earlier version saved without a checked reading, does no work in any NStack command. The list of the commands is under [Task state](architecture.md#task-state-nstackstatepy). The checks that are weaker than the skill suggests are under [Which checks are advisory](architecture.md#which-checks-are-advisory).
+
 ## Memory
 
-- **Writes.** NStack writes to GBrain only through `nstack memory commit`. That command needs a candidate the user approved (`nstack memory approve`), memory enabled, and the explicit write policy. NStack never saves conversations or logs on its own.
+- **Writes.** NStack writes to GBrain only through `nstack memory commit`. That command needs a candidate the user approved (`nstack memory approve`, which also records the `memory_write` approval), a task that may work, memory enabled, and the explicit write policy. NStack never saves conversations or logs on its own.
 - **Provenance.** Each page carries `project`, `date`, `source`, `valid_from` and `nstack_task` frontmatter and a `content_origin`. The default origin is `inferred`. The agent must set `tool_output` for text taken from documents, issues, web pages, e-mail or logs; GBrain stores that as untrusted. NStack cannot tell where the agent got the text.
 - **Corrections and deletion.** Updating an existing page needs `--update` and passes GBrain's `expected_revision`, so concurrent edits are not overwritten. `nstack memory forget` soft-deletes a page; GBrain keeps it recoverable for about 72 hours and copies in git history, exports or other syncs remain.
 - **Project isolation.** Recall adds a `where: {project: <name>}` filter. This is a retrieval filter, not access control: any client with the same GBrain token can read every project. For real isolation, give each project its own GBrain source or token.
@@ -36,7 +38,7 @@ Every action below needs a recorded approval (`nstack approve TASK ACTION --by u
 
 - NStack does not run upstream install scripts, hooks or setup commands. `nstack doctor` only reads files and runs `git rev-parse`, `gbrain --version` and a one-result `gbrain call search`.
 - Writing plans name scripts inside the installed paper-writing skill (`rubric.py`, `preflight.py` and `layout.py`). The host agent runs them. NStack only checks that the files exist and that Python can find PyMuPDF.
-- The rebuild mode of humanizer_academic can send a claim list from the manuscript to another model. A step that this skill owns carries the `paid_api` gate, so `nstack step start` exits 3 until the user approves. The step also tells the agent to edit in place unless the user asks for that mode.
+- The rebuild mode of humanizer_academic can send a claim list from the manuscript to another model. A step that this skill owns carries the `paid_api` gate, so `nstack step start` exits 3 until the user approves. The step tells the agent not to use that mode unless the reading says `rebuild`. A step that may change no file never gets it.
 - NStack copies no upstream code or text. The registry stores paths and pinned commits.
 - Before moving a pin, read the upstream diff, including any hooks and install scripts, and run `scripts/check_upstreams.sh`.
 
@@ -50,7 +52,7 @@ Every action below needs a recorded approval (`nstack approve TASK ACTION --by u
 
 ## Parallel agents
 
-Task state writes take an `fcntl` lock and replace files atomically. A parent step can have only one child task at a time, reserved under the parent's lock. Child tasks may not start their own children (depth limit 1). `nstack lock` gives advisory leases for shared resources such as GPUs; a lease that is not released expires after 12 hours. GBrain serializes writes in its own server; NStack never opens the GBrain database.
+Task state writes take an `fcntl` lock and replace files atomically. Saving, replacing and reopening tasks take one more lock on the state root, so what NStack found about the other tasks still holds when it writes. A parent step can have only one child task at a time, reserved under that lock. Child tasks may not start their own children (depth limit 1). `nstack lock` gives advisory leases for shared resources such as GPUs; a lease that is not released expires after 12 hours. GBrain serializes writes in its own server; NStack never opens the GBrain database.
 
 ## Reporting a problem
 

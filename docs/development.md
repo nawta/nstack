@@ -5,7 +5,7 @@
 | Path | Contents |
 | --- | --- |
 | `bin/nstack` | launcher; finds the repository from its own path and runs `nstack.cli` |
-| `nstack/` | the CLI and its modules: `classify` (types without `--type`), `reading` (the form of the host's reading and the checks on it), `router`, `registry`, `policy`, `state`, `budget`, `config`, `install`, `research`, `parallel`, `retro`, and `adapters/` for gstack, pstack, wstack, gbrain and the hosts |
+| `nstack/` | the CLI and its modules: `classify` (types without `--type`), `reading` (the form of the host's reading and the checks on it), `router`, `registry`, `policy`, `state`, `budget`, `config`, `install`, `research`, `parallel`, `retro`, `text` (whether a text holds anything that a person can see), and `adapters/` for gstack, pstack, wstack, gbrain and the hosts |
 | `registry/` | `upstreams.json` (pinned commits), `skills.json` (every routable entry point with side effects and host status), `capabilities.json` (who may own each capability) |
 | `workflows/` | one TOML file per task type |
 | `config/` | `default.toml`, `profiles/`, `routing.toml` (classifier rules and the cues of the writing hint), `protected.toml` (settings that proposals may not loosen) |
@@ -69,13 +69,17 @@ A step starts only when every step behind it is done or skipped. A skipped or fo
 
 **Changing a writing workflow or the reading.** Nothing in NStack may decide from the text of a request what a writing plan does.
 
-- `USES` in `nstack/reading.py` lists the fields of each writing type, and `VALUES` the values of each field with the text that the form prints. Put the value that changes the least last. The form tells the host to take that one in doubt.
-- A step that edits needs `grant`, the field of the reading that allows it. `EDITS` in `nstack/reading.py` names the one value of the field that lets a step edit files. A new kind of edit needs a field of its own.
-- A `when` table in a writing workflow lists fields and the values for which the step is in the plan.
-- Add the readings and the exact plans to `CONTRACT` in `tests/test_writing_plans.py`, and the steps that a grant reaches to `GRANTED`. The tests fail when `CONTRACT` leaves out a value of a field.
-- `RESTRICTS` in `nstack/reading.py` finds the sentences that the host may not pass over. Add a word when it misses a restriction. A sentence that it finds for nothing costs the host one entry of `not_limits`.
+- `FIELDS` in `nstack/reading.py` lists the fields of each writing type, and the values of each field with the text that the form prints. Put the value that changes the least last. The form tells the host to take that one in doubt.
+- A step that edits needs `grant`, the field of the reading that allows it. `EDITING` in `nstack/reading.py` lists the values that let a step edit files, and `SCOPES` says what the step may then change. Each editing step needs a field of its own, also when another step of the workflow edits the same text.
+- A `when` table in a writing workflow lists fields and the values for which the step is in the plan. In `suits` of a registry entry, the field `grant` stands for the value of the field that the step names.
+- Add the readings and the exact plans to `CONTRACT` in `tests/test_writing_plans.py`, and the step that a grant reaches to `GRANTED`. The tests fail when `CONTRACT` leaves out a value of a field.
+- `LEFT_OUT` in the same file says what the invocation of each capability has to exclude in so many words, and what the rest of it may not mention. A new capability needs a line there.
+- `RESTRICTS` in `nstack/reading.py` finds the sentences that the host may not pass over. Add a word when it misses a restriction. A sentence that it finds for nothing costs the host one entry of `not_limits`. `SENTENCE_END` says where a sentence ends. In doubt, let it go on.
+- A saved reading that lacks a field of the present form bars its task from work. After you add a field, tasks of the earlier form have to be planned again.
 
-**Changing the classifier.** The classifier chooses among the nine types that are not for writing. `tests/fixtures/engineering_plans.json` holds what the last version without writing skills, `9574a9b`, does: its classifier rules, its plan for each type, and the type, the confidence and the plan that it gives to each request of `tests/fixtures/engineering_requests.txt` and `tests/fixtures/writing_requests.txt`. After you add a request or change a plan on purpose, record the file again as the first lines of `tests/engineering_plans.py` describe. Each line of the two lists is `type|request`. In the writing list, the type is the one that a host would choose, and no test checks it.
+**Adding a command.** A command that starts, schedules or does work for a task calls `state.permit` before it changes anything. Add it to `WORKS` in `tests/test_task_rule.py` with its arguments. Add a command that only shows, records or cleans up to `OPEN`, or to `OTHERS` when it takes no task. A test fails for a command that is in none of the three.
+
+**Changing the classifier.** The classifier chooses among the nine types that are not for writing. `tests/fixtures/engineering_plans.json` holds what the last version without writing skills, `9574a9b`, does: its classifier rules, its plan for each type, and its plan for each request of `tests/fixtures/engineering_requests.txt` and `tests/fixtures/writing_requests.txt`, on two hosts, with all other providers installed and with none. The test compares every field of a plan, and leaves out only the hint. After you add a request or change a plan on purpose, record the file again as the first lines of `tests/engineering_plans.py` describe. Each line of the two lists is `type|request`. In the writing list, the type is the one that a host would choose, and no test checks it.
 
 ## Release checklist
 
