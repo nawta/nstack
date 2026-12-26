@@ -14,7 +14,7 @@ REPORT_ONLY = " Report only: leave the manuscript and its files unchanged."
 EDITS_FILES = " This step edits files. Change only what the request covers."
 PROPOSES = " The request rules out edits. Report the proposed text and leave every file unchanged."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, close this task and plan the request again without {}."
-PROPOSED = "No file was changed. The proposed text is in review_findings, next to the passage it would replace."
+PROPOSED = "No file was changed. The reply shows the proposed text next to the passage it would replace, and review_findings records it."
 
 
 def _condition(expr, classification, cfg):
