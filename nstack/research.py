@@ -10,7 +10,7 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import state
+from . import parallel, state
 
 
 class ResearchError(ValueError):
@@ -55,33 +55,31 @@ files = []
 '''
 
 
-def _git(*args, cwd=None):
-    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
-    return result.stdout.strip() if result.returncode == 0 else None
+def _git(*args):
+    try:
+        return parallel.git(*args)
+    except ValueError:
+        return None
 
 
 def _sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def directory(task, given=None):
-    item = state.get(task)
-    if given:
-        path = Path(given).resolve()
-        state.mutate(task, lambda s: s.update(research_dir=str(path)), "research_directory")
-    else:
-        path = Path(item.get("research_dir") or state.task_dir(task) / "research")
-    return path
+def directory(task):
+    return Path(state.get(task).get("research_dir") or state.task_dir(task) / "research")
 
 
 def init(task, given=None):
     with state.working(task, writes_files=True):
-        path = directory(task, given)
-        path.mkdir(parents=True, exist_ok=True)
+        path = Path(given).resolve() if given else directory(task)
         spec = path / "experiment.toml"
         if spec.exists():
             raise ResearchError(f"Already exists: {spec}")
+        path.mkdir(parents=True, exist_ok=True)
         spec.write_text(TEMPLATE)
+        if given:
+            state.mutate(task, lambda s: s.update(research_dir=str(path)), "research_directory")
         return {"path": str(spec)}
 
 
@@ -185,22 +183,21 @@ def _append_locked(task_folder, folder, record):
     item["updated_at"] = state.now()
     state._write(task_folder, item)
     state._event(task_folder, "research_trial", data={"phase": record["phase"], "split": record["split"]})
+    return item["experiment_results"]
 
 
 def trial(task, hypothesis, phase, split, metric, seed=None, status="keep", commit=None, note=None):
-    state.permit(state.get(task), writes_files=True)
     if split != "dev": raise ResearchError("trial only accepts the dev split; use research confirm for test")
     if phase not in ("exploratory", "confirmatory"): raise ResearchError("Invalid phase")
     if status not in ("keep", "discard", "crash"): raise ResearchError("Invalid status")
-    verify_frozen(task)
-    _, data = spec(task)
-    if hypothesis not in data["hypotheses"]: raise ResearchError(f"Unknown hypothesis: {hypothesis}")
-    record = {"timestamp": state.now(), "hypothesis": hypothesis, "phase": phase, "split": split,
-              "metric": float(metric), "seed": seed, "status": status, "commit": commit or _git("rev-parse", "HEAD"),
-              "note": note, "freeze_generation": verify_frozen(task)["generation"]}
     with state.working(task, writes_files=True), state.locked(task) as task_folder:
-        _append_locked(task_folder, directory(task), record)
-    count = len([x for x in state.get(task)["experiment_results"] if x["split"] == "dev"])
+        generation = verify_frozen(task)["generation"]
+        _, data = spec(task)
+        if hypothesis not in data["hypotheses"]: raise ResearchError(f"Unknown hypothesis: {hypothesis}")
+        record = {"timestamp": state.now(), "hypothesis": hypothesis, "phase": phase, "split": split,
+                  "metric": float(metric), "seed": seed, "status": status, "commit": commit or _git("rev-parse", "HEAD"),
+                  "note": note, "freeze_generation": generation}
+        count = sum(x["split"] == "dev" for x in _append_locked(task_folder, directory(task), record))
     limit = data["budget"]["max_trials"]
     return {"trial": record, "trial_count": count, "max_trials": limit,
             "warning": "max_trials exceeded" if count > limit else None}, 4 if count > limit else 0
@@ -265,29 +262,27 @@ def _summary_rows(task, data, generation):
 
 
 def repro(task, commands_file=None, config_glob=None):
-    state.permit(state.get(task), writes_files=True)
-    _, data = spec(task)
     root = Path.cwd()
     files = {}
     for pattern in ("uv.lock", "requirements*.txt", "pyproject.toml"):
         for path in root.glob(pattern): files[str(path)] = _sha(path)
     gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"], capture_output=True, text=True) if __import__("shutil").which("nvidia-smi") else None
-    configs = sorted(root.glob(config_glob)) if config_glob else []
-    issues = []
-    checked = 0
-    for key, value in data.get("hyperparameters", {}).items():
-        for path in configs:
-            text = path.read_text()
-            found = re.search(r"(?m)^\s*" + re.escape(key) + r"\s*[:=]\s*([^\s#]+)", text)
-            if found: checked += 1
-            if found and found.group(1).strip('"\'').lower() != str(value).lower():
-                issues.append(f"{path}: {key}={found.group(1)} differs from experiment.toml {value}")
+    configs = {path: path.read_text() for path in (sorted(root.glob(config_glob)) if config_glob else [])}
     result = {"python": sys.version, "platform": platform.platform(), "files_sha256": files,
               "git_commit": _git("rev-parse", "HEAD"), "git_dirty": bool(_git("status", "--porcelain")),
               "untracked_count": len((_git("ls-files", "--others", "--exclude-standard") or "").splitlines()),
               "gpu": gpu.stdout.strip() if gpu and gpu.returncode == 0 else "unavailable", "cpu_count": os.cpu_count(),
-              "seeds": data.get("seeds", []), "commands": Path(commands_file).read_text().splitlines() if commands_file else [],
-              "status": "issues" if issues else "ok" if checked else "unknown", "checked_hyperparameters": checked, "issues": issues}
+              "commands": Path(commands_file).read_text().splitlines() if commands_file else []}
     with state.working(task, writes_files=True):
-        (directory(task) / "repro.json").write_text(json.dumps(result, indent=2) + "\n")
+        spec_path, data = spec(task)
+        issues = []
+        checked = 0
+        for key, value in data.get("hyperparameters", {}).items():
+            for path, text in configs.items():
+                found = re.search(r"(?m)^\s*" + re.escape(key) + r"\s*[:=]\s*([^\s#]+)", text)
+                if found: checked += 1
+                if found and found.group(1).strip('"\'').lower() != str(value).lower():
+                    issues.append(f"{path}: {key}={found.group(1)} differs from experiment.toml {value}")
+        result |= {"seeds": data.get("seeds", []), "status": "issues" if issues else "ok" if checked else "unknown", "checked_hyperparameters": checked, "issues": issues}
+        spec_path.with_name("repro.json").write_text(json.dumps(result, indent=2) + "\n")
     return result

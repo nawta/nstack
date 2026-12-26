@@ -88,7 +88,7 @@ def parser():
     for name in ("acquire","release","status"):
         z=ss.add_parser(name);js(z)
         if name!="status":z.add_argument("name")
-        if name=="acquire":z.add_argument("--timeout",type=float,default=0);z.add_argument("--task")
+        if name=="acquire":z.add_argument("--timeout",type=float,help="how many seconds the whole command may wait");z.add_argument("--task")
     q=sub.add_parser("retro");q.add_argument("--since",type=int,default=30);q.add_argument("--write",action="store_true");js(q)
     return p
 
@@ -162,12 +162,12 @@ def run(args):
                 if not sep:raise ValueError(f"Expected key=value: {part}")
                 values[key]=float(value)
             return budget.record(args.task,values),0
-        result=budget.check(args.task)
-        if result["exceeded"]:
-            def block(s):
-                if s["status"] != "closed": s.update(status="blocked",block_reason={"kind":"budget","step":s.get("current_phase")})
-            with state.tasks_lock():state.mutate(args.task,block,"budget_exceeded",data={"exceeded":result["exceeded"]})
-            state.checkpoint(args.task,"budget exceeded")
+        def block(s):
+            if s["status"] != "closed": s.update(status="blocked",block_reason={"kind":"budget","step":s.get("current_phase")})
+        with state.tasks_lock():
+            result=budget.check(args.task)
+            if result["exceeded"]:state.mutate(args.task,block,"budget_exceeded",data={"exceeded":result["exceeded"]})
+        if result["exceeded"]:state.checkpoint(args.task,"budget exceeded")
         return result,4 if result["exceeded"] else 0
     if cmd=="registry":
         if args.action=="validate":return registry.validate(),0

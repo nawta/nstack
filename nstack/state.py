@@ -2,6 +2,7 @@ import copy
 import fcntl
 import json
 import os
+import time
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -24,6 +25,11 @@ NOTES = ("requirements", "constraints", "acceptance_criteria", "design_decisions
 EVIDENCE = ("modified_files", "test_results", "review_findings")
 # The words that call NStack on a host. They are not a part of the request.
 CALLS = ("/nstack", "$nstack")
+# How many seconds a command waits for a lock that another command holds.
+WAIT = 30
+# The environment variable with the locks that a command holds, for the programs that it starts, and what it named when this process started.
+MARK = "NSTACK_LOCK_HELD"
+HELD_ABOVE = tuple(filter(None, os.environ.get(MARK, "").split(os.pathsep)))
 
 
 class EvidenceError(ValueError):
@@ -45,29 +51,50 @@ def task_dir(task_id, root=None):
 
 
 @contextmanager
-def _flock(path):
+def flock(path, timeout=None, busy=None):
+    """Hold a file lock, or raise when it does not come free within `timeout` seconds. Nothing in NStack waits for a lock without an end."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + (WAIT if timeout is None else timeout)
     with path.open("a+") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+        while True:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise ValueError(busy or f"Another NStack command holds {path}. Try again when it has finished") from None
+                time.sleep(0.02)
+        yield handle
 
 
 @contextmanager
 def locked(task_id, root=None):
     directory = task_dir(task_id, root)
-    with _flock(directory / "lock"):
+    with flock(directory / "lock"):
         yield directory
 
 
-def tasks_lock(root=None):
+def tasks_file(root=None):
+    return (Path(root) if root else state_root()).resolve() / "tasks.lock"
+
+
+@contextmanager
+def tasks_lock(root=None, timeout=None):
     """The one lock for what decides which task may work: saving, replacing, reopening, closing and blocking a task, and the status of a step.
 
     The commands that work write under it too, so what `permit` says holds until they are done. Take it before the lock of a task.
+    A program that is started under it inherits the mark. An NStack command inside that program would wait for the command
+    that waits for it, so it fails at once.
     """
-    return _flock((Path(root) if root else state_root()) / "tasks.lock")
+    path = tasks_file(root)
+    inside = str(path) in HELD_ABOVE
+    busy = f"The NStack command that started this program holds {path} until the program ends. Run this command after it" if inside else None
+    with flock(path, 0 if inside else timeout, busy):
+        os.environ[MARK] = os.pathsep.join((*HELD_ABOVE, str(path)))
+        try:
+            yield
+        finally:
+            os.environ[MARK] = os.pathsep.join(HELD_ABOVE)
 
 
 def _write(directory, value):
@@ -208,12 +235,13 @@ def permit(item, root=None, during=("active",), writes_files=False):
 
 
 @contextmanager
-def working(task_id, root=None, during=("active",), writes_files=False):
+def working(task_id, root=None, during=("active",), writes_files=False, timeout=None):
     """Hold a task that may work while a command writes for it, so that nobody replaces, closes or blocks it in the meantime.
 
-    A command that waits, for a lease, an answer or a calculation, waits first and enters here with the result.
+    A command reads the files and streams that it was given, and waits for a lease or an answer, before it enters here.
+    What it takes from the task, it takes in here.
     """
-    with tasks_lock(root):
+    with tasks_lock(root, timeout):
         item = get(task_id, root)
         permit(item, root, during, writes_files)
         yield item

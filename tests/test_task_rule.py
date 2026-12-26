@@ -122,6 +122,27 @@ class RuleCase(WritingCase):
     def candidate(self, task):
         return next((x["id"] for x in state.get(task).get("memory_candidates", [])), "none")
 
+    def ready(self, command):
+        """A task for which this command succeeds."""
+        task = self.task(text="edit")
+        self.assertEqual(self.cli("memory", "propose", task, "--kind", "lesson", "--title", "x", "--body", "y", "--source", "z")[0], 0)
+        if command == ("memory", "commit"):
+            self.assertEqual(self.cli("memory", "approve", task, self.candidate(task), "--by", "user")[0], 0)
+        if command in (("step", "done"), ("step", "fail")):
+            self.assertEqual(self.cli("step", "start", task, "polish")[0], 0)
+            self.assertEqual(self.cli("state", "append", task, "modified_files", '"main.tex"')[0], 0)
+        if command[0] == "research" and command[1] != "init":
+            self.experiment(task, frozen=command[1] in ("trial", "confirm"))
+        if command == ("research", "confirm"):
+            self.assertEqual(self.cli("approve", task, "final_test_set", "--by", "user")[0], 0)
+        if command == ("worktree", "remove"):
+            self.assertEqual(self.cli("worktree", "add", task, "polish")[0], 0)
+        if command == ("budget", "check"):
+            state.mutate(task, lambda s: s["resource_budget"].update(limits={"max_tokens": 1}, used={"tokens": 2}))
+        if command == ("reopen",):
+            state.close(task, "x")
+        return task
+
     def replaced(self):
         task = self.task(text="edit")
         self.assertEqual(self.cli("memory", "propose", task, "--kind", "lesson", "--title", "x", "--body", "y", "--source", "z")[0], 0)
@@ -235,21 +256,6 @@ class WaitTests(RuleCase):
         super().setUp()
         self.repository()
 
-    def ready(self, command):
-        """A task for which this command succeeds."""
-        task = self.task(text="edit")
-        self.assertEqual(self.cli("memory", "propose", task, "--kind", "lesson", "--title", "x", "--body", "y", "--source", "z")[0], 0)
-        if command == ("memory", "commit"):
-            self.assertEqual(self.cli("memory", "approve", task, self.candidate(task), "--by", "user")[0], 0)
-        if command == ("step", "done"):
-            self.assertEqual(self.cli("step", "start", task, "polish")[0], 0)
-            self.assertEqual(self.cli("state", "append", task, "modified_files", '"main.tex"')[0], 0)
-        if command[0] == "research" and command[1] != "init":
-            self.experiment(task, frozen=command[1] in ("trial", "confirm"))
-        if command == ("research", "confirm"):
-            self.assertEqual(self.cli("approve", task, "final_test_set", "--by", "user")[0], 0)
-        return task
-
     def written(self, task):
         """What the commands write: the record of the task apart from what ends it, its children, the memories and every file outside the state directory."""
         record = {key: value for key, value in state.get(task).items() if key not in ("status", "updated_at")}
@@ -260,12 +266,12 @@ class WaitTests(RuleCase):
 
     def while_it_waits(self, start, change):
         """Run the change, which takes the lock of the tasks, and start the command before the change writes. Returns what the command answers."""
-        flock, write, waits, answers = state._flock, state._write, threading.Event(), []
+        flock, write, waits, answers = state.flock, state._write, threading.Event(), []
 
-        def tell(path):
+        def tell(path, *rest):
             if path.name == "tasks.lock" and threading.current_thread() is not threading.main_thread():
                 waits.set()
-            return flock(path)
+            return flock(path, *rest)
 
         def write_late(*args):
             if threading.current_thread() is threading.main_thread() and not answers:
@@ -273,7 +279,7 @@ class WaitTests(RuleCase):
                 self.assertTrue(waits.wait(10), "the command does not wait for the lock")
             write(*args)
 
-        with ThreadPoolExecutor(1) as pool, patch.object(state, "_flock", tell), patch.object(state, "_write", write_late):
+        with ThreadPoolExecutor(1) as pool, patch.object(state, "flock", tell), patch.object(state, "_write", write_late):
             change()
         return answers[0].result()
 
