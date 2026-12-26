@@ -338,7 +338,7 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 | One rule for which task may work, replacement in one step, authority of child tasks | implemented |
 | gstack, pstack and host adapters | implemented |
 | WStack detection, routing and writing workflows | implemented; six runs on two real hosts with the paper-writing skill only |
-| The host's reading of a writing request | form, checks and grants implemented; how well a host fills in the form is not measured, and no host has filled in the fields `polish`, `layout` and `ruled_out` |
+| The host's reading of a writing request | form, checks and grants implemented; two hosts filled it in for three requests each, and how often a host misreads a request is not measured |
 | gbrain adapter (recall, propose, approved commit) | implemented |
 | Installer, uninstaller, doctor | implemented |
 | RStack `rstack-experiment-design`, `rstack-research-hillclimb`, `rstack-reproducibility-check` | implemented |
