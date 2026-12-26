@@ -97,7 +97,13 @@ The classifier assigns one of fourteen task types:
 
 It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement`, `unattended`, `has_spec`). It uses keyword and pattern rules in `config/routing.toml`, so a user can edit them. Every classification records the rules that matched, so the agent can see why. `--type` overrides it.
 
-A writing rule matches a writing verb close to a manuscript or prose object, because words such as "draft", "figure" and "paper" are common in engineering requests. The rule does not count when the request also builds software or runs experiments, so a request to research, implement and write up stays `research`. For the writing types only, the classifier adds flags such as `manuscript`, `english`, `japanese`, `section_only` and `report_only`.
+A writing rule matches a writing verb close to a manuscript or prose object, because words such as "draft", "figure" and "paper" are common in engineering requests.
+
+Every writing rule excludes one shared pattern for software work, `engineering` in `config/routing.toml`. It matches a verb that acts on a piece of software, as in "Fix the crash in pre-submission review" or "コードをレビューして". It also matches one particular pull request, and the text of an interface. The rules for drafts, reviews and figures exclude requests to run experiments too, so a request to research, implement and write up stays `research`.
+
+The tests hold 390 software and research requests that must keep the type they had before the writing rules, and requests about papers on software that must get a writing type. The pattern knows only the nouns it lists. A software request that names a paper and none of these nouns can still get a writing type, and `--type` corrects it.
+
+For the writing types only, the classifier adds flags such as `manuscript`, `english`, `japanese`, `section_only` and `report_only`.
 
 The writing rules read only what a request asks for. `[refusals]` in `config/routing.toml` matches the parts that rule something out, in English and Japanese. "Review my paper. Do not rewrite the introduction." is a `paper-review`, because the second sentence does not count as a request for a rewrite.
 

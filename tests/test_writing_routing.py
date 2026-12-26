@@ -38,6 +38,29 @@ class ClassificationTests(unittest.TestCase):
                 self.assertEqual(result["task_type"], expected)
                 self.assertNotIn("manuscript", result["flags"])
 
+    def test_software_work_that_names_a_paper_or_a_writing_skill_is_not_writing(self):
+        # Type and confidence at 9574a9b, the last commit without writing rules.
+        for request, expected in {
+            "論文の図を描くコードをレビューして": ("review-only", "high"), "このPRを査読して": ("review-only", "high"), "review the PR for the CHI paper": ("review-only", "high"),
+            "add a feature to polish English prose": ("feature", "high"), "write a function that parses an abstract": ("feature", "high"),
+            "Fix the crash in pre-submission review": ("bug-fix", "high"), "Fix a bug in yomiyasu": ("bug-fix", "high"),
+            "design a database table for paper submissions": ("investigation", "none"),
+        }.items():
+            with self.subTest(request=request):
+                result = classify(request)
+                self.assertEqual((result["task_type"], result["confidence"]), expected)
+                self.assertFalse({rule["type"] for rule in result["matched_rules"]} & set(WRITING_TYPES))
+
+    def test_a_paper_about_software_is_still_a_paper(self):
+        for request, expected in {
+            "Review my paper about bug report analysis": "paper-review", "Review my paper on pull requests in open source": "paper-review", "Write the introduction of my paper about code generation": "paper-draft",
+            "Rewrite the methods section to describe our database": "paper-draft", "Write a rebuttal for my paper about a fitness app": "paper-revision", "Draw the pipeline figure for our UIST paper": "paper-figures",
+            "Review my paper. Do not touch the code.": "paper-review", "コード生成に関する論文のイントロを推敲して": "paper-draft", "データベースの論文を査読して": "paper-review", "論文のアプリの図を直して": "paper-figures",
+            "論文のシステムの節を書いて": "paper-draft", "査読者がアプリの新規性を疑っているので回答を書いて": "paper-revision",
+        }.items():
+            with self.subTest(request=request):
+                self.assertEqual(classify(request)["task_type"], expected)
+
     def test_a_request_for_two_kinds_of_writing_is_reported_as_uncertain(self):
         result = classify("Review my paper and rewrite the introduction")
         self.assertEqual((result["task_type"], result["confidence"]), ("paper-draft", "low"))

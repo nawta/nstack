@@ -1,5 +1,6 @@
 import re
 import tomllib
+import unicodedata
 
 from . import registry
 from .adapters import wstack
@@ -7,6 +8,7 @@ from .paths import repo_root
 
 WRITING_TYPES = ("paper-draft", "paper-review", "paper-figures", "paper-revision", "prose-polish")
 TYPES = ("product-development", "feature", "bug-fix", "performance", "autonomous", "refactoring", "research", "investigation", "review-only", *WRITING_TYPES)
+ASCII_WORDS = re.I | re.A
 FLAGS = {
     "touches_ui": r"\b(ui|frontend|css|ios|page)\b|画面",
     "needs_measurement": r"\b(speed|latency|benchmark|accuracy)\b|速度|高速|精度",
@@ -38,30 +40,36 @@ def _routing():
 
 def _split(request, refusals):
     refused = []
-    asked = re.sub("|".join(pattern for patterns in refusals.values() for pattern in patterns), lambda match: refused.append(match[0]) or " ", request, flags=re.I)
+    asked = re.sub("|".join(pattern for patterns in refusals.values() for pattern in patterns), lambda match: refused.append(match[0]) or " ", request, flags=ASCII_WORDS)
     return asked, refused
 
 
 def split(request):
     """The text of a request without the parts that rule something out, and a list of those parts."""
-    return _split(request, _routing()["refusals"])
+    return _split(_plain(request), _routing()["refusals"])
+
+
+def _plain(request):
+    """Full-width letters, digits and spaces as ASCII, which is what the writing patterns are written for."""
+    return unicodedata.normalize("NFKC", request)
 
 
 def _flags(table, text):
-    return {name: any(re.search(pattern, text, re.I) for pattern in patterns) for name, patterns in table.items()}
+    return {name: any(re.search(pattern, text, ASCII_WORDS) for pattern in patterns) for name, patterns in table.items()}
 
 
 def classify(request, override=None):
     if override and override not in TYPES:
         raise ValueError(f"Unknown task type: {override}")
     routing = _routing()
-    asked, _ = _split(request, routing["refusals"])
+    whole = _plain(request)
+    asked, _ = _split(whole, routing["refusals"])
     scores = {name: 0 for name in TYPES}
     matched = []
     for rule in routing["rules"]:
-        text = asked if rule["type"] in WRITING_TYPES else request
-        hits = [source for source, pattern in rule["patterns"].items() if re.search(pattern, text, re.I)]
-        if hits and not any(re.search(p, request, re.I) for p in rule["unless"]):
+        text, mode = (asked, ASCII_WORDS) if rule["type"] in WRITING_TYPES else (request, re.I)
+        hits = [source for source, pattern in rule["patterns"].items() if re.search(pattern, text, mode)]
+        if hits and not any(re.search(p, text, mode) for p in rule["unless"]):
             scores[rule["type"]] += rule["weight"] * (1 if rule.get("once") else len(hits))
             matched.append({"type": rule["type"], "patterns": hits, "weight": rule["weight"]})
     flags = {key: bool(re.search(pattern, request, re.I)) for key, pattern in FLAGS.items()}
@@ -77,7 +85,7 @@ def classify(request, override=None):
     else:
         confidence = "high"
     if selected in WRITING_TYPES:
-        flags.update({**_flags(routing["writing_flags"], asked), **_flags(routing["writing_facts"], request)})
+        flags.update({**_flags(routing["writing_flags"], asked), **_flags(routing["writing_facts"], whole)})
         # Every type but prose-polish works on a manuscript, whether or not the request says so.
         flags["manuscript"] = flags["manuscript"] or selected != "prose-polish"
         risk = "low" if selected == "paper-review" else "medium"

@@ -64,15 +64,17 @@ weight = 4
 #
 # "Review my paper. Do not rewrite the introduction." asks for a review and
 # rules out a rewrite. The writing rules and [writing_flags] read a request
-# without the parts that [refusals] matches. [writing_facts] and `unless` read
-# the whole request. Both tables are computed only for the writing task types.
+# without the parts that [refusals] matches, and [writing_facts] reads the whole
+# request. Both tables are computed only for the writing task types.
+#
+# In the writing rules \b, \w and \d are ASCII, so that \bPR\b matches in このPRを.
 
 [terms]
 venue = '\b(?:CHI|UIST|DIS|CSCW|NeurIPS|ICML|ICLR|CVPR|ICCV|ECCV|EMNLP|NAACL|ICRA|IROS|CoRL|Interspeech|ICASSP|IMWUT|UbiComp|SIGGRAPH)\b'
 # Words that turn the noun before them into the name of a piece of software.
-software = '(?:size|trail|trading|wallet|jam|tray|theme|texture|format|prototype|feed|clip|plane|reader|parser|summari[sz]er|search|database|tracker|loader|editor|service|endpoint|api|pdf|code|repo|implementation)'
-section_en = '(?:\babstract\b(?!\s+(?:class|method|base|factory|syntax|type|interface|layer|data|algebra|away|over))|(?:(?<!\ban )\bintroduction\b|\bintroduction\b(?!\s+to\b)|\bintro\b(?!\s+to\b))(?!\s+(?:animation|screen|video|page|text|music))|\brelated[- ]work\b|\b(?:methods?|methodology|results?|discussion|evaluation|experiments?|limitations?|conclusions?|background)\s+(?:section\b(?!\s+{{software}}\b)|(?:of|in)\s+(?:my|our|the|this)\s+(?:[\w-]+\s+){0,2}(?:paper|manuscript|thesis)\b))'
-whole_en = '(?:(?<!white )\b(?:paper|manuscript)\b(?![\s-]+{{software}}\b)|\bpreprint\b|\b(?:thesis|dissertation)\b|\bcamera[- ]ready\b|\b(?:my|our|this|the|your)\s+(?:[\w-]+\s+){0,2}draft\b(?=\s*(?:$|[^\w\s]|[^\x00-\x7f]|(?:before|for|and|so|of|in|with|on|at|by|that|to|using|against|into|is|as|paper)\b))|{{venue}}(?:\s+20\d\d)?\s+submission\b)'
+software = '(?:size|spec|submissions|(?:submission|review|reviewer|management|assignment|tracking|matching)\s+(?:system|app|tool|form|portal|site|page|handler|queue|platform|feature|flow|workflow|table|button)|trail|trading|wallet|jam|tray|theme|texture|format|prototype|feed|clip|plane|reader|parser|summari[sz]er|search|database|tracker|loader|editor|service|endpoint|api|pdf|code|repo|implementation)'
+section_en = '(?:\babstract\b(?!\s+(?:field|column|class|method|base|factory|syntax|type|interface|layer|data|algebra|away|over))|(?:(?<!\ban )\bintroduction\b|\bintroduction\b(?!\s+to\b)|\bintro\b(?!\s+to\b))(?!\s+(?:animation|screen|video|page|text|music))|\brelated[- ]work\b|\b(?:methods?|methodology|results?|discussion|evaluation|experiments?|limitations?|conclusions?|background)\s+(?:section\b(?!\s+{{software}}\b)|(?:of|in)\s+(?:my|our|the|this)\s+(?:[\w-]+\s+){0,2}(?:paper|manuscript|thesis)\b))'
+whole_en = '(?:(?<!white )\b(?:paper|manuscript)\b(?![\s-]+{{software}}\b|\x27s\s+(?:results?|accuracy|performance|scores?|model|method|algorithm|code|experiments?|data(?:set)?|figures?|tables?|plots?|captions?)\b(?!\s+section))|\bpreprint\b|\b(?:thesis|dissertation)\b|\bcamera[- ]ready\b|\b(?:my|our|this|the|your)\s+(?:[\w-]+\s+){0,2}draft\b(?=\s*(?:$|[^\w\s]|[^\x00-\x7f]|(?:before|for|and|so|of|in|with|on|at|by|that|to|using|against|into|is|as|paper)\b))|{{venue}}(?:\s+20\d\d)?\s+submission\b)'
 paper_en = '(?:{{section_en}}|{{whole_en}})'
 section_ja = '(?:アブスト(?:ラクト)?|イントロ|序論|関連研究)'
 whole_ja = '(?:論文|修論|卒論|博論|原稿(?!用紙)|草稿|予稿|カメラレディ)'
@@ -86,8 +88,18 @@ figure_edit_en = '(?:design|redesign|draw|sketch|make|create|improve|fix|revise|
 figure_edit_ja = '(?:作|描|デザイン|設計|直|修正|改善|見やす|わかりやす|分かりやす|読みやす|整|書いて|考え)'
 numbered_figure = '(?:\bteaser figure|\b(?:figure|fig\.?)\s*\d|\bfigure captions?|ティーザー図|図\s*\d)'
 prose_skill_called = '(?:(?<![\w.])[/$]{{prose_skills}}|^\s*{{prose_skills}}\s*(?:$|[:：]|(?:この|以下|次の|the|this|my)\b)|\b(?:with|use|using|run|via|through)\s+(?:the\s+)?{{prose_skills}}|{{prose_skills}}\s*(?:スキル)?\s*(?:で|に(?:かけ|通)|を(?:使|かけ|通)))'
-# Requests that build software or run research, even when they mention a paper.
-building = '(?:^\W*(?:(?:please|can you|could you)\s+)?(?:implement|build|develop|deploy|debug|refactor|reproduce|re-?implement|install)\b|\b(?:pull request|PRs?|diff|codebase|unit tests?)\b|(?:コード|スクリプト|プログラム|アプリ|ツール|機能|ボタン|画面|システム|API)[^。\n]{0,6}(?:実装|追加|作成|作って|作り|開発|書いて|直して|修正して)|実装して|プルリク|差分)'
+# Work on software, even when the request also names a paper or a writing skill. Every writing rule excludes it.
+# English: a request whose verb acts on a piece of software ("fix the crash in ..."), a build verb, or one particular pull request.
+# Japanese: a piece of software right before the verb that acts on it (...機能を追加して).
+ask_en = '''(?:(?:^|[.!?;\n])[^\w\n]*(?:(?:please|now|then|also|can\s+you|could\s+you|would\s+you|help\s+me(?:\s+to)?|(?:i|we)\s+(?:need|want)(?:\s+you)?\s+to|let['’]?s)\s+)*)'''
+software_noun_en = '(?:pull\s+requests?|PRs?|diffs?|patch(?:es)?|commits?|code(?:base)?|repo(?:sitory)?|scripts?|functions?|classes|modules?|librar(?:y|ies)|linters?|bugs?|crash(?:es)?|exceptions?|stack\s?traces?|error\s+messages?|features?|endpoints?|API|databases?(?:\s+(?:tables?|schemas?|quer(?:y|ies)))?|(?:db|sql)(?:\s+(?:tables?|schemas?|quer(?:y|ies)))?|(?:[\w-]+\s+)?schemas?|migrations?|tests?|buttons?|widgets?|parsers?|servers?|services?|apps?|websites?|bots?|tools?|plugins?|pipelines?|commands?|CI|CLI|UI|frontend|backend|text\s+rendering)'
+software_work_en = '''{{ask_en}}(?!(?:the|an?|my|our|this|these|we|it|i)\b)[a-z-]+\s+(?:(?!(?:of|in|on|for|to|about|with|from|that|which|by|so|as|and|or|using|we|paper)\b)[\w'’-]+\s+){0,4}{{software_noun_en}}(?=\s*(?:$|[^\w\s-]|(?:that|which|to|for|in|of|on|from|with|when|where|so|and|or|at|by|as|if|while|before|after|does|do|is|are)\b))'''
+software_target_en = '''{{ask_en}}(?:add|use|integrate|insert|expose|put|move)\s[^.!?\n]{0,80}?\s(?:to|into|in)\s+(?:(?!(?:of|on|for|about|with|from|paper|manuscript)\b)[\w'’-]+\s+){0,5}{{software_noun_en}}(?=\s*(?:$|[.,;!?]))'''
+software_noun_ja = '(?:コード|スクリプト|プログラム|関数|クラス|モジュール|ライブラリ|パーサー?|アルゴリズム|プルリク(?:エスト)?|差分|バグ|不具合|クラッシュ|エラー(?:メッセージ)?|例外|機能|データベース|スキーマ|サーバー?|アプリ|ツール|ボット|ボタン|画面|フォーム|システム|テスト|コンポーネント|リポジトリ|(?<![a-z])(?:PRs?|DB|API|UI|CLI|CI|lint|bot)(?![a-z]))'
+software_work_ja = '{{software_noun_ja}}(?:の|を|に|が|は|も|へ)?[^。、\nをにはがの節章図表]{0,6}(?:実装|追加|作成|作っ|作り|作る|開発|構築|設計|書いて|直して|直す|修正|改善|更新|レビュー|査読|確認|チェック|点検|調べ|テスト|デバッグ|リファクタ|高速化|最適化)'
+interface_text = '(?:\b(?:error\s+messages?|(?:button|field|form|menu)\s+(?:labels?|texts?)|UI\s+(?:text|copy|strings?)|tooltips?|translation\s+(?:strings?|files?))\b|(?:エラーメッセージ|(?<![a-z])UI(?![a-z])|ボタン|画面|ツールチップ|通知)の(?:文|日本語|英語|テキスト|表現))'
+broken = '(?:\b(?:is|are|keeps?|gets?)\s+(?:broken|crashing|failing)\b|\b(?:review|check|audit|page|form|upload|build|export)\s+(?:fails|crashes|hangs)\b|(?<!論文)(?<!原稿)が(?:動か(?:ない|なく)|落ちる(?:の|バグ)|クラッシュ|失敗する))'
+engineering = '(?:{{interface_text}}|{{broken}}|{{ask_en}}(?:implement|build|develop|deploy|debug|refactor|reproduce|re-?implement|install)\b|{{software_work_en}}|{{software_target_en}}|\b(?:this|that|the|my|our|your|their)\s+(?:[\w-]+\s+)?(?:pull\s+requests?|PRs?|diff|codebase|unit\s+tests?)\b|\bPR\s*#?\d|\bon\s+GitHub\s*(?:$|[.,;!?])|{{software_work_ja}}|実装して|プルリク|差分)'
 researching = '(?:実験計画|実装(?:し|と|から)|実験を(?:回|行|実行|実施|走)|新規性を(?:確認|調査|検証|調べ)|\b(?:run|conduct|design)\s+(?:(?!to\b)[\w-]+\s+){0,3}(?:experiments?|ablations?|user stud(?:y|ies))\b)'
 technical_doc = '(?:\b(?:README|docs|documentation|tutorial|changelog|release notes|blog|landing page|web\s?(?:page|site)|dashboard)\b|設計書|仕様書|ドキュメント|ブログ|ダッシュボード)'
 not_en = '''(?:\b(?:(?:do|must|should|may|can|will|shall)\s+not|(?:do|must|should|ca|wo)n['’]?t|cannot|never|without|no\s+need\s+to|avoid)\s+(?:(?:actually|directly|ever|even)\s+)?)'''
@@ -125,7 +137,7 @@ patterns = [
   '{{whole_ja}}{{gap_ja}}(?:[節章]|考察|議論|段落|セクション|限界)[^。\n]{0,10}(?:追加|足して|加えて)',
   '{{paper_ja}}{{gap_ja}}(?:書(?:いて(?!あ|い)|く|き|こう)|執筆|推敲|改稿|改訂|リライト|加筆|添削|短く|縮め|圧縮|削って|直して|修正して|整えて|仕上げ|ブラッシュアップ)',
 ]
-unless = ['{{building}}', '{{researching}}', '{{technical_doc}}']
+unless = ['{{engineering}}', '{{researching}}', '{{technical_doc}}']
 weight = 40
 once = true
 
@@ -133,7 +145,7 @@ once = true
 [[rules]]
 type = "paper-draft"
 patterns = ['\b(?:write|(?<!my )(?<!our )(?<!the )(?<!this )(?<!a )draft)\s+(?:up\s+)?{{gap_en}}{{paper_en}}', '{{paper_ja}}{{gap_ja}}(?:書(?:いて(?!あ|い)|く|き|こう)|執筆|加筆)']
-unless = ['{{building}}', '{{researching}}', '{{technical_doc}}']
+unless = ['{{engineering}}', '{{researching}}', '{{technical_doc}}']
 weight = 20
 once = true
 
@@ -153,7 +165,7 @@ patterns = [
   '査読(?:して|を(?:して|お願い))',
   '投稿前の?(?:レビュー|チェック|確認|点検)',
 ]
-unless = ['{{building}}', '{{researching}}', '{{technical_doc}}']
+unless = ['{{engineering}}', '{{researching}}', '{{technical_doc}}']
 weight = 40
 once = true
 
@@ -164,7 +176,7 @@ patterns = [
   '^(?=[\s\S]*(?:{{paper_en}}|{{venue}}|{{numbered_figure}}|\b(?:my|our)\s+figures?))[\s\S]*{{figure_en}}[\s\S]{0,30}\b(?:readable|legible|clear)\b',
   '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}|{{numbered_figure}}))[\s\S]*{{figure_ja}}(?:(?!{{paper_ja}}[をの]|も?含め)[^。\n]){0,20}(?:{{figure_edit_ja}}|見直|確認|チェック|監査|点検|レビュー)',
 ]
-unless = ['{{building}}', '{{researching}}', '{{technical_doc}}']
+unless = ['{{engineering}}', '{{researching}}', '{{technical_doc}}']
 weight = 40
 once = true
 
@@ -182,7 +194,7 @@ patterns = [
   'レビュ[アワ]ー[^。\n]{0,15}(?:返答|回答|返事|返信)',
   '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}))[\s\S]*レビュ[アワ]ー\s*\d?の(?:コメント|指摘|意見)',
 ]
-unless = ['{{building}}', '\b(?:app|feature|bot|GitHub)\b']
+unless = ['{{engineering}}']
 weight = 60
 once = true
 
@@ -199,7 +211,7 @@ patterns = [
   '(?:英語|英文|日本語|和文|文章|文体|文面)(?!論文)(?:(?!コード)[^。\n]){0,12}(?:推敲|校正|添削|校閲|読みやす|自然[にな]|ネイティブ|磨)',
   '英文校正|英語校正|ネイティブチェック|AIっぽ[^。\n]{0,15}(?:文|直|消|なく|自然)',
 ]
-unless = ['{{building}}', '{{researching}}']
+unless = ['{{engineering}}', '{{researching}}']
 weight = 50
 once = true
 

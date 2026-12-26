@@ -183,3 +183,208 @@ investigation|Summarize my paper in three bullets
 investigation|Translate my abstract to Japanese
 investigation|Convert the paper from Word to LaTeX
 bug-fix|Fix the LaTeX build of my paper
+review-only|review the PR for the CHI paper
+review-only|論文の図を描くコードをレビューして
+review-only|このPRを査読して
+feature|add a feature to polish English prose
+bug-fix|Fix the crash in pre-submission review
+investigation|design a database table for paper submissions
+bug-fix|Fix a bug in yomiyasu
+feature|write a function that parses an abstract
+investigation|Design the tables for our paper review system
+investigation|design a table for paper submissions
+feature|Create a CLI command that checks my manuscript for typos
+feature|Write a unit test for the abstract parser
+bug-fix|The pre-submission review crashes when I upload a PDF
+bug-fix|Pre-submission review is broken, fix it
+bug-fix|投稿前チェックが動かないので直して
+feature|投稿前レビューの機能を追加して
+review-only|査読コメントを表示する画面を作って
+investigation|論文のイントロを自動生成するスクリプトを書いて
+feature|論文を推敲するツールを作って
+feature|英文を校正する機能を追加して
+feature|日本語を推敲するAPIを実装して
+feature|文章の推敲を行うボットを作って
+feature|Write a script that rewrites the abstract of my paper
+feature|Build a tool to review manuscripts
+bug-fix|Fix the bug where the rebuttal is not saved
+refactoring|Refactor the code that draws the figures in my paper
+review-only|Review the code that generates Figure 1
+bug-fix|Fix the script that plots Figure 2 in the paper
+feature|Add tests for the manuscript formatter
+bug-fix|図1を描画するコードを直して
+bug-fix|図1を生成するスクリプトのバグを直して
+investigation|論文の図を生成するコードを書いて
+feature|論文の表を出力する関数を追加して
+feature|キャプションを生成する機能を実装して
+bug-fix|Fix the paper submission page
+investigation|Review the database schema for the paper tracker
+investigation|Debug the rebuttal form
+performance|Optimize the function that checks the paper
+feature|Add an endpoint to submit a rebuttal
+feature|Write a migration for the paper submissions table
+investigation|原稿を管理するデータベースを設計して
+investigation|論文投稿用のデータベースのテーブルを設計して
+review-only|Review the diff for the abstract
+bug-fix|Fix the crash when reviewing a paper
+feature|Create a button that polishes the text
+bug-fix|Fix the typo in the English README
+investigation|Update the docs to describe the paper review API
+feature|Write a function to humanize text
+feature|Add a humanizer to the pipeline
+investigation|humanizerを呼び出す関数を書いて
+bug-fix|humanizer_academicのバグを直して
+feature|yomiyasuのリポジトリにテストを追加して
+bug-fix|paper-writingスキルのバグを直して
+bug-fix|Fix the failing test in the paper-writing repo
+review-only|Review my changes to the paper-writing skill
+feature|Write a GitHub Action that runs yomiyasu
+feature|yomiyasuを使うCIを作って
+investigation|Use humanizer in the API
+feature|Add yomiyasu to the CI pipeline
+feature|レビュアーへの返答機能を実装して
+review-only|査読者を割り当てるアルゴリズムを実装して
+bug-fix|Fix the reviewer assignment algorithm
+investigation|Respond to reviewer comments on PR 12
+investigation|Address reviewer feedback in the code
+investigation|レビュアーのコメントをコードに反映して
+feature|Improve the paper search feature
+bug-fix|Fix the abstract field in the database
+investigation|Shorten the function
+investigation|Cut the background section of the landing page
+investigation|Rewrite the introduction page in React
+feature|Write the background worker
+investigation|Revise the discussion board code
+investigation|Edit the results page
+feature|Write a parser for the related work section
+bug-fix|論文の要約を表示する画面のバグを直して
+investigation|論文を検索するアプリのテストを書いて
+bug-fix|アブストラクトを抽出する関数を直して
+bug-fix|関連研究を検索するAPIのエラーを直して
+investigation|Draft an API spec for the submission service
+investigation|Draft a PR description
+investigation|PRの説明文を書いて
+investigation|コミットメッセージを書いて
+investigation|Review the test plan
+bug-fix|Check the English in the error messages
+investigation|Improve the wording of the button labels
+bug-fix|エラーメッセージの文章を読みやすくして
+investigation|UIの文章を自然にして
+feature|Implement the figure in my paper as an interactive demo
+investigation|Reproduce Figure 3 from the paper
+investigation|論文の図3を再現して
+investigation|論文の図3を再現するコードを書いて
+research|Plot the results of the experiment
+investigation|実験結果をグラフにして
+investigation|Make the figures in the dashboard responsive
+bug-fix|Fix the figure layout in the app
+bug-fix|図の表示が崩れるバグを直して
+bug-fix|Fix the table of contents
+feature|Write an abstract class for the review service
+feature|Implement peer review session storage
+investigation|Train a model to write abstracts
+performance|Benchmark the paper's model
+investigation|この論文のモデルの精度を改善して
+feature|論文のベースラインを実装して評価して
+investigation|Use yomiyasu in the CI
+bug-fix|論文のPDFを表示する画面を直して
+bug-fix|Paper upload fails with a 500 error, fix it
+bug-fix|Fix the abstract column in the table
+investigation|Improve the UI text
+review-only|コードをレビューして
+review-only|Review my PR
+review-only|このPRの差分をレビューして
+feature|write a function that parses BibTeX
+review-only|論文のコードをレビューして
+bug-fix|README を書き直して
+investigation|Draft a design doc for the cache layer
+feature|論文用の実験を追加で回して結果をまとめて
+feature|Add a figure to the dashboard
+bug-fix|Fix the table rendering bug in the UI
+investigation|Summarize this paper for me
+investigation|論文を読んで要約して
+investigation|Update the docs for the new API
+investigation|ドキュメントを日本語に翻訳して
+investigation|Write tests for the parser
+bug-fix|このエラーメッセージの文言を直して
+investigation|Review the experimental design
+feature|.yomiyasu-words/allow.txt に語を追加して
+feature|Add a caption field to the image model
+feature|Add a humanize() function for durations
+feature|Add a humanize() helper for timestamps
+feature|Add a rebuttal phase to the conference management app database schema
+feature|Add a table to the database schema
+feature|Add a table to the settings page
+feature|Add a teaser video to the landing page
+review-only|Address the review comments on my PR
+investigation|Address the reviewer comments on the pull request
+investigation|Check the paper size setting in the print dialog
+review-only|Code review for the auth change, please
+review-only|Code review for the figure rendering change
+feature|Create a database table for users
+feature|Create a new endpoint for draft posts
+investigation|Evaluate the model from the paper on our dataset
+performance|Evaluate the model on the paper's benchmark
+investigation|Explain how the figure rendering module works
+investigation|Explain what this rebuttal script does
+bug-fix|Figure out why the build fails and check the logs
+bug-fix|Fix the English error messages in the app
+bug-fix|Fix the abstract syntax tree parser
+bug-fix|Fix the bug in the paper submission form
+bug-fix|Fix the bug where users cannot resubmit the form
+bug-fix|Fix the figure rendering bug in the plot export
+bug-fix|Fix typos in variable names
+feature|Implement the algorithm from this paper
+investigation|Improve the Japanese text rendering
+investigation|Improve the paper's results by tuning hyperparameters
+investigation|Make the abstract class shorter
+performance|Optimize memory usage of the training loop
+investigation|Polish the UI of the onboarding flow
+investigation|Review a payment UI paper spec
+review-only|Review my changes to the draft feature
+investigation|Review the ACL changes in the auth module
+review-only|Review the draft PR before submitting
+investigation|Review the security of the submission upload handler
+review-only|Review this PR that adds the paper export
+investigation|Rewrite the abstract factory
+research|Run the ablation experiments and report the results
+investigation|Summarize this paper
+investigation|Translate the README into natural English
+feature|Write a migration for the users table
+feature|Write an abstract base class for parsers
+investigation|Write code that reproduces the paper's results
+feature|Write the README for the new CLI command
+feature|Write the abstract base class for parsers
+feature|Write the results to a CSV file as described in the paper
+review-only|code review please
+investigation|nanaism/yomiyasu をインストールして
+bug-fix|yomiyasu_lint.py のバグを直して
+review-only|このPRをレビューして
+review-only|このPRをレビューして、問題があれば教えて
+investigation|この文章をよみやすくして
+research|この研究の新規性を確認して実験し、論文として投稿できるか確認して
+review-only|この論文で使ったコードをレビューして
+feature|この論文のアルゴリズムを実装して
+review-only|この論文のコードをレビューして
+refactoring|キャプション生成モジュールをリファクタして
+feature|グラフを追加して
+feature|センサーを校正する機能を追加して
+review-only|ドラフトPRをレビューして
+investigation|レビュアーの指摘を反映してPRを更新して
+research|仮説を立てて実験計画を作って
+feature|図表コンポーネントを追加して
+feature|投稿前に確認ダイアログを出す機能を追加して
+bug-fix|日本語が文字化けするバグを直して
+bug-fix|日本語の文字化けを直して
+bug-fix|査読システムのバグを修正して
+review-only|査読者割り当てのアルゴリズムを高速化して
+bug-fix|正規表現を直して
+investigation|画面に図1を表示して
+bug-fix|英語のエラーメッセージを修正して
+bug-fix|表示を修正して
+bug-fix|論文が参照しているコードを修正して
+bug-fix|論文のコードのバグを直して
+bug-fix|論文の実験コードを修正して
+feature|論文の手法を実装して
+bug-fix|論文を参考にコードを修正して
+investigation|論文データのパーサーを書いて
