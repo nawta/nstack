@@ -2022,7 +2022,8 @@
     "capabilities": [
       "code_review",
       "independent_review",
-      "statistical_review"
+      "statistical_review",
+      "paper_review"
     ],
     "side_effects": {
       "edits_files": false,
@@ -2672,5 +2673,826 @@
       "cursor": "available"
     },
     "notes": ""
+  },
+  {
+    "id": "builtin.write",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "manuscript_writing",
+      "manuscript_revision",
+      "figure_design",
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "request",
+      "source text"
+    ],
+    "outputs": [
+      "edited text"
+    ],
+    "permissions": [
+      "edits_files"
+    ],
+    "done_when": [
+      "Only the requested scope changed."
+    ],
+    "invoke": {
+      "claude": "Do the writing directly from the step brief and report what changed",
+      "codex": "Do the writing directly from the step brief and report what changed",
+      "cursor": "Do the writing directly from the step brief and report what changed"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "builtin.paper-check",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "field_rubric",
+      "claim_evidence",
+      "latex_preflight",
+      "layout_comparison",
+      "figure_audit",
+      "writing_comparison",
+      "peer_review_session",
+      "reviewer_concerns",
+      "reviewer_response"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "manuscript"
+    ],
+    "outputs": [
+      "findings"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Do this check directly from the step brief and report. Leave the manuscript unchanged",
+      "codex": "Do this check directly from the step brief and report. Leave the manuscript unchanged",
+      "cursor": "Do this check directly from the step brief and report. Leave the manuscript unchanged"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "wstack.paper-writing.write",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/writing.md",
+    "capabilities": [
+      "manuscript_writing",
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "manuscript or notes",
+      "evidence for each claim",
+      "venue or field"
+    ],
+    "outputs": [
+      "edited passage",
+      "list of placeholders and changed meanings"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read"
+    ],
+    "done_when": [
+      "The requested text exists and every claim in it has evidence or a visible placeholder."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the write mode for the requested scope only.",
+      "codex": "{skill} Use the write mode for the requested scope only.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested.",
+    "suits": "manuscript"
+  },
+  {
+    "id": "wstack.paper-writing.claims",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/writing.md",
+    "capabilities": [
+      "claim_evidence"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "manuscript",
+      "results, tables or logs"
+    ],
+    "outputs": [
+      "claim-to-evidence table"
+    ],
+    "permissions": [
+      "network_read"
+    ],
+    "done_when": [
+      "Each key claim has evidence, a limit or a recorded gap."
+    ],
+    "invoke": {
+      "claude": "{skill} Build only the claim ledger from the write mode. Leave the manuscript unchanged.",
+      "codex": "{skill} Build only the claim ledger from the write mode. Leave the manuscript unchanged.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "The claim ledger step of the upstream write mode, run on its own."
+  },
+  {
+    "id": "wstack.paper-writing.figures",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/figures.md",
+    "capabilities": [
+      "figure_design"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "claim the figure supports",
+      "data or labels"
+    ],
+    "outputs": [
+      "figure plan, artwork source or caption"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read"
+    ],
+    "done_when": [
+      "Panel order, labels, encodings and caption are specified."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the figures mode to design or change the requested figures and captions.",
+      "codex": "{skill} Use the figures mode to design or change the requested figures and captions.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode figures, used to make or change figures."
+  },
+  {
+    "id": "wstack.paper-writing.figure-audit",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/figures.md",
+    "capabilities": [
+      "figure_audit"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "PDF or figure files",
+      "caption text"
+    ],
+    "outputs": [
+      "figure findings"
+    ],
+    "permissions": [
+      "network_read"
+    ],
+    "done_when": [
+      "Each figure in scope is inspected or listed as not inspected."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the figures mode to inspect the existing figures, tables and captions. Leave the manuscript unchanged.",
+      "codex": "{skill} Use the figures mode to inspect the existing figures, tables and captions. Leave the manuscript unchanged.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode figures, used for a visual audit."
+  },
+  {
+    "id": "wstack.paper-writing.review",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/review.md",
+    "capabilities": [
+      "paper_review"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "manuscript or PDF",
+      "venue or field"
+    ],
+    "outputs": [
+      "prioritised findings"
+    ],
+    "permissions": [
+      "network_read"
+    ],
+    "done_when": [
+      "Findings carry a priority, a location, evidence, a fix and a check."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the review mode. Leave the manuscript unchanged.",
+      "codex": "{skill} Use the review mode. Leave the manuscript unchanged.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode review. May look up public bibliographic records."
+  },
+  {
+    "id": "wstack.paper-writing.revision",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/revision.md",
+    "capabilities": [
+      "manuscript_revision"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "concern table",
+      "manuscript",
+      "results"
+    ],
+    "outputs": [
+      "revised passages with locations"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read"
+    ],
+    "done_when": [
+      "Every agreed concern points to a changed passage."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the revision mode to make the agreed manuscript changes.",
+      "codex": "{skill} Use the revision mode to make the agreed manuscript changes.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode revision, used to edit the manuscript."
+  },
+  {
+    "id": "wstack.paper-writing.response",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/revision.md",
+    "capabilities": [
+      "reviewer_concerns",
+      "reviewer_response"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "reviews and meta-review",
+      "manuscript versions"
+    ],
+    "outputs": [
+      "concern table",
+      "reply text"
+    ],
+    "permissions": [
+      "network_read"
+    ],
+    "done_when": [
+      "Every reviewer concern has a status and a reply."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the revision mode for the concern table and the reply text. Leave the manuscript unchanged.",
+      "codex": "{skill} Use the revision mode for the concern table and the reply text. Leave the manuscript unchanged.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode revision, used without manuscript edits, as in a rebuttal."
+  },
+  {
+    "id": "wstack.paper-writing.compare",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/comparison.md",
+    "capabilities": [
+      "writing_comparison"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "draft",
+      "comparable papers"
+    ],
+    "outputs": [
+      "presentation scores with examples"
+    ],
+    "permissions": [
+      "network_read"
+    ],
+    "done_when": [
+      "Scores cover only papers that were read."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the compare mode against papers the user supplies or can open. Leave the manuscript unchanged.",
+      "codex": "{skill} Use the compare mode against papers the user supplies or can open. Leave the manuscript unchanged.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode compare. Presentation only; not a judgement of technical merit."
+  },
+  {
+    "id": "wstack.paper-writing.peer",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/peer.md",
+    "capabilities": [
+      "peer_review_session"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "draft",
+      "question for the reader"
+    ],
+    "outputs": [
+      "reading prompts",
+      "agenda",
+      "decision record"
+    ],
+    "permissions": [
+      "network_read"
+    ],
+    "done_when": [
+      "Prompts, agenda and an empty decision record exist."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the peer mode to prepare the session. Leave the manuscript unchanged.",
+      "codex": "{skill} Use the peer mode to prepare the session. Leave the manuscript unchanged.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode peer. Prepares a meeting between people; sends and schedules nothing."
+  },
+  {
+    "id": "wstack.paper-writing.rubric",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/rubric.py",
+    "capabilities": [
+      "field_rubric"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "venue, field or .paper-writing.json"
+    ],
+    "outputs": [
+      "field, weights and criteria as JSON"
+    ],
+    "permissions": [],
+    "done_when": [
+      "The field and its criteria are recorded."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" --venue \"<venue>\", or --profile <field>, or --config <paper-dir>/.paper-writing.json if that file exists. Use --list to see the fields",
+      "codex": "Run python3 \"{entry_path}\" --venue \"<venue>\", or --profile <field>, or --config <paper-dir>/.paper-writing.json if that file exists. Use --list to see the fields",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.9+ standard library. Reads files and prints; writes nothing."
+  },
+  {
+    "id": "wstack.paper-writing.preflight",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/preflight.py",
+    "capabilities": [
+      "latex_preflight"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "LaTeX entry file"
+    ],
+    "outputs": [
+      "candidate keys, labels, notes and word hints by line"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Each candidate is judged."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" <main.tex>, with --root <dir> if LaTeX is compiled from another folder. Exit 1 means there are candidates to inspect, 2 means a wrong call",
+      "codex": "Run python3 \"{entry_path}\" <main.tex>, with --root <dir> if LaTeX is compiled from another folder. Exit 1 means there are candidates to inspect, 2 means a wrong call",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.9+ standard library. Read-only; does not run TeX."
+  },
+  {
+    "id": "wstack.paper-writing.layout",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/layout.py",
+    "capabilities": [
+      "layout_comparison"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "draft PDF",
+      "venue or field"
+    ],
+    "outputs": [
+      "draft values beside award-paper ranges"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Flagged values are confirmed on the page."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" <paper.pdf> --venue \"<venue>\", or --field <hci|nlp|cv|ml|robotics|speech|sensing> when the venue was not measured",
+      "codex": "Run python3 \"{entry_path}\" <paper.pdf> --venue \"<venue>\", or --field <hci|nlp|cv|ml|robotics|speech|sensing> when the venue was not measured",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Needs PyMuPDF. Read-only; every value is a heuristic read of the PDF.",
+    "python_module": "pymupdf",
+    "module_install": "pip install pymupdf"
+  },
+  {
+    "id": "wstack.yomiyasu",
+    "provider": "wstack",
+    "upstream": "yomiyasu",
+    "kind": "skill",
+    "upstream_path": "skills/yomiyasu/SKILL.md",
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "Japanese text"
+    ],
+    "outputs": [
+      "polished text",
+      "change notes and check record"
+    ],
+    "permissions": [
+      "edits_files"
+    ],
+    "done_when": [
+      "The bundled check ran on the final text, or the reason it did not is stated."
+    ],
+    "invoke": {
+      "claude": "{skill} Polish the requested Japanese text. For a manuscript, use its paper document type",
+      "codex": "{skill} Polish the requested Japanese text. For a manuscript, use its paper document type",
+      "cursor": "{skill} Polish the requested Japanese text. For a manuscript, use its paper document type"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": "Saves the final draft as a new file and check records in .yomiyasu/; replaces the source file only when asked to update it. Untested by upstream in Cursor.",
+    "suits": "japanese",
+    "only_if_asked": {
+      "phrases": [
+        "(?=[\\s\\S]*日本語)(?=[\\s\\S]*(?:推敲|校正|添削|読みやす))[\\s\\S]*スキル(?:で|を使)",
+        "(?=[\\s\\S]*\\bjapanese\\b)(?=[\\s\\S]*\\b(?:polish|proofread|edit|rewrite))[\\s\\S]*\\b(?:with|using|use) (?:a |an |the |your )?(?:[\\w-]+ ){0,2}skill\\b"
+      ],
+      "reason": "upstream runs yomiyasu only when the request names it or asks for Japanese polishing with a skill; name yomiyasu to use it"
+    }
+  },
+  {
+    "id": "wstack.humanizer_academic",
+    "provider": "wstack",
+    "upstream": "humanizer_academic",
+    "kind": "skill",
+    "upstream_path": "SKILL.md",
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": true,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "English manuscript text"
+    ],
+    "outputs": [
+      "edited text",
+      "fidelity check result"
+    ],
+    "permissions": [
+      "edits_files",
+      "calls_paid_api"
+    ],
+    "done_when": [
+      "Every number, name and citation in the result is in the input."
+    ],
+    "invoke": {
+      "claude": "{skill} Edit the named passage in place. Use only facts in the manuscript. Do not use rebuild mode unless the user asks for it",
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "unsupported"
+    },
+    "notes": "Written for medical papers. Rebuild mode, if the user asks for it, can call another model after the author agrees.",
+    "suits": "english and manuscript"
+  },
+  {
+    "id": "wstack.humanizer",
+    "provider": "wstack",
+    "upstream": "humanizer",
+    "kind": "skill",
+    "upstream_path": "SKILL.md",
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "English text"
+    ],
+    "outputs": [
+      "edited text"
+    ],
+    "permissions": [
+      "edits_files"
+    ],
+    "done_when": [
+      "Quotations, numbers and conclusions match the original."
+    ],
+    "invoke": {
+      "claude": "{skill} Humanize the named passage. Use only facts in the supplied text",
+      "codex": "{skill} Humanize the named passage. Use only facts in the supplied text",
+      "cursor": "{skill} Humanize the named passage. Use only facts in the supplied text"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": "General English prose. Without the 'only facts' limit it may add facts it knows.",
+    "suits": "english"
   }
 ]

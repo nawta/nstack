@@ -57,5 +57,113 @@
     "pinned_commit": "228791fb499afffb54b46200aca536f79142f117",
     "license": null,
     "status": "reference only; never copy text"
+  },
+  "paper-writing": {
+    "provider": "wstack",
+    "repo": "https://github.com/nawta/paper-writing-skill",
+    "pinned_commit": "de7e5d33b197fcd6084e989d36cb30cb688c9937",
+    "license": null,
+    "skill_path": "skills/paper-writing/SKILL.md",
+    "hosts": {
+      "claude": {
+        "skill_dir": "~/.claude/skills/paper-writing/SKILL.md",
+        "invocation": "/paper-writing",
+        "install": "git clone https://github.com/nawta/paper-writing-skill.git && cd paper-writing-skill && python3 tools/install.py --target claude",
+        "install_project": "python3 tools/install.py --target claude --project <paper-dir>   # from the clone"
+      },
+      "codex": {
+        "skill_dir": "~/.agents/skills/paper-writing/SKILL.md",
+        "invocation": "$paper-writing",
+        "install": "git clone https://github.com/nawta/paper-writing-skill.git && cd paper-writing-skill && python3 tools/install.py --target codex",
+        "install_project": "python3 tools/install.py --target codex --project <paper-dir>   # from the clone"
+      },
+      "cursor": {
+        "status": "unsupported",
+        "notes": "The installer has no Cursor target"
+      }
+    },
+    "notes": "No license file at the pin, so nothing is copied. The installer links the clone into the skill folder, so the clone must stay in place. The modes may fetch public Princeton ZLab guides from GitHub into ~/.cache/paper-writing; manuscript text is not sent."
+  },
+  "yomiyasu": {
+    "provider": "wstack",
+    "repo": "https://github.com/nanaism/yomiyasu",
+    "pinned_commit": "c39bffbcac7461f8d93c4f7c0c379d691ad947bc",
+    "version": "3.6.1",
+    "license": "MIT",
+    "skill_path": "skills/yomiyasu/SKILL.md",
+    "hosts": {
+      "claude": {
+        "skill_dir": "~/.claude/skills/yomiyasu/SKILL.md",
+        "plugin": "yomiyasu@yomiyasu",
+        "invocation": "/yomiyasu, or /yomiyasu:yomiyasu when installed as a plugin",
+        "install": "npx skills add nanaism/yomiyasu"
+      },
+      "codex": {
+        "skill_dir": "<repo>/.agents/skills/yomiyasu/SKILL.md",
+        "invocation": "$yomiyasu",
+        "install": "npx skills add nanaism/yomiyasu",
+        "install_project": "copy skills/yomiyasu from a clone of the repository to .agents/skills/yomiyasu (README section 6 has the commands)"
+      },
+      "cursor": {
+        "invocation": "/yomiyasu",
+        "install": "npx skills add nanaism/yomiyasu",
+        "notes": "Upstream lists Cursor but has not tested rewriting there"
+      }
+    },
+    "notes": "Runs only when the user names it or clearly asks for Japanese polishing with a skill. The optional hook runs only if the user adds it to their own settings; NStack never does."
+  },
+  "humanizer": {
+    "provider": "wstack",
+    "repo": "https://github.com/blader/humanizer",
+    "pinned_commit": "772ddef05eaca885ea74a24eb3ff56c96a200a3b",
+    "version": "5.0.2",
+    "license": "MIT",
+    "skill_path": "SKILL.md",
+    "hosts": {
+      "claude": {
+        "skill_dir": "~/.claude/skills/humanizer/SKILL.md",
+        "plugin": "humanizer@humanizer",
+        "invocation": "/humanizer, or /humanizer:humanizer when installed as a plugin",
+        "install": "/plugin marketplace add blader/humanizer; /plugin install humanizer@humanizer",
+        "install_project": "npx skills add blader/humanizer --agent claude-code"
+      },
+      "codex": {
+        "skill_dir": "~/.codex/skills/humanizer/SKILL.md; the folder is chosen by the skills CLI and is unverified",
+        "plugin": "humanizer@humanizer",
+        "invocation": "$humanizer",
+        "install": "npx skills add blader/humanizer --global --agent codex",
+        "install_project": "npx skills add blader/humanizer --agent codex"
+      },
+      "cursor": {
+        "invocation": "/humanizer",
+        "install": "npx skills add blader/humanizer --global --agent cursor",
+        "install_project": "npx skills add blader/humanizer --agent cursor"
+      }
+    },
+    "notes": "General English prose. It may add facts that are not in the draft unless it is told to use only supplied facts."
+  },
+  "humanizer_academic": {
+    "provider": "wstack",
+    "repo": "https://github.com/matsuikentaro1/humanizer_academic",
+    "pinned_commit": "f912c1802e5cd77eada36b6f5aafcd2df475a639",
+    "version": "3.2.0",
+    "license": "MIT",
+    "skill_path": "SKILL.md",
+    "hosts": {
+      "claude": {
+        "skill_dir": "~/.claude/skills/humanizer_academic/SKILL.md",
+        "invocation": "/humanizer_academic",
+        "install": "mkdir -p ~/.claude/skills && git clone https://github.com/matsuikentaro1/humanizer_academic.git ~/.claude/skills/humanizer_academic"
+      },
+      "codex": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code and pasting into a chat only"
+      },
+      "cursor": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code and pasting into a chat only"
+      }
+    },
+    "notes": "English academic prose, written for medical manuscripts. Rebuild mode deletes redundant content and may send a claim list to another model after asking the author."
   }
 }

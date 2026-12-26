@@ -8,6 +8,8 @@ enabled = true
 enabled = true
 [providers.rstack]
 enabled = true
+[providers.wstack]
+enabled = true
 
 [execution]
 mode = "adaptive"

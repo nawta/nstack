@@ -7,6 +7,8 @@ from .paths import repo_root, home as default_home
 
 SIDE_EFFECTS = ("edits_files", "commits", "pushes", "opens_pr", "merges", "deploys", "writes_memory", "writes_memory_conditional", "calls_paid_api")
 HOSTS = ("claude", "codex", "cursor")
+PROVIDERS = ("gstack", "pstack", "gbrain", "rstack", "wstack", "builtin")
+KINDS = ("skill", "playbook", "mode", "check", "builtin")
 STATUSES = ("available", "degraded", "unsupported", "planned")
 
 
@@ -40,7 +42,7 @@ def validate():
         for field in ("id", "provider", "kind", "upstream_path", "capabilities", "side_effects", "read_only", "orchestrator", "inputs", "outputs", "permissions", "done_when", "invoke", "status", "notes"):
             if field not in s:
                 raise ValueError(f"{s.get('id')}: missing {field}")
-        if s["kind"] not in ("skill", "playbook", "builtin") or s["provider"] not in ("gstack", "pstack", "gbrain", "rstack", "builtin"):
+        if s["kind"] not in KINDS or s["provider"] not in PROVIDERS:
             raise ValueError(f"{s['id']}: invalid kind/provider")
         if set(s["side_effects"]) != set(SIDE_EFFECTS) or not all(isinstance(v, bool) for v in s["side_effects"].values()):
             raise ValueError(f"{s['id']}: invalid side effects")
@@ -51,10 +53,38 @@ def validate():
         for cap in s["capabilities"]:
             if cap not in caps:
                 raise ValueError(f"{s['id']}: unknown capability {cap}")
+        if s["provider"] == "wstack":
+            _validate_writing_skill(s)
     for cap, spec in caps.items():
         if not isinstance(spec["exclusive"], bool) or any(x not in ids for x in spec["owners"]):
             raise ValueError(f"Invalid capability: {cap}")
+        if "manuscript" in spec:
+            _validate_manuscript_capability(cap, spec)
     return {"valid": True, "skills": len(entries), "capabilities": len(caps)}
+
+
+def _validate_writing_skill(entry):
+    upstream = load("upstreams").get(entry.get("upstream"), {})
+    if upstream.get("provider") != "wstack" or not entry["upstream_path"]:
+        raise ValueError(f"{entry['id']}: needs a wstack upstream and an upstream path")
+    for host, status in entry["status"].items():
+        settings = upstream["hosts"].get(host, {})
+        if status in ("available", "degraded") and not (settings.get("install") and entry["invoke"][host]):
+            raise ValueError(f"{entry['id']}: {host} needs an install command and an invocation")
+        if status == "unsupported" and settings.get("status") != "unsupported":
+            raise ValueError(f"{entry['id']}: {host} status disagrees with {entry['upstream']}")
+
+
+def _validate_manuscript_capability(cap, spec):
+    """A report capability has owners that cannot edit; an edit capability has owners that say they do."""
+    owners = [by_id(x) for x in spec["owners"]]
+    if spec["manuscript"] not in ("report", "edit") or not spec.get("done_when"):
+        raise ValueError(f"{cap}: manuscript must be report or edit, with done criteria")
+    if not any(o["provider"] == "builtin" for o in owners):
+        raise ValueError(f"{cap}: needs a built-in owner")
+    for owner in owners:
+        if owner["side_effects"]["edits_files"] != (spec["manuscript"] == "edit") or owner["read_only"] == (spec["manuscript"] == "edit"):
+            raise ValueError(f"{cap}: {owner['id']} does not match manuscript = {spec['manuscript']}")
 
 
 def _plugin_skill(base):
@@ -126,8 +156,10 @@ def detect_availability(home=None, project_dir=None, host="claude"):
             if item["kind"] == "playbook":
                 playbook = plugin.parent / "playbooks" / Path(item["upstream_path"]).name
                 if playbook.is_file(): paths[item["id"]] = str(playbook.resolve())
-    from .adapters import gbrain
+    from .adapters import gbrain, wstack
     health = gbrain.health()
+    writing, writing_paths = wstack.detect(home, project, host)
+    paths.update(writing_paths)
     gstack = {"installed": installed, "root": str(root.resolve()) if root else None, "commit": commit, "version": version, "matches_pin": commit == load("upstreams")["gstack"]["pinned_commit"] if commit else False, "skills": skills_found}
     pstack = {"installed": bool(plugin), "status": "degraded" if host == "codex" else "available" if plugin else "unavailable", "poteto_mode_path": paths.get("poteto_mode"), "playbooks_dir": paths.get("playbooks_dir"), "unofficial_mirror_detected": mirror}
-    return {"providers": {"gstack": installed, "pstack": bool(plugin), "gbrain": health["available"], "builtin": True, "rstack": True}, "paths": paths, "gstack": gstack, "pstack": pstack, "gbrain": health}
+    return {"providers": {"gstack": installed, "pstack": bool(plugin), "gbrain": health["available"], "wstack": writing["installed"], "builtin": True, "rstack": True}, "paths": paths, "gstack": gstack, "pstack": pstack, "wstack": writing, "gbrain": health}

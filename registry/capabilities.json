@@ -219,7 +219,18 @@
   "paper_review": {
     "exclusive": false,
     "owners": [
-      "rstack.paper-review"
+      "wstack.paper-writing.review",
+      "builtin.review"
+    ],
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Findings are sorted by priority: P0 for an unsupported conclusion or a confirmed submission blocker, P1 for problems of interpretation or reproducibility, P2 for polish.",
+      "Each finding has a location that can be searched for, the evidence, the consequence, a proposed fix and a way to check the fix.",
+      "Sections, figures and references that were not checked are listed.",
+      "The manuscript is unchanged."
     ]
   },
   "research_retro": {
@@ -234,6 +245,215 @@
       "pstack.playbook.investigation",
       "pstack.skill.blast-radius",
       "builtin.investigate"
+    ]
+  },
+  "field_rubric": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "State the primary field and why it was chosen, plus the venue and track if known.",
+      "List the criteria that apply to this paper's main claim under contribution, method, evidence, transparency and presentation.",
+      "Mark a venue rule as unverified unless it was read in that venue's current author guide."
+    ],
+    "owners": [
+      "wstack.paper-writing.rubric",
+      "builtin.paper-check"
+    ]
+  },
+  "claim_evidence": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "A table gives, for each key claim in scope, the evidence with its location, the condition or comparison it holds under, and the gap if there is one.",
+      "Claims without evidence are listed as unsupported; plans are not counted as results."
+    ],
+    "owners": [
+      "wstack.paper-writing.claims",
+      "builtin.paper-check"
+    ]
+  },
+  "manuscript_writing": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "The diff touches only the requested scope.",
+      "Every number, citation key and label in the changed text matches its source.",
+      "Each claim in the changed text is in the claim table; missing facts are visible placeholders, not invented values.",
+      "The text stays in the manuscript's language, and any change of meaning is reported."
+    ],
+    "owners": [
+      "wstack.paper-writing.write",
+      "builtin.write"
+    ]
+  },
+  "latex_preflight": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Undefined or duplicate citation keys and labels, and leftover TODO notes, are listed with file and line.",
+      "Each candidate is marked as a real problem or a false alarm. Word hints are not problems.",
+      "If there is no LaTeX source, the step says that source checks were unavailable."
+    ],
+    "owners": [
+      "wstack.paper-writing.preflight",
+      "builtin.paper-check"
+    ]
+  },
+  "layout_comparison": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Length, section balance, figure and table counts and placement are compared with award papers of the venue or field, and the measured range is quoted.",
+      "Each flagged value was confirmed on the PDF page. A value outside a range is a finding only with the reading problem it causes.",
+      "If the PDF, the tool or the reference data is missing, the step says the layout check was unavailable and names what was missing."
+    ],
+    "owners": [
+      "wstack.paper-writing.layout",
+      "builtin.paper-check"
+    ]
+  },
+  "figure_design": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "Each figure has one sentence that a reader should take from it, and the panels, labels and encodings serve that sentence.",
+      "Values that do not exist yet are visible placeholders.",
+      "The caption names what is compared, under which condition, and what follows from it.",
+      "Teaser check: from the teaser figure (usually Figure 1) and its caption, a reader can say what the work is and how it works. Why it matters is shown or stated there too, unless the motivation is already evident for that kind of work, in which case its absence is not a finding. Report which of the three (what, how, why) is missing, or that none is. If the paper has no teaser, say so."
+    ],
+    "owners": [
+      "wstack.paper-writing.figures",
+      "builtin.write"
+    ]
+  },
+  "figure_audit": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Teaser check: from the teaser figure (usually Figure 1) and its caption, a reader can say what the work is and how it works. Why it matters is shown or stated there too, unless the motivation is already evident for that kind of work, in which case its absence is not a finding. Report which of the three (what, how, why) is missing, or that none is. If the paper has no teaser, say so.",
+      "Every figure and table in scope was viewed at its printed size, or is listed as not viewed.",
+      "Numbers and labels agree across figure, caption, body and abstract, and each mismatch has a location.",
+      "Text size, units, legends, axis ranges and reliance on colour alone are checked."
+    ],
+    "owners": [
+      "wstack.paper-writing.figure-audit",
+      "builtin.paper-check"
+    ]
+  },
+  "writing_comparison": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The compared papers are named and were read; papers that could not be opened are not scored.",
+      "Each score covers presentation only and cites an example."
+    ],
+    "owners": [
+      "wstack.paper-writing.compare",
+      "builtin.paper-check"
+    ]
+  },
+  "peer_review_session": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Independent reading questions, an agenda and an empty decision record are ready.",
+      "Suggested questions are kept apart from comments made by real readers. Nothing was sent or scheduled."
+    ],
+    "owners": [
+      "wstack.paper-writing.peer",
+      "builtin.paper-check"
+    ]
+  },
+  "reviewer_concerns": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Compound comments are split into single concerns, each with an ID that shows who raised it.",
+      "Each concern has a priority, a planned action and a status that the files support. A plan is not marked as done."
+    ],
+    "owners": [
+      "wstack.paper-writing.response",
+      "builtin.paper-check"
+    ]
+  },
+  "manuscript_revision": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "Each changed passage names the concern ID it answers, and the diff touches nothing else.",
+      "Abstract, captions and conclusion still agree with any claim that changed."
+    ],
+    "owners": [
+      "wstack.paper-writing.revision",
+      "builtin.write"
+    ]
+  },
+  "reviewer_response": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Every concern ID has a reply that states the change or the disagreement and gives a location.",
+      "Completed work is in the past tense only when the change was found in the manuscript; the rest is written as a plan.",
+      "Gaps that could change the conclusion are listed at the end."
+    ],
+    "owners": [
+      "wstack.paper-writing.response",
+      "builtin.paper-check"
+    ]
+  },
+  "prose_polish": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "The edited text was compared with the original: numbers, names, citations, negations and the strength of each claim are the same.",
+      "No fact was added that is not in the original or in material the user supplied.",
+      "Passages whose meaning was unclear are kept and listed as questions."
+    ],
+    "owners": [
+      "wstack.yomiyasu",
+      "wstack.humanizer_academic",
+      "wstack.paper-writing.write",
+      "wstack.humanizer",
+      "builtin.write"
     ]
   }
 }

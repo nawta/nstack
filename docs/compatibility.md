@@ -65,6 +65,23 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | gbrain.recall | available | available | available | unsupported |
 | gbrain.save | available | available | available | unsupported |
 | builtin.open-pr | available | available | available | unsupported |
+| builtin.write | available | available | available | unsupported |
+| builtin.paper-check | available | available | available | unsupported |
+| wstack.paper-writing.write | available | available | unsupported | unsupported |
+| wstack.paper-writing.claims | available | available | unsupported | unsupported |
+| wstack.paper-writing.figures | available | available | unsupported | unsupported |
+| wstack.paper-writing.figure-audit | available | available | unsupported | unsupported |
+| wstack.paper-writing.review | available | available | unsupported | unsupported |
+| wstack.paper-writing.revision | available | available | unsupported | unsupported |
+| wstack.paper-writing.response | available | available | unsupported | unsupported |
+| wstack.paper-writing.compare | available | available | unsupported | unsupported |
+| wstack.paper-writing.peer | available | available | unsupported | unsupported |
+| wstack.paper-writing.rubric | available | available | unsupported | unsupported |
+| wstack.paper-writing.preflight | available | available | unsupported | unsupported |
+| wstack.paper-writing.layout | available | available | unsupported | unsupported |
+| wstack.yomiyasu | available | available | available | unsupported |
+| wstack.humanizer_academic | available | unsupported | unsupported | unsupported |
+| wstack.humanizer | available | available | available | unsupported |
 
 ## Fallbacks
 
