@@ -1,9 +1,9 @@
 """Plans for software and research requests, the same ones for whichever `nstack` Python imports.
 
-The fixture tests/fixtures/engineering_plans.json holds what the last version without writing skills (9574a9b) answers.
-To record it again, run this file with that version first on the path:
+The fixture tests/fixtures/engineering_plans.json holds the plans of 9574a9b, the last version without writing skills.
+To record the plans of a version, run this file with a checkout of that version first on the path:
 
-    PYTHONPATH=<checkout of 9574a9b> python3 tests/engineering_plans.py > tests/fixtures/engineering_plans.json
+    PYTHONPATH=<checkout> python3 tests/engineering_plans.py > tests/fixtures/engineering_plans.json
 """
 import json
 import tempfile

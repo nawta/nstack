@@ -11,6 +11,8 @@ HOSTS = ("claude", "codex", "cursor")
 PROVIDERS = ("gstack", "pstack", "gbrain", "rstack", "wstack", "builtin")
 KINDS = ("skill", "playbook", "mode", "check", "builtin")
 STATUSES = ("available", "degraded", "unsupported", "planned")
+# What a step has to record when it reports on a manuscript, and when it edits one.
+MANUSCRIPT_EVIDENCE = {"report": ["review_findings"], "edit": ["modified_files"]}
 
 
 def load(name):
@@ -63,6 +65,9 @@ def validate():
     for cap, spec in caps.items():
         if not isinstance(spec["exclusive"], bool) or any(x not in ids for x in spec["owners"]):
             raise ValueError(f"Invalid capability: {cap}")
+        for owner in map(by_id, spec["owners"]):
+            if cap not in owner["capabilities"]:
+                raise ValueError(f"{cap}: its owner {owner['id']} does not declare this capability")
         if "manuscript" in spec:
             _validate_manuscript_capability(cap, spec)
     return {"valid": True, "skills": len(entries), "capabilities": len(caps)}
@@ -119,8 +124,10 @@ def _validate_writing_skill(entry, pins):
 def _validate_manuscript_capability(cap, spec):
     """A report capability has owners that cannot edit; an edit capability has owners that say they do."""
     owners = [by_id(x) for x in spec["owners"]]
-    if spec["manuscript"] not in ("report", "edit") or not spec.get("done_when") or not spec.get("evidence"):
-        raise ValueError(f"{cap}: manuscript must be report or edit, with done criteria and evidence")
+    if spec["manuscript"] not in MANUSCRIPT_EVIDENCE or not spec.get("done_when"):
+        raise ValueError(f"{cap}: manuscript must be report or edit, with done criteria")
+    if spec.get("evidence") != MANUSCRIPT_EVIDENCE[spec["manuscript"]]:
+        raise ValueError(f"{cap}: a capability with manuscript = {spec['manuscript']} needs the evidence {MANUSCRIPT_EVIDENCE[spec['manuscript']]}")
     if not any(o["provider"] == "builtin" for o in owners):
         raise ValueError(f"{cap}: needs a built-in owner")
     for owner in owners:

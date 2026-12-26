@@ -237,12 +237,12 @@ class DetectionTests(WritingCase):
 
 
 class RegistryValidationTests(unittest.TestCase):
-    def broken(self, name, change):
+    def broken(self, name, change, reason=""):
         data = {key: registry.load(key) for key in ("skills", "capabilities", "upstreams")}
         data[name] = copy_of(data[name])
         change(data[name])
         with patch.object(registry, "load", side_effect=data.__getitem__):
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, reason):
                 registry.validate()
 
     @staticmethod
@@ -253,10 +253,30 @@ class RegistryValidationTests(unittest.TestCase):
         self.assertTrue(registry.validate()["valid"])
 
     def test_a_report_capability_refuses_an_owner_that_edits(self):
-        self.broken("capabilities", lambda c: c["paper_review"]["owners"].insert(0, "wstack.paper-writing.write"))
+        def edits(skills):
+            self.entry(skills, "wstack.paper-writing.review")["side_effects"].update(edits_files=True)
+            self.entry(skills, "wstack.paper-writing.review")["permissions"].append("edits_files")
+
+        self.broken("skills", edits, "does not match manuscript = report")
+
+    def test_an_owner_must_declare_the_capability_that_it_owns(self):
+        reason = "does not declare this capability"
+        self.broken("capabilities", lambda c: c["figure_audit"]["owners"].__setitem__(0, "wstack.paper-writing.peer"), reason)
+        self.broken("capabilities", lambda c: c["verification"]["owners"].append("builtin.write"), reason)
+        self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.review")["capabilities"].remove("paper_review"), reason)
+
+    def test_the_evidence_must_fit_a_report_or_an_edit(self):
+        for capability, evidence in (("figure_audit", ["modified_files"]), ("figure_audit", ["review_findings", "modified_files"]), ("figure_audit", []), ("prose_polish", ["review_findings"])):
+            with self.subTest(capability=capability, evidence=evidence):
+                self.broken("capabilities", lambda c: c[capability].update(evidence=evidence), "needs the evidence")
+        self.broken("capabilities", lambda c: c["figure_audit"].pop("evidence"), "needs the evidence")
 
     def test_an_edit_capability_refuses_an_owner_that_hides_its_edits(self):
-        self.broken("skills", lambda s: self.entry(s, "wstack.humanizer")["side_effects"].update(edits_files=False))
+        def hides(skills):
+            self.entry(skills, "wstack.humanizer")["side_effects"].update(edits_files=False)
+            self.entry(skills, "wstack.humanizer")["permissions"].remove("edits_files")
+
+        self.broken("skills", hides, "does not match manuscript = edit")
 
     def test_writing_capability_needs_a_builtin_owner_and_done_criteria(self):
         self.broken("capabilities", lambda c: c["prose_polish"]["owners"].remove("builtin.write"))
