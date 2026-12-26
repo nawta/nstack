@@ -110,6 +110,22 @@ class CoversTests(RuleCase):
                 if not allowed:
                     self.assertRegex(error, "The child says|would edit files")
 
+    def test_a_child_names_only_the_skills_that_its_parent_names(self):
+        # Nobody asked for yomiyasu here, and it runs only on request.
+        parent = self.task(language="ja", text="edit")
+        code, _, error = self.child(parent, "polish", request="Polish line 1", language="ja", text="edit", use=["yomiyasu"])
+        self.assertEqual(code, 2)
+        self.assertIn("The child says skills.use = yomiyasu, and the reading of its parent says none", error)
+        child = self.child(parent, "polish", request="Polish line 1", language="ja", text="edit")[1]
+        self.assertEqual(self.replace(child, "Polish line 1", language="ja", text="edit", use=["yomiyasu"])[0], 2)
+        self.assertEqual(state.get(child)["selected_skills"][0]["owner"], "builtin.write")
+        parent = self.task(language="ja", text="edit", use=["yomiyasu", "humanizer"])
+        for use, owner in ((["yomiyasu"], "wstack.yomiyasu"), ([], "builtin.write")):
+            with self.subTest(use=use):
+                code, child, error = self.child(parent, "polish", language="ja", text="edit", use=use)
+                self.assertEqual((code, error, state.get(child)["selected_skills"][0]["owner"]), (0, "", owner))
+                state.close(child, "next case")
+
     def test_a_plan_that_replaces_a_child_is_compared_with_the_same_parent(self):
         parent = self.task("paper-review", request="Review draft. Do not compare with other papers.", limits=["Do not compare with other papers."])
         child = self.child(parent, "rubric", "paper-review", request="Check the first part")[1]

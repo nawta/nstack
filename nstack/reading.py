@@ -119,15 +119,16 @@ RESTRICTS = re.compile(r"""
   | [\d一二三四五六七八九十百千半]\ ?(?:字|文字|語|単語|ワード|文(?!献)|行|段落|ページ|頁|枚|割|パーセント)
 """, re.I | re.X)
 APOSTROPHES = str.maketrans(dict.fromkeys("’‘‛ʼ′´`", "'"))
-# Quotation marks and brackets that can close, by their Unicode category. A mark that opens in one language closes in another.
-CLOSING = re.escape("\"'" + "".join(char for char in map(chr, range(0x3100)) if unicodedata.category(char) in ("Pe", "Pf", "Pi")))
+# Quotation marks and brackets that can close, by their Unicode category, and the brackets that open. A mark that opens in one language closes in another.
+CLOSING, OPENING = (re.escape(marks + "".join(char for char in map(chr, range(0x3100)) if unicodedata.category(char) in categories)) for marks, categories in (("\"'", ("Pe", "Pf", "Pi")), ("", ("Ps",))))
 # A paragraph ends at an empty line, unless a colon or a comma stands before it, or a digit or a sign, as of a list, after it.
 PARAGRAPH = r"(?<! [\s:,、] ) [^\S\n]* \n [^\S\n]* \n \s*+ (?! [^\w\s] | \d )"
 PARAGRAPH_END = re.compile(PARAGRAPH, re.X)
 # Where a sentence ends, for the check that no sentence is passed over. ".", "!" and "?" count only where nothing suggests
 # that the sentence goes on: not before a small letter, a digit, a comma or a semicolon, and "." neither after an
 # abbreviation such as "Fig.", nor after the number of a list item, nor directly before any letter. "。" has none of these
-# limits. No mark counts when a closing quote or bracket and then, without a space, a letter or a digit follow it. A line
+# limits. No mark counts when a closing quote or bracket and then, without a space, a letter or a digit follow it, or when
+# any other sign than an opening bracket stands directly after it, because that sign can close a quotation too. A line
 # break does not end a sentence, and the end of a paragraph does. This finds a wrong end now and then, for example after an
 # abbreviation that is not listed. The list need not grow for that, because the briefs quote whole paragraphs.
 GOES_ON = rf"[{CLOSING}]*+ [^\S\n]*+ (?: \n [^\S\n]*+ )?+ [a-z0-9,;]"
@@ -135,7 +136,7 @@ SENTENCE_END = re.compile(rf"""
     (?<![A-Za-z]) (?i: figs? | eqs? | eqns? | secs? | sect | tabs? | refs? | nos? | vols? | chs? | chap | app | appx | suppl? | algs? | thm | def | prop | lem | cor
       | vs | cf | e\.?g | i\.?e | etc | al | approx | ca | resp | incl | excl | esp | max | min | avg | a\.?k\.?a | pp? | eds? | dr | mrs? | ms | prof | st | inc | ltd | co | corp | jr | sr | [a-z] ) \.
   | ^ [^\S\n]*+ \d+ \.
-  | (?P<end> (?: 。++ | [!?]++ (?! {GOES_ON} ) | \.++ (?! \w | {GOES_ON} ) ) (?! [{CLOSING}]+ \w ) [{CLOSING}]*
+  | (?P<end> (?: 。++ | [!?]++ (?! {GOES_ON} ) | \.++ (?! \w | {GOES_ON} ) ) (?! [{CLOSING}]+ \w ) [{CLOSING}]*+ (?! [^\w\s{OPENING}] )
     | {PARAGRAPH} )
 """, re.X | re.M)
 
@@ -322,7 +323,7 @@ def _said(parent, kind, field):
 
 
 def beyond(kind, given, parent, step):
-    """What a child asks for and the reading of its parent does not cover, as one text for each field. `step` is the parent step that it works for."""
+    """What a child asks for and the reading of its parent does not cover, one text for each field. `step` is the parent step that it works for."""
     # A review inspects the figures in a step of its own, and its reading has no field for that.
     above = {**({"figures": "audit"} if step["capability"] == "figure_audit" else {}), **parent["reading"]}
     for field, values in FIELDS[kind].items():
@@ -335,3 +336,7 @@ def beyond(kind, given, parent, step):
             says = f"the reading of its parent says {name} = {above[name]}, which does not cover it" if name else f"a {parent['task_type']} reading has no field for this work"
             instead = " or ".join(f'"{value}"' for value in values if value in covered)
             yield f"The child says {field} = {given[field]}, and {says}. " + (f"Give {instead} for {field}." if instead else f"No {kind} plan can work for this step.")
+    # The host writes the request of a child, so only the reading of its parent can say which skills the user asked for.
+    asked = parent["reading"]["skills"]["use"]
+    if more := [name for name in given["skills"]["use"] if name not in asked]:
+        yield f"The child says skills.use = {', '.join(more)}, and the reading of its parent says {', '.join(asked) or 'none'}. Take it out of skills.use."

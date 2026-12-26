@@ -161,6 +161,17 @@ class ReadingTests(unittest.TestCase):
         # With more of the words around it, the first of the two is told from the second.
         reading.check("prose-polish", "Polish it. Do not edit. The editor wrote: Do not edit.", least("prose-polish", limits=["Polish it. Do not edit."], not_limits=["The editor wrote: Do not edit."]))
 
+    def test_a_sentence_goes_on_behind_a_sign_that_may_close_a_quotation(self):
+        for opens, closes in (("❝", "❞"), ("❛", "❜"), ("**", "**"), ("$", "$"), ("<b>", "</b>"), ("«", "»")):
+            whole = f"Do not change the names in {opens}Methods.{closes} or the labels"
+            request = f"Polish. {whole}. Thanks."
+            with self.subTest(request=request):
+                self.assertIn(f"not_limits: {whole}\n", self.problem("prose-polish", request, least("prose-polish", not_limits=[f"Do not change the names in {opens}Methods"])))
+                reading.check("prose-polish", request, least("prose-polish", not_limits=[whole]))
+        for request, whole in (("❝変更しない。❞と書いた文は触らないで。他は直して。", "❝変更しない。❞と書いた文は触らないで"), ("要旨は変えないで。（図も。）他は直して。", "要旨は変えないで"), ("変えないで。「次」は直して。", "変えないで")):
+            with self.subTest(request=request):
+                self.assertIn(f"not_limits: {whole}\n", self.problem("prose-polish", request, least("prose-polish")))
+
     def test_a_sentence_ends_only_where_nothing_suggests_that_it_goes_on(self):
         for request, whole in (
             ("Polish it. Please don’t edit Fig. 2 or its caption.", "Please don’t edit Fig. 2 or its caption"),
