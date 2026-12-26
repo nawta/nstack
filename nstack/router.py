@@ -1,19 +1,25 @@
 import tomllib
 import subprocess
+import sys
 from pathlib import Path
 
 from . import config, registry, policy
+from .adapters import wstack
 from .classify import classify
 from .paths import repo_root
 
 GUARD = "Run only the named playbook. Do not invoke /nstack, /gstack, /autoplan, or poteto-mode routing to other playbooks inside this step."
 
 NOT_INSTALLED = "not installed"
+REPORT_ONLY = " Report only: leave the manuscript and its files unchanged."
+EDITS_FILES = " This step edits files. Change only what the request covers."
 
 
 def _condition(expr, classification, cfg):
     if not expr:
         return True
+    if " and " in expr:
+        return all(_condition(part, classification, cfg) for part in expr.split(" and "))
     if expr == "independent_review":
         setting = cfg["verification"]["independent_review"]
         return setting == "always" or (setting == "adaptive" and (classification["risk"] == "high" or classification["size"] == "large"))
@@ -51,6 +57,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             return f"{skill['status'][host]} on {host}"
         if provider != "builtin" and not cfg["providers"][provider]["enabled"]:
             return f"providers.{provider} is turned off"
+        if not wstack.asked_for(skill, request):
+            return skill["only_if_asked"]["reason"]
         if not providers.get(provider, provider in ("builtin", "rstack")):
             return NOT_INSTALLED
         if details.get(provider, {}).get("skills", {}).get(skill["id"]) is False:
@@ -58,7 +66,12 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if provider == "pstack" and skill["kind"] == "playbook" and not (paths.get(skill["id"]) and Path(paths[skill["id"]]).is_file()):
             return NOT_INSTALLED
         return None
-    steps, skipped, warnings = [], [], []
+    def suits(skill):
+        """A skill the request names suits it, one it rules out does not, and otherwise the registry condition decides."""
+        if wstack.ruled_out(skill, request):
+            return False
+        return wstack.named(skill, request) or _condition(skill.get("suits"), classification, cfg)
+    steps, skipped, warnings, missing = [], [], [], {}
     for raw in workflow["steps"]:
         owner_id = raw.get("owner")
         if owner_id and registry.by_id(owner_id) is None:
@@ -72,10 +85,16 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             reason = "gbrain unavailable (optional)"
         candidates = [owner_id] if owner_id else []
         candidates += raw.get("fallback", [])
-        candidates += registry.capabilities()[raw["capability"]]["owners"]
+        spec = registry.capabilities()[raw["capability"]]
+        candidates += spec["owners"]
         candidates += [s["id"] for s in registry.query(raw["capability"], "builtin")]
         seen = set(); candidates = [x for x in candidates if x and not (x in seen or seen.add(x))]
-        chosen = next((registry.by_id(x) for x in candidates if registry.by_id(x) and not problem(registry.by_id(x))), None)
+        candidates = [skill for skill in map(registry.by_id, candidates) if skill]
+        if spec.get("manuscript"):
+            # A skill named in the request goes first; the sort keeps the registry order otherwise.
+            candidates = sorted(filter(suits, candidates), key=lambda skill: not wstack.named(skill, request))
+            owner_id = owner_id or candidates[0]["id"]
+        chosen = next((skill for skill in candidates if not problem(skill)), None)
         original = registry.by_id(owner_id) if owner_id else None
         planned = bool(original and original["status"][host] == "planned")
         if not chosen:
@@ -99,14 +118,30 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             if impl and owner and impl["provider"] == owner["provider"]:
                 status = "skipped"; reason = "Reviewer is not independent of implementation provider"
             brief += " Report-only; do not edit files."
+        if spec.get("manuscript") and status != "skipped":
+            brief += REPORT_ONLY if spec["manuscript"] == "report" else EDITS_FILES
+            passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
+            notes = [f"{skill['id']} not used: {problem(skill)}" for skill in passed_over]
+            for skill in passed_over:
+                if problem(skill) == NOT_INSTALLED:
+                    missing.setdefault(skill["upstream"], []).append(raw["id"])
+            module = chosen.get("python_module") if chosen else None
+            if module and details.get("wstack", {}).get("python_modules", {}).get(module) is False:
+                status = "degraded"
+                notes.append(f"{chosen['id']} needs {module}, which {sys.executable} cannot import ({chosen['module_install']}); if it stays missing, report the check as unavailable")
+            reason = reason or "; ".join(notes)
         stop = list(raw.get("stop_before", []))
         if raw["id"] in ("open_pr", "release") and owner and owner["side_effects"]["commits"]:
             stop.append("commit")
-        step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":raw.get("gates",[]),"done_when":raw["done_when"],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
+        step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":raw.get("gates",[]),"done_when":[*spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
+        if spec.get("manuscript"):
+            step["side_effects"] = [] if status == "skipped" else [effect for effect, present in owner["side_effects"].items() if present]
         steps.append(step)
         if status == "skipped":
             skipped.append({"id":raw["id"],"reason":reason})
     plan = {"task_type":classification["task_type"],"classification":classification,"profile":cfg["profile"],"host":host,"steps":steps,"skipped_steps":skipped,"warnings":warnings}
+    if missing:
+        plan["missing_skills"] = [{"skill": name, "steps": step_ids, **wstack.install_hint(name, host)} for name, step_ids in missing.items()]
     conflicts = policy.check_conflicts(plan)
     if conflicts:
         plan["warnings"].append({"policy_conflicts":conflicts})

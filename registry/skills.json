@@ -3436,7 +3436,7 @@
       "Every number, name and citation in the result is in the input."
     ],
     "invoke": {
-      "claude": "{skill} Edit the named passage in place. Use only facts in the manuscript. Do not use rebuild mode unless the user asks for it",
+      "claude": "{skill} Edit the named passage in place. Use only facts in the manuscript and keep the terms of its field, because the skill is written for medical papers. Do not use rebuild mode, which can send text to another model, unless the user asks for it and the paid_api approval is recorded",
       "codex": null,
       "cursor": null
     },

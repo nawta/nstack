@@ -1,0 +1,44 @@
+name = "paper-review"
+description = "Report-only review of a manuscript before submission"
+[[steps]]
+id = "rubric"
+capability = "field_rubric"
+requires = []
+brief = "Pick the primary field from the request, the paper's .paper-writing.json, the venue or the main claim, and record its criteria for the later steps."
+[[steps]]
+id = "claims"
+capability = "claim_evidence"
+requires = ["rubric"]
+brief = "List the key claims in scope and find the evidence for each in the manuscript, tables, figures and logs."
+[[steps]]
+id = "preflight"
+capability = "latex_preflight"
+requires = ["rubric"]
+brief = "Look for undefined or duplicate citation keys and labels and leftover notes in the LaTeX source."
+[[steps]]
+id = "layout"
+capability = "layout_comparison"
+requires = ["rubric"]
+brief = "Compare the draft PDF with award papers of the same venue or field to find what to inspect. Never change content to reach a number."
+[[steps]]
+id = "figures"
+capability = "figure_audit"
+requires = ["rubric"]
+brief = "Inspect the figures, tables and captions in scope, starting with the teaser."
+[[steps]]
+id = "compare"
+capability = "writing_comparison"
+requires = ["rubric"]
+brief = "Compare the presentation with papers of the same kind that the user supplies or that can be opened."
+when = "compare"
+[[steps]]
+id = "review"
+capability = "paper_review"
+requires = ["claims", "preflight", "layout", "figures", "compare"]
+brief = "Review the manuscript against the field criteria. Merge the findings of the earlier steps, remove duplicates and rank them."
+[[steps]]
+id = "peer_session"
+capability = "peer_review_session"
+requires = ["review"]
+brief = "Prepare material for a reading session between people."
+when = "peer"

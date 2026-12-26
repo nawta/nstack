@@ -1,0 +1,122 @@
+paper-draft|この論文のイントロを推敲して
+paper-draft|論文のイントロを書いて
+paper-draft|CHI 2026向けの原稿のアブストラクトを英語で書き直して
+paper-draft|論文のイントロを直して
+paper-draft|関連研究の節を短くして
+paper-draft|論文に考察を追加して
+paper-draft|実験結果から論文のドラフトを執筆して
+paper-draft|この研究の論文を書いて
+paper-draft|Draft the introduction of my CHI paper
+paper-draft|Rewrite the abstract so it states the finding
+paper-draft|Revise the discussion section of our paper
+paper-draft|Write the abstract of our paper: we cut latency and speed up throughput on the benchmark
+paper-draft|Tighten my related work section
+paper-draft|Add a limitations section to my paper
+paper-draft|Please revise this manuscript for clarity
+paper-draft|論文の実装の節を書き直して
+paper-draft|Write the introduction and design Figure 1 for my CHI paper
+paper-draft|論文のイントロを書いて、最後にyomiyasuで推敲して
+paper-review|review my CHI draft before submission
+paper-review|Review my paper
+paper-review|この論文をレビューして
+paper-review|投稿前に原稿をチェックして
+paper-review|この原稿を査読して
+paper-review|図表も含めて論文をレビューして
+paper-review|Give me feedback on my manuscript
+paper-review|Is my paper ready to submit?
+paper-review|Do a pre-submission check of my NeurIPS submission
+paper-review|Critique the related work of my thesis
+paper-review|Compare my draft with award papers at CHI
+paper-review|論文の読み合わせの準備をして
+paper-review|Review my paper about code generation with LLM agents
+paper-figures|Design the teaser figure for my CHI paper
+paper-figures|review the figures in my paper
+paper-figures|Figure 1をデザインして
+paper-figures|論文の図表を確認して
+paper-figures|この論文の図1を見やすくして
+paper-figures|Make Figure 2 readable in grayscale
+paper-figures|論文の表を作り直して
+paper-figures|原稿のキャプションを直して
+paper-figures|Audit the tables and captions in the manuscript
+paper-revision|査読コメントに対応して論文を修正して
+paper-revision|Write a rebuttal for my NeurIPS paper
+paper-revision|Draft a response to the reviewers
+paper-revision|再投稿に向けて論文を直して
+paper-revision|査読者への回答を書いて
+paper-revision|Revise my paper according to the reviewer comments
+paper-revision|Prepare the resubmission of our CHI paper
+paper-revision|リバッタルを書いて
+paper-revision|メタレビューの指摘と改稿箇所を対応付けて
+prose-polish|Polish the English in my paper
+prose-polish|Polish my abstract
+prose-polish|論文の英語を推敲して
+prose-polish|英文校正をお願い
+prose-polish|この日本語の文章を推敲して
+prose-polish|yomiyasuで推敲して
+prose-polish|/yomiyasu この文章を読みやすくして
+prose-polish|yomiyasuで論文のイントロを推敲して
+prose-polish|Humanize this text
+prose-polish|Use humanizer on this paragraph
+prose-polish|この文章のAIっぽさを消して
+prose-polish|Proofread this email
+prose-polish|日本語の推敲スキルを使ってこの文章を直して
+prose-polish|Fix the grammar in this paragraph
+prose-polish|Polish this Japanese paragraph
+prose-polish|英語の論文を校正して
+prose-polish|Make this paragraph sound more natural
+paper-draft|CHIに出す論文のアブストを短くしてほしい
+paper-draft|序論の書き出しを改善したいので書き直してください
+paper-draft|Help me write the method section
+paper-draft|Can you shorten the introduction to fit the page limit?
+paper-draft|I need to condense our manuscript by one page
+paper-draft|修論の第2章を書いて
+paper-draft|論文の結論を書き足して
+paper-draft|Rework the intro of my paper
+paper-draft|Turn these results into a paper draft
+paper-review|Can you look over my paper before I submit it?
+paper-review|Referee this manuscript
+paper-review|自分の論文の弱点を指摘して
+paper-review|投稿前に論文を見てほしい
+paper-review|CHIの原稿を読んでコメントして
+paper-review|Review this draft for ICRA
+paper-figures|論文のFigure 3のキャプションを書いて
+paper-figures|Redesign our overview figure for the paper
+paper-figures|CHI論文のティーザーを考えて
+paper-figures|Is the teaser figure in my paper clear?
+paper-figures|実験結果の図を論文用に作って
+paper-revision|Address R2's concerns in the paper
+paper-revision|ARRの再投稿の準備をして
+paper-revision|査読結果を踏まえて原稿を改稿して
+paper-revision|Help me answer the reviewers
+paper-revision|レビューコメントへの返答を書いて。CHIの論文です
+prose-polish|この英文を自然にして
+prose-polish|日本語を自然な文章に直して
+prose-polish|Edit this paragraph for grammar
+prose-polish|Make my English sound natural
+prose-polish|次の文章を校正して
+paper-draft|UIST論文のイントロダクションの1段落目を書き直したい
+paper-draft|Make my related work section shorter
+paper-draft|原稿全体の流れを整えて
+paper-draft|Can you help me restructure our CVPR paper?
+paper-draft|この論文の考察を書いてください
+paper-draft|I want to rewrite the conclusion of our paper
+paper-review|Could you give feedback on the draft of our paper?
+paper-review|投稿する前にこの論文を厳しく見てください
+paper-review|Read through my manuscript and tell me what a reviewer would attack
+paper-review|論文の主張と根拠が合っているかチェックして
+paper-review|この論文をCHIの査読者の目線でレビューして
+paper-review|最終チェックをお願いします。IMWUTの原稿です
+paper-figures|論文に載せるシステム図を描いて
+paper-figures|Fix the captions in my manuscript
+paper-figures|Sketch a teaser for our UIST submission
+paper-figures|図2のラベルが小さいので見やすくして
+paper-figures|Which tables in the paper need work? Check the tables
+paper-revision|査読で指摘された点を論文に反映して
+paper-revision|Help with our CHI rebuttal
+paper-revision|Revise and resubmit: map each reviewer comment to a change in the paper
+paper-revision|レビュアー2のコメントに論文で対応したい
+prose-polish|Please proofread the abstract
+prose-polish|英語論文の文章をネイティブらしくして
+prose-polish|この段落の日本語を読みやすくして
+prose-polish|Rewrite this email so it reads less like AI
+prose-polish|humanizerを使ってこの英文を直して

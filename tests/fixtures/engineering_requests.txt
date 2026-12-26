@@ -1,0 +1,185 @@
+feature|このIssueを実装して。
+performance|このモデルの推論速度を改善して。精度は現在のモデルと同等以上に維持して。
+research|この研究アイデアの新規性を確認して、実験計画を立て、実装と評価まで進めて。
+bug-fix|ログイン後に画面が真っ白になるバグを直して
+refactoring|Refactor the payment module to remove the legacy adapter
+product-development|Build a new product for tracking lab experiments from scratch
+autonomous|Implement this overnight without me, land the stack
+investigation|How does the cache invalidation work?
+review-only|Review my diff
+feature|Add a CSV export button to the settings page
+feature|ユーザー一覧にページネーションを追加して
+feature|Write a script that downloads the dataset
+feature|Add a prefix option
+refactoring|Clean up the utils module and remove dead code
+performance|Make the API respond faster
+investigation|Why is the build so slow?
+bug-fix|Fix the flaky test in test_api.py
+investigation|Please tidy things
+bug-fix|Fix the crash
+bug-fix|Add error handling to the upload endpoint
+performance|Create a benchmark script
+investigation|Update the README
+investigation|Upgrade Django to 5.0
+bug-fix|Fix an off-by-one bug in inclusive_sum and run tests
+review-only|Review this PR
+review-only|Review the code for my paper
+review-only|code review をお願い
+review-only|この差分をレビューして
+feature|Implement the method from this paper
+feature|この論文の手法を実装して
+feature|この論文に書いてある手法を実装して
+investigation|論文のコードを書いて
+investigation|この論文を要約して
+investigation|Explain this paper to me
+investigation|Summarize the papers in this folder
+feature|Write a script that parses papers
+feature|Write a script that parses the paper PDF
+investigation|Write code to reproduce the paper
+feature|Write a paper trading bot
+feature|Add draft autosave to the editor
+feature|Add a figure export button
+bug-fix|Figure out why the login page fails
+feature|Create a table for users in the database
+refactoring|Refactor the abstract class
+investigation|Improve the abstract factory
+bug-fix|Fix the submission form
+feature|投稿機能を追加して
+feature|再投稿ボタンを実装して
+investigation|この関数の意図を説明して
+feature|画面に表を表示する機能を追加して
+bug-fix|カメラの校正プログラムを直して
+refactoring|コードを読みやすく整理して
+bug-fix|エラーメッセージの日本語を修正して
+investigation|Address the reviewer comments on the PR
+feature|レビュアーのコメントに対応してPRを更新して
+feature|yomiyasuのlintをCIに追加して
+investigation|Humanize the timestamps in the log viewer
+investigation|Polish the UI of the settings page
+investigation|Improve the text rendering in the canvas
+bug-fix|Fix the English translation strings for the login page
+feature|Add captions to the video player
+investigation|Design the table schema for orders
+investigation|Draft a migration plan for Postgres
+review-only|Review the draft PR
+investigation|Review the ACL config
+feature|Write an introduction to Docker for the README
+product-development|論文管理アプリを作って
+feature|論文のPDFを検索する機能を追加して
+feature|論文のデータセットを作成して
+research|新しい仮説を立てて実験計画を作って
+research|Research prior work, run experiments and write up the paper
+research|この研究アイデアの新規性を確認して、実験計画を立て、実装し、論文にまとめて
+investigation|Resubmit failed Slurm jobs automatically
+feature|Write a rebuttal feature for the debate app
+research|Run an ablation on the learning rate
+investigation|Why does the paper claim this bound?
+bug-fix|表示が崩れるので直して
+investigation|Write tests for the paper parser module
+feature|Write a function that formats paper titles
+investigation|Check the paper size before printing
+investigation|Review the abstract base class design
+investigation|Improve the introduction page load time
+bug-fix|Fix the results section of the dashboard
+bug-fix|Fix the table layout on the orders page
+investigation|Make the table sortable
+feature|Create a figure component in React
+investigation|Design a table for storing sessions
+investigation|Edit the draft endpoint to return 404
+investigation|Revise the retry logic
+feature|Write a bot that posts new papers to Slack
+performance|Improve grammar parser performance
+investigation|Check the English locale file for missing keys
+investigation|Reply to the review comments on GitHub
+investigation|Respond to reviewers on this PR
+investigation|Resubmission of failed payments should be idempotent
+feature|Add a rebuttal button to the debate app
+investigation|Explain figure 3 in this paper
+investigation|What does the abstract say?
+investigation|Find related papers on eye tracking
+investigation|Compare these two papers
+research|Reproduce the experiments in the paper
+feature|Implement the algorithm in section 3 of the paper
+autonomous|Run the experiments for the paper overnight
+feature|Write a changelog entry
+feature|Write a blog post about our launch
+investigation|Rewrite the parser in Rust
+investigation|Shorten the CI run
+investigation|Edit the config
+investigation|Finish the login flow
+investigation|draft release notes for 0.2
+feature|論文検索のAPIを追加して
+investigation|論文のメタデータを抽出するスクリプトを書いて
+bug-fix|図書館アプリの検索を直して
+bug-fix|設計書の図1を直して
+bug-fix|地図の表示を修正して
+feature|構成図を作成して
+feature|表の並び替え機能を実装して
+bug-fix|テーブル定義を見直して
+investigation|文章生成APIの遅延を改善して
+bug-fix|日本語入力のバグを直して
+performance|日本語の検索が遅いので速くして
+bug-fix|英語UIの文言を修正して
+investigation|この文章は何を言っているの？
+feature|投稿前のバリデーションを追加して
+bug-fix|原稿管理システムの権限を修正して
+feature|レビュアーを自動で割り当てる機能を追加して
+feature|レビュー依頼に返信するbotを作って
+review-only|査読システムの画面を作って
+investigation|この論文の図3を説明して
+investigation|論文を探して
+investigation|論文の実験を再現して
+investigation|この論文の内容を教えて
+bug-fix|文字コードの校正処理を直して
+feature|センサーの校正手順を実装して
+investigation|READMEを書いて
+feature|イントロダクションアニメーションを追加して
+investigation|結果を表にまとめて
+investigation|仕組みを図にして説明して
+investigation|新しいデータセットで実験を回して結果をまとめて
+investigation|Cut a release branch
+investigation|Trim whitespace in the abstract syntax tree printer
+investigation|Shorten the text field label
+investigation|Look over the code in the paper repo
+investigation|Read through the paper and explain the method
+feature|Read the paper and implement its loss function
+investigation|Make the table wider
+investigation|Make the introduction modal dismissible
+investigation|Turn this paper into a web app
+investigation|Turn this notebook into a script
+investigation|Check over the API manuscript endpoint
+investigation|Rewrite this sentence parser
+investigation|Edit the text file loader
+bug-fix|Reviewers cannot approve their own PRs, fix it
+investigation|Address the reviewers' comments on this pull request
+investigation|この図の意味を考えて説明して
+feature|設定画面の表を作って
+investigation|システム構成図を描いて
+investigation|ログを見てほしい
+investigation|このコードを見てコメントして
+feature|論文を読んで実装方針を考えて
+investigation|論文を読んで手法を説明して
+research|関連研究を調べて
+research|関連研究を調査してまとめて
+feature|卒論管理システムを作って
+bug-fix|原稿アップロード機能を直して
+feature|レビュアーのコメントに対応して
+feature|レビューコメントに対応して
+investigation|グラフの図をSVGで出力して
+investigation|自然な動きのアニメーションにして
+feature|自然言語処理のライブラリを追加して
+bug-fix|英文字の判定を修正して
+feature|英語の翻訳ファイルを追加して
+feature|日本語の要約を作って
+feature|AIっぽいアイコンを作って
+investigation|文章を要約して
+investigation|この論文のデータで性能を改善して
+investigation|データの分布を図にして
+feature|Write the conclusion section parser
+bug-fix|Fix the caption overflow in the gallery
+performance|Improve figure rendering performance
+feature|Write a paper summarizer
+investigation|Summarize my paper in three bullets
+investigation|Translate my abstract to Japanese
+investigation|Convert the paper from Word to LaTeX
+bug-fix|Fix the LaTeX build of my paper

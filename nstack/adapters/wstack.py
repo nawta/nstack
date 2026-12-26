@@ -66,15 +66,24 @@ def install_hint(name, host):
     return {"repo": upstream["repo"], **{key: settings[key] for key in ("install", "install_project") if key in settings}}
 
 
-def mention(names):
-    """A pattern for a request that names one of these skills, unless the name is there to rule it out."""
+def _spelled(names):
     spelled = "|".join(re.escape(name).replace("_", "[_ -]") for name in sorted(names, key=len, reverse=True))
-    before = "".join(f"(?<!{word} )" for word in ("without", "not use", "n't use", "never use", "not run", "n't run", "not using"))
-    return rf"{before}(?<![A-Za-z0-9_-])(?:{spelled})(?![A-Za-z0-9_-])(?!\s*(?:スキル)?\s*(?:は|を)?\s*(?:使わ|使用し(?:ない|ません)|なし|無し|抜き|以外|不要))"
+    return rf"(?<![A-Za-z0-9_-])(?:{spelled})(?![A-Za-z0-9_-])"
+
+
+def mention(names):
+    """A pattern for a request that names one of these skills and does not name it to rule it out."""
+    before = "".join(f"(?<!{words} )" for words in ("without", "not use", "n't use", "never use", "not run", "n't run", "not using"))
+    after = r"(?!\s*(?:スキル)?\s*[はを]?\s*(?:使わ|使用し(?:ない|ません)|なし|無し|抜き|以外|不要))"
+    return before + _spelled(names) + after
 
 
 def named(entry, request):
-    return bool(entry.get("upstream") and re.search(mention([entry["upstream"]]), request, re.I))
+    return "upstream" in entry and bool(re.search(mention([entry["upstream"]]), request, re.I))
+
+
+def ruled_out(entry, request):
+    return "upstream" in entry and not named(entry, request) and bool(re.search(_spelled([entry["upstream"]]), request, re.I))
 
 
 def asked_for(entry, request):

@@ -1,0 +1,404 @@
+{
+ "claude all product-development": [
+  "recall gbrain.recall available",
+  "discovery gstack.office-hours available",
+  "architecture gstack.plan-eng-review available",
+  "design gstack.plan-design-review skipped",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "browser_qa gstack.qa-only skipped",
+  "release gstack.ship available",
+  "memory_propose gbrain.save available"
+ ],
+ "claude all feature": [
+  "recall gbrain.recall available",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save available"
+ ],
+ "claude all bug-fix": [
+  "fix builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "claude all performance": [
+  "recall gbrain.recall available",
+  "baseline pstack.skill.benchmark-checklist available",
+  "optimize builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save available"
+ ],
+ "claude all autonomous": [
+  "architecture gstack.plan-eng-review available",
+  "acceptance builtin.investigate available",
+  "execute builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review available",
+  "browser_qa gstack.qa-only skipped"
+ ],
+ "claude all refactoring": [
+  "inspect builtin.investigate available",
+  "refactor builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "claude all research": [
+  "recall gbrain.recall available",
+  "novelty builtin.investigate degraded",
+  "experiment_design rstack.experiment-design available",
+  "architecture gstack.plan-eng-review available",
+  "implement builtin.implement degraded",
+  "commit builtin.commit available",
+  "optimize rstack.research-hillclimb available",
+  "statistics builtin.review degraded",
+  "reproducibility rstack.reproducibility-check available",
+  "retro builtin.investigate degraded",
+  "memory_save gbrain.save available"
+ ],
+ "claude all investigation": [
+  "investigate builtin.investigate degraded"
+ ],
+ "claude all review-only": [
+  "review gstack.review available"
+ ],
+ "claude none product-development": [
+  "recall gbrain.recall skipped",
+  "discovery builtin.investigate degraded",
+  "architecture builtin.investigate degraded",
+  "design gstack.plan-design-review skipped",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "browser_qa gstack.qa-only skipped",
+  "release builtin.release-notes degraded",
+  "memory_propose gbrain.save skipped"
+ ],
+ "claude none feature": [
+  "recall gbrain.recall skipped",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save skipped"
+ ],
+ "claude none bug-fix": [
+  "fix builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "claude none performance": [
+  "recall gbrain.recall skipped",
+  "baseline builtin.investigate degraded",
+  "optimize builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save skipped"
+ ],
+ "claude none autonomous": [
+  "architecture builtin.investigate degraded",
+  "acceptance builtin.investigate available",
+  "execute builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review builtin.review skipped",
+  "browser_qa gstack.qa-only skipped"
+ ],
+ "claude none refactoring": [
+  "inspect builtin.investigate available",
+  "refactor builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "claude none research": [
+  "recall gbrain.recall skipped",
+  "novelty builtin.investigate degraded",
+  "experiment_design builtin.investigate degraded",
+  "architecture builtin.investigate degraded",
+  "implement builtin.implement degraded",
+  "commit builtin.commit available",
+  "optimize builtin.implement degraded",
+  "statistics builtin.review degraded",
+  "reproducibility builtin.test degraded",
+  "retro builtin.investigate degraded",
+  "memory_save gbrain.save skipped"
+ ],
+ "claude none investigation": [
+  "investigate builtin.investigate degraded"
+ ],
+ "claude none review-only": [
+  "review builtin.review degraded"
+ ],
+ "codex all product-development": [
+  "recall gbrain.recall available",
+  "discovery gstack.office-hours available",
+  "architecture gstack.plan-eng-review available",
+  "design gstack.plan-design-review skipped",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "browser_qa gstack.qa-only skipped",
+  "release gstack.ship available",
+  "memory_propose gbrain.save available"
+ ],
+ "codex all feature": [
+  "recall gbrain.recall available",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save available"
+ ],
+ "codex all bug-fix": [
+  "fix builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "codex all performance": [
+  "recall gbrain.recall available",
+  "baseline builtin.investigate degraded",
+  "optimize builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save available"
+ ],
+ "codex all autonomous": [
+  "architecture gstack.plan-eng-review available",
+  "acceptance builtin.investigate available",
+  "execute builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review available",
+  "browser_qa gstack.qa-only skipped"
+ ],
+ "codex all refactoring": [
+  "inspect builtin.investigate available",
+  "refactor builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "codex all research": [
+  "recall gbrain.recall available",
+  "novelty builtin.investigate degraded",
+  "experiment_design rstack.experiment-design available",
+  "architecture gstack.plan-eng-review available",
+  "implement builtin.implement degraded",
+  "commit builtin.commit available",
+  "optimize rstack.research-hillclimb available",
+  "statistics builtin.review degraded",
+  "reproducibility rstack.reproducibility-check available",
+  "retro builtin.investigate degraded",
+  "memory_save gbrain.save available"
+ ],
+ "codex all investigation": [
+  "investigate builtin.investigate degraded"
+ ],
+ "codex all review-only": [
+  "review gstack.review available"
+ ],
+ "codex none product-development": [
+  "recall gbrain.recall skipped",
+  "discovery builtin.investigate degraded",
+  "architecture builtin.investigate degraded",
+  "design gstack.plan-design-review skipped",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "browser_qa gstack.qa-only skipped",
+  "release builtin.release-notes degraded",
+  "memory_propose gbrain.save skipped"
+ ],
+ "codex none feature": [
+  "recall gbrain.recall skipped",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save skipped"
+ ],
+ "codex none bug-fix": [
+  "fix builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "codex none performance": [
+  "recall gbrain.recall skipped",
+  "baseline builtin.investigate degraded",
+  "optimize builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save skipped"
+ ],
+ "codex none autonomous": [
+  "architecture builtin.investigate degraded",
+  "acceptance builtin.investigate available",
+  "execute builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review builtin.review skipped",
+  "browser_qa gstack.qa-only skipped"
+ ],
+ "codex none refactoring": [
+  "inspect builtin.investigate available",
+  "refactor builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "codex none research": [
+  "recall gbrain.recall skipped",
+  "novelty builtin.investigate degraded",
+  "experiment_design builtin.investigate degraded",
+  "architecture builtin.investigate degraded",
+  "implement builtin.implement degraded",
+  "commit builtin.commit available",
+  "optimize builtin.implement degraded",
+  "statistics builtin.review degraded",
+  "reproducibility builtin.test degraded",
+  "retro builtin.investigate degraded",
+  "memory_save gbrain.save skipped"
+ ],
+ "codex none investigation": [
+  "investigate builtin.investigate degraded"
+ ],
+ "codex none review-only": [
+  "review builtin.review degraded"
+ ],
+ "cursor all product-development": [
+  "recall gbrain.recall available",
+  "discovery builtin.investigate degraded",
+  "architecture builtin.investigate degraded",
+  "design gstack.plan-design-review skipped",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "browser_qa gstack.qa-only skipped",
+  "release builtin.release-notes degraded",
+  "memory_propose gbrain.save available"
+ ],
+ "cursor all feature": [
+  "recall gbrain.recall available",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save available"
+ ],
+ "cursor all bug-fix": [
+  "fix builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "cursor all performance": [
+  "recall gbrain.recall available",
+  "baseline pstack.skill.benchmark-checklist available",
+  "optimize builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save available"
+ ],
+ "cursor all autonomous": [
+  "architecture builtin.investigate degraded",
+  "acceptance builtin.investigate available",
+  "execute builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review pstack.skill.interrogate degraded",
+  "browser_qa gstack.qa-only skipped"
+ ],
+ "cursor all refactoring": [
+  "inspect builtin.investigate available",
+  "refactor builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "cursor all research": [
+  "recall gbrain.recall available",
+  "novelty builtin.investigate degraded",
+  "experiment_design rstack.experiment-design degraded",
+  "architecture builtin.investigate degraded",
+  "implement builtin.implement degraded",
+  "commit builtin.commit available",
+  "optimize rstack.research-hillclimb degraded",
+  "statistics builtin.review degraded",
+  "reproducibility rstack.reproducibility-check degraded",
+  "retro builtin.investigate degraded",
+  "memory_save gbrain.save available"
+ ],
+ "cursor all investigation": [
+  "investigate builtin.investigate degraded"
+ ],
+ "cursor all review-only": [
+  "review pstack.skill.interrogate degraded"
+ ],
+ "cursor none product-development": [
+  "recall gbrain.recall skipped",
+  "discovery builtin.investigate degraded",
+  "architecture builtin.investigate degraded",
+  "design gstack.plan-design-review skipped",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "browser_qa gstack.qa-only skipped",
+  "release builtin.release-notes degraded",
+  "memory_propose gbrain.save skipped"
+ ],
+ "cursor none feature": [
+  "recall gbrain.recall skipped",
+  "implement builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save skipped"
+ ],
+ "cursor none bug-fix": [
+  "fix builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "cursor none performance": [
+  "recall gbrain.recall skipped",
+  "baseline builtin.investigate degraded",
+  "optimize builtin.implement degraded",
+  "verify builtin.test available",
+  "open_pr builtin.open-pr degraded",
+  "memory_propose gbrain.save skipped"
+ ],
+ "cursor none autonomous": [
+  "architecture builtin.investigate degraded",
+  "acceptance builtin.investigate available",
+  "execute builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review builtin.review skipped",
+  "browser_qa gstack.qa-only skipped"
+ ],
+ "cursor none refactoring": [
+  "inspect builtin.investigate available",
+  "refactor builtin.implement degraded",
+  "verify builtin.test available",
+  "independent_review gstack.review skipped",
+  "open_pr builtin.open-pr degraded"
+ ],
+ "cursor none research": [
+  "recall gbrain.recall skipped",
+  "novelty builtin.investigate degraded",
+  "experiment_design builtin.investigate degraded",
+  "architecture builtin.investigate degraded",
+  "implement builtin.implement degraded",
+  "commit builtin.commit available",
+  "optimize builtin.implement degraded",
+  "statistics builtin.review degraded",
+  "reproducibility builtin.test degraded",
+  "retro builtin.investigate degraded",
+  "memory_save gbrain.save skipped"
+ ],
+ "cursor none investigation": [
+  "investigate builtin.investigate degraded"
+ ],
+ "cursor none review-only": [
+  "review builtin.review degraded"
+ ]
+}

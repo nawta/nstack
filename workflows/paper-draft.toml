@@ -1,0 +1,49 @@
+name = "paper-draft"
+description = "Draft or revise a paper or a section"
+[[steps]]
+id = "rubric"
+capability = "field_rubric"
+requires = []
+brief = "Pick the primary field from the request, the paper's .paper-writing.json, the venue or the main claim, and record its criteria for the later steps."
+[[steps]]
+id = "claims"
+capability = "claim_evidence"
+requires = ["rubric"]
+brief = "List the key claims in scope and find the evidence for each in the manuscript, tables, figures and logs."
+[[steps]]
+id = "draft"
+capability = "manuscript_writing"
+requires = ["claims"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Write or revise the requested part from the claim table."
+[[steps]]
+id = "figure_design"
+capability = "figure_design"
+requires = ["draft"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Design or change the figures or captions that the request names."
+when = "figure_design"
+[[steps]]
+id = "figures"
+capability = "figure_audit"
+requires = ["figure_design"]
+brief = "Inspect the figures, tables and captions in scope, starting with the teaser."
+when = "not section_only"
+[[steps]]
+id = "polish"
+capability = "prose_polish"
+requires = ["figures"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Polish the text written in the draft step with the skill that the request names."
+when = "prose_skill_named"
+[[steps]]
+id = "preflight"
+capability = "latex_preflight"
+requires = ["polish"]
+brief = "Look for undefined or duplicate citation keys and labels and leftover notes in the LaTeX source. Limit the report to the files that changed and what they refer to."
+[[steps]]
+id = "layout"
+capability = "layout_comparison"
+requires = ["polish"]
+brief = "Compare the draft PDF with award papers of the same venue or field to find what to inspect. Never change content to reach a number."
+when = "not section_only"

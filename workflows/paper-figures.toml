@@ -1,0 +1,19 @@
+name = "paper-figures"
+description = "Design or audit figures and tables"
+[[steps]]
+id = "rubric"
+capability = "field_rubric"
+requires = []
+brief = "Pick the primary field from the request, the paper's .paper-writing.json, the venue or the main claim, and record its criteria for the later steps."
+[[steps]]
+id = "design"
+capability = "figure_design"
+requires = ["rubric"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Design or change the figures, tables or captions that the request names."
+when = "figure_design"
+[[steps]]
+id = "audit"
+capability = "figure_audit"
+requires = ["design"]
+brief = "Inspect the figures, tables and captions in scope, starting with the teaser."
