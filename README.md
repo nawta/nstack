@@ -175,7 +175,7 @@ Every figure step includes a teaser check. From the teaser figure, a reader can 
 
 **English or Japanese.** NStack uses what the request says about the text, such as "論文の英語" or "this Japanese paragraph". It treats an English request that names no language as a request about English text. A Japanese request that names no language leaves the question open, because the paper may be in English. The step then goes to paper-writing, which handles both languages, or to the built-in agent.
 
-**Choice of polishing skill.** A skill that the request names goes first. Otherwise, English papers go to humanizer_academic, then to paper-writing, then to humanizer. Other English text goes to humanizer. humanizer_academic is written for medical papers, so the step tells it to keep the terms of the paper's field.
+**Choice of polishing skill.** A skill that the request names goes first. A skill that it refuses is never used, as in "without yomiyasu" or "yomiyasuは使わないで". "Do not use any skills" or "スキルは使わないで" gives every step to the built-in agent. Otherwise, English papers go to humanizer_academic, then to paper-writing, then to humanizer. Other English text goes to humanizer. humanizer_academic is written for medical papers, so the step tells it to keep the terms of the paper's field.
 
 **yomiyasu** runs only when the request names it or asks for Japanese polishing with a skill. That is the rule of its upstream. For any other Japanese request, the step uses another owner and says how to ask for yomiyasu.
 

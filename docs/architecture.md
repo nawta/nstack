@@ -107,7 +107,7 @@ The router loads `workflows/<type>.toml`, drops steps whose `when` condition is 
 2. the `builtin` entry, which is the host agent doing the work directly with NStack's done-criteria;
 3. `blocked`, with the reason stated.
 
-The workflow file of a writing step names no owner. The router takes the owners of the capability in registry order and drops those whose `suits` condition is false. It moves a skill that the request names to the front. When the router passes over an owner, the `reason` of the step says why. If the skill is not installed, the plan also lists it in `missing_skills` with the upstream install command. Each writing step carries `side_effects` and the `evidence` that `step done` needs.
+The workflow file of a writing step names no owner. The router takes the owners of the capability in registry order and drops those whose `suits` condition is false. It moves a skill that the request names to the front, and drops a skill that the request refuses by name or by a general "no skills". When the router passes over an owner, the `reason` of the step says why. If the skill is not installed, the plan also lists it in `missing_skills` with the upstream install command. Each writing step carries `side_effects` and the `evidence` that `step done` needs.
 
 A request can rule out edits, for example with "Do not edit the paper" or "原稿は変更しないで". The flag `report_only` is then true, and one rule applies to every writing workflow: a step of an `edit` capability becomes a proposal. It keeps its owner, reports the proposed text, has no `edits_files` side effect, and needs `review_findings` as evidence. A limit such as "do not change the numbers" is not a ban on edits, so the step still edits.
 

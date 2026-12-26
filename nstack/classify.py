@@ -19,7 +19,8 @@ FLAGS = {
 def _routing():
     """Load config/routing.toml with every {{term}} written out. A term may use the terms above it."""
     routing = tomllib.loads((repo_root() / "config/routing.toml").read_text())
-    terms = {"prose_skills": wstack.mention({s["upstream"] for s in registry.query("prose_polish", "wstack") if s["kind"] == "skill"})}
+    terms = {"writing_skills": wstack.spelled(wstack.upstreams()),
+             "prose_skills": wstack.spelled({s["upstream"] for s in registry.query("prose_polish", "wstack") if s["kind"] == "skill"})}
 
     def expand(pattern):
         return re.sub(r"\{\{(\w+)\}\}", lambda match: terms[match[1]], pattern)
@@ -38,11 +39,11 @@ def _routing():
 def _split(request, refusals):
     refused = []
     asked = re.sub("|".join(pattern for patterns in refusals.values() for pattern in patterns), lambda match: refused.append(match[0]) or " ", request, flags=re.I)
-    return asked, "\n".join(refused)
+    return asked, refused
 
 
 def split(request):
-    """What a request asks for, and what it rules out."""
+    """The text of a request without the parts that rule something out, and a list of those parts."""
     return _split(request, _routing()["refusals"])
 
 

@@ -275,6 +275,41 @@ class ProsePolishTests(WritingCase):
             with self.subTest(request=request):
                 self.assertNotEqual(self.polish(request)[0]["owner"], "wstack.yomiyasu")
 
+    def test_a_refused_skill_is_never_attached(self):
+        self.install(*WRITING)
+        for request in (
+            "Polish Japanese prose without using yomiyasu", "Polish this Japanese paragraph; do not use yomiyasu", "Don't use yomiyasu. Polish this Japanese paragraph",
+            "Polish this Japanese paragraph, but not with yomiyasu", "Polish this Japanese paragraph with anything but yomiyasu", "Polish this Japanese text rather than running yomiyasu",
+            "Polish this Japanese paragraph. yomiyasu is not allowed", "Polish this Japanese paragraph. yomiyasu must not be used.", "Polish this Japanese paragraph (no yomiyasu)",
+            "Polish this Japanese paragraph. I do not want you to use yomiyasu.",
+            "日本語の文章を推敲して。yomiyasuは禁止です", "日本語の文章を推敲して。スキルは使わないで", "日本語の文章を推敲して。yomiyasuは使ってはいけません", "yomiyasuを使うな。日本語の文章を推敲して",
+            "日本語の文章をyomiyasuを使わずに推敲して", "yomiyasu以外のスキルで日本語の文章を推敲して", "yomiyasuじゃなくて普通に日本語の文章を推敲して", "yomiyasuとhumanizerは使わずに日本語の文章を推敲して",
+            "日本語の文章を推敲して。yomiyasuの使用は禁止", "日本語の文章を推敲して、yomiyasu抜きで", "日本語の文章を推敲して。yomiyasuは要りません", "日本語の文章を推敲して。yomiyasuは使いたくない",
+        ):
+            with self.subTest(request=request):
+                step, plan = self.polish(request)
+                self.assertEqual((step["owner"], step["status"]), ("builtin.write", "available"))
+                self.assertNotIn("missing_skills", plan)
+
+    def test_a_refusal_next_to_an_asked_skill_does_not_cancel_it(self):
+        self.install(*WRITING)
+        for request, owner in {
+            "スキルを使って日本語の文章を推敲して": "wstack.yomiyasu", "yomiyasuで推敲して。意味は変えないで": "wstack.yomiyasu", "日本語の文章をyomiyasuで推敲して。他のスキルは使わないで": "wstack.yomiyasu",
+            "yomiyasu以外は使わないで日本語の文章を推敲して": "wstack.yomiyasu", "humanizerではなくyomiyasuで日本語の文章を推敲して": "wstack.yomiyasu",
+            "Polish this Japanese paragraph with yomiyasu, not humanizer": "wstack.yomiyasu", "Do not use any skill except humanizer. Polish my abstract": "wstack.humanizer",
+            "Polish my paper without humanizer_academic or humanizer": "wstack.paper-writing.write",
+        }.items():
+            with self.subTest(request=request):
+                self.assertEqual(self.polish(request)[0]["owner"], owner)
+
+    def test_a_request_for_no_skills_gives_every_step_to_the_builtin_agent(self):
+        self.install(*WRITING)
+        for request in ("この論文のイントロを推敲して。スキルは使わないで", "Review my paper without paper-writing", "Review my paper. Do not use any skills."):
+            plan = router.build_plan(request, None, self.detect(), "claude", {"state_root": self.state})
+            with self.subTest(request=request):
+                self.assertEqual({s["provider"] for s in plan["steps"] if s["status"] != "skipped"}, {"builtin"})
+                self.assertNotIn("missing_skills", plan)
+
     def test_an_unasked_request_is_told_how_to_ask_and_not_to_install(self):
         step, plan = self.polish("この日本語の文章を推敲して")
         self.assertEqual(step["owner"], "builtin.write")

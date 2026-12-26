@@ -5,7 +5,7 @@ from pathlib import Path
 
 from . import config, registry, policy
 from .adapters import wstack
-from .classify import classify
+from .classify import classify, split
 from .paths import repo_root
 
 GUARD = "Run only the named playbook. Do not invoke /nstack, /gstack, /autoplan, or poteto-mode routing to other playbooks inside this step."
@@ -41,6 +41,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         raise ValueError(f"Unknown host: {host}")
     cfg = config.load(profile, overrides.get("state_root"))
     classification = classify(request, overrides.get("type"))
+    asked, refused = split(request)
     workflow = tomllib.loads((repo_root() / f"workflows/{classification['task_type']}.toml").read_text())
     if availability is None:
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
@@ -69,14 +70,14 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             return f"{skill['status'][host]} on {host}"
         if provider != "builtin" and not cfg["providers"][provider]["enabled"]:
             return f"providers.{provider} is turned off"
-        if not wstack.asked_for(skill, request):
+        if not wstack.asked_for(skill, asked):
             return skill["only_if_asked"]["reason"]
         return absent(skill)
     def suits(skill):
         """A skill the request names suits it, one it rules out does not, and otherwise the registry condition decides."""
-        if wstack.ruled_out(skill, request):
+        if wstack.ruled_out(skill, asked, refused):
             return False
-        return wstack.named(skill, request) or _condition(skill.get("suits"), classification, cfg)
+        return wstack.named(skill, asked) or _condition(skill.get("suits"), classification, cfg)
     steps, skipped, warnings, missing = [], [], [], {}
     for raw in workflow["steps"]:
         owner_id = raw.get("owner")
@@ -98,7 +99,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         candidates = [skill for skill in map(registry.by_id, candidates) if skill]
         if spec.get("manuscript"):
             # A skill named in the request goes first; the sort keeps the registry order otherwise.
-            candidates = sorted(filter(suits, candidates), key=lambda skill: not wstack.named(skill, request))
+            candidates = sorted(filter(suits, candidates), key=lambda skill: not wstack.named(skill, asked))
             owner_id = owner_id or candidates[0]["id"]
         chosen = next((skill for skill in candidates if not problem(skill)), None)
         original = registry.by_id(owner_id) if owner_id else None

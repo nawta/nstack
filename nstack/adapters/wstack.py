@@ -98,27 +98,24 @@ def install_hint(name, host, detail=None):
     return {**({"missing_files": files} if files else {}), "repo": upstream["repo"], **{key: settings[key] for key in ("install", "install_project") if key in settings}}
 
 
-def _spelled(names):
-    spelled = "|".join(re.escape(name).replace("_", "[_ -]") for name in sorted(names, key=len, reverse=True))
-    return rf"(?<![A-Za-z0-9_-])(?:{spelled})(?![A-Za-z0-9_-])"
+def spelled(names):
+    """A pattern that finds one of these names where it stands alone."""
+    names = "|".join(re.escape(name).replace("_", "[_ -]") for name in sorted(names, key=len, reverse=True))
+    return rf"(?<![A-Za-z0-9_-])(?:{names})(?![A-Za-z0-9_-])"
 
 
-def mention(names):
-    """A pattern for a request that names one of these skills and does not name it to rule it out."""
-    before = "".join(f"(?<!{words} )" for words in ("without", "not use", "n't use", "never use", "not run", "n't run", "not using"))
-    after = r"(?!\s*(?:スキル)?\s*[はを]?\s*(?:使わ|使用し(?:ない|ません)|なし|無し|抜き|以外|不要))"
-    return before + _spelled(names) + after
+def named(entry, text):
+    return "upstream" in entry and bool(re.search(spelled([entry["upstream"]]), text, re.I))
 
 
-def named(entry, request):
-    return "upstream" in entry and bool(re.search(mention([entry["upstream"]]), request, re.I))
+def ruled_out(entry, asked, refused):
+    """True when the request refuses this skill by name, or refuses skills in general and does not name this one."""
+    if "upstream" not in entry or named(entry, asked):
+        return False
+    return any(named(entry, part) or not re.search(spelled(upstreams()), part, re.I) and re.search(r"スキル|\bskills?\b|以外", part, re.I) for part in refused)
 
 
-def ruled_out(entry, request):
-    return "upstream" in entry and not named(entry, request) and bool(re.search(_spelled([entry["upstream"]]), request, re.I))
-
-
-def asked_for(entry, request):
+def asked_for(entry, asked):
     """False when the upstream runs only on request and this request did not ask."""
     rule = entry.get("only_if_asked")
-    return not rule or named(entry, request) or any(re.search(phrase, request, re.I) for phrase in rule["phrases"])
+    return not rule or named(entry, asked) or any(re.search(phrase, asked, re.I) for phrase in rule["phrases"])
