@@ -212,21 +212,25 @@ With `propose`, the step reports the proposed text and changes no file. With any
 These values and fields add a step that only reports:
 
 - `feedback`, for `polish` or for the `text` of `prose-polish`, says which passages to change and why, and gives no new text.
-- `layout` compares the page layout with award papers, and `compare` compares the writing with other papers. A review can have either one, both or none. The review step itself makes neither comparison, although the upstream review mode would.
+- `layout` compares the page layout with award papers, and `compare` compares the writing with other papers. A review can have either one, both or none.
 - `figures` adds a figure audit unless it is `none`.
 - `reply` is `draft`, `check`, `rewrite` or `none`. Each of the first three has its own done criteria. A reply to reviewers is never written to a file.
+
+The modes of paper-writing do some work without being asked, such as a layout comparison on every draft PDF. The invocation of every step therefore names the work that the reading leaves out. Every step that may not edit is told to return its result in the answer and to change no file.
 
 **What NStack cannot check.** It cannot tell whether the reading is right, or whether the agent passed on your request word for word. A host agent that states "edit" and an empty `ruled_out` for a request that rules out edits gets a plan that edits. For that reason the skill tells the agent to show you its reading with the plan and to read the request once more before a step changes a file. NStack also cannot tell who typed `--by user` in an approval.
 
 **Correcting a plan.** `nstack plan` refuses to save a writing plan while another task for the same request can still run. `--supersedes TASK` saves the new plan and replaces the old task and its children in one step, also when several plans start at once. If the new plan is refused, the old task stays as it was. A plan that replaces a child task works for the same step of the same parent, unless the command names another one. The same request means the same words, apart from the `/nstack` or `$nstack` in front. A closed task can be reopened when no other task for its request can run. A replaced task cannot.
 
-**Which task may work.** A replaced task does no work in any command: `step`, `gate check`, `approve`, `parallel waves`, `worktree add`, `lock acquire --task`, the `research` commands that write, `memory approve` and `memory commit` exit 2, and `resume` offers no step and says why in `cannot_run`. The same holds for a writing task that an earlier version saved, because it has no reading that this version has checked. You can still inspect such a task and clean up after it. `step fail` also ends an attempt that still runs.
+**Which task may work.** A replaced task does no work in any command: `step`, `gate check`, `approve`, `parallel waves`, `worktree add`, `lock acquire --task`, the `research` commands that write, `memory approve` and `memory commit` exit 2, and `resume` offers no step and says why in `cannot_run`. The same holds for a writing task that a version with other rules saved. Plan its request again with `--supersedes`, the parent before its children. You can still inspect such a task and clean up after it. `step fail` also ends an attempt that still runs.
 
 A command that waits, for example for a lease or for GBrain, checks the task again after the wait. It writes nothing if the task was replaced, closed or blocked in the meantime.
 
-A writing task in which no step that is left may change a file gets no worktree and no experiment: `worktree add` and the `research` commands that write exit 2. A step that is done or skipped gets no worktree, and `gate check` for it exits 2 and blocks nothing.
+A writing task gets no experiment: the `research` commands that write exit 2, because no step of a writing plan runs one. `worktree add` gives a writing step a worktree only if that step may edit. A step that is done or skipped gets no worktree, and `gate check` for it exits 2 and blocks nothing.
 
-**Child tasks.** A child of a writing task (`--child-of TASK --step STEP`) is a writing task too. It keeps the limits and the refused skills of its parent. It can edit only if the step of its parent may make the same kind of edit, and only with the same `target` in its reading, because NStack cannot tell whether one target lies inside another. Name the part in the request of the child.
+**Waiting for another command.** Commands that work for a task take turns. A command waits at most 30 seconds for the one before it, and then exits 1. `lock acquire --timeout N` waits at most N seconds in all. A Git hook that runs while `worktree add` makes its checkout cannot start such a command, which exits 1 at once. If Git fails or needs more than five minutes, `worktree add` removes the checkout and the branch.
+
+**Child tasks.** A child of a writing task (`--child-of TASK --step STEP`) is a writing task too. It keeps the limits and the refused skills of its parent. Each field of its reading asks for the same work as the reading of its parent or for less, and it names no skill that its parent does not name. It can edit only if the step of its parent may make the same kind of edit, and only with the same `target` in its reading, character for character, because NStack cannot tell whether one target lies inside another. Name the part in the request of the child.
 
 Every child, also one of an engineering task, needs a parent step that is not over. You can plan it ahead. It starts work when the step of its parent could start or runs, which means that the steps before that one are done and its approvals are given. It stops when its parent is closed, blocked or replaced.
 

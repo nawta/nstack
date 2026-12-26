@@ -148,7 +148,7 @@ With `--supersedes TASK`, the new plan is saved as `NEW`, and the draft step is 
 {
   "id": "draft",
   "owner": "wstack.paper-writing.write",
-  "invoke": "/paper-writing Use the write mode for the requested scope only. Return the result in your answer and change no file.",
+  "invoke": "/paper-writing Use the write mode for the requested scope only. Do not run layout.py. Use no measured conventions of award papers, such as those in exemplars.md. Do not compare the writing with other papers. Return the result in your answer and change no file.",
   "brief": "Write or revise the requested part from the claim table. The user did not allow this step to edit. Report the proposed text and leave every file unchanged. Work on: the introduction of main.tex. The user set these limits: \"主張は変えないで\". Around them the user wrote: \"この論文のイントロを推敲して。主張は変えないで\".",
   "side_effects": [],
   "evidence": ["review_findings"]
@@ -196,7 +196,12 @@ wstack.paper-writing.layout needs pymupdf, which .../python3.14 cannot import (p
 if it stays missing, report the check as unavailable
 ```
 
-If the user adds "do not compare it with other papers", the reading has `"layout": "no"` too, and neither comparison is in the plan. The invocation of the review step leaves both out in either case.
+If the user adds "do not compare it with other papers", the reading has `"layout": "no"` too, and neither comparison is in the plan. The invocation of every step then says so, because the upstream modes would use the measurements of award papers without being asked:
+
+```text
+/paper-writing Use the review mode. Do not run layout.py. Use no measured conventions of award papers, such as those in exemplars.md.
+Do not compare the writing with other papers. Return the result in your answer and change no file.
+```
 
 ## Consent before text leaves the agent
 

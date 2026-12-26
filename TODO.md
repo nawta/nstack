@@ -12,9 +12,8 @@
 - RStack novelty-check, statistical-review, paper-review, research-retro.
 - Run a writing plan on a real host with yomiyasu, humanizer and humanizer_academic installed. The runs so far had the paper-writing skill only, so no step used the other three and no `paid_api` gate was met.
 - Measure how well a host fills in the reading, on requests that it has not seen. Six runs on three requests are all there is, and no test can cover this, because NStack cannot check whether a reading is right.
-- Record in a saved task which version checked its plan, and compare its editing grants with the reading before a step starts. A reading of the present form that somebody wrote into a task of an earlier version counts as checked now.
 - Warn when a skill that the user named fits a step and another named skill owns it, and when `rebuild` falls back to another mode. The plan gives only the reason in the step, or nothing.
-- Say in docs/architecture.md that `approve` works for a task that is blocked by its budget, and let `gate check` for a closed task name `reopen` in every case. It exits 3 when approvals are missing and 1 when none is.
+- Let `gate check` for a closed task name `reopen` in every case, and `approve` for a task that is blocked by its budget say that the task still needs `reopen`. `gate check` exits 3 when approvals are missing and 1 when none is.
 - Decide whether a code review needs findings, whether test results need content, and whether only the user can approve a push or a pull request. These gaps are from 0.1.0, and docs/architecture.md lists them under "Which checks are advisory".
 - GPU sampling for budgets; CI.
 
