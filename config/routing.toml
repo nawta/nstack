@@ -261,3 +261,158 @@ report_only = [
 # A Japanese request about other prose, such as "この文章を推敲して", means Japanese text unless it names English.
 japanese = '^(?![\s\S]*(?:{{paper_ja}}|{{paper_en}}|{{venue}}|英語|英文|\benglish\b))[\s\S]*[ぁ-ん]|(?<!説明は)(?<!回答は)(?<!解説は)日本語(?!で(?:の)?(?:説明|返|回答|教え|コメント|報告|解説|指摘))|和文|(?<!in )\bjapanese\b|\b(?:written|text|prose|paragraphs?|draft|paper)\s+in\s+japanese\b'
 english = '(?<!説明は)(?<!回答は)(?<!解説は)英語(?!で(?:の)?(?:説明|返|回答|教え|コメント|報告|解説|指摘))|英文|\benglish\b|^(?![\s\S]*(?:(?<!in )\bjapanese\b|\b(?:written|text|prose|paragraphs?|draft|paper)\s+in\s+japanese\b))[^ぁ-んァ-ヶ一-龠]*$'
+
+# ---- Words -------------------------------------------------------------------
+# The words that nstack/request.py reads a writing request with. It finds the verb
+# of each clause and what the verb acts on, and the words here say which kind of
+# verb and of thing they are. No entry is a phrase pattern.
+#
+# English words are in the singular or the base form, and the code adds the other
+# forms. A Japanese verb is the part that does not change (直 for 直して, 直さない).
+# Where two words overlap, the longer one counts, so 地図 is not a 図.
+
+# What a verb can act on.
+[nouns]
+paper = ["paper", "manuscript", "thesis", "dissertation", "preprint", "camera-ready", "camera ready", "論文", "原稿", "予稿", "修論", "卒論", "博論", "カメラレディ"]
+section = ["abstract", "introduction", "intro", "related work", "アブスト", "アブストラクト", "イントロ", "イントロダクション", "序論", "緒言", "関連研究", "考察", "要旨"]
+# Pieces of a paper that other texts have too. They need a paper in the request, or a verb that is only about text.
+piece = [
+  "title", "subtitle", "heading", "section", "subsection", "chapter", "appendix", "footnote", "conclusion", "discussion", "limitation", "method", "methodology", "evaluation", "background", "contribution", "motivation", "acknowledgment", "acknowledgement",
+  "タイトル", "題名", "見出し", "節", "章", "セクション", "付録", "脚注", "結論", "議論", "限界", "手法", "評価", "背景", "貢献", "謝辞", "本論", "概要", "構成", "章立て", "論旨",
+]
+# What a change can leave as it is: "do not change the numbers" limits an edit, and "do not change the file" rules it out.
+part = [
+  "result", "data", "example", "evidence", "detail", "axis", "axes", "legend", "color", "colour", "font", "panel", "greeting", "signature", "keyword", "equation", "formula", "math", "symbol", "notation", "number", "numbering", "value", "statistic", "unit", "date", "name", "author", "affiliation", "citation", "reference", "bibliography", "quote", "quotation", "label", "macro", "command", "link", "acronym", "abbreviation",
+  "term", "terminology", "meaning", "sense", "content", "claim", "argument", "finding", "fact", "message", "logic", "story", "narrative", "structure", "order", "organization", "flow", "layout", "format", "formatting", "length", "tone", "voice", "style", "tense", "register", "nuance", "readability", "clarity",
+  "結果", "例", "軸", "凡例", "色", "配色", "事実", "事実関係", "主旨", "論点", "方向性", "雰囲気", "敬語", "語尾", "文末", "挨拶", "署名", "宛名", "人名", "地名", "社名", "製品名", "金額", "改行", "構造", "流れ", "論理", "主張", "根拠", "内容", "中身", "意味", "ニュアンス", "趣旨", "数式", "数値", "数字", "番号", "式", "記号", "変数", "単位", "日付", "名前", "著者名", "著者", "固有名詞", "引用", "参考文献", "文献", "参照", "ラベル", "用語", "専門用語", "略語", "トーン", "語調", "文体", "口調", "長さ", "書式", "体裁", "レイアウト", "順番", "順序",
+]
+figure = ["figure", "fig", "table", "plot", "chart", "graph", "diagram", "caption", "teaser", "schematic", "illustration", "図", "表", "図表", "グラフ", "キャプション", "ティザー", "ティーザー"]
+reply = ["rebuttal", "response letter", "author response", "author reply", "リバッタル", "反論文"]
+# A reply to someone. It is a reply to reviewers when the request speaks of reviewers.
+answer = ["response", "reply", "answer", "letter", "回答", "返答", "返信", "返事", "反論", "レスポンス", "回答文", "回答書", "返答書", "返信文"]
+reviews = ["reviewer", "reviews", "meta-review", "metareview", "review comment", "resubmission", "major revision", "minor revision", "査読", "査読者", "メタレビュー", "再投稿", "リジェクト", "不採択", "不採録", "条件付き採録", "条件付き採択", "メジャーリビジョン", "マイナーリビジョン"]
+# Reviewers of a paper or of code. The request has to name a paper or a reply too.
+colleague = ["レビュアー", "レビュワー", "レビューコメント"]
+prose = [
+  "text", "prose", "essay", "email", "e-mail", "article", "post", "blog post", "statement", "cover letter", "speech", "proposal", "press release", "newsletter", "bio",
+  "文章", "文面", "英文", "和文", "テキスト", "メール", "カバーレター", "ブログ", "ブログ記事", "記事", "手紙", "報告書", "レポート", "議事録", "エッセイ", "作文", "スピーチ", "プレスリリース", "案内文", "挨拶文", "説明文", "申請書", "提案書",
+]
+# A piece of a text, on its own or as part of a paper.
+passage = ["paragraph", "sentence", "passage", "段落", "文"]
+# How a text is written.
+language = ["english", "japanese", "grammar", "spelling", "punctuation", "wording", "phrasing", "writing", "typo", "英語", "日本語", "文法", "誤字", "脱字", "誤字脱字", "タイポ", "言い回し", "表現", "文言", "AIっぽさ"]
+# Documents that belong to a project. Only a verb about language makes work on them a writing task.
+docs = ["readme", "doc", "docs", "documentation", "changelog", "release note", "tutorial", "design doc", "wiki", "ドキュメント", "設計書", "仕様書", "マニュアル"]
+software = [
+  "code", "codebase", "source code", "code block", "script", "function", "class", "method call", "module", "library", "package", "parser", "linter", "formatter", "compiler", "algorithm", "model", "component", "handler", "helper", "hook", "worker", "job", "build", "test", "unit test", "ci", "cli", "api", "ui", "sdk",
+  "pull request", "pr", "diff", "patch", "commit", "commit message", "branch", "repo", "repository", "issue tracker", "support", "github", "migration", "schema", "database", "db", "sql", "query", "row", "field", "endpoint", "server", "service", "backend", "frontend", "pipeline", "workflow", "queue", "cache", "log", "config", "dockerfile", "makefile",
+  "csv", "spec", "app", "application", "tool", "plugin", "extension", "bot", "system", "platform", "product", "prototype", "feature", "option", "flag", "page", "landing page", "site", "website", "dashboard", "screen", "dialog", "modal", "form", "button", "widget", "menu", "viewer", "player", "canvas", "gallery", "card", "tracker", "generator", "exporter", "search", "upload", "download", "export", "import", "rendering", "animation", "template", "button label", "tooltip", "error message", "translation string", "string", "variable name",
+  "bug", "crash", "exception", "stack trace", "compile error", "build error", "timeout", "regression", "latency", "performance", "speed", "code review",
+  "コード", "ソースコード", "スクリプト", "プログラム", "関数", "クラス", "モジュール", "ライブラリ", "パーサー", "パーサ", "アルゴリズム", "モデル", "コンポーネント", "プラグイン", "拡張機能", "テスト", "ビルド", "プルリク", "プルリクエスト", "差分", "コミット", "コミットメッセージ", "ブランチ", "リポジトリ", "データベース", "スキーマ", "クエリ", "カラム", "テーブル", "サーバー", "サーバ", "サービス", "パイプライン", "処理", "設定", "設定画面",
+  "アプリ", "アプリケーション", "ツール", "ボット", "システム", "プロダクト", "製品", "機能", "画面", "ページ", "サイト", "ダッシュボード", "フォーム", "ボタン", "カード", "リスト", "一覧", "ビューア", "エディタ", "アニメーション", "テンプレート", "フォント", "表示", "検索", "入力", "通知", "エクスポート", "アップロード", "エラーメッセージ", "メッセージ", "データセット", "データ", "メタデータ", "PDF", "ファイル名",
+  "バグ", "不具合", "クラッシュ", "エラー", "例外", "コンパイルエラー", "文字化け", "遅延", "性能", "速度", "精度", "コードレビュー", "正規表現",
+]
+# Turning something into one of these sorts it.
+listing = ["list", "checklist", "bullet", "bullet point", "箇条書き", "チェックリスト"]
+# Where papers go. A figure or a section for one of these belongs to a paper.
+venue = ["CHI", "UIST", "DIS", "CSCW", "NeurIPS", "ICML", "ICLR", "CVPR", "ICCV", "ECCV", "ACL", "EMNLP", "NAACL", "ARR", "ICRA", "IROS", "CoRL", "Interspeech", "ICASSP", "IMWUT", "UbiComp", "SIGGRAPH"]
+# What a check is about. "Is it clear?" asks for a check, and "what does it say?" does not.
+fault = ["wrong", "missing", "unclear", "weak", "better", "convincing", "more", "think", "hard", "confusing", "good", "bad", "too", "enough", "readable", "legible", "clear", "ready", "弱", "悪", "良", "足り", "読みやす", "見やす", "わかりやす", "分かりやす", "伝わ", "大丈夫", "思", "おかし"]
+# What a review gives back.
+finding = ["feedback", "comment", "suggestion", "advice", "opinion", "weakness", "flaw", "gap", "problem", "issue", "mistake", "improvement", "concern", "request", "complaint", "criticism", "remark", "objection", "point", "question", "thought", "impression", "correction", "explanation", "note", "summary", "コメント", "フィードバック", "指摘", "提案", "意見", "感想", "弱点", "問題", "問題点", "改善点", "改善案", "修正案", "懸念", "質問", "助言", "アドバイス", "誤り", "ミス", "穴", "説明", "解説", "報告", "要約", "推敲案", "変更点", "変更箇所", "理由", "要点", "点", "対応方針"]
+research = ["experiment", "ablation", "hypothesis", "novelty", "user study", "prior work", "research", "実験", "実験計画", "仮説", "新規性", "研究アイデア"]
+session = ["peer review session", "peer review meeting", "peer-review session", "peer-review meeting", "読み合わせ"]
+# All of what a request can protect: "do not edit it".
+whole = ["it", "one", "this", "that", "them", "these", "those", "anything", "everything", "nothing", "copy", "original", "全文", "原文", "元", "何", "一切", "全部", "すべて"]
+file = ["file", "source", "source file", "document", "latex", "tex", "overleaf", "overleaf project", "project", "folder", "disk", "working tree", "ファイル", "原稿ファイル", "ソース"]
+# The text around the figures. It is a part when only a figure changes, and all of the text otherwise.
+body = ["body", "body text", "main text", "本文"]
+# These nouns take their meaning from the word before them: a paper draft, the whole paper.
+transparent = ["draft", "version", "submission", "part", "全体", "自体", "本体", "部分", "箇所", "ドラフト", "草稿", "初稿", "原案", "素案", "文案", "版", "用", "向け", "案", "下書き", "全て"]
+# Words that contain a noun above and mean something else.
+plain = ["意図", "地図", "合図", "企図", "版図", "図書", "図書館", "図形", "図面", "発表", "代表", "公表", "表面", "季節", "調節", "音節", "文字", "英文字", "文化", "文脈", "方式", "形式", "公式", "書式設定", "元気", "結果的", "原稿用紙"]
+
+# What a request can ask for. `change`, `refine`, `polish`, `write` and `draw` ask for an edit; the others do not.
+[verbs]
+write = ["write", "draft", "compose", "outline", "finish", "書", "執筆", "起草", "下書き", "作成", "作", "書き起こ"]
+change = [
+  "save", "overwrite", "redraft", "sharpen", "phrase", "rewrite", "rework", "reword", "rephrase", "paraphrase", "revise", "edit", "improve", "tighten", "shorten", "condense", "trim", "cut", "restructure", "reorganize", "reorganise", "reorder", "expand", "extend", "strengthen", "fix", "correct", "update", "adjust", "modify", "change", "alter", "simplify", "clarify", "refine", "streamline", "add", "insert", "remove", "delete", "replace", "incorporate", "integrate", "apply", "reflect", "make", "turn", "move", "merge", "split", "clean up", "touch up", "crop", "resize", "enlarge", "align", "swap",
+  "保存", "上書き", "書き直", "書き換え", "書き分け", "言い換え", "書き足", "書き加え", "直", "なお", "修正", "改善", "改稿", "改訂", "改良", "変更", "編集", "更新", "訂正", "追加", "追記", "加筆", "加え", "足", "短縮", "縮め", "圧縮", "削", "削除", "整え", "整形", "仕上げ", "反映", "組み直", "リライト", "整理", "まとめ直", "膨らませ", "補強", "差し替え", "取り込", "変え", "移", "動か", "入れ替え", "置き換え", "揃え", "統一", "増や", "減ら",
+]
+refine = ["推敲", "添削", "ブラッシュアップ", "磨"]
+polish = ["polish", "proofread", "copyedit", "copy-edit", "humanize", "humanise", "smooth", "smooth out", "校正", "校閲", "ネイティブチェック", "英文校正", "英語校正", "消"]
+draw = ["design", "redesign", "draw", "redraw", "sketch", "create", "lay out", "recolor", "restyle", "デザイン", "リデザイン", "設計", "描", "描き直", "作図", "作り直"]
+review = ["review", "feedback", "opinion", "thought", "pass", "advice", "assessment", "evaluation", "critique", "referee", "audit", "check", "inspect", "examine", "assess", "evaluate", "judge", "verify", "look", "proof-check", "comment", "compare", "scan", "go over", "go through", "read through", "read over", "レビュー", "査読", "批評", "講評", "チェック", "点検", "確認", "監査", "検査", "見", "見直", "コメント", "比較", "比べ", "読み合わせ", "フィードバック", "ダブルチェック", "評価"]
+answer = ["respond", "reply", "answer", "address", "rebut", "handle", "resubmit", "対応", "回答", "返答", "返信", "返", "答え", "反論", "応答", "再投稿"]
+# Asks for words about a text, not for an edit.
+report = ["list", "flag", "point out", "report", "highlight", "identify", "mark", "map", "organize", "organise", "sort", "group", "diagnose", "指摘", "挙げ", "列挙", "並べ", "対応付け", "対応づけ", "洗い出", "整理"]
+# The same, when it is about a fault. "Explain this paper" is not a writing request.
+tell = ["tell", "show", "explain", "describe", "summarize", "summarise", "know", "see", "教え", "見せ", "聞かせ", "示", "伝え", "説明", "解説", "報告", "要約", "まとめ"]
+propose = ["dictate", "propose", "suggest", "recommend", "come up with", "think up", "think of", "brainstorm", "plan", "prepare", "考え", "提案", "練", "準備"]
+use = ["use", "run", "apply", "invoke", "call", "try", "使", "使用", "利用", "用い", "かけ", "通", "頼"]
+# Give the noun after them its verb: do a review, 推敲をお願い.
+light = ["do", "give", "make", "run", "perform", "conduct", "take", "have", "provide", "get", "need", "want", "offer", "help", "prepare", "お願い", "依頼", "希望", "手伝", "進め", "頼", "出", "欲し"]
+other = [
+  "implement", "build", "develop", "deploy", "debug", "refactor", "optimize", "optimise", "research", "investigate", "reproduce", "train", "test", "install", "set up", "configure", "generate", "find", "search", "read", "translate", "convert", "extract", "import", "export", "upload", "download", "rename", "migrate", "measure", "render", "visualize", "compute", "count", "benchmark", "evaluate", "speed up", "support", "track", "store", "parse", "delete", "commit", "push", "match", "follow", "hold", "convey", "say", "state", "claim", "contain", "fit", "work", "reach", "meet", "matter", "send", "publish", "submit", "resubmit", "upgrade", "compile", "print", "assign", "route", "plot", "ask", "start", "stop", "wait", "keep", "leave", "treat", "please", "thank",
+  "実装", "開発", "構築", "調査", "調べ", "翻訳", "変換", "抽出", "インストール", "リファクタ", "リファクタリング", "最適化", "高速化", "計測", "生成", "再現", "実行", "回", "探", "訳", "数え", "検証", "評価実験", "訓練", "学習", "デバッグ", "導入", "送", "共有",
+]
+# Verbs that are only about text. "Rewrite the conclusion" needs no paper to be a writing request.
+text_only = ["redraft", "rewrite", "reword", "rephrase", "paraphrase", "revise", "shorten", "condense", "tighten", "draft", "polish", "proofread", "copyedit", "copy-edit", "humanize", "humanise", "書き直", "執筆", "改稿", "加筆", "推敲", "添削", "校正", "校閲", "リライト"]
+# A request that rules these out rules out an edit, a design, or a reply.
+edit = ["edit", "change", "modify", "alter", "touch", "rewrite", "revise", "update", "overwrite", "fix", "correct", "replace", "save", "apply", "paste", "modification", "revision", "rewriting", "tamper", "変更", "編集", "修正", "改変", "上書き", "書き換え", "書き直", "書き込", "手直し", "加筆", "改稿", "直", "なお", "変え", "変わ", "触", "さわ", "いじ", "弄", "加え", "入れ", "保存", "更新", "反映", "訂正", "差し替え", "貼り替え", "手"]
+# Hands a text over. With the user or a place as its goal it asks for the text and for no file.
+hand = ["show", "type", "dictate", "print", "post", "paste", "display", "output", "quote", "hand", "send", "give", "return", "put", "見せ", "読ませ", "示", "貼", "出", "表示", "書", "出力", "送", "載せ", "渡", "並べ", "作"]
+# "Ask me before you change it": the edit waits for the user.
+wait = ["ask", "wait", "check", "confirm", "consult", "show", "tell", "聞", "尋ね", "確認", "相談", "見せ", "知らせ", "待"]
+design = ["design", "redesign", "draw", "redraw", "sketch", "デザイン", "リデザイン", "設計", "描", "描き直", "作図", "作り直"]
+
+# The goal of a change to the language alone: "so it reads naturally".
+[fluency]
+words = ["natural", "naturally", "native", "fluent", "human", "robotic", "ai", "自然", "ネイティブ"]
+
+# Where a result can go other than a file: "show it here", "in the chat".
+[places]
+words = ["chat", "chat message", "conversation", "message", "window", "terminal", "console", "stdout", "screen", "code block", "チャット", "画面", "回答欄", "会話", "会話欄", "コードブロック", "標準出力", "ターミナル", "コンソール", "ここ", "この場", "こちら"]
+
+# What rules something out. The code knows how far each kind reaches.
+[negators]
+# An order to leave something out. It stands at the start of its clause: "do not edit", and not "readers do not see".
+order = ["do not", "don't", "dont", "never", "stop"]
+# The same with a subject before it: "the source must not be changed".
+modal = ["must not", "mustn't", "should not", "shouldn't", "may not", "shall not", "need not", "needn't", "cannot", "can not", "can't"]
+# Forbids only after a wish: "I would rather you didn't".
+past = ["did not", "didn't"]
+# Says "do not edit" by itself: "hands off the source".
+distance = ["hands off", "stay away from", "stay out of", "keep out of", "resist"]
+# Stands in the middle of a clause and reaches on to its end.
+inline = ["without", "w/o", "minus", "avoid", "avoiding", "refrain from", "no need to", "skip", "skipping", "instead of", "rather than", "hold off on"]
+noun = ["no", "nor", "neither", "zero"]
+not = ["not"]
+# Reaches over the whole clause: "nothing in the file may change".
+whole = ["nothing", "under no circumstances", "on no account"]
+# Reaches back to the start of the clause.
+after = ["not allowed", "not permitted", "not ok", "not okay", "not wanted", "not needed", "not necessary", "not required", "not acceptable", "forbidden", "banned", "prohibited", "disallowed", "off limits", "off-limits", "out of the question", "unnecessary", "unwanted"]
+# Says "do not edit" with another verb: keep it unchanged, leave it alone.
+unchanged = ["unchanged", "untouched", "unedited", "unmodified", "intact", "alone", "as is", "as-is", "as it is", "as they are", "read-only", "read only", "readonly", "dry run", "dry-run", "the same", "frozen", "locked"]
+# Reaches back to the start of the clause.
+japanese = [
+  "ないで", "ないこと", "ないよう", "ないまま", "ない方向", "ない方針", "ない形", "なくて", "ずに", "ません", "てはいけ", "てはだめ", "てはダメ", "てはなら", "ちゃだめ", "ちゃダメ", "ちゃいけ", "てほしくな", "たくない", "必要はな", "必要はあり", "必要ない", "必要ありません", "必要もな",
+  "禁止", "厳禁", "不要", "不可", "無用", "なしで", "なしに", "無しで", "抜きで", "抜き", "だめ", "ダメ", "駄目", "やめて", "避けて", "控えて", "遠慮", "ことなく", "見送", "お断り", "困", "ゼロで", "いらない", "要らない", "いりません", "要りません", "ではなく", "じゃなく", "の代わりに", "のかわりに", ]
+# Says "do not edit" by itself.
+japanese_unchanged = ["そのままに", "そのままで", "そのまま残", "そのまま保", "今のまま", "元のまま", "現状のまま", "原文のまま", "読み取り専用", "ノータッチ", "ドライラン", "据え置き", "状態を保", "凍結", "ロック"]
+# The same, only at the end of a clause. The code adds ず and な, which are parts of many words.
+japanese_final = ["ない", "なし", "そのまま", "NG"]
+# Look like one of these and rule nothing out.
+not_one = [
+  "not only", "not just", "not sure", "not yet", "or not", "if not", "why not", "why don't", "no longer", "no matter", "no doubt", "no problem", "no more than", "do not hesitate", "don't hesitate", "do not forget", "don't forget", "never mind", "can't you", "couldn't you", "won't you", "without fail", "without delay",
+  "必ず", "まず", "問わず", "思わず", "絶えず", "はず", "わずか", "いたずら", "かかわらず", "関わらず", "少なからず", "相変わらず", "とりあえず", "のみならず", "あしからず", "ないか", "ないので", "ないから", "ないと", "なければ", "なきゃ", "なくては", "ませんか", "くれない", "もらえない", "いただけない", "できない", "できません", "だけでなく", "だけではなく", "書けない", "直せない", "かまいません", "構いません", "かまわない", "構わない", "おはなし",
+]
+# Everything but this: a refusal of the other skills, or a limit on an edit.
+except = ["except", "but", "other than", "apart from", "besides", "excluding", "beyond", "以外"]
+# Where the files are. "Nothing in the repo may change" is a ban, and "do not touch the code" is a limit.
+files = ["repo", "repository", "source code", "リポジトリ", "ソースコード"]
+other = ["else", "other", "elsewhere", "rest", "他", "ほか", "その他", "それ以外", "他の", "ほかの"]
+# How much, not what: "do not rewrite it completely".
+degree = ["too", "completely", "entirely", "heavily", "drastically", "significantly", "substantially", "much", "unnecessarily", "more", "大きく", "大幅に", "過度に", "あまり", "むやみに", "必要以上に"]
+only = ["only", "just", "solely", "merely", "だけ", "のみ", "に留め", "にとどめ"]
+
