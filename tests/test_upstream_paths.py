@@ -81,8 +81,6 @@ class UpstreamPathTests(unittest.TestCase):
 class WritingUpstreamCheckTests(unittest.TestCase):
     """The check itself, run on fake checkouts, so that it is covered without the network."""
 
-    WRITING = ("paper-writing", "yomiyasu", "humanizer", "humanizer_academic")
-
     def checkout(self, name):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -96,12 +94,15 @@ class WritingUpstreamCheckTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             return problems(name, root)
 
-    def test_the_four_writing_upstreams_are_listed(self):
+    def test_every_upstream_with_paths_to_check_is_listed_once(self):
         listed = subprocess.run([sys.executable, "-m", "tests.test_upstream_paths", "--list"], cwd=ROOT, capture_output=True, text=True).stdout.split()
-        self.assertEqual(sorted(listed), sorted(("gstack", "pstack", *self.WRITING)))
+        for name in ("gstack", "pstack", *RECORDED, *(name for name, pin in PINS.items() if "skill_path" in pin)):
+            with self.subTest(upstream=name):
+                self.assertEqual(listed.count(name), 1)
+        self.assertLessEqual(set(listed), set(PINS))
 
     def test_complete_checkout_passes_and_defects_are_reported(self):
-        for name in self.WRITING:
+        for name in RECORDED:
             with self.subTest(upstream=name):
                 root = self.checkout(name)
                 self.assertEqual(self.problems(name, root), [])

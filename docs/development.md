@@ -58,9 +58,10 @@ The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTAC
    - Give a host that the upstream does not document `"status": "unsupported"` and a note that says why.
 2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. In `needs`, list every other file of the skill that the entry runs or reads. If all modes of a skill share files, list those once in `mode_files` of the upstream. Use `suits` for the language or kind of text. Use `only_if_asked` with a `reason` if the upstream runs only when the request names it or asks for polishing with a skill.
 3. Put each entry in the `owners` list of its capability, in order of preference.
-4. Run `bin/nstack registry validate`, the full test suite and the upstream regression test.
+4. Record the file list of the skill, as in step 3 of moving a pin.
+5. Run `bin/nstack registry validate`, the full test suite and the upstream regression test.
 
-The classifier takes the names of polishing skills from the registry.
+No test has a list of skills that you have to extend. `USED_BY` in `tests/test_writing_detection.py` states by hand which files the first four skills need, and you can add yours to it. The classifier takes the names of polishing skills from the registry.
 
 **Adding a workflow.** Add `workflows/<task-type>.toml` and classifier rules in `config/routing.toml`, then extend the router tests. The tests build every workflow under every profile, host and provider-availability combination, and fail on conflicting owners or on routing to an upstream orchestrator.
 
