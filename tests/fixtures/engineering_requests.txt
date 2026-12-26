@@ -438,3 +438,8 @@ investigation|Find a venue for my paper
 investigation|Set up a LaTeX template for CHI
 feature|Write a commit message for the paper changes
 investigation|Extract the tables from this paper into CSV
+bug-fix|Fix the code block in my README
+feature|Create a test for the preflight script
+bug-fix|preflight.pyを直して
+bug-fix|rubric.pyのバグを直して
+investigation|Write docs for the review API

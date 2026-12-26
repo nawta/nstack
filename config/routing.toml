@@ -96,7 +96,7 @@ prose_skill_called = '(?:(?<![\w.])[/$]{{prose_skills}}|^\s*{{prose_skills}}\s*(
 # English: a request whose verb acts on a piece of software ("fix the crash in ..."), a build verb, or one particular pull request.
 # Japanese: a piece of software right before the verb that acts on it (...機能を追加して).
 ask_en = '''(?:(?:^|[.!?;\n])[^\w\n]*(?:(?:please|now|then|also|can\s+you|could\s+you|would\s+you|help\s+me(?:\s+to)?|(?:i|we)\s+(?:need|want)(?:\s+you)?\s+to|let['’]?s)\s+)*)'''
-software_noun_en = '(?:pull\s+requests?|PRs?|diffs?|patch(?:es)?|commits?|code(?:base)?|repo(?:sitory)?|scripts?|functions?|classes|modules?|librar(?:y|ies)|linters?|bugs?|crash(?:es)?|exceptions?|stack\s?traces?|error\s+messages?|features?|endpoints?|API|databases?(?:\s+(?:tables?|schemas?|quer(?:y|ies)))?|(?:db|sql)(?:\s+(?:tables?|schemas?|quer(?:y|ies)))?|(?:[\w-]+\s+)?schemas?|migrations?|tests?|buttons?|widgets?|parsers?|servers?|services?|apps?|websites?|bots?|tools?|plugins?|pipelines?|commands?|CI|CLI|UI|frontend|backend|text\s+rendering)'
+software_noun_en = '(?:pull\s+requests?|PRs?|diffs?|patch(?:es)?|commits?|code(?:base)?|repo(?:sitory)?|scripts?|functions?|classes|modules?|librar(?:y|ies)|linters?|bugs?|crash(?:es)?|exceptions?|stack\s?traces?|error\s+messages?|features?|endpoints?|API|databases?(?:\s+(?:tables?|schemas?|quer(?:y|ies)))?|(?:db|sql)(?:\s+(?:tables?|schemas?|quer(?:y|ies)))?|(?:[\w-]+\s+)?schemas?|migrations?|tests?|buttons?|widgets?|parsers?|servers?|services?|apps?|(?:web|landing|login|payment|checkout|settings|profile|admin|home)\s*pages?|websites?|bots?|tools?|plugins?|pipelines?|commands?|CI|CLI|UI|frontend|backend|text\s+rendering)'
 software_work_en = '''{{ask_en}}(?!(?:the|an?|my|our|this|these|we|it|i)\b)[a-z-]+\s+(?:(?!(?:of|in|on|for|to|about|with|from|that|which|by|so|as|and|or|using|we|paper)\b)[\w'’-]+\s+){0,4}{{software_noun_en}}(?=\s*(?:$|[^\w\s-]|(?:that|which|to|for|in|of|on|from|with|when|where|so|and|or|at|by|as|if|while|before|after|does|do|is|are)\b))'''
 software_target_en = '''{{ask_en}}(?:add|use|integrate|insert|expose|put|move)\s[^.!?\n]{0,80}?\s(?:to|into|in)\s+(?:(?!(?:of|on|for|about|with|from|paper|manuscript)\b)[\w'’-]+\s+){0,5}{{software_noun_en}}(?=\s*(?:$|[.,;!?]))'''
 software_noun_ja = '(?:コード|スクリプト|プログラム|関数|クラス|モジュール|ライブラリ|パーサー?|アルゴリズム|プルリク(?:エスト)?|差分|バグ|不具合|クラッシュ|エラー(?:メッセージ)?|例外|機能|データベース|スキーマ|サーバー?|アプリ|ツール|ボット|ボタン|画面|フォーム|システム|テスト|コンポーネント|リポジトリ|(?<![a-z])(?:PRs?|DB|API|UI|CLI|CI|lint|bot)(?![a-z]))'
@@ -135,7 +135,7 @@ japanese = '{{edit_word_ja}}|(?:推敲|校正|添削|改稿|レビュー)(?:は|
 type = "paper-draft"
 patterns = [
   '\b(?:write|rewrite|rework|reword|rephrase|revise|edit|improve|tighten|shorten|condense|trim|cut|restructure|expand|strengthen|fix|finish|outline|(?<!my )(?<!our )(?<!the )(?<!this )(?<!a )draft)\s+(?:up\s+)?{{gap_en}}{{paper_en}}',
-  '\bmake\s+{{gap_en}}{{paper_en}}\s+(?:section\s+)?(?:shorter|longer|clearer|stronger|tighter|simpler|[a-z]+ier|more\s|less\s)',
+  '\bmake\s+{{gap_en}}{{paper_en}}\s+(?:section\s+)?(?:shorter|longer|better|clearer|stronger|tighter|simpler|[a-z]+ier|more\s|less\s)',
   '\bupdate\s+{{gap_en}}{{section_en}}',
   '\bhelp\s+(?:me\s+)?(?:with\s+)?(?:writing|drafting|revising|rewriting|editing)\s+{{gap_en}}{{paper_en}}',
   '\b(?:suggest|propose|come\s+up\s+with|write|give\s+me|find)\s+{{gap_en}}titles?\s+(?:for|{{of_paper}})',
@@ -200,7 +200,7 @@ patterns = [
   '\b(?:respond|responses?|reply|replies|answers?)\s+to\s+(?:(?:the|our|my|each|all)\s+)*(?:reviewers?|reviews|meta-?reviews?)\b',
   '\b(?:answer|address)\s+(?:(?:the|our|my|all)\s+)*(?:reviewers\b|reviewer\s+\d)',
   '''^(?=[\s\S]*(?:{{paper_en}}|{{venue}}))[\s\S]*(?:\breviewers?\b['’\w\s]{0,12}(?:comments?|concerns?|feedback|points?)\b|\bR\d\b|\bresubmi(?:t|ssion|tting)\b|\bmeta-?review)''',
-  '査読(?:コメント|対応|者(?!の(?:目線|視点|立場)|として|になっ)|で(?:指摘|言われ|求め|落ち)|結果|意見|への|の?回答)|リバッタル|反論(?:文|コメント)|メタレビュー|(?:メジャー|マイナー)\s*リビジョン',
+  '査読(?:コメント|対応|者(?!の(?:目線|視点|立場)|として|になっ)|で(?:指摘|言われ|求め|落ち)|に(?:答え|回答|対応)|結果|意見|への|の?回答)|リバッタル|反論(?:文|コメント)|メタレビュー|(?:メジャー|マイナー)\s*リビジョン',
   '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}))[\s\S]*(?:再投稿|リジェクト|不採[択録]|条件付き採[択録])',
   '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}))[\s\S]*レビュー(?:コメント|結果)?[にへ][^。\n]{0,10}(?:返答|回答|対応|返事)',
   '\bARR[^。\n]{0,6}(?:再投稿|resubmission)|\bresubmission\s+(?:to|for|at)\s+(?:ARR|ACL|{{venue}})',

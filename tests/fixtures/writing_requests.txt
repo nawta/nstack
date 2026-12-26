@@ -284,3 +284,14 @@ prose-polish|humanizerでこの段落を直して
 prose-polish|この日本語を yomiyasu で推敲して
 prose-polish|日本語を読みやすくして
 prose-polish|記事を校正して
+paper-draft|この原稿を修正して
+paper-revision|査読対応のために論文を修正して
+paper-figures|論文の図表を点検して
+paper-revision|CHIの査読に答える文章を書いて
+paper-draft|Edit my manuscript
+paper-draft|Make my paper better
+paper-draft|この論文を直して。コードは触らないで
+paper-revision|Fix the reviewer comments in the paper
+paper-review|論文のユーザースタディの節をレビューして
+paper-figures|Add an ablation table to my paper
+prose-polish|READMEをyomiyasuで推敲して
