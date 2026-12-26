@@ -9,7 +9,6 @@ from tests.writing_fixtures import WRITING, WritingCase, least
 
 class SafeguardCase(WritingCase):
     def cli(self, *args):
-        """Exit code and error text of one command."""
         code, _, error = super().cli(*args)
         return code, error
 
@@ -310,8 +309,6 @@ class EvidenceTests(SafeguardCase):
 
 
 class ReplanTests(SafeguardCase):
-    """A corrected plan takes the place of the wrong one."""
-
     REQUEST = "Polish the letter"
 
     def save(self, *options, kind="prose-polish", request=REQUEST, **changes):
@@ -325,7 +322,7 @@ class ReplanTests(SafeguardCase):
         self.assertEqual((code, task), (2, None))
         self.assertIn(f"Add --supersedes {first} ", error)
         self.assertEqual([x["task_id"] for x in state.list_tasks()], [first])
-        # A correction can also change the type, in both directions.
+        # A correction can also change the type, to another writing type or to an engineering type.
         self.assertEqual(self.save(kind="paper-draft")[0], 2)
         self.assertEqual(self.save(kind="feature")[0], 2)
         self.assertEqual(self.save("--no-save")[0], 0)

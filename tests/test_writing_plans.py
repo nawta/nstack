@@ -97,7 +97,7 @@ GRANTED = {
     "prose-polish": {("text", "edit"): {"polish"}},
 }
 
-# Requests that earlier versions misread, from findings 2 to 7 of the review of cdfd9c7. The words of a request decide nothing now.
+# Requests whose words are easy to misread. Only the reading decides the plan, so none of them may change a step.
 MISREAD = (
     "Polish my abstract. Do not use any skills or edit any files.", "論文の要旨を推敲して。ファイルの編集もスキルの使用も禁止。", "Polish my abstract. Do not edit 原稿.tex.", "Rewrite my abstract. Output only a diff.",
     "論文の要旨を推敲して。原稿は閲覧専用です。", "Polish my abstract. Don’t use humanizer_academic.", "Polish Japanese prose. Please don't use [yomiyasu].", "Check Figure 1. Do not, under any circumstances, redesign it.",
@@ -117,7 +117,7 @@ class PlanCase(WritingCase):
         return self.plan(kind, request, found=self.found, **changes)
 
     def work(self, step):
-        """What the host learns about a step: whether it edits, proposes or reports, from the brief and the criteria."""
+        """What the host learns about a step: its owner, whether it edits, proposes or reports, and its side effects, evidence and gates."""
         said = {"edit": "This step edits files", "propose": "Report the proposed text and leave every file unchanged", "report": "Report only"}
         mode, = [name for name, text in said.items() if text in step["brief"]]
         self.assertEqual(mode == "propose", step["done_when"][0].startswith("No file was changed"))

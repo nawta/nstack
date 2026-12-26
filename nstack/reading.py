@@ -2,7 +2,7 @@
 
 NStack cannot tell from the words of a request what the user allows, so it never tries. The host reads the request and
 fills in the fields below. This module checks that the statement is complete, that it does not contradict itself, and
-that it passes over no sentence that may restrict the work. Only the host and the user can tell whether it is right.
+that it passes over no sentence with a word from RESTRICTS. Only the host and the user can tell whether it is right.
 """
 import json
 import re

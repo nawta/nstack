@@ -78,7 +78,6 @@ class WritingCase(unittest.TestCase):
         return {step["id"]: step for step in plan["steps"] if step["status"] != "skipped"}
 
     def cli(self, *args):
-        """The exit code, the output and the error text of one command."""
         with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as errors:
             code = cli.main(list(args))
         return code, out.getvalue(), errors.getvalue()

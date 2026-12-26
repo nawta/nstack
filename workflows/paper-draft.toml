@@ -1,6 +1,6 @@
 name = "paper-draft"
 description = "Draft or revise a paper or a section"
-# `requires` names every step whose work this step reads, not only the step before it, because any of them can be skipped.
+# A step waits for the steps in `requires` and for all that those wait for, also when one between them is skipped.
 # The edits come first and the checks read the edited text.
 # `grant` is the field of the host's reading that lets this step edit files, and `when` lists the values of fields for which
 # a step is in the plan. `polish_skill` is "yes" when `skills.use` of the reading names a polishing skill.

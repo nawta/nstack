@@ -8,7 +8,7 @@ from nstack import reading
 from nstack.classify import WRITING_TYPES
 from tests.writing_fixtures import LEAST, least
 
-# Sentences that restrict the work, in the wordings that slipped past earlier versions and in common ones.
+# Sentences that restrict the work, in common wordings and in ones that are easy to miss.
 RESTRICTING = (
     "Don’t use humanizer_academic.", "Please don't use [yomiyasu].", "Do not, under any circumstances, redesign it.", "Do not use any skills or edit any files.", "Do not edit 原稿.tex.",
     "Output only a diff.", "If I approve, redesign it.", "I want only a list of reviewer concerns.", "I will write the reply myself.", "Dont touch the file.", "Ｄｏｎ’ｔ touch the file.",
