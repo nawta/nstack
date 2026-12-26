@@ -416,7 +416,7 @@
       "A plan is recorded as a plan. An ID counts as resolved only when the evidence and the revised passage were both checked."
     ],
     "owners": [
-      "wstack.paper-writing.response",
+      "wstack.paper-writing.concerns",
       "builtin.paper-check"
     ]
   },
@@ -449,6 +449,7 @@
     ],
     "owners": [
       "wstack.paper-writing.response",
+      "wstack.paper-writing.response-check",
       "builtin.paper-check"
     ]
   },

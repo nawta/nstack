@@ -1,11 +1,11 @@
 import re
 import tomllib
-import unicodedata
 
 from . import registry
 from . import request as requests
 from .adapters import wstack
 from .paths import repo_root
+from .words import DOCUMENT, EDITS
 
 WRITING_TYPES = ("paper-draft", "paper-review", "paper-figures", "paper-revision", "prose-polish")
 TYPES = ("product-development", "feature", "bug-fix", "performance", "autonomous", "refactoring", "research", "investigation", "review-only", *WRITING_TYPES)
@@ -34,25 +34,43 @@ def _routing():
         rule["unless"] = [expand(pattern) for pattern in rule.get("unless", [])]
         # The report shows a pattern as it is written in the file.
         rule["patterns"] = {pattern: expand(pattern) for pattern in rule["patterns"]}
-    for table in ("writing_flags", "writing_facts"):
-        routing[table] = {name: [expand(pattern) for pattern in ([value] if isinstance(value, str) else value)] for name, value in routing[table].items()}
     return routing
 
 
-def _plain(request):
-    """Full-width letters, digits and spaces as ASCII, which is what the writing patterns are written for."""
-    return unicodedata.normalize("NFKC", request)
-
-
-def _flags(table, text):
-    return {name: any(re.search(pattern, text, ASCII_WORDS) for pattern in patterns) for name, patterns in table.items()}
+def _writing_flags(reading, selected, writing, prose_skills):
+    asks, forbids = reading["asks"], reading["forbids"]
+    edits = [ask for ask in asks if ask["action"] in EDITS and ask["about"] != "software"]
+    replies = [ask for ask in asks if ask["about"] == "reply" or ask["about"] == "reviews" and ask["action"] in ("answer", "propose", "write")]
+    revise = any(ask["about"] in ("paper", "section", "figure") or ask["about"] == "reviews" and ask["action"] in ("change", "refine") for ask in edits) or any(ask["about"] == "reviews" and ask["action"] in ("answer", "work") and ask["place"] for ask in asks)
+    concerns_only = any(ask["about"] == "reviews" for ask in asks) and not replies and not revise
+    drafts_reply = any(ask["action"] in ("write", "answer", "propose") for ask in replies)
+    manuscript = reading["paper"] or reading["reviews"] or any(ask["about"] in DOCUMENT for ask in asks)
+    named = bool(reading["languages"])
+    return {
+        # What the request gives permission for. A step that would do more is skipped or only reports.
+        "edits": bool(edits or revise) and not forbids["edit"],
+        "figure_design": any(ask["about"] == "figure" and ask["action"] in (*EDITS, "propose") for ask in asks) and not forbids["design"],
+        "revise": revise,
+        "reply": not forbids["reply"] and not concerns_only,
+        "reply_exists": bool(replies) and not drafts_reply,
+        # What it names.
+        "manuscript": manuscript or selected != "prose-polish",
+        "section_only": bool(writing) and all(ask["about"] in ("section", "prose") for ask in writing) and not reading["figures"],
+        "figures": reading["figures"],
+        "compare": any(ask["verb"] in ("compare", "比較", "比べ") for ask in asks),
+        "peer": any(ask["about"] == "session" for ask in asks),
+        "prose_skill_named": reading["polish_with_skill"] or bool(prose_skills & set(reading["names"])),
+        # The language of the text. A Japanese request about a paper leaves it open, because the paper may be in English.
+        "japanese": "japanese" in reading["languages"] if named else reading["japanese"] and not manuscript,
+        "english": "english" in reading["languages"] if named else not reading["japanese"],
+    }
 
 
 def classify(request, override=None, reading=None):
     if override and override not in TYPES:
         raise ValueError(f"Unknown task type: {override}")
     routing, reading = _routing(), reading or requests.read(request)
-    whole, asked = _plain(request), reading["asked"]
+    asked = reading["asked"]
     scores = {name: 0 for name in TYPES}
     matched = []
     for rule in routing["rules"]:
@@ -74,9 +92,8 @@ def classify(request, override=None, reading=None):
     else:
         confidence = "high"
     if selected in WRITING_TYPES:
-        flags.update({**_flags(routing["writing_flags"], asked), **_flags(routing["writing_facts"], whole), "edits": not reading["forbids"]["edit"]})
-        # Every type but prose-polish works on a manuscript, whether or not the request says so.
-        flags["manuscript"] = flags["manuscript"] or selected != "prose-polish"
+        prose_skills = {skill["upstream"] for skill in registry.query("prose_polish", "wstack") if skill["kind"] == "skill"}
+        flags.update(_writing_flags(reading, selected, [ask for ask in reading["asks"] if ask["about"]], prose_skills))
         risk = "low" if selected == "paper-review" else "medium"
     else:
         risk = "high" if selected == "autonomous" or re.search(r"auth|payment|migration|delete|production|本番|認証", request, re.I) else "low" if selected in ("investigation", "review-only") else "medium"

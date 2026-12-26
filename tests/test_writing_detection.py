@@ -210,7 +210,7 @@ class RegistryValidationTests(unittest.TestCase):
 
     def test_permissions_follow_the_upstream_text(self):
         holds = {name: {x["id"].removeprefix("wstack.") for x in registry.query(provider="wstack") if name in x["permissions"]} for name in ("network_read", "writes_cache", "runs_bundled_script", "calls_paid_api")}
-        modes = {f"paper-writing.{x}" for x in ("write", "claims", "figures", "figure-audit", "review", "revision", "response", "compare", "peer")}
+        modes = {f"paper-writing.{x}" for x in ("write", "claims", "figures", "figure-audit", "review", "revision", "concerns", "response", "response-check", "compare", "peer")}
         self.assertEqual(holds["network_read"], modes)
         self.assertEqual(holds["writes_cache"], modes)
         self.assertEqual(holds["runs_bundled_script"], modes | {"paper-writing.rubric", "paper-writing.preflight", "paper-writing.layout", "yomiyasu", "humanizer_academic"})

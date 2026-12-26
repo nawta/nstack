@@ -179,7 +179,7 @@ class PlanTests(WritingCase):
 
     def test_a_request_that_rules_out_edits_gets_no_editing_step(self):
         self.install(*WRITING)
-        requests = {"Review my manuscript for resubmission. Do not edit it.": "revise", "Draft a response to reviewers. Do not edit the paper.": None,
+        requests = {"Review my manuscript for resubmission. Do not edit it.": None, "Revise my manuscript for resubmission. Do not edit the file.": "revise", "Draft a response to reviewers. Do not edit the paper.": None,
                     "この論文のイントロを推敲して。ファイルは変更しないで": "draft", "Revise the abstract of my paper, suggestions only": "draft",
                     "Redesign the teaser figure for my CHI paper, but leave the manuscript unchanged": "design", "論文の図1を見やすくして。原稿は書き換えないで": "design",
                     "Polish the English in my paper without editing the file": "polish", "yomiyasuで推敲して。元のファイルは変えないで": "polish"}

@@ -115,7 +115,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         owner = original if status == "skipped" and original else chosen or original
         from .adapters.hosts import render_invoke
         invoke = render_invoke(owner, host, paths) if owner else None
-        brief = raw["brief"]
+        brief = next((text for flag, text in raw.get("brief_if", {}).items() if _condition(flag, classification, cfg)), raw["brief"])
         if host == "codex" and original and original["provider"] == "pstack" and chosen and chosen["provider"] == "builtin":
             brief += " Do this step directly. Original playbook done criteria: " + "; ".join(original["done_when"])
         if owner and owner["provider"] == "pstack":

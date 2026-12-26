@@ -11,7 +11,7 @@ capability = "manuscript_revision"
 requires = ["concerns"]
 stop_before = ["commit", "open_pr", "push", "merge"]
 brief = "Write the changed passages that the concern table calls for. Ask before running a new experiment."
-when = "not response_only"
+when = "revise"
 [[steps]]
 id = "figures"
 capability = "figure_audit"
@@ -23,9 +23,12 @@ id = "preflight"
 capability = "latex_preflight"
 requires = ["revise"]
 brief = "Look for undefined or duplicate citation keys and labels and leftover notes in the LaTeX source."
-when = "not response_only"
+when = "revise"
 [[steps]]
 id = "response"
 capability = "reviewer_response"
 requires = ["concerns", "revise", "figures", "preflight"]
-brief = "Write the reply to the reviewers as separate text, in the format the venue asks for. If the user already has a reply, check it against the concern table and report what to change."
+brief = "Write the reply to the reviewers as separate text, in the format the venue asks for."
+when = "reply"
+[steps.brief_if]
+reply_exists = "Check the reply that the user already has against the concern table and report what to change. Do not write a new reply."
