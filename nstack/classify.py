@@ -3,6 +3,7 @@ import tomllib
 import unicodedata
 
 from . import registry
+from . import request as requests
 from .adapters import wstack
 from .paths import repo_root
 
@@ -33,20 +34,9 @@ def _routing():
         rule["unless"] = [expand(pattern) for pattern in rule.get("unless", [])]
         # The report shows a pattern as it is written in the file.
         rule["patterns"] = {pattern: expand(pattern) for pattern in rule["patterns"]}
-    for table in ("refusals", "writing_flags", "writing_facts"):
+    for table in ("writing_flags", "writing_facts"):
         routing[table] = {name: [expand(pattern) for pattern in ([value] if isinstance(value, str) else value)] for name, value in routing[table].items()}
     return routing
-
-
-def _split(request, refusals):
-    refused = []
-    asked = re.sub("|".join(pattern for patterns in refusals.values() for pattern in patterns), lambda match: refused.append(match[0]) or " ", request, flags=ASCII_WORDS)
-    return asked, refused
-
-
-def split(request):
-    """The text of a request without the parts that rule something out, and a list of those parts."""
-    return _split(_plain(request), _routing()["refusals"])
 
 
 def _plain(request):
@@ -58,12 +48,11 @@ def _flags(table, text):
     return {name: any(re.search(pattern, text, ASCII_WORDS) for pattern in patterns) for name, patterns in table.items()}
 
 
-def classify(request, override=None):
+def classify(request, override=None, reading=None):
     if override and override not in TYPES:
         raise ValueError(f"Unknown task type: {override}")
-    routing = _routing()
-    whole = _plain(request)
-    asked, _ = _split(whole, routing["refusals"])
+    routing, reading = _routing(), reading or requests.read(request)
+    whole, asked = _plain(request), reading["asked"]
     scores = {name: 0 for name in TYPES}
     matched = []
     for rule in routing["rules"]:
@@ -85,7 +74,7 @@ def classify(request, override=None):
     else:
         confidence = "high"
     if selected in WRITING_TYPES:
-        flags.update({**_flags(routing["writing_flags"], asked), **_flags(routing["writing_facts"], whole)})
+        flags.update({**_flags(routing["writing_flags"], asked), **_flags(routing["writing_facts"], whole), "edits": not reading["forbids"]["edit"]})
         # Every type but prose-polish works on a manuscript, whether or not the request says so.
         flags["manuscript"] = flags["manuscript"] or selected != "prose-polish"
         risk = "low" if selected == "paper-review" else "medium"

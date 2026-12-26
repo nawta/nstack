@@ -3374,10 +3374,6 @@
     "notes": "Saves the final draft as a new file and check records in .yomiyasu/; replaces the source file only when asked to update it. Runs its own check scripts. Upstream lists Cursor and has not tested it there.",
     "suits": "japanese",
     "only_if_asked": {
-      "phrases": [
-        "(?=[\\s\\S]*日本語)(?=[\\s\\S]*(?:推敲|校正|添削|読みやす))[\\s\\S]*スキル(?:で|を使)",
-        "(?=[\\s\\S]*\\bjapanese\\b)(?=[\\s\\S]*\\b(?:polish|proofread|edit|rewrite))[\\s\\S]*\\b(?:with|using|use) (?:a |an |the |your )?(?:[\\w-]+ ){0,2}skill\\b"
-      ],
       "reason": "upstream runs yomiyasu only when the request names it or asks for Japanese polishing with a skill; name yomiyasu to use it"
     }
   },

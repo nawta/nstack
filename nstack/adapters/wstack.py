@@ -102,18 +102,11 @@ def spelled(names):
     return rf"(?<![A-Za-z0-9_-])(?:{names})(?![A-Za-z0-9_-])"
 
 
-def named(entry, text):
-    return "upstream" in entry and bool(re.search(spelled([entry["upstream"]]), text, re.I))
+def refused(entry, forbids):
+    """True when the request rules out this skill by name, or every skill."""
+    return "upstream" in entry and (forbids["skills"] == "all" or entry["upstream"] in forbids["skills"])
 
 
-def ruled_out(entry, asked, refused):
-    """True when the request refuses this skill by name, or refuses skills in general and does not name this one."""
-    if "upstream" not in entry or named(entry, asked):
-        return False
-    return any(named(entry, part) or not re.search(spelled(upstreams()), part, re.I) and re.search(r"スキル|\bskills?\b|以外", part, re.I) for part in refused)
-
-
-def asked_for(entry, asked):
-    """False when the upstream runs only on request and this request did not ask."""
-    rule = entry.get("only_if_asked")
-    return not rule or named(entry, asked) or any(re.search(phrase, asked, re.I) for phrase in rule["phrases"])
+def asked_for(entry, reading):
+    """False when the upstream runs only on request and this request neither names it nor asks for polishing with a skill."""
+    return not entry.get("only_if_asked") or entry["upstream"] in reading["names"] or reading["polish_with_skill"]

@@ -4,15 +4,17 @@ import sys
 from pathlib import Path
 
 from . import config, registry, policy
+from . import request as requests
 from .adapters import wstack
-from .classify import classify, split
+from .classify import classify
 from .paths import repo_root
 
 GUARD = "Run only the named playbook. Do not invoke /nstack, /gstack, /autoplan, or poteto-mode routing to other playbooks inside this step."
 
 REPORT_ONLY = " Report only: leave the manuscript and its files unchanged."
 EDITS_FILES = " This step edits files. Change only what the request covers."
-PROPOSES = " The request rules out edits. Report the proposed text and leave every file unchanged."
+PROPOSES = " The request does not allow edits. Report the proposed text and leave every file unchanged."
+LIMITS = " The request sets these limits: {}."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, close this task and plan the request again without {}."
 PROPOSED = "No file was changed. The reply shows the proposed text next to the passage it would replace, and review_findings records it."
 
@@ -41,8 +43,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     if host not in registry.HOSTS:
         raise ValueError(f"Unknown host: {host}")
     cfg = config.load(profile, overrides.get("state_root"))
-    classification = classify(request, overrides.get("type"))
-    asked, refused = split(request)
+    reading = requests.read(request)
+    classification = classify(request, overrides.get("type"), reading)
     workflow = tomllib.loads((repo_root() / f"workflows/{classification['task_type']}.toml").read_text())
     if availability is None:
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
@@ -71,13 +73,13 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             return f"{skill['status'][host]} on {host}"
         if provider != "builtin" and not cfg["providers"][provider]["enabled"]:
             return f"providers.{provider} is turned off"
-        if not wstack.asked_for(skill, asked):
+        if not wstack.asked_for(skill, reading):
             return skill["only_if_asked"]["reason"]
         return absent(skill)
+    def named(skill):
+        return skill.get("upstream") in reading["names"]
     def suits(skill):
-        if wstack.ruled_out(skill, asked, refused):
-            return False
-        return wstack.named(skill, asked) or _condition(skill.get("suits"), classification, cfg)
+        return not wstack.refused(skill, reading["forbids"]) and (named(skill) or _condition(skill.get("suits"), classification, cfg))
     steps, skipped, warnings, missing = [], [], [], {}
     for raw in workflow["steps"]:
         owner_id = raw.get("owner")
@@ -99,9 +101,9 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         candidates = [skill for skill in map(registry.by_id, candidates) if skill]
         if spec.get("manuscript"):
             # The sort is stable, so skills that tie keep the registry order.
-            candidates = sorted(filter(suits, candidates), key=lambda skill: not wstack.named(skill, asked))
+            candidates = sorted(filter(suits, candidates), key=lambda skill: not named(skill))
             # A skill that runs only on request is not the expected owner of a request that did not ask for it.
-            owner_id = owner_id or next(skill for skill in candidates if wstack.asked_for(skill, asked))["id"]
+            owner_id = owner_id or next(skill for skill in candidates if wstack.asked_for(skill, reading))["id"]
         chosen = next((skill for skill in candidates if not problem(skill)), None)
         original = registry.by_id(owner_id) if owner_id else None
         planned = bool(original and original["status"][host] == "planned")
@@ -126,9 +128,11 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             if impl and owner and impl["provider"] == owner["provider"]:
                 status = "skipped"; reason = "Reviewer is not independent of implementation provider"
             brief += " Report-only; do not edit files."
-        proposes = spec.get("manuscript") == "edit" and classification["flags"].get("report_only", False)
+        proposes = spec.get("manuscript") == "edit" and not classification["flags"].get("edits", False)
         if spec.get("manuscript") and status != "skipped":
             brief += PROPOSES if proposes else REPORT_ONLY if spec["manuscript"] == "report" else EDITS_FILES
+            if reading["limits"]:
+                brief += LIMITS.format("; ".join(f'"{limit}"' for limit in reading["limits"]))
             if proposes and invoke:
                 invoke = invoke.rstrip(".") + ". Return the result in the reply and change no file."
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates

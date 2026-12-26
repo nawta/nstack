@@ -64,8 +64,9 @@ weight = 4
 #
 # "Review my paper. Do not rewrite the introduction." asks for a review and
 # rules out a rewrite. The writing rules and [writing_flags] read a request
-# without the parts that [refusals] matches, and [writing_facts] reads the whole
-# request. Both tables are computed only for the writing task types.
+# without the clauses that nstack/request.py finds to rule something out, and
+# [writing_facts] reads the whole request. Both tables are computed only for the
+# writing task types.
 #
 # In the writing rules \b, \w and \d are ASCII, so that \bPR\b matches in このPRを.
 
@@ -106,30 +107,7 @@ broken = '(?:\b(?:is|are|keeps?|gets?)\s+(?:broken|crashing|failing)\b|\b(?:revi
 engineering = '(?:{{interface_text}}|{{broken}}|{{ask_en}}(?:implement|build|develop|deploy|debug|refactor|reproduce|re-?implement|install)\b|{{software_work_en}}|{{software_target_en}}|\b(?:this|that|the|my|our|your|their)\s+(?:[\w-]+\s+)?(?:pull\s+requests?|PRs?|diff|codebase|unit\s+tests?)\b|\bPR\s*#?\d|\bon\s+GitHub\s*(?:$|[.,;!?])|{{software_work_ja}}|実装して|プルリク|差分)'
 researching = '(?:実験計画|実装(?:し|と|から)|実験を(?:回|行|実行|実施|走)|新規性を(?:確認|調査|検証|調べ)|\b(?:run|conduct|design)\s+(?:(?!to\b)[\w-]+\s+){0,3}(?:experiments?|ablations?|user stud(?:y|ies))\b)'
 technical_doc = '(?:\b(?:README|docs|documentation|tutorial|changelog|release notes|blog|landing page|web\s?(?:page|site)|dashboard)\b|設計書|仕様書|ドキュメント|ブログ|ダッシュボード)'
-not_en = '''(?:\b(?:(?:do|must|should|may|can|will|shall)\s+not|(?:do|must|should|ca|wo)n['’]?t|cannot|never|without|no\s+need\s+to|avoid)\s+(?:(?:actually|directly|ever|even)\s+)?)'''
-edit_word_en = '(?:(?:edit|touch|alter|fix)(?:ing)?|(?:chang|rewrit|revis|updat|overwrit)(?:e|ing)|modify(?:ing)?|mak(?:e|ing)\s+(?:any\s+)?(?:edits?|changes?|modifications?)(?:\s+(?:to|in))?)'
-not_ja = '(?:しないで|しないこと|しないよう|しない(?=\s*(?:$|[。、\n]))|しなくて|せずに?|なしで?|無しで?|不要|禁止|厳禁|不可|(?:い|要)(?:らない|りません))'
-not_verb_ja = '(?:ないで|ないこと|ないよう|ない(?=\s*(?:$|[。、\n]))|なくて|ずに|ず(?=\s*(?:$|[。、\n])))'
-edit_word_ja = '(?:(?:変更|編集|修正|改変|上書き|書き換え|書き直し|手直し|加筆)(?:は|を|も)?{{not_ja}}|(?:直さ|変え|書き換え|書き直さ|触ら|いじら|手を加え){{not_verb_ja}})'
-# The whole manuscript. "Do not change the references" limits an edit and does not rule it out.
-all_en = '(?:it|this|them|anything|any\s+files?|(?:the|my|our|this|any)\s+(?:(?:original|source|actual|latex|tex)\s+)*(?:paper|manuscript|text|draft|files?|source|document|thesis|dissertation|submission)(?:\s+(?:of\s+(?:the|my|our|this)\s+(?:paper|manuscript|draft)|itself|files?))?)'
-all_ja = '(?:(?:^|[。、,.\n])\s*|(?<![^こそ元私A-Za-z]の)(?:(?:論文|原稿)の)?(?:論文|原稿|本文|ファイル|文章|テキスト|中身)(?:自体|そのもの|本体)?(?:は|を|も|には|に)|何も|一切|勝手に|直接)\s*(?:一切|まだ|勝手に|直接|絶対に|何も)?\s*'
-end_en = '(?=\s*(?:$|[^\w\s\x27’]|[^\x00-\x7f]|(?:and|but|just|only|yet|now|for\s+now|directly|while|before|until|unless)\b))'
 
-any_skill = '(?:{{writing_skills}}|(?:(?:writing|polishing|proofreading|editing|external|installed)\s+)?\bskills?\b|(?:推敲|校正|外部の?|他の|ほかの|どの)?スキル)'
-skill_list = '(?:{{any_skill}}(?:\s*スキル|\s+skills?\b)?(?:\s*(?:,|、|と|や|も|\bor\b|\band\b)\s*{{any_skill}})*(?:\s*スキル|\s+skills?\b)?)'
-
-# What a request rules out. The name of the pattern is only a label.
-[refusals]
-skills = [
-  '{{not_en}}us(?:e|ing)\s+(?:any(?:thing)?|other)(?:\s+(?:other\s+)?skills?)?\s+(?:except|but|other\s+than)\b',
-  '(?:{{not_en}}|\b(?:no|not(?:\s+with)?|except(?:\s+for)?|other\s+than|anything\s+but|instead\s+of|rather\s+than|skip)\s+)(?:(?:want|need|like)\s+(?:(?:you\s+)?to\s+)?)?(?:(?:us|invok)(?:e|ing)\s+|(?:run|call|apply|attach)(?:n?ing)?\s+)?(?:(?:the|any|an?|your|other)\s+)*{{skill_list}}',
-  '''{{skill_list}}\s+(?:(?:is|are)\s+(?:not\s+(?:allowed|permitted|ok(?:ay)?|wanted|needed)|forbidden|banned|prohibited|off[- ]limits)|not\s+allowed|(?:must|should|may|can)\s*(?:not|n['’]?t)\s+be\s+used)\b''',
-  '以外の?(?:もの|スキル)?(?:は|を)?\s*(?:使わ{{not_verb_ja}}|(?:使用|利用)(?:は|を)?{{not_ja}})',
-  '{{skill_list}}\s*(?:は|を|も|で|に|の(?:使用|利用)は)?\s*(?:絶対に|一切)?\s*(?:(?:使わ|用い|頼ら|呼ば|かけ|通さ){{not_verb_ja}}|(?:使用|利用)?(?:は|を)?{{not_ja}}|使(?:っては|っちゃ|うな|いたくな|ってほしくな|うのは(?:禁止|やめ|なし))|以外(?!の?(?:もの|スキル)?(?:は|を)?\s*(?:使わ|使用|利用))(?:の|で)?|抜き(?:で|に)?|NG|だめ|ダメ|駄目|やめて|避けて|(?:では|じゃ)なく)',
-]
-english = '{{not_en}}(?:{{edit_word_en}}|(?:us|humani[sz]|paraphras)(?:e|ing)|(?:draft|polish|proofread|review|check|shorten|add|run)(?:n?ing)?|writ(?:e|ing))\b(?:(?!\s+(?:but|just|only|instead)\b|\s+and\s+(?:then\s+|just\s+)?(?:write|draft|review|check|polish|report|list|tell|give|return|suggest|show|propose|comment)\b)[^.,;:!?\n。、])*'
-japanese = '{{edit_word_ja}}|(?:推敲|校正|添削|改稿|レビュー)(?:は|を|も)?{{not_ja}}|書か{{not_verb_ja}}'
 
 [[rules]]
 type = "paper-draft"
@@ -245,18 +223,6 @@ prose_skill_named = '{{prose_skill_called}}'
 
 [writing_facts]
 manuscript = '{{paper_en}}|{{paper_ja}}|{{venue}}'
-# The request wants findings or proposed text, and no file may change.
-report_only = [
-  '{{not_en}}{{edit_word_en}}(?:\s+or\s+\w+)?(?:\s+{{all_en}})?{{end_en}}',
-  '\bno\s+(?:edits?|editing|changes?|modifications?)(?:\s+(?:to|in)\s+{{all_en}})?{{end_en}}',
-  '\b(?:leave|keep)\s+{{all_en}}\s+(?:unchanged|untouched|unedited|as[- ]is|as\s+it\s+is|alone)\b',
-  '(?:^|[.,;:(\n]\s*|\b(?:give|provide|return|leave|make|want|need|with|as)\s+(?:me\s+)?(?:your\s+|a\s+)?)(?:suggestions?|feedback|comments?|findings|report)[- ]only\b',
-  '\b(?:only|just)\s+(?:suggest|flag|point\s+out|comment|(?:give|provide|return)\s+(?:me\s+)?(?:your\s+)?(?:suggestions?|feedback|comments?|findings))\b',
-  '\bread-only{{end_en}}',
-  '{{all_ja}}{{edit_word_ja}}',
-  '(?:論文|原稿|本文|ファイル)はそのまま(?=\s*(?:$|[。、\n]|で|に))',
-  '(?:提案|指摘|コメント|フィードバック|報告|レビュー|問題点|修正案|改善案)(?:だけ|のみ)(?=\s*(?:$|[。、\n]|で|に(?:して|とど)|して|を?(?:お願い|ください|出して|返して|教えて|挙げて|列挙)))',
-]
 # The language of the text. A Japanese request about "the paper" does not settle it, because the paper may be in English.
 # A Japanese request about other prose, such as "この文章を推敲して", means Japanese text unless it names English.
 japanese = '^(?![\s\S]*(?:{{paper_ja}}|{{paper_en}}|{{venue}}|英語|英文|\benglish\b))[\s\S]*[ぁ-ん]|(?<!説明は)(?<!回答は)(?<!解説は)日本語(?!で(?:の)?(?:説明|返|回答|教え|コメント|報告|解説|指摘))|和文|(?<!in )\bjapanese\b|\b(?:written|text|prose|paragraphs?|draft|paper)\s+in\s+japanese\b'
