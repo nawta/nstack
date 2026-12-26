@@ -20,6 +20,7 @@ class ResearchPaperReviewTests(WritingCase):
         step, plan = self.review()
         self.assertEqual((step["owner"], step["status"], step["side_effects"]), ("wstack.paper-writing.review", "available", []))
         self.assertNotIn("missing_skills", plan)
+        self.assertTrue(any("results recorded for this task" in line for line in step["done_when"]))
 
     def test_placeholder_is_gone(self):
         self.assertIsNone(registry.by_id("rstack.paper-review"))

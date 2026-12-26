@@ -131,6 +131,28 @@ class PlanTests(WritingCase):
                 for part in ("what the work is and how it works", "Why it matters", "unless the motivation is already evident", "not a finding", "which of the three"):
                     self.assertIn(part, check)
 
+    def test_done_criteria_keep_the_limits_of_each_check(self):
+        needed = {"claim_evidence": ("evidence", "condition", "comparison", "limitation", "gap"),
+                  "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Word hints are suggestions, not defects", "unavailable"),
+                  "layout_comparison": ("confirmed on the page", "PyMuPDF", "unavailable"),
+                  "paper_review": ("P0", "P1", "P2", "The manuscript is unchanged."),
+                  "field_rubric": ("weights", "five axes", "unverified")}
+        for capability, phrases in needed.items():
+            text = " ".join(registry.capabilities()[capability]["done_when"])
+            for phrase in phrases:
+                with self.subTest(capability=capability, phrase=phrase):
+                    self.assertIn(phrase, text)
+
+    def test_the_fallback_works_to_the_criteria_of_the_skill_it_replaces(self):
+        plans = [self.plan("Design Figure 1 for my whole paper", kind=kind) for kind in WRITING_TYPES]
+        self.install(*WRITING)
+        for before in plans:
+            after = self.plan("Design Figure 1 for my whole paper", kind=before["task_type"])
+            for fallback, skill in zip(before["steps"], after["steps"], strict=True):
+                with self.subTest(kind=before["task_type"], step=skill["id"]):
+                    self.assertEqual(fallback["done_when"], skill["done_when"])
+                    self.assertGreaterEqual(len(skill["done_when"]), 3)
+
     def test_missing_skill_is_named_with_the_upstream_install_command(self):
         plan = self.plan("review my CHI draft before submission")
         missing, = plan["missing_skills"]

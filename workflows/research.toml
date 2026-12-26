@@ -97,7 +97,8 @@ capability = "paper_review"
 requires = ["reproducibility"]
 stop_before = []
 gates = []
-brief = "Review the manuscript against the recorded experiments. Check each reported number against the trial log and the reproducibility record."
+done_when = ["Every result that the manuscript reports was compared with the results recorded for this task (nstack research summary, trials.jsonl and repro.json). A number that the records do not contain is a P0 finding."]
+brief = "Review the manuscript against the recorded experiments of this task."
 when = "paper"
 [[steps]]
 id = "retro"
