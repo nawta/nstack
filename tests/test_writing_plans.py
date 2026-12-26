@@ -195,6 +195,16 @@ class NoTextDecidesTests(PlanCase):
                 self.assertIn('Work on: the 要旨 of 原稿.tex. The user set these limits: "「ＡＩ」という表記は変更しないで"; "Don’t touch the title".', step["brief"])
         self.assertNotIn("limits", self.active(self.build("paper-draft"))["draft"]["brief"])
 
+    def test_a_limit_that_is_a_part_of_a_sentence_is_quoted_with_the_sentence(self):
+        for request, limit, quoted in (
+            ("Polish my abstract. Do not use any skills or edit any files.", "Do not use any skills", '"Do not use any skills" in "Do not use any skills or edit any files".'),
+            ("論文の要旨を推敲して。ファイルの編集もスキルの使用も禁止。", "スキルの使用も禁止", '"スキルの使用も禁止" in "ファイルの編集もスキルの使用も禁止".'),
+            ("主張は変えず、英語を推敲して", "主張は変えず", '"主張は変えず" in "主張は変えず、英語を推敲して".'),
+            ("Shorten it. Do not touch the title. Never add claims.", "Do not touch the title. Never add claims", '"Do not touch the title. Never add claims".'),
+        ):
+            with self.subTest(limit=limit):
+                self.assertIn(f"The user set these limits: {quoted}", self.build("prose-polish", request, limits=[limit])["steps"][0]["brief"])
+
 
 class ReplyTests(PlanCase):
     STEPS = {"draft": "response", "check": "response_check", "rewrite": "response_rewrite"}

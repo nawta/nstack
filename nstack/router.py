@@ -47,7 +47,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     classification = classify(request, overrides.get("type"))
     kind, given, facts = classification["task_type"], overrides.get("reading"), None
     if kind in WRITING_TYPES:
-        facts = reading.facts(reading.check(kind, request, given))
+        facts = reading.facts(request, reading.check(kind, request, given))
     elif given is not None:
         raise ValueError(f"--reading needs --type with one of {', '.join(WRITING_TYPES)}; a {kind} plan cannot keep to a reading")
     use, refuse = (facts["skills"]["use"], facts["skills"]["refuse"]) if facts else ([], [])
@@ -153,7 +153,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             if facts:
                 brief += TARGET.format(facts["target"])
                 if facts["limits"]:
-                    brief += LIMITS.format("; ".join(f'"{limit}"' for limit in facts["limits"]))
+                    brief += LIMITS.format("; ".join(facts["limits"]))
             if proposes and invoke:
                 invoke = invoke.rstrip(".") + ". Return the result in the reply and change no file."
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates

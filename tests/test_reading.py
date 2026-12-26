@@ -92,10 +92,12 @@ class ReadingTests(unittest.TestCase):
             for request in (f"Polish my abstract. {sentence}", f"{sentence} 論文の要旨を推敲して"):
                 with self.subTest(request=request):
                     found = self.problem("prose-polish", request, least("prose-polish"))
-                    self.assertIn(f"copy it to limits or, if it restricts nothing, to not_limits: {sentence}", found)
+                    quoted = sentence.rstrip(".。")
+                    self.assertIn(f"copy it to limits or, if it restricts nothing, to not_limits: {quoted}\n", found)
                     self.assertEqual(found.count("may restrict"), 1)
                     for field in ("limits", "not_limits"):
-                        reading.check("prose-polish", request, least("prose-polish", **{field: [sentence]}))
+                        for entry in (sentence, quoted):
+                            reading.check("prose-polish", request, least("prose-polish", **{field: [entry]}))
 
     def test_a_plain_request_needs_no_entry(self):
         for request in ("Polish the English in my paper", "この論文のイントロを推敲して", "Design the teaser figure for my CHI paper", "査読コメントに対応して論文を修正して", "review my CHI draft before submission"):
@@ -103,7 +105,7 @@ class ReadingTests(unittest.TestCase):
                 reading.check("prose-polish", request, least("prose-polish"))
 
     def test_an_entry_has_to_cover_what_was_found(self):
-        two = "Do not change the numbers, and never touch the title."
+        two = "Do not change the numbers, and never touch the title"
         for limits, enough in ((["Do not change the numbers"], False), (["never touch the title"], False), (["Do not change the numbers", "never touch the title"], True), ([two], True)):
             with self.subTest(limits=limits):
                 given = least("prose-polish", limits=limits)

@@ -21,7 +21,7 @@ def _redact(value):
 NOTES = ("requirements", "constraints", "acceptance_criteria", "design_decisions", "remaining_tasks")
 # Evidence is only appended, so that a record that closed a step stays.
 EVIDENCE = ("modified_files", "test_results", "review_findings")
-REPLACED = "This task was replaced by a later plan of the same request and cannot run again"
+REPLACED = "This task was replaced by a later plan and cannot run again"
 
 
 class EvidenceError(ValueError):

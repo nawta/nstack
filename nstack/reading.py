@@ -145,24 +145,39 @@ def _inside(span, places):
     return any(start <= span[0] and span[1] <= end for start, end in places)
 
 
-def _quotes(request, given):
-    """Entries that the request does not hold, and sentences that may restrict the work and that no entry covers."""
-    yield from (f"not in the request word for word: {entry}" for entry in (*given["limits"], *given["not_limits"]) if entry not in request)
-    limits, passed = _places(given["limits"], request), _places(given["not_limits"], request)
-    # Every character keeps its place, so that a sentence can be quoted from the request as it was written.
-    text = "".join(plain if len(plain := unicodedata.normalize("NFKC", char)) == 1 else char for char in request.translate(APOSTROPHES))
+def _plain(request):
+    """The request with plain apostrophes, letters and marks. Every character keeps its place, so that a place found here can be quoted from the request."""
+    return "".join(plain if len(plain := unicodedata.normalize("NFKC", char)) == 1 else char for char in request.translate(APOSTROPHES))
+
+
+def _sentences(text):
+    """The place of each sentence, without the spaces around it and the marks that end it."""
     start = 0
     for end in [*(match.end() for match in SENTENCE_END.finditer(text)), len(text)]:
-        words = [(start + match.start(), start + match.end()) for match in RESTRICTS.finditer(text[start:end])]
-        sentence = request[start:end].strip()
-        first = request.index(sentence, start)
-        body = (first, first + len(sentence.rstrip("。．.!?！？｡")))
-        if words and not _inside(body, passed) and not all(_inside(word, limits) for word in words):
-            yield f"may restrict the work, so copy it to limits or, if it restricts nothing, to not_limits: {sentence}"
+        first = start + len(text[start:end]) - len(text[start:end].lstrip())
+        yield first, first + len(text[first:end].rstrip("。.!? \n"))
         start = end
 
 
-def facts(given):
-    """What a condition in a workflow file or in the registry can ask about."""
+def _quotes(request, given):
+    """Entries that the request does not hold, and sentences that may restrict the work and that no entry covers."""
+    yield from (f"not in the request word for word: {entry}" for entry in (*given["limits"], *given["not_limits"]) if entry not in request)
+    limits, passed, text = _places(given["limits"], request), _places(given["not_limits"], request), _plain(request)
+    for sentence in _sentences(text):
+        words = [match.span() for match in RESTRICTS.finditer(text, *sentence)]
+        if words and not _inside(sentence, passed) and not all(_inside(word, limits) for word in words):
+            yield f"may restrict the work, so copy it to limits or, if it restricts nothing, to not_limits: {request[slice(*sentence)]}"
+
+
+def _in_context(request, limit):
+    """A limit as the briefs quote it. When it is a part of a sentence, the sentence follows, so that nothing next to it is lost."""
+    places = _places([limit], request)
+    around = [request[slice(*sentence)] for sentence in _sentences(_plain(request)) if not _inside(sentence, places) and any(start < sentence[1] and sentence[0] < end for start, end in places)]
+    return " in ".join(f'"{text}"' for text in (limit, *around))
+
+
+def facts(request, given):
+    """What a condition in a workflow file or in the registry can ask about, and the limits as the briefs quote them."""
     polishing = [entry["upstream"] for entry in registry.query("prose_polish", "wstack") if entry["kind"] == "skill"]
-    return {"document": "paper", **given, "polish_skill": "yes" if any(name in polishing for name in given["skills"]["use"]) else "no"}
+    return {"document": "paper", **given, "limits": [_in_context(request, limit) for limit in given["limits"]],
+            "polish_skill": "yes" if any(name in polishing for name in given["skills"]["use"]) else "no"}
