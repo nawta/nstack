@@ -16,8 +16,8 @@ def _inside(path, upstream):
 
 
 def _identity(name, upstream):
-    """How a list of missing files names the SKILL.md of this skill when the folder holds another one."""
-    return f"{upstream['skill_path']} that is named {name}"
+    """How a list of missing files names the SKILL.md of this skill when the folder holds another one or a part of it."""
+    return f"complete {upstream['skill_path']} that is named {name}"
 
 
 def needed(entry, upstream):
@@ -27,12 +27,13 @@ def needed(entry, upstream):
 
 
 def _head(skill_file):
-    """The frontmatter of a SKILL.md, or an empty string when there is none to read."""
+    """The front matter of a SKILL.md, or an empty string when it has no end or when no instructions follow it."""
     try:
         text = skill_file.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return ""
-    return text.split("\n---", 1)[0] if text.startswith("---") else ""
+    complete = re.match(r"---[ \t]*\n(.*?\n)---[ \t]*\n.*\S", text, re.S)
+    return complete[1] if complete else ""
 
 
 def _holds(folder, file, name, upstream):
@@ -69,10 +70,10 @@ def detect(home, project, host):
     for name, upstream in upstreams().items():
         settings = upstream["hosts"][host]
         copies, call = _find(settings, home, project)
-        found[name] = {"supported": "locations" in settings, "installed": bool(copies), "copies": copies}
         folder = Path(copies[0]["path"]).parent if copies else None
         files = {entry["id"]: needed(entry, upstream) for entry in entries if entry["upstream"] == name}
         absent = {file for file in set().union(*files.values()) if not folder or not _holds(folder, file, name, upstream)}
+        found[name] = {"supported": "locations" in settings, "installed": bool(copies) and _identity(name, upstream) not in absent, "copies": copies}
         for entry in entries:
             if entry["id"] not in files:
                 continue

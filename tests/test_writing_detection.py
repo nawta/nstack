@@ -107,7 +107,7 @@ class DetectionTests(WritingCase):
     def test_folder_with_only_a_skill_file_is_installed_but_owns_nothing(self):
         folder = self.home / ".claude/skills/paper-writing"
         folder.mkdir(parents=True)
-        (folder / "SKILL.md").write_text("---\nname: paper-writing\n---\n")
+        (folder / "SKILL.md").write_text("---\nname: paper-writing\n---\nRead the references.\n")
         found = self.detect()["wstack"]
         self.assertTrue(found["upstreams"]["paper-writing"]["installed"])
         self.assertFalse(any(found["skills"].values()))
@@ -142,19 +142,23 @@ class DetectionTests(WritingCase):
             self.assertIn("the installed copy has no skills/paper-writing/references/profiles/general.json", owners[step][1])
         self.assertEqual(owners["preflight"][0], "wstack")
 
-    def test_a_folder_that_holds_another_skill_owns_nothing(self):
-        for head in ("---\nname: unrelated\n---\n", "---\ndescription: x\n---\nname: humanizer\n", "---\nname: humanizer_academic\n---\n", "name: humanizer\n", ""):
-            with self.subTest(head=head):
+    def test_a_folder_that_holds_another_skill_or_a_part_of_one_owns_nothing(self):
+        for text in ("---\nname: unrelated\n---\nWrite well.\n", "---\ndescription: x\n---\nname: humanizer\n", "---\nname: humanizer_academic\n---\nWrite well.\n", "name: humanizer\n", "",
+                     # Cut off before the front matter ends, or before the first instruction.
+                     "---\nname: humanizer\n", "---\nname: humanizer\nWrite well.\n", "---\nname: humanizer\n--- not the end\nWrite well.\n", "---\nname: humanizer\n---", "---\nname: humanizer\n---\n", "---\nname: humanizer\n---\n \n\t\n"):
+            with self.subTest(text=text):
                 self.install("humanizer")
-                (self.home / ".claude/skills/humanizer/SKILL.md").write_text(head)
+                (self.home / ".claude/skills/humanizer/SKILL.md").write_text(text)
                 self.assertEqual(self.entries("humanizer"), {"humanizer": False})
+                self.assertFalse(self.upstream("humanizer")["installed"])
                 plan = self.plan("prose-polish", language="en", use=["humanizer"])
                 self.assertEqual(plan["steps"][0]["owner"], "builtin.write")
-                self.assertIn("the installed copy has no SKILL.md that is named humanizer", plan["steps"][0]["reason"])
-        for head in ('---\nname: "humanizer"\n---\n', "---\nlicense: MIT\nname:   humanizer  \n---\n"):
-            with self.subTest(head=head):
-                (self.home / ".claude/skills/humanizer/SKILL.md").write_text(head)
+                self.assertIn("the installed copy has no complete SKILL.md that is named humanizer", plan["steps"][0]["reason"])
+        for text in ('---\nname: "humanizer"\n---\nWrite well.\n', "---\nlicense: MIT\nname:   humanizer  \n---\n\nWrite well.", "---\r\nname: humanizer\r\n---\r\nWrite well.\r\n"):
+            with self.subTest(text=text):
+                (self.home / ".claude/skills/humanizer/SKILL.md").write_text(text, newline="")
                 self.assertEqual(self.entries("humanizer"), {"humanizer": True})
+                self.assertTrue(self.upstream("humanizer")["installed"])
 
     def test_every_listed_location_is_searched(self):
         for name, upstream in registry.load("upstreams").items():
