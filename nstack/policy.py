@@ -57,16 +57,59 @@ def check_lineage(parent, step, active_children):
         raise PolicyConflict("Nested orchestration depth exceeds 1")
     if step not in parent["step_status"]:
         raise PolicyConflict(f"Unknown parent step: {step}")
+    if parent["step_status"][step] not in ("pending", "failed", "running"):
+        raise PolicyConflict(f"Step {step} of the parent task is {parent['step_status'][step]}, so no child can work for it")
     child = next((child for child in active_children if child["parent_task"] == parent["task_id"] and child["parent_step"] == step and child["status"] in ("active", "blocked")), None)
     if child:
         raise PolicyConflict(f"Parent step already has an active or blocked child: {step}; run nstack close {child['task_id']} --reason R if it is stale")
+
+
+def check_child(plan, parent, step):
+    """A child has no more authority than the step of its parent that it works for. The limits and the refused skills of the parent are in the plan already."""
+    if parent.get("reading") and not plan.get("reading"):
+        raise PolicyConflict(f"A {plan['task_type']} plan cannot keep to the limits of a writing task, so its child needs a writing type and a reading")
+    above = next(s for s in parent["selected_skills"] if s["id"] == step)
+    for child in plan["steps"]:
+        if "edits_files" in child.get("side_effects", []) and not _allows(above, child):
+            raise PolicyConflict(f"Step {child['id']} of the child would edit files, and step {step} of its parent does not allow this edit")
+
+
+def _allows(above, child):
+    """Whether a parent step may itself make the edit of this writing step."""
+    if "side_effects" in above:
+        return "edits_files" in above["side_effects"] and above["capability"] == child["capability"] and above["grant"] in ("rebuild", child["grant"])
+    owner = registry.by_id(above.get("owner"))
+    return bool(owner and not owner["read_only"])
+
+
+def gates(step):
+    """The approvals that a step waits for. A saved step cannot leave out the one for a paid owner, because the registry says who that is."""
+    owner = registry.by_id(step.get("owner"))
+    paid = owner and owner["side_effects"]["calls_paid_api"]
+    return list(dict.fromkeys([*step.get("gates", []), *(["paid_api"] if paid else [])]))
 
 
 def gate_check(state, step):
     selected = next((s for s in state["selected_skills"] if s["id"] == step), None)
     if not selected:
         raise ValueError(f"Unknown step: {step}")
-    return [action for action in selected["gates"] if not approved(state, action)]
+    return [action for action in gates(selected) if not approved(state, action)]
+
+
+def stopped(state):
+    """The error for work on a task that is blocked or closed, with the way on."""
+    task, block = state["task_id"], state.get("block_reason") or {}
+    reopen = f"nstack reopen {task} --reason R"
+    if state["status"] == "closed":
+        return ValueError(f"Task {task} is closed. To go on, run {reopen}")
+    if block.get("kind") != "gate":
+        return ValueError(f"Task {task} is blocked by {block.get('kind', 'an unknown cause')}. To go on, run {reopen}")
+    step, check = block["step"], f"nstack gate check {task} {block['step']}"
+    missing = gate_check(state, step)
+    if not missing:
+        return ApprovalRequired(f"The approval for step {step} is recorded. To go on, run {check}")
+    approve = ", ".join(f"nstack approve {task} {action} --by user" for action in missing)
+    return ApprovalRequired(f"Step {step} waits for the user's approval of {', '.join(missing)}. Ask the user. Only after an explicit yes, run {approve}, and then {check}. After a no, plan the request again with --supersedes {task}, or run {reopen} and go on without this step")
 
 
 def approved(state, action):
@@ -78,7 +121,7 @@ def approved(state, action):
 
 def require_user(state, step):
     """Refuse to start or close a step before the user approves it. --force and --unverified do not lift this."""
-    missing = [action for action in step.get("gates", []) if action in USER_ONLY and not approved(state, action)]
+    missing = [action for action in gates(step) if action in USER_ONLY and not approved(state, action)]
     if missing:
         raise ApprovalRequired(f"Step {step['id']} needs the user's approval for {', '.join(missing)}. {ask_user(state['task_id'], missing[0])}")
 

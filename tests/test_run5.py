@@ -49,13 +49,14 @@ class Run5Tests(unittest.TestCase):
 
     def test_c2_memory_commit_response_is_redacted_on_disk(self):
         task = self.task()
-        state.mutate(task, lambda s: s.setdefault("memory_candidates", []).append({"id": "c1", "kind": "finding", "title": "Safe", "body": "body", "source": "test", "origin": "user_said", "status": "approved"}))
+        state.mutate(task, lambda s: s.setdefault("memory_candidates", []).append({"id": "c1", "kind": "finding", "title": "Safe", "body": "body", "source": "test", "origin": "user_said", "status": "proposed"}))
+        gbrain.approve(task, "c1", "user")
         def response(tool, params):
             if tool == "get_page": return {"available": False, "error_code": "page_not_found"}
             return {"available": True, "data": {"token": "DEMO_VALUE"}}
         cfg = {"memory": {"enabled": True, "write_policy": "explicit", "project": "test"}}
         with patch.object(gbrain, "call", side_effect=response):
-            gbrain.commit(task, "c1", cfg=cfg)
+            self.assertTrue(gbrain.commit(task, "c1", cfg=cfg)["available"])
         self.assertNotIn("DEMO_VALUE", (state.task_dir(task) / "state.json").read_text())
 
     def test_c3_argparse_stderr_redacted(self):

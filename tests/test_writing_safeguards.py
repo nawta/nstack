@@ -66,6 +66,38 @@ class ConsentTests(SafeguardCase):
                 self.assertEqual(self.status(self.paid, "polish"), "running")
         self.assertEqual(self.cli("gate", "check", self.paid, "polish")[0], 3)
 
+    def test_the_gate_of_a_paid_step_comes_from_its_owner_and_not_from_the_saved_step(self):
+        state.mutate(self.paid, lambda s: s["selected_skills"][0].update(gates=[]))
+        code, _ = self.cli("step", "start", self.paid, "polish")
+        self.assertEqual((code, self.status(self.paid, "polish")), (3, "pending"))
+        self.assertEqual(self.cli("gate", "check", self.paid, "polish")[0], 3)
+        self.assertEqual(self.cli("approve", self.paid, "paid_api", "--by", "user")[0], 0)
+        self.assertEqual(self.cli("gate", "check", self.paid, "polish")[0], 0)
+        self.assertEqual(self.cli("step", "start", self.paid, "polish")[0], 0)
+
+    def test_a_task_that_waits_at_a_gate_names_the_approval_and_then_the_check(self):
+        self.assertEqual(self.cli("gate", "check", self.paid, "polish")[0], 3)
+        code, error = self.cli("step", "start", self.paid, "polish")
+        self.assertEqual(code, 3)
+        self.assertIn(f"Only after an explicit yes, run nstack approve {self.paid} paid_api --by user, and then nstack gate check {self.paid} polish.", error)
+        self.assertEqual(state.summary(self.paid)["cannot_run"], error.removeprefix("nstack: ").strip())
+        self.assertEqual(self.cli("approve", self.paid, "paid_api", "--by", "user")[0], 0)
+        code, error = self.cli("step", "start", self.paid, "polish")
+        self.assertEqual(code, 3)
+        self.assertIn(f"is recorded. To go on, run nstack gate check {self.paid} polish", error)
+        self.assertNotIn("reopen", error)
+        self.assertEqual(self.cli("gate", "check", self.paid, "polish")[0], 0)
+        self.assertEqual(self.cli("step", "start", self.paid, "polish")[0], 0)
+
+    def test_a_task_that_failed_twice_still_needs_to_be_reopened(self):
+        task = self.task("prose-polish", text="edit")
+        for _ in range(2):
+            state.step_transition(task, "start", "polish")
+            state.step_transition(task, "fail", "polish")
+        code, error = self.cli("step", "start", task, "polish")
+        self.assertEqual(code, 1)
+        self.assertIn(f"run nstack reopen {task} --reason R", error)
+
     def test_the_other_gates_keep_their_rules(self):
         task = self.engineering()
         state.mutate(task, lambda s: s["step_status"].update({x: "done" for x in s["step_status"] if x != "open_pr"}))
@@ -189,7 +221,7 @@ class OrderTests(SafeguardCase):
         self.assertEqual(waves(), [["draft"], ["preflight"]])
 
     def test_a_note_has_to_say_something(self):
-        for note in ((), ("--note", ""), ("--note", " \t")):
+        for note in ((), ("--note", ""), ("--note", " \t"), ("--note", "\u200b"), ("--note", "\u3164\u00ad")):
             with self.subTest(note=note):
                 task = self.task("prose-polish", text="edit")
                 self.assertEqual(self.cli("step", "start", task, "polish", "--force", *note)[0], 2)
@@ -261,10 +293,10 @@ class EvidenceTests(SafeguardCase):
 
     def test_a_value_without_content_is_no_evidence(self):
         for kind, step, field, changes, empty in (
-            ("paper-review", "figures", "review_findings", {}, ("[0]", "[false]", '{"findings": []}', '{"findings": null}', '{"": "x"}')),
-            ("prose-polish", "polish", "modified_files", {"text": "edit"}, ("1", '["main.tex"]', '{"path": "main.tex"}')),
+            ("paper-review", "figures", "review_findings", {}, ("[0]", "[false]", '{"findings": []}', '{"findings": null}', '{"": "x"}', '{"\\u200b": "x"}')),
+            ("prose-polish", "polish", "modified_files", {"text": "edit"}, ("1", '["main.tex"]', '{"path": "main.tex"}', '"\\u0000"', '"main\\u0000.tex"')),
         ):
-            for value in ("null", "false", "true", "0", '""', '"  "', "[]", "{}", "[null]", *empty):
+            for value in ("null", "false", "true", "0", '""', '"  "', "[]", "{}", "[null]", '"\\u200b"', '"\\u2060\\ufe0f"', '"\\u3164"', *empty):
                 with self.subTest(step=step, value=value):
                     task = self.running(kind, step, **changes)
                     self.assertEqual(self.cli("state", "append", task, field, value)[0], 2)
@@ -291,7 +323,7 @@ class EvidenceTests(SafeguardCase):
         self.assertEqual(self.cli("step", "done", task, "claims")[0], 2)
 
     def test_an_edit_needs_a_file_and_a_proposal_needs_a_finding(self):
-        for changes, wrong, right in (({"text": "edit"}, ("review_findings", '"checked"'), ("modified_files", '"abstract.tex"')), ({}, ("modified_files", '"abstract.tex"'), ("review_findings", '{"proposed": "..."}'))):
+        for changes, wrong, right in (({"text": "edit"}, ("review_findings", '"checked"'), ("modified_files", '"abstract.tex"')), ({}, ("test_results", '"3 passed"'), ("review_findings", '{"proposed": "..."}'))):
             with self.subTest(reading=changes):
                 task = self.running("prose-polish", "polish", **changes)
                 self.assertEqual(self.cli("state", "append", task, *wrong)[0], 0)
@@ -301,6 +333,42 @@ class EvidenceTests(SafeguardCase):
                     self.assertEqual(self.cli("step", "done", task, "polish", "--no-changes", "--note", "nothing to change")[0], 2)
                 self.assertEqual(self.cli("state", "append", task, *right)[0], 0)
                 self.assertEqual(self.cli("step", "done", task, "polish")[0], 0)
+                self.assertEqual(state.summary(task)["unexpected_edits"], [])
+
+    def test_a_step_that_may_change_no_file_does_not_close_with_a_changed_file_on_record(self):
+        for kind, step in (("prose-polish", "polish"), ("paper-review", "figures")):
+            task = self.running(kind, step)
+            for path, value in (("modified_files", '"main.tex"'), ("review_findings", '"suggested revision"')):
+                self.assertEqual(self.cli("state", "append", task, path, value)[0], 0)
+            for options in ((), ("--unverified", "--note", "x"), ("--no-changes", "--note", "x")):
+                with self.subTest(kind=kind, options=options):
+                    code, error = self.cli("step", "done", task, step, *options)
+                    self.assertEqual((code, self.status(task, step)), (2, "running"))
+                    self.assertIn(f"nstack step fail {task} {step}", error)
+            # The next attempt can close, and the report of the edit stays.
+            self.assertEqual(self.cli("step", "fail", task, step, "--note", "changed main.tex and undid it")[0], 0)
+            self.assertEqual(self.cli("step", "start", task, step, "--force", "--note", "again")[0], 0)
+            self.assertEqual(self.cli("state", "append", task, "review_findings", '"suggested revision"')[0], 0)
+            self.assertEqual(self.cli("step", "done", task, step)[0], 0)
+            self.assertEqual([(x["step"], x["path"]) for x in state.summary(task)["unexpected_edits"]], [(step, "main.tex")])
+            self.assertEqual(state.get(task)["modified_files"], ["main.tex"])
+
+    def test_an_edit_outside_any_step_is_unexpected_when_no_step_of_the_plan_edits(self):
+        for text, expected in (("propose", ["main.tex"]), ("edit", [])):
+            task = self.task("prose-polish", text=text)
+            self.assertEqual(self.cli("state", "append", task, "modified_files", '"main.tex"')[0], 0)
+            with self.subTest(text=text):
+                self.assertEqual([x["path"] for x in state.summary(task)["unexpected_edits"]], expected)
+
+    def test_no_changes_does_not_fit_an_attempt_that_recorded_a_changed_file(self):
+        for task, step in ((self.running("prose-polish", "polish", text="edit"), "polish"), (self.engineering(), "implement")):
+            if step == "implement":
+                state.step_transition(task, "start", step, "test", force=True)
+            self.assertEqual(self.cli("state", "append", task, "modified_files", '"main.tex"')[0], 0)
+            with self.subTest(step=step):
+                self.assertEqual(self.cli("step", "done", task, step, "--no-changes", "--note", "none")[0], 2)
+                self.assertEqual(self.status(task, step), "running")
+                self.assertEqual(self.cli("step", "done", task, step)[0], 0)
 
     def test_unverified_with_a_note_still_closes_a_report(self):
         task = self.running("paper-review", "figures")

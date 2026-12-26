@@ -163,11 +163,18 @@ def load(argument):
     return given
 
 
-def check(kind, request, given):
-    """Return the reading, or raise a ValueError that says what is wrong with it."""
+def complete(kind, given):
+    """Whether a saved reading has the fields that this version asks for. A plan from another form shares grants that are now apart."""
+    return isinstance(given, dict) and not [*_shape(kind, given)]
+
+
+def check(kind, request, given, parent=None):
+    """Return the reading, or raise a ValueError that says what is wrong with it. `parent` is the task that a child works for."""
     if given is None:
         raise ValueError(form(kind))
     problems = [*_shape(kind, given)] or [*_conflicts(given), *_quotes(request, given)]
+    if not problems and (refused := [name for name in given["skills"]["use"] if _refuses(parent, name)]):
+        problems = [f"the parent task rules out {', '.join(refused)}, so skills.use cannot name it"]
     if problems:
         raise ValueError("\n  ".join(["This reading cannot be used:", *problems, f"nstack plan with --type {kind} and no --reading prints the form"]))
     return given
@@ -260,6 +267,18 @@ def _in_context(request, limit):
     return " in ".join(f'"{text}"' for text in (limit, *around))
 
 
-def facts(request, given):
-    """What a condition in a workflow file or in the registry can ask about, and the limits as the briefs quote them."""
-    return {"document": "paper", **given, "limits": [_in_context(request, limit) for limit in given["limits"]]}
+def _refuses(task, name):
+    refused = task["reading"]["skills"]["refuse"] if task and task.get("reading") else []
+    return refused == "all" or name in refused
+
+
+def facts(request, given, parent=None):
+    """What a condition in a workflow file or in the registry can ask about, and the limits as the briefs quote them.
+
+    A child also keeps the limits of a writing parent and the skills that it refuses.
+    """
+    limits = [_in_context(request, limit) for limit in given["limits"]]
+    if parent and parent.get("reading"):
+        limits += [_in_context(parent["user_intent"], limit) for limit in parent["reading"]["limits"]]
+    refused = [name for name in wstack.upstreams() if _refuses({"reading": given}, name) or _refuses(parent, name)]
+    return {"document": "paper", **given, "limits": list(dict.fromkeys(limits)), "skills": {**given["skills"], "refuse": refused}}

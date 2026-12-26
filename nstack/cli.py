@@ -116,9 +116,10 @@ def run(args):
         if args.supersedes:
             state.get(args.supersedes)
             if args.supersedes==args.child_of:raise ValueError("--supersedes cannot replace the parent of the new task")
-        if args.child_of:state.check_parent(args.child_of,args.step,state.every(),[args.supersedes])
-        plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type,"reading":None if args.reading is None else reading.load(args.reading)})
+        parent=state.check_parent(args.child_of,args.step,state.every(),[args.supersedes]) if args.child_of else None
+        plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type,"reading":None if args.reading is None else reading.load(args.reading),"parent":parent})
         if any(isinstance(w,dict) and "policy_conflicts" in w for w in plan["warnings"]):return plan,2
+        if parent:policy.check_child(plan,parent,args.step)
         if args.no_save:return plan,0
         if args.supersedes:plan["supersedes"]=args.supersedes
         settings=config.load(args.profile);limits=settings["budget"]
@@ -142,6 +143,7 @@ def run(args):
     if cmd=="gate":
         def check(item):
             missing = policy.gate_check(item,args.step)
+            state.permit(item,during=("active","blocked","closed") if missing else ("active","blocked"))
             if item["status"] == "active" and missing:
                 item.update(status="blocked",block_reason={"kind":"gate","step":args.step})
             elif item["status"] == "blocked" and item.get("block_reason") == {"kind":"gate","step":args.step} and not missing:

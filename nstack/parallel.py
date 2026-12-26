@@ -27,6 +27,7 @@ def _overlap(left, right):
 
 def waves(task, files_json=None):
     item = state.get(task); steps = item["selected_skills"]
+    state.permit(item)
     mapping = json.loads(Path(files_json).read_text()) if files_json else {}
     ids = [s["id"] for s in steps if s["id"] not in state.over(item)]
     deps = {name: set(state.prerequisites(steps, name)) for name in ids}
@@ -60,6 +61,7 @@ def _worktree(task, step):
 def worktree_add(task, step, base=None):
     item = state.get(task)
     if step not in item["step_status"]: raise ValueError(f"Unknown step: {step}")
+    state.permit(item)
     path = _worktree(task, step)
     if path.exists(): raise ValueError(f"Worktree already exists: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -127,7 +129,8 @@ def held_lock(name, timeout=0, task=None):
 
 
 def lock_acquire(name, timeout=0, task=None):
-    """CLI lease: advisory metadata; release explicitly or after staleness."""
+    """CLI lease: advisory metadata; release explicitly or after staleness. The task is a label, and one that names a saved task has to be able to work."""
+    if task and (item := state.every().get(task)): state.permit(item)
     path = _lock_path(name); deadline = time.monotonic() + timeout
     while True:
         with path.open("a+") as handle:

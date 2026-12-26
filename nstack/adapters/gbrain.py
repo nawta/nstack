@@ -149,18 +149,22 @@ def approve(task, candidate_id, by):
     if by != "user":
         raise ValueError("Memory approval requires --by user after explicit human consent")
     def change(s):
+        state.permit(s, during=("active", "blocked"))
         candidate = next((x for x in s.get("memory_candidates", []) if x["id"] == candidate_id), None)
         if not candidate:
             raise ValueError("Candidate not found")
         candidate["status"] = "approved"
+        s["approvals"]["memory_write"] = {"by": by, "at": state.now(), "note": f"candidate {candidate_id}"}
     state.mutate(task, change, "memory_approved")
     return {"approved": True, "candidate_id": candidate_id}
 
 
 def commit(task, candidate_id, update=False, reason=None, cfg=None):
     cfg = cfg or config.load()
-    candidate = next((x for x in state.get(task).get("memory_candidates", []) if x["id"] == candidate_id), None)
-    if not candidate or candidate["status"] != "approved":
+    item = state.get(task)
+    state.permit(item)
+    candidate = next((x for x in item.get("memory_candidates", []) if x["id"] == candidate_id), None)
+    if not candidate or candidate["status"] != "approved" or item["approvals"].get("memory_write", {}).get("by") != "user":
         return {"available": False, "reason": "candidate requires approval"}
     if not cfg["memory"]["enabled"] or cfg["memory"]["write_policy"] != "explicit":
         return {"available": False, "reason": "memory policy disallows write"}

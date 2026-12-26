@@ -8,8 +8,9 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import policy, registry
+from . import policy, reading, registry
 from .paths import state_root
+from .text import visible
 
 
 def _redact(value):
@@ -152,13 +153,45 @@ def _family(task_id, tasks):
     return [task_id, *(name for name, item in tasks.items() if item["parent_task"] == task_id)]
 
 
+def _successor(task_id, tasks):
+    return next((name for name, other in tasks.items() if other.get("supersedes") == task_id), None)
+
+
 def barred(item, tasks):
     """Why this task may never work again, or None. A task is replaced as soon as another one names it in `supersedes`."""
-    later = next((name for name, other in tasks.items() if other.get("supersedes") == item["task_id"]), None)
-    if later:
-        return f"Task {item['task_id']} was replaced by a later plan, {later}, and cannot run again"
+    name = item["task_id"]
+    if later := _successor(name, tasks):
+        return f"Task {name} was replaced by a later plan, {later}, and cannot run again"
+    if item["task_type"] in reading.FIELDS and not reading.complete(item["task_type"], item.get("reading")):
+        return f"Task {name} was saved by an earlier version, without the reading that this one checks. Plan the request again with --supersedes {name}"
+    if not item["parent_task"]:
+        return None
+    if item["parent_task"] not in tasks:
+        return f"The parent of task {name} is gone"
+    parent = tasks[item["parent_task"]]
+    if parent["step_status"].get(item["parent_step"]) in ("done", "skipped"):
+        return f"Step {item['parent_step']} of the parent task is over, so its child {name} has no work left"
+    return barred(parent, tasks)
+
+
+def refusal(item, tasks, during=("active",)):
+    """Why this task may not start, schedule or do work now, as the error to raise, or None when it may.
+
+    This is the one rule, and every command that starts, schedules or performs something asks it. `during` names the
+    statuses in which the command makes sense: an approval is what leads out of a blocked task. Commands that show a
+    task, write notes or evidence, or clean up do not ask.
+    """
+    if why := barred(item, tasks):
+        return policy.PolicyConflict(why)
+    if item["status"] not in during:
+        return policy.stopped(item)
     parent = tasks.get(item["parent_task"])
-    return barred(parent, tasks) if parent else None
+    return refusal(parent, tasks) if parent else None
+
+
+def permit(item, root=None, during=("active",)):
+    if error := refusal(item, every(root), during):
+        raise error
 
 
 def rivals(item, tasks, leaving=()):
@@ -172,11 +205,9 @@ def check_parent(parent_id, parent_step, tasks, leaving=()):
     if parent_id not in tasks:
         raise ValueError(f"Task not found: {parent_id}")
     parent = tasks[parent_id]
+    if error := refusal(parent, tasks):
+        raise policy.PolicyConflict(f"The parent task cannot take a child. {error}")
     policy.check_lineage(parent, parent_step, [item for name, item in tasks.items() if name not in leaving and item["status"] in ("active", "blocked")])
-    if reason := barred(parent, tasks):
-        raise policy.PolicyConflict(reason)
-    if parent["status"] != "active":
-        raise policy.PolicyConflict("Parent task is not active")
     return parent
 
 
@@ -192,10 +223,12 @@ def save(plan, request, parent_id=None, parent_step=None, budget=None, approvals
         if old:
             if old not in tasks:
                 raise ValueError(f"Task not found: {old}")
-            if later := next((name for name, item in tasks.items() if item.get("supersedes") == old), None):
+            if later := _successor(old, tasks):
                 raise policy.PolicyConflict(f"Task {old} was already replaced by {later}. Add --supersedes {later} to replace that one")
             leaving = _family(old, tasks)
         parent = check_parent(parent_id, parent_step, tasks, leaving) if parent_id else None
+        if parent:
+            policy.check_child(plan, parent, parent_step)
         item = _new(plan, request, parent, parent_step)
         if others := rivals(item, tasks, leaving):
             raise policy.PolicyConflict("A child needs a request of its own, for its part of the work" if parent_id in others else
@@ -217,10 +250,15 @@ def dotted_get(state, path):
 
 def _has_content(value, named=False):
     """Whether a finding says something. A number, true and false do so only under a key, as in {"issues": 0}."""
-    if isinstance(value, str): return bool(value.strip())
+    if isinstance(value, str): return visible(value)
     if isinstance(value, list): return any(_has_content(item, named) for item in value)
-    if isinstance(value, dict): return any(key.strip() and _has_content(item, True) for key, item in value.items())
+    if isinstance(value, dict): return any(visible(key) and _has_content(item, True) for key, item in value.items())
     return named and value is not None
+
+
+def _may_edit(step):
+    """Whether a step may change files. Only the steps of a writing plan say that they may not."""
+    return "edits_files" in step.get("side_effects", ["edits_files"])
 
 
 def dotted_update(task_id, path, value, append=False, root=None, step=None):
@@ -228,7 +266,7 @@ def dotted_update(task_id, path, value, append=False, root=None, step=None):
         raise policy.PolicyConflict(f"state {'append' if append else 'set'} does not write {path}. state set takes {', '.join(NOTES)}, and state append takes these and {', '.join(EVIDENCE)}. The plan, the approvals and the step statuses change only through plan, approve and step")
     if path == "review_findings" and not _has_content(value):
         raise EvidenceError("A finding is a text, or an object or list with content. If nothing was found, say what was checked and that no issues were found")
-    if path == "modified_files" and not (isinstance(value, str) and value.strip()):
+    if path == "modified_files" and not (isinstance(value, str) and visible(value) and "\0" not in value):
         raise EvidenceError("A changed file is a path. Append each file on its own")
     event_data = {"path": path}
     def change(state):
@@ -238,6 +276,8 @@ def dotted_update(task_id, path, value, append=False, root=None, step=None):
             owner = step or (running[0] if len(running) == 1 else None)
             if step and step not in running: raise ValueError("Evidence step is not running")
             event_data["step"] = owner
+            if path == "modified_files" and not any(_may_edit(x) for x in state["selected_skills"] if owner in (None, x["id"])):
+                state.setdefault("unexpected_edits", []).append({"step": owner, "path": value, "at": now()})
         parts=path.split("."); target=state
         for part in parts[:-1]: target=target[int(part)] if isinstance(target,list) else target[part]
         key=parts[-1]
@@ -267,12 +307,11 @@ def checkpoint(task_id, label=None, root=None):
 def step_transition(task_id, action, step, note=None, root=None, no_changes=False, unverified=False, force=False):
     if action not in ("start","done","fail","skip"):
         raise ValueError(f"Unknown step action: {action}")
-    if (force or no_changes or unverified) and not (note or "").strip():
+    if (force or no_changes or unverified) and not visible(note or ""):
         raise EvidenceError("--force, --no-changes and --unverified need --note with the reason")
     def change(state):
         if step not in state["step_status"]: raise ValueError(f"Unknown step: {step}")
-        if reason := barred(state, every(root)): raise policy.PolicyConflict(reason)
-        if state["status"] != "active": raise ValueError("Task is blocked or closed; run nstack reopen TASK --reason R")
+        permit(state, root)
         current = state["step_status"][step]
         allowed = {"start": ("pending", "failed"), "done": ("running",), "fail": ("running",), "skip": ("pending", "failed")}
         if current not in allowed[action]: raise ValueError(f"Cannot {action} step {step} from {current}")
@@ -283,12 +322,15 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
             if unmet and not force: raise StepDependencyError(f"Step {step} requires completed steps: {', '.join(unmet)}; or use --force --note")
         if action == "done":
             needed = set(selected.get("evidence", registry.capabilities().get(selected.get("capability"), {}).get("evidence", [])))
-            if not unverified and not no_changes:
-                history = events(task_id, root)
-                start = max(i for i, event in enumerate(history) if event["type"] == "step_start" and event["step"] == step)
-                fields = {e["data"].get("path") for e in history[start + 1:] if e["type"] == "state_append" and e.get("step") == step}
-                if needed and not fields.intersection(needed):
-                    raise EvidenceError(f"Step {step} needs evidence after step start: append {' or '.join(sorted(needed))}; or use --unverified --note <why>")
+            history = events(task_id, root)
+            start = max((i for i, event in enumerate(history) if event["type"] == "step_start" and event["step"] == step), default=-1)
+            fields = {e["data"].get("path") for e in history[start + 1:] if e["type"] == "state_append" and e.get("step") == step}
+            if "modified_files" in fields and not _may_edit(selected):
+                raise EvidenceError(f"Step {step} may change no file, and this attempt recorded a changed file. Undo the change, run nstack step fail {task_id} {step} --note <what happened>, and start the step again")
+            if no_changes and "modified_files" in fields:
+                raise EvidenceError(f"This attempt of step {step} recorded a changed file, so --no-changes does not fit")
+            if not unverified and not no_changes and needed and not fields.intersection(needed):
+                raise EvidenceError(f"Step {step} needs evidence after step start: append {' or '.join(sorted(needed))}; or use --unverified --note <why>")
             if no_changes and "modified_files" not in needed:
                 raise EvidenceError("--no-changes applies only to steps that edit files")
             if unverified: state.setdefault("unverified_done", []).append({"step": step, "note": note, "at": now()})
@@ -319,7 +361,10 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
 def approve(task_id,action,by,note=None,root=None):
     if action not in policy.ACTIONS: raise ValueError(f"Unknown approval action: {action}")
     if action in policy.USER_ONLY and by != "user": raise policy.ApprovalRequired(f"{action} takes only the user's own approval, not one by {by}. {policy.ask_user(task_id, action)}")
-    return mutate(task_id,lambda s:s["approvals"].update({action:{"by":by,"at":now(),"note":note or ""}}),"approval",data={"action":action,"by":by},root=root)
+    def change(state):
+        permit(state, root, during=("active", "blocked"))
+        state["approvals"][action] = {"by": by, "at": now(), "note": note or ""}
+    return mutate(task_id,change,"approval",data={"action":action,"by":by},root=root)
 
 
 def events(task_id,root=None):
@@ -354,8 +399,9 @@ def summary(task_id,root=None):
     state=get(task_id,root); ev=events(task_id,root)
     counts={v:list(state["step_status"].values()).count(v) for v in ("pending","running","done","failed","skipped","blocked")}
     points=list((task_dir(task_id,root)/"checkpoints").glob("[0-9][0-9][0-9][0-9].json"))
-    next_id=next_step(state) if state["status"]=="active" else None
-    return {"task_id":task_id,"task_type":state["task_type"],"status":state["status"],"phase":state["current_phase"],"step_counts":counts,"failures":state["known_failures"][-5:],"unverified_done":state.get("unverified_done",[]),"last_events":ev[-5:],"next_step":next_id,"next_action":"retry" if next_id and state["step_status"][next_id]=="failed" else "start" if next_id else None,"last_checkpoint":str(sorted(points)[-1]) if points else None}
+    error=refusal(state,every(root))
+    next_id=None if error else next_step(state)
+    return {"task_id":task_id,"task_type":state["task_type"],"status":state["status"],"cannot_run":str(error) if error else None,"unexpected_edits":state.get("unexpected_edits",[]),"phase":state["current_phase"],"step_counts":counts,"failures":state["known_failures"][-5:],"unverified_done":state.get("unverified_done",[]),"last_events":ev[-5:],"next_step":next_id,"next_action":"retry" if next_id and state["step_status"][next_id]=="failed" else "start" if next_id else None,"last_checkpoint":str(sorted(points)[-1]) if points else None}
 
 
 def list_tasks(hours=24,root=None):
@@ -375,10 +421,11 @@ def close(task_id,reason,root=None):
 
 
 def reopen(task_id, reason, root=None):
-    if not reason: raise ValueError("reopen requires --reason")
+    if not visible(reason or ""): raise ValueError("reopen requires --reason")
     def change(s):
         if why := barred(s, tasks): raise policy.PolicyConflict(why)
         if s["status"] not in ("blocked", "closed"): raise ValueError("Task is already active")
+        if s["parent_task"]: policy.check_lineage(tasks[s["parent_task"]], s["parent_step"], [x for x in tasks.values() if x["task_id"] != task_id and x["status"] in ("active", "blocked")])
         if others := rivals(s, tasks): raise policy.PolicyConflict(f"Task {others[0]} for the same request can still run. Close it first, or plan the request again with --supersedes {others[0]}")
         s["status"] = "active"
         s["block_reason"] = None

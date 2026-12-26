@@ -47,7 +47,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     classification = classify(request, overrides.get("type"))
     kind, given, facts = classification["task_type"], overrides.get("reading"), None
     if kind in WRITING_TYPES:
-        facts = reading.facts(request, reading.check(kind, request, given))
+        parent = overrides.get("parent")
+        facts = reading.facts(request, reading.check(kind, request, given, parent), parent)
     elif given is not None:
         raise ValueError(f"--reading needs --type with one of {', '.join(WRITING_TYPES)}; a {kind} plan cannot keep to a reading")
     use, refuse = (facts["skills"]["use"], facts["skills"]["refuse"]) if facts else ([], [])
@@ -73,7 +74,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     def named(skill):
         return skill.get("upstream") in use
     def refused(skill):
-        return "upstream" in skill and (refuse == "all" or skill["upstream"] in refuse)
+        return skill.get("upstream") in refuse
     def misfits(skill, facts):
         """The conditions of this entry that the reading does not meet."""
         return [f"{field} = {' or '.join(values)}, and the reading says {facts[field]}" for field, values in skill.get("suits", {}).items() if facts[field] not in values]

@@ -75,6 +75,7 @@ def directory(task, given=None):
 
 
 def init(task, given=None):
+    state.permit(state.get(task))
     path = directory(task, given)
     path.mkdir(parents=True, exist_ok=True)
     spec = path / "experiment.toml"
@@ -131,6 +132,7 @@ def freeze(task, refreeze=False, reason=None):
 
 
 def _freeze_locked(task, task_folder, refreeze, reason):
+    state.permit(state.get(task))
     checked = validate(task)
     if not checked["valid"]: raise ResearchError("; ".join(checked["problems"]))
     folder = directory(task)
@@ -193,6 +195,7 @@ def _append_locked(task_folder, folder, record):
 
 
 def trial(task, hypothesis, phase, split, metric, seed=None, status="keep", commit=None, note=None):
+    state.permit(state.get(task))
     if split != "dev": raise ResearchError("trial only accepts the dev split; use research confirm for test")
     if phase not in ("exploratory", "confirmatory"): raise ResearchError("Invalid phase")
     if status not in ("keep", "discard", "crash"): raise ResearchError("Invalid status")
@@ -215,6 +218,7 @@ def confirm(task, metric, seeds=None):
 
 
 def _confirm_locked(task, task_folder, metric, seeds):
+    state.permit(state.get(task))
     frozen = verify_frozen(task)
     item = json.loads((task_folder / "state.json").read_text())
     approval = item["approvals"].get("final_test_set")
@@ -268,6 +272,7 @@ def _summary_rows(task, data, generation):
 
 
 def repro(task, commands_file=None, config_glob=None):
+    state.permit(state.get(task))
     _, data = spec(task)
     root = Path.cwd()
     files = {}
