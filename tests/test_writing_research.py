@@ -6,7 +6,7 @@ from tests.writing_fixtures import WRITING, WritingCase
 
 
 class ResearchPaperReviewTests(WritingCase):
-    """A research plan is the one of the last version without writing skills, whatever is installed."""
+    """An installed writing skill changes nothing in a research plan, and the built-in reviewer keeps the paper review."""
 
     REQUESTS = ("この研究アイデアの新規性を確認して、実験計画を立て、実装し、論文にまとめて", "Run experiments on the paper. Do not use paper-writing.")
 

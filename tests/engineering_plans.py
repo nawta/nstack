@@ -22,7 +22,6 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 TYPES = ("product-development", "feature", "bug-fix", "performance", "autonomous", "refactoring", "research", "investigation", "review-only")
 # The second request turns on the steps for a user interface, a high risk and a paper.
 REQUESTS = {"small": "Implement a small change", "wide": "Implement the payment UI change for the paper"}
-# The hosts and the installed providers that every request is planned for.
 SETUPS = [(host, installed) for host in ("claude", "codex") for installed in ("all", "none")]
 
 
@@ -48,7 +47,7 @@ def availability(folder, installed):
 
 
 def _planner():
-    """A function that returns whole plans, with the path of the fake playbooks taken out."""
+    """The temporary folder of the fake playbooks, and a function that returns whole plans with the path of that folder taken out."""
     folder = tempfile.TemporaryDirectory()
     available = {installed: availability(folder.name, installed == "all") for installed in ("all", "none")}
 

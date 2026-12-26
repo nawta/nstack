@@ -100,9 +100,11 @@ RESTRICTS = re.compile(r"""
 """, re.I | re.X)
 APOSTROPHES = str.maketrans(dict.fromkeys("’‘‛ʼ′´`", "'"))
 # Where a sentence ends. Two sentences that are read as one lose nothing, and a sentence that is cut in two can lose a
-# part of a restriction. So a mark counts only where nothing suggests that the sentence goes on: not after an abbreviation
-# such as "Fig.", and not before a small letter, a digit or a comma. A line break does not end a sentence. An empty line
-# does, unless a colon stands before it or a list after it.
+# part of a restriction. So ".", "!" and "?" count only where nothing suggests that the sentence goes on: not before a small
+# letter, a digit, a comma or a semicolon, and "." neither after an abbreviation such as "Fig." nor directly before any
+# letter. "。" has none of these limits. No mark counts when a closing quote or bracket and then, without a space, a letter
+# or a digit follow it. A line break does not end a sentence. An empty line does, unless a colon or a comma stands before
+# it or a list after it.
 CLOSING = r""")\]}"'」』）】"""
 GOES_ON = rf"[{CLOSING}]*+ [^\S\n]*+ (?: \n [^\S\n]*+ )?+ [a-z0-9,;]"
 SENTENCE_END = re.compile(rf"""

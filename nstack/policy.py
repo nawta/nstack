@@ -65,7 +65,7 @@ def check_lineage(parent, step, active_children):
 
 
 def check_child(plan, parent, step):
-    """A child has no more authority than the step of its parent that it works for. The limits and the refused skills of the parent are in the plan already."""
+    """Refuse a writing child that edits more than the step of its parent may edit, and an engineering child of a writing parent. An engineering child of an engineering parent is not checked. The limits and the refused skills of the parent are in the plan already."""
     if parent.get("reading") and not plan.get("reading"):
         raise PolicyConflict(f"A {plan['task_type']} plan cannot keep to the limits of a writing task, so its child needs a writing type and a reading")
     above = next(s for s in parent["selected_skills"] if s["id"] == step)

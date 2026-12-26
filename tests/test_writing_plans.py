@@ -47,7 +47,7 @@ CONTRACT = [
     ("paper-draft", {"layout": "yes"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **PREFLIGHT, **LAYOUT}),
     ("paper-draft", {"text": "edit", "figures": "propose"}, {**RUBRIC, **CLAIMS, **DRAFT, **DESIGN_PROPOSAL, **FIGURES, **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "figures": "design", "layout": "yes"}, {**RUBRIC, **CLAIMS, **DRAFT, **DESIGN, **FIGURES, **PREFLIGHT, **LAYOUT}),
-    # The draft and the polishing are two grants, in every combination.
+    # The draft and the polishing are two grants, in every combination of edit and propose.
     ("paper-draft", {"text": "edit", "polish": "edit", "language": "ja", "use": ["yomiyasu"]}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": edit(YOMIYASU), **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "polish": "propose", "language": "en", "use": ["humanizer"]}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": propose(HUMANIZER), **PREFLIGHT}),
     ("paper-draft", {"polish": "edit", "language": "en", "use": ["humanizer"]}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, "polish": edit(HUMANIZER), **PREFLIGHT}),

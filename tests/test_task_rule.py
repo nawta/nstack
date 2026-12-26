@@ -1,4 +1,4 @@
-"""The one rule for which task may work: every command that works asks it, and a child has no more authority than its parent."""
+"""The one rule for which task may work: every command that works asks it, and a writing child edits only what the step of its parent may edit."""
 import itertools
 import json
 import subprocess
