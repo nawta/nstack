@@ -88,15 +88,19 @@ PStack has no supported Codex adapter. NStack selects built-in agent work with t
 
 The paper-writing installer covers Claude Code, Codex and Antigravity, so its entries are unsupported on Cursor. humanizer_academic documents Claude Code and pasting into a chat, so it is unsupported on Codex and Cursor. yomiyasu lists Cursor as a host but has not tested rewriting there. Every writing step has a built-in owner: `builtin.write` for steps that edit, and `builtin.paper-check` or `builtin.review` for steps that report. The done criteria stay the same.
 
-NStack looks for writing skills in these folders under the home folder and under the project:
+NStack looks for writing skills in these folders under the home folder and under the project. It uses the first copy it finds:
 
 | Host | User scope | Project scope | Plugin cache in the home folder |
 | --- | --- | --- | --- |
-| Claude Code | `.claude/skills/` | `.claude/skills/` | `.claude/plugins/cache/<marketplace>/<plugin>/<version>/` |
-| Codex | `.agents/skills/`, then `.codex/skills/` | same | `.codex/plugins/cache/<marketplace>/<plugin>/<version>/` |
+| Claude Code | `.claude/skills/` | `.claude/skills/` | `.claude/plugins/cache/<marketplace>/<plugin>/<version>/`, for yomiyasu and humanizer |
+| Codex | `.agents/skills/`, then `.codex/skills/` | same | `.codex/plugins/cache/<marketplace>/<plugin>/<version>/`, for humanizer |
 | Cursor | `.cursor/skills/`, then `.agents/skills/` | same | not searched |
 
-The plugin cache layouts, the Codex folder `.codex/skills/` and the Cursor folders are tested only with fake installs. A plugin that is disabled but still in the cache counts as installed. NStack does not compare the installed version of a writing skill with the pin.
+The list is data: `locations` in `registry/upstreams.json`. Each folder has a `source`. `upstream` means that the text of the skill's repository names the folder. `host` means that only the convention of the host does. The plugin caches, the Codex folder `.codex/skills/`, the Cursor folders and all folders of humanizer are `host`. All folders are tested only with fake installs. A plugin that is disabled but still in the cache counts as installed.
+
+An entry is available only when the file that its `upstream_path` names is in the installed copy. If a script or a reference file is missing, the steps that need it go to another owner, and `reason` names the file. NStack checks that one file for each entry, not the whole skill.
+
+`nstack doctor` lists every copy it found under `providers.<host>.wstack.upstreams`, with its `version`, its `commit` and `matches_pin`. The version comes from the `SKILL.md` of the copy. The commit is known only when the copy is a checkout of the skill's repository or a link into one. `matches_pin` is null when neither can be compared with the pin.
 
 NStack CLI planning, state, RStack and retro are host-independent. Host invocation of installed skills still depends on each host. Approval gates are advisory.
 

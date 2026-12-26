@@ -179,7 +179,7 @@ Every figure step includes a teaser check. From the teaser figure, a reader can 
 
 **yomiyasu** runs only when the request names it or asks for Japanese polishing with a skill. That is the rule of its upstream. For any other Japanese request, the step uses another owner and says how to ask for yomiyasu.
 
-**Missing skills.** The `missing_skills` list of a plan names each skill that was wanted, the steps that wanted it, and the install command from the README of that skill. `nstack doctor` shows the same commands for each host, and the path of every copy it found.
+**Missing skills.** The `missing_skills` list of a plan names each skill that was wanted, the steps that wanted it, and the install command from the README of that skill. A copy that lacks a file is listed too, with its `missing_files`. `nstack doctor` shows the same commands for each host. It also shows the path of every copy it found, and whether the version or commit of the copy matches the pin.
 
 **Layout comparison** needs PyMuPDF. If the Python that runs NStack cannot find it, the step is `degraded` and its `reason` says so.
 

@@ -52,7 +52,7 @@ Host agent executes each step through the upstream entry point
 
 ### Registry (`registry/`)
 
-- `upstreams.json`: for each upstream, the repository, the pinned commit and version, the license, and per-host install locations.
+- `upstreams.json`: for each upstream, the repository, the pinned commit and version, the license, and per-host install locations. `nstack registry validate` rejects a writing upstream with no 40-character pin, no `license` key, or a host that has neither `locations` nor an `unsupported` status with a note.
 - `skills.json`: one entry per entry point that NStack may route to. Fields:
   - `id` (e.g. `gstack.review`, `pstack.playbook.hillclimb`, `rstack.experiment-design`, `builtin.implement`)
   - `provider`
@@ -77,7 +77,7 @@ Host detection checks real files:
 | gstack on Claude Code | `~/.claude/skills/gstack/<dir>/SKILL.md` |
 | gstack on Codex | `~/.codex/skills/gstack-<dir>/SKILL.md` |
 | pstack on Claude Code | the Claude plugin cache, found by searching `~/.claude/plugins` for `pstack/**/skills/poteto-mode/SKILL.md` |
-| WStack skills | `<skill>/SKILL.md` in the user, project and plugin folders of the host, listed in [compatibility.md](compatibility.md#fallbacks); a `check` also needs its script |
+| WStack skills | `SKILL.md` in each folder that `locations` lists for the skill and host in `upstreams.json`, and the file that each entry's `upstream_path` names; see [compatibility.md](compatibility.md#fallbacks) |
 | gbrain | `gbrain` on `PATH`, answering a `gbrain call search` health probe |
 
 ### Classifier and router (`nstack/classify.py`, `nstack/router.py`)

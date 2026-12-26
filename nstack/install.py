@@ -228,6 +228,12 @@ def doctor(home, project_dir=None):
                 installed[host] = [raw for raw in manifest["created"] if Path(raw).parent.parent == base and _managed(Path(raw))]
             manifests.append({"path": str(path), "host": manifest["host"], "scope": scope, "skills": installed, "manifest": manifest})
     providers = {h: registry.detect_availability(home, project_dir, h) for h in ("claude", "codex", "cursor")}
+    from .adapters import wstack
+    pins = wstack.upstreams()
+    for found in providers.values():
+        for name, item in found["wstack"]["upstreams"].items():
+            for copy in item["copies"]:
+                copy.update(wstack.revision(copy, pins[name]))
     from . import config
     try:
         cfg = config.load(root=project_dir / ".nstack" if project_dir else None)

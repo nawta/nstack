@@ -51,7 +51,10 @@ The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTAC
 
 **Adding a writing skill.** This takes edits to `registry/` and a row in `docs/compatibility.md`.
 
-1. Add the upstream to `registry/upstreams.json` under the name of its skill folder. Give it `"provider": "wstack"`, the pin, the license, `skill_path` and the upstream's own install command for each host. Mark a host that the upstream does not document with `"status": "unsupported"`.
+1. Add the upstream to `registry/upstreams.json` under the name of its skill folder. Give it `"provider": "wstack"`, the 40-character pin, `skill_path` and the license. Use `null` for the license when the repository has none.
+   - Give each host the upstream's own install command, the `invocation` and the `locations` to search, in the order the host prefers them.
+   - A location has a `scope` (`user` or `project`), a `path` and a `source`. Set `source` to `upstream` when the upstream text names the folder, and to `host` when only the host's convention does. A `*` in the path stands for a plugin version. A location can have its own `invocation`.
+   - Give a host that the upstream does not document `"status": "unsupported"` and a note that says why.
 2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. Use `suits` for the language or kind of text. Use `only_if_asked` if the upstream runs only on request.
 3. Put each entry in the `owners` list of its capability, in order of preference.
 4. Run `bin/nstack registry validate`, the full test suite and the upstream regression test.

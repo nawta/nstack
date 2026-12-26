@@ -66,16 +66,48 @@
     "skill_path": "skills/paper-writing/SKILL.md",
     "hosts": {
       "claude": {
-        "skill_dir": "~/.claude/skills/paper-writing/SKILL.md",
         "invocation": "/paper-writing",
         "install": "git clone https://github.com/nawta/paper-writing-skill.git && cd paper-writing-skill && python3 tools/install.py --target claude",
-        "install_project": "python3 tools/install.py --target claude --project <paper-dir>   # from the clone"
+        "install_project": "python3 tools/install.py --target claude --project <paper-dir>   # from the clone",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/paper-writing",
+            "source": "upstream"
+          },
+          {
+            "scope": "project",
+            "path": ".claude/skills/paper-writing",
+            "source": "upstream"
+          }
+        ]
       },
       "codex": {
-        "skill_dir": "~/.agents/skills/paper-writing/SKILL.md",
         "invocation": "$paper-writing",
         "install": "git clone https://github.com/nawta/paper-writing-skill.git && cd paper-writing-skill && python3 tools/install.py --target codex",
-        "install_project": "python3 tools/install.py --target codex --project <paper-dir>   # from the clone"
+        "install_project": "python3 tools/install.py --target codex --project <paper-dir>   # from the clone",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".agents/skills/paper-writing",
+            "source": "upstream"
+          },
+          {
+            "scope": "user",
+            "path": ".codex/skills/paper-writing",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".agents/skills/paper-writing",
+            "source": "upstream"
+          },
+          {
+            "scope": "project",
+            "path": ".codex/skills/paper-writing",
+            "source": "host"
+          }
+        ]
       },
       "cursor": {
         "status": "unsupported",
@@ -93,21 +125,80 @@
     "skill_path": "skills/yomiyasu/SKILL.md",
     "hosts": {
       "claude": {
-        "skill_dir": "~/.claude/skills/yomiyasu/SKILL.md",
-        "plugin": "yomiyasu@yomiyasu",
-        "invocation": "/yomiyasu, or /yomiyasu:yomiyasu when installed as a plugin",
-        "install": "npx skills add nanaism/yomiyasu"
+        "invocation": "/yomiyasu",
+        "install": "npx skills add nanaism/yomiyasu",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/yomiyasu",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".claude/skills/yomiyasu",
+            "source": "upstream"
+          },
+          {
+            "scope": "user",
+            "path": ".claude/plugins/cache/yomiyasu/yomiyasu/*/skills/yomiyasu",
+            "source": "host",
+            "invocation": "/yomiyasu:yomiyasu"
+          }
+        ]
       },
       "codex": {
-        "skill_dir": "<repo>/.agents/skills/yomiyasu/SKILL.md",
         "invocation": "$yomiyasu",
         "install": "npx skills add nanaism/yomiyasu",
-        "install_project": "copy skills/yomiyasu from a clone of the repository to .agents/skills/yomiyasu (README section 6 has the commands)"
+        "install_project": "copy skills/yomiyasu from a clone of the repository to .agents/skills/yomiyasu (README section 6 has the commands)",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".agents/skills/yomiyasu",
+            "source": "upstream"
+          },
+          {
+            "scope": "user",
+            "path": ".codex/skills/yomiyasu",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".agents/skills/yomiyasu",
+            "source": "upstream"
+          },
+          {
+            "scope": "project",
+            "path": ".codex/skills/yomiyasu",
+            "source": "host"
+          }
+        ]
       },
       "cursor": {
         "invocation": "/yomiyasu",
         "install": "npx skills add nanaism/yomiyasu",
-        "notes": "Upstream lists Cursor but has not tested rewriting there"
+        "notes": "Upstream lists Cursor but has not tested rewriting there",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".cursor/skills/yomiyasu",
+            "source": "host"
+          },
+          {
+            "scope": "user",
+            "path": ".agents/skills/yomiyasu",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".cursor/skills/yomiyasu",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".agents/skills/yomiyasu",
+            "source": "host"
+          }
+        ]
       }
     },
     "notes": "Runs only when the user names it or clearly asks for Japanese polishing with a skill. The optional hook runs only if the user adds it to their own settings; NStack never does."
@@ -121,23 +212,87 @@
     "skill_path": "SKILL.md",
     "hosts": {
       "claude": {
-        "skill_dir": "~/.claude/skills/humanizer/SKILL.md",
-        "plugin": "humanizer@humanizer",
-        "invocation": "/humanizer, or /humanizer:humanizer when installed as a plugin",
+        "invocation": "/humanizer",
         "install": "/plugin marketplace add blader/humanizer; /plugin install humanizer@humanizer",
-        "install_project": "npx skills add blader/humanizer --agent claude-code"
+        "install_project": "npx skills add blader/humanizer --agent claude-code",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/humanizer",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".claude/skills/humanizer",
+            "source": "host"
+          },
+          {
+            "scope": "user",
+            "path": ".claude/plugins/cache/humanizer/humanizer/*",
+            "source": "host",
+            "invocation": "/humanizer:humanizer"
+          }
+        ]
       },
       "codex": {
-        "skill_dir": "~/.codex/skills/humanizer/SKILL.md; the folder is chosen by the skills CLI and is unverified",
-        "plugin": "humanizer@humanizer",
         "invocation": "$humanizer",
         "install": "npx skills add blader/humanizer --global --agent codex",
-        "install_project": "npx skills add blader/humanizer --agent codex"
+        "install_project": "npx skills add blader/humanizer --agent codex",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".agents/skills/humanizer",
+            "source": "host"
+          },
+          {
+            "scope": "user",
+            "path": ".codex/skills/humanizer",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".agents/skills/humanizer",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".codex/skills/humanizer",
+            "source": "host"
+          },
+          {
+            "scope": "user",
+            "path": ".codex/plugins/cache/humanizer/humanizer/*",
+            "source": "host",
+            "invocation": "$humanizer:humanizer"
+          }
+        ]
       },
       "cursor": {
         "invocation": "/humanizer",
         "install": "npx skills add blader/humanizer --global --agent cursor",
-        "install_project": "npx skills add blader/humanizer --agent cursor"
+        "install_project": "npx skills add blader/humanizer --agent cursor",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".cursor/skills/humanizer",
+            "source": "host"
+          },
+          {
+            "scope": "user",
+            "path": ".agents/skills/humanizer",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".cursor/skills/humanizer",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".agents/skills/humanizer",
+            "source": "host"
+          }
+        ]
       }
     },
     "notes": "General English prose. It may add facts that are not in the draft unless it is told to use only supplied facts."
@@ -151,9 +306,20 @@
     "skill_path": "SKILL.md",
     "hosts": {
       "claude": {
-        "skill_dir": "~/.claude/skills/humanizer_academic/SKILL.md",
         "invocation": "/humanizer_academic",
-        "install": "mkdir -p ~/.claude/skills && git clone https://github.com/matsuikentaro1/humanizer_academic.git ~/.claude/skills/humanizer_academic"
+        "install": "mkdir -p ~/.claude/skills && git clone https://github.com/matsuikentaro1/humanizer_academic.git ~/.claude/skills/humanizer_academic",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/humanizer_academic",
+            "source": "upstream"
+          },
+          {
+            "scope": "project",
+            "path": ".claude/skills/humanizer_academic",
+            "source": "host"
+          }
+        ]
       },
       "codex": {
         "status": "unsupported",

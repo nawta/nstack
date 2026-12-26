@@ -1,7 +1,8 @@
 import json
 import os
+import re
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .paths import repo_root, home as default_home
 
@@ -38,6 +39,10 @@ def validate():
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate skill id")
     caps = capabilities()
+    pins = load("upstreams")
+    for name, upstream in pins.items():
+        if upstream.get("provider") == "wstack":
+            _validate_writing_upstream(name, upstream)
     for s in entries:
         for field in ("id", "provider", "kind", "upstream_path", "capabilities", "side_effects", "read_only", "orchestrator", "inputs", "outputs", "permissions", "done_when", "invoke", "status", "notes"):
             if field not in s:
@@ -54,7 +59,7 @@ def validate():
             if cap not in caps:
                 raise ValueError(f"{s['id']}: unknown capability {cap}")
         if s["provider"] == "wstack":
-            _validate_writing_skill(s)
+            _validate_writing_skill(s, pins)
     for cap, spec in caps.items():
         if not isinstance(spec["exclusive"], bool) or any(x not in ids for x in spec["owners"]):
             raise ValueError(f"Invalid capability: {cap}")
@@ -63,16 +68,40 @@ def validate():
     return {"valid": True, "skills": len(entries), "capabilities": len(caps)}
 
 
-def _validate_writing_skill(entry):
-    upstream = load("upstreams").get(entry.get("upstream"), {})
-    if upstream.get("provider") != "wstack" or not entry["upstream_path"]:
-        raise ValueError(f"{entry['id']}: needs a wstack upstream and an upstream path")
+def _relative(path):
+    return bool(path) and not PurePosixPath(path).is_absolute() and ".." not in PurePosixPath(path).parts
+
+
+def _validate_writing_upstream(name, upstream):
+    """A pin, a license entry, and for each host the folders to look in or the reason why there are none."""
+    if not re.fullmatch(r"[0-9a-f]{40}", upstream.get("pinned_commit") or ""):
+        raise ValueError(f"{name}: needs a 40-character pinned_commit")
+    if "license" not in upstream or not upstream.get("repo"):
+        raise ValueError(f"{name}: needs a repo and a license; license is null when the repository has none")
+    if not _relative(upstream.get("skill_path")) or set(upstream["hosts"]) != set(HOSTS):
+        raise ValueError(f"{name}: needs a skill_path and an entry for each of {', '.join(HOSTS)}")
+    for host, settings in upstream["hosts"].items():
+        if "locations" not in settings:
+            if settings.get("status") != "unsupported" or not settings.get("notes"):
+                raise ValueError(f"{name}: {host} needs locations, or status unsupported with a note")
+            continue
+        if settings.get("status") == "unsupported" or not (settings["locations"] and settings.get("install") and settings.get("invocation")):
+            raise ValueError(f"{name}: {host} needs locations, an install command and an invocation")
+        for location in settings["locations"]:
+            if location.get("scope") not in ("user", "project") or location.get("source") not in ("upstream", "host") or not _relative(location.get("path")):
+                raise ValueError(f"{name}: invalid location on {host}")
+
+
+def _validate_writing_skill(entry, pins):
+    upstream = pins.get(entry.get("upstream"), {})
+    if upstream.get("provider") != "wstack":
+        raise ValueError(f"{entry['id']}: needs a wstack upstream")
+    if not _relative(entry["upstream_path"]) or not PurePosixPath(entry["upstream_path"]).is_relative_to(PurePosixPath(upstream["skill_path"]).parent):
+        raise ValueError(f"{entry['id']}: upstream_path must be a file of the skill folder")
     for host, status in entry["status"].items():
-        settings = upstream["hosts"].get(host, {})
-        if status in ("available", "degraded") and not (settings.get("install") and entry["invoke"][host]):
-            raise ValueError(f"{entry['id']}: {host} needs an install command and an invocation")
-        if status == "unsupported" and settings.get("status") != "unsupported":
-            raise ValueError(f"{entry['id']}: {host} status disagrees with {entry['upstream']}")
+        supported = "locations" in upstream["hosts"][host]
+        if supported != (status != "unsupported") or supported != bool(entry["invoke"][host]):
+            raise ValueError(f"{entry['id']}: status or invocation on {host} disagrees with {entry['upstream']}")
 
 
 def _validate_manuscript_capability(cap, spec):

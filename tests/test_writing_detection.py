@@ -1,7 +1,7 @@
-import copy
 import shutil
+import subprocess
 import unittest
-from pathlib import Path
+from copy import deepcopy as copy_of
 from unittest.mock import patch
 
 from nstack import install, registry
@@ -77,6 +77,28 @@ class DetectionTests(WritingCase):
         self.assertTrue(found["skills"]["wstack.paper-writing.preflight"])
         self.assertEqual(found["upstreams"]["paper-writing"]["missing_files"], ["skills/paper-writing/scripts/layout.py"])
 
+    def test_folder_with_only_a_skill_file_is_installed_but_owns_nothing(self):
+        folder = self.home / ".claude/skills/paper-writing"
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_text("---\nname: paper-writing\n---\n")
+        found = self.detect()["wstack"]
+        self.assertTrue(found["upstreams"]["paper-writing"]["installed"])
+        self.assertFalse(any(found["skills"].values()))
+        self.assertIn("skills/paper-writing/references/review.md", found["upstreams"]["paper-writing"]["missing_files"])
+        self.assertIn("install", found["upstreams"]["paper-writing"])
+
+    def test_every_listed_location_is_searched(self):
+        for name, upstream in registry.load("upstreams").items():
+            for host, settings in upstream.get("hosts", {}).items():
+                for location in settings.get("locations", []):
+                    with self.subTest(upstream=name, host=host, location=location["path"]):
+                        base = self.home if location["scope"] == "user" else self.project
+                        folder = put_skill(base / location["path"].replace("*", "1.0"), name)
+                        found = self.upstream(name, host)
+                        self.assertEqual(found["copies"], [{"scope": location["scope"], "path": str(folder / "SKILL.md")}])
+                        self.assertEqual(found["invocation"], location.get("invocation", settings["invocation"]))
+                        shutil.rmtree(folder)
+
     def test_unsupported_host_is_not_offered_an_install_command(self):
         put_skill(self.home / ".codex/skills/humanizer_academic", "humanizer_academic")
         self.assertEqual(self.upstream("humanizer_academic", "codex"), {"supported": False, "installed": False, "copies": []})
@@ -93,11 +115,51 @@ class DetectionTests(WritingCase):
         self.assertIn("prose_polish", report["degraded_capabilities"]["claude"])
         self.assertIn("paper_review", report["degraded_capabilities"]["codex"])
 
+    def doctor_copy(self, name, host="claude"):
+        copy, = install.doctor(self.home, self.project)["providers"][host]["wstack"]["upstreams"][name]["copies"]
+        return copy
+
+    def test_doctor_compares_the_version_of_a_copy_with_the_pin(self):
+        self.install("yomiyasu", "humanizer_academic")
+        for name, version in (("yomiyasu", "3.6.1"), ("humanizer_academic", "3.2.0")):
+            skill = self.home / f".claude/skills/{name}/SKILL.md"
+            for text, expected in ((f'metadata:\n  version: "{version}"', (version, True)), ("version: 9.9.9", ("9.9.9", False)), ("license: MIT", (None, None))):
+                with self.subTest(skill=name, text=text):
+                    skill.write_text(f"---\nname: {name}\n{text}\n---\nversion: 1.2.3\n")
+                    copy = self.doctor_copy(name)
+                    self.assertEqual((copy["version"], copy["matches_pin"], copy["scope"], copy["path"]), (*expected, "user", str(skill)))
+
+    def test_doctor_compares_the_commit_of_a_linked_clone_with_the_pin(self):
+        def git(folder, *args):
+            return subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], check=True, capture_output=True, text=True).stdout.strip()
+
+        clone = self.root / "clone"
+        skill = put_skill(clone / "skills/paper-writing", "paper-writing")
+        git(clone, "init", "-q"); git(clone, "add", "."); git(clone, "commit", "-qm", "x")
+        link = self.home / ".claude/skills/paper-writing"
+        link.parent.mkdir(parents=True)
+        link.symlink_to(skill, target_is_directory=True)
+        head = git(clone, "rev-parse", "HEAD")
+        copy = self.doctor_copy("paper-writing")
+        self.assertEqual((copy["commit"], copy["matches_pin"]), (head, False))
+        pins = copy_of(registry.load("upstreams"))
+        pins["paper-writing"]["pinned_commit"] = head
+        real = registry.load
+        with patch.object(registry, "load", side_effect=lambda name: pins if name == "upstreams" else real(name)):
+            self.assertTrue(self.doctor_copy("paper-writing")["matches_pin"])
+
+    def test_doctor_does_not_take_the_commit_of_the_users_project_for_the_skill(self):
+        put_skill(self.project / ".claude/skills/paper-writing", "paper-writing")
+        for args in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x"]):
+            subprocess.run(["git", "-C", str(self.project), *args], check=True, capture_output=True)
+        copy = self.doctor_copy("paper-writing")
+        self.assertEqual((copy["scope"], copy["commit"], copy["matches_pin"]), ("project", None, None))
+
 
 class RegistryValidationTests(unittest.TestCase):
     def broken(self, name, change):
         data = {key: registry.load(key) for key in ("skills", "capabilities", "upstreams")}
-        data[name] = copy.deepcopy(data[name])
+        data[name] = copy_of(data[name])
         change(data[name])
         with patch.object(registry, "load", side_effect=data.__getitem__):
             with self.assertRaises(ValueError):
@@ -123,7 +185,25 @@ class RegistryValidationTests(unittest.TestCase):
     def test_writing_skill_needs_a_pin_a_path_and_an_install_command(self):
         self.broken("skills", lambda s: self.entry(s, "wstack.yomiyasu").update(upstream="unknown"))
         self.broken("skills", lambda s: self.entry(s, "wstack.yomiyasu").update(upstream_path=None))
+        self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.rubric").update(upstream_path="tools/install.py"))
         self.broken("upstreams", lambda u: u["yomiyasu"]["hosts"]["codex"].pop("install"))
+        self.broken("upstreams", lambda u: u["yomiyasu"].pop("pinned_commit"))
+        for pin in (None, "main", "c39bffb", "C39BFFBCAC7461F8D93C4F7C0C379D691AD947BC"):
+            self.broken("upstreams", lambda u: u["yomiyasu"].update(pinned_commit=pin))
+
+    def test_writing_upstream_needs_a_license_key_that_may_be_null(self):
+        self.assertIsNone(registry.load("upstreams")["paper-writing"]["license"])
+        self.broken("upstreams", lambda u: u["paper-writing"].pop("license"))
+
+    def test_each_host_needs_locations_or_a_reason_for_having_none(self):
+        def host(upstreams, name="yomiyasu"):
+            return upstreams[name]["hosts"]["codex"]
+
+        for change in (lambda u: host(u).pop("locations"), lambda u: host(u).update(locations=[]), lambda u: host(u, "humanizer_academic").pop("notes"),
+                       lambda u: host(u, "humanizer_academic").pop("status"), lambda u: u["yomiyasu"]["hosts"].pop("codex"),
+                       lambda u: host(u)["locations"][0].update(path="/etc/skills"), lambda u: host(u)["locations"][0].update(path="../skills"),
+                       lambda u: host(u)["locations"][0].update(scope="plugin"), lambda u: host(u)["locations"][0].pop("source")):
+            self.broken("upstreams", change)
 
     def test_host_status_must_match_the_upstream_record(self):
         self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.write")["status"].update(claude="unsupported"))

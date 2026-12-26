@@ -10,7 +10,6 @@ from .paths import repo_root
 
 GUARD = "Run only the named playbook. Do not invoke /nstack, /gstack, /autoplan, or poteto-mode routing to other playbooks inside this step."
 
-NOT_INSTALLED = "not installed"
 REPORT_ONLY = " Report only: leave the manuscript and its files unchanged."
 EDITS_FILES = " This step edits files. Change only what the request covers."
 
@@ -48,6 +47,17 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     providers = availability.get("providers", availability)
     details = availability if "providers" in availability else {}
     paths = details.get("paths", {})
+    def absent(skill):
+        """Why detection did not find this entry, or None when it did."""
+        provider = skill["provider"]
+        found = details.get(provider, {})
+        lacks = wstack.missing_file(skill, found) if provider == "wstack" else None
+        if lacks:
+            return f"the installed copy has no {lacks}"
+        playbook_missing = provider == "pstack" and skill["kind"] == "playbook" and not (paths.get(skill["id"]) and Path(paths[skill["id"]]).is_file())
+        if not providers.get(provider, provider in ("builtin", "rstack")) or found.get("skills", {}).get(skill["id"]) is False or playbook_missing:
+            return "not installed"
+        return None
     def problem(skill):
         """Why this entry cannot own a step on this host, or None when it can."""
         provider = skill["provider"]
@@ -59,13 +69,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             return f"providers.{provider} is turned off"
         if not wstack.asked_for(skill, request):
             return skill["only_if_asked"]["reason"]
-        if not providers.get(provider, provider in ("builtin", "rstack")):
-            return NOT_INSTALLED
-        if details.get(provider, {}).get("skills", {}).get(skill["id"]) is False:
-            return NOT_INSTALLED
-        if provider == "pstack" and skill["kind"] == "playbook" and not (paths.get(skill["id"]) and Path(paths[skill["id"]]).is_file()):
-            return NOT_INSTALLED
-        return None
+        return absent(skill)
     def suits(skill):
         """A skill the request names suits it, one it rules out does not, and otherwise the registry condition decides."""
         if wstack.ruled_out(skill, request):
@@ -123,7 +127,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
             notes = [f"{skill['id']} not used: {problem(skill)}" for skill in passed_over]
             for skill in passed_over:
-                if problem(skill) == NOT_INSTALLED:
+                if absent(skill) and problem(skill) == absent(skill):
                     missing.setdefault(skill["upstream"], []).append(raw["id"])
             module = chosen.get("python_module") if chosen else None
             if module and details.get("wstack", {}).get("python_modules", {}).get(module) is False:
@@ -141,7 +145,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             skipped.append({"id":raw["id"],"reason":reason})
     plan = {"task_type":classification["task_type"],"classification":classification,"profile":cfg["profile"],"host":host,"steps":steps,"skipped_steps":skipped,"warnings":warnings}
     if missing:
-        plan["missing_skills"] = [{"skill": name, "steps": step_ids, **wstack.install_hint(name, host)} for name, step_ids in missing.items()]
+        plan["missing_skills"] = [{"skill": name, "steps": step_ids, **wstack.install_hint(name, host, details.get("wstack"))} for name, step_ids in missing.items()]
     conflicts = policy.check_conflicts(plan)
     if conflicts:
         plan["warnings"].append({"policy_conflicts":conflicts})

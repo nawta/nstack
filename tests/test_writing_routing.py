@@ -141,6 +141,26 @@ class PlanTests(WritingCase):
         self.assertEqual((review["owner"], review["status"], review["fallback_used"]), ("builtin.review", "degraded", True))
         self.assertIn("wstack.paper-writing.review not used: not installed", review["reason"])
 
+    def test_a_mode_without_its_reference_file_falls_back_like_a_check_without_its_script(self):
+        for lost, entry, step, request in (
+            ("references/review.md", "wstack.paper-writing.review", "review", "Review my paper"),
+            ("references/writing.md", "wstack.paper-writing.write", "draft", "この論文のイントロを推敲して"),
+            ("references/figures.md", "wstack.paper-writing.figures", "design", "Design the teaser figure for my CHI paper"),
+            ("scripts/preflight.py", "wstack.paper-writing.preflight", "preflight", "Review my paper"),
+        ):
+            with self.subTest(lost=lost):
+                self.install("paper-writing")
+                (self.home / ".claude/skills/paper-writing" / lost).unlink()
+                plan = self.plan(request)
+                found = self.step(plan, step)
+                self.assertEqual((found["provider"], found["status"], found["fallback_used"]), ("builtin", "degraded", True))
+                self.assertIn(f"{entry} not used: the installed copy has no skills/paper-writing/{lost}", found["reason"])
+                self.assertEqual(self.step(plan, "rubric")["owner"], "wstack.paper-writing.rubric")
+                missing, = plan["missing_skills"]
+                self.assertEqual((missing["skill"], missing["missing_files"]), ("paper-writing", [f"skills/paper-writing/{lost}"]))
+                self.assertIn(step, missing["steps"])
+                self.assertIn("tools/install.py", missing["install"])
+
     def test_disabled_provider_falls_back_without_suggesting_an_install(self):
         self.install(*WRITING)
         (self.state / "config.toml").write_text("[providers.wstack]\nenabled = false\n")
@@ -260,7 +280,7 @@ class FifthSkillTests(WritingCase):
 
     def test_registry_edit_is_enough(self):
         data = {name: copy.deepcopy(registry.load(name)) for name in ("skills", "capabilities", "upstreams")}
-        host = {"install": "npx skills add someone/plain-english"}
+        host = {"install": "npx skills add someone/plain-english", "invocation": "/plain-english", "locations": [{"scope": "user", "path": ".claude/skills/plain-english", "source": "host"}]}
         data["upstreams"]["plain-english"] = {**data["upstreams"]["humanizer"], "repo": "https://example.com/plain-english", "hosts": {"claude": host, "codex": host, "cursor": host}}
         entry = copy.deepcopy(next(x for x in data["skills"] if x["id"] == "wstack.humanizer"))
         entry.update(id="wstack.plain-english", upstream="plain-english")
