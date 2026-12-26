@@ -99,7 +99,7 @@ It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement
 
 A writing rule matches a writing verb close to a manuscript or prose object, because words such as "draft", "figure" and "paper" are common in engineering requests.
 
-Every writing rule excludes one shared pattern for software work, `engineering` in `config/routing.toml`. It matches a verb that acts on a piece of software, as in "Fix the crash in pre-submission review" or "コードをレビューして". It also matches one particular pull request, and the text of an interface. The rules for drafts, reviews and figures exclude requests to run experiments too, so a request to research, implement and write up stays `research`.
+Every writing rule excludes one shared pattern for software work, `engineering` in `config/routing.toml`. It matches a verb that acts on a piece of software, as in "Fix the crash in pre-submission review" or "コードをレビューして". It also matches one particular pull request, and the text of an interface. All writing rules except the one for revisions also exclude requests to run experiments, so a request to research, implement and write up stays `research`.
 
 The tests hold more than 400 software and research requests that must keep the type they had before the writing rules, and requests about papers on software that must get a writing type. The pattern knows only the nouns it lists. A software request that names a paper and none of these nouns can still get a writing type, and `--type` corrects it.
 
