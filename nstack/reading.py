@@ -97,7 +97,7 @@ def load(argument):
 
 
 def check(kind, request, given):
-    """Return the reading, or raise a ValueError that names everything wrong with it."""
+    """Return the reading, or raise a ValueError that says what is wrong with it."""
     if given is None:
         raise ValueError(form(kind))
     problems = [*_shape(kind, given)] or [*_skills(given["skills"]), *_quotes(request, given)]

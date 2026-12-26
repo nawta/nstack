@@ -126,7 +126,7 @@ def run(args):
         others=[x for x in state.planned_before(plan,args.request) if x not in (args.supersedes,args.child_of)]
         if others:raise policy.PolicyConflict(f"Task {others[0]} for the same request can still run. Add --supersedes {others[0]} to replace it with this plan")
         if args.supersedes:
-            # The old task closes first, so that a failure after this line leaves no plan that can run and not two.
+            # The old task closes first. If the new one cannot be saved after that, neither can run, instead of both.
             state.supersede(args.supersedes);plan["supersedes"]=args.supersedes
         created=state.create_child(plan,args.request,args.child_of,args.step) if args.child_of else state.create(plan,args.request)
         created["resource_budget"]["limits"]=config.load(args.profile)["budget"]
