@@ -310,7 +310,7 @@ class RegistryValidationTests(unittest.TestCase):
     def test_host_status_must_match_the_upstream_record(self):
         self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.write")["status"].update(claude="unsupported"))
 
-    # The two tests below state what the four known skills do. A further skill does not have to be added to them.
+    # The tests that use this list state what the four known skills do. A further skill does not have to be added to them.
     KNOWN = [x for x in registry.query(provider="wstack") if x["upstream"] in WRITING]
 
     def test_permissions_follow_the_upstream_text(self):

@@ -9,7 +9,8 @@ import unicodedata
 from . import english, japanese, words
 from .words import DOCUMENT, EDITS, REPORTS
 
-# A ban on editing one of these rules out every edit. A ban that names any other known thing limits the edit.
+# A ban on editing one of these rules out every edit. A ban that names any other known thing
+# limits the edit, unless that is the very thing to be edited.
 WHOLE = ("whole", "file", "body", "paper", "prose", "finding", "answer", "reply")
 
 

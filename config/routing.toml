@@ -58,11 +58,11 @@ weight = 4
 # forms. A Japanese verb is the part that does not change (直 for 直して, 直さない).
 # Where two words overlap, the longer one counts, so 地図 is not a 図.
 
-# What a verb can act on.
 [nouns]
 paper = ["paper", "manuscript", "thesis", "dissertation", "preprint", "camera-ready", "camera ready", "論文", "原稿", "予稿", "修論", "卒論", "博論", "カメラレディ"]
 section = ["abstract", "introduction", "intro", "related work", "アブスト", "アブストラクト", "イントロ", "イントロダクション", "序論", "緒言", "関連研究", "考察", "要旨"]
-# Pieces of a paper that other texts have too. They need a paper in the request, or a verb that is only about text.
+# Pieces of a paper that other texts have too. Without a paper in the request, a number or a verb that
+# is only about text, the reading is unsure and an engineering rule that matches wins.
 piece = [
   "title", "subtitle", "heading", "section", "subsection", "chapter", "appendix", "footnote", "conclusion", "discussion", "limitation", "method", "methodology", "evaluation", "background", "contribution", "motivation", "acknowledgment", "acknowledgement",
   "タイトル", "題名", "見出し", "節", "章", "セクション", "付録", "脚注", "結論", "議論", "限界", "手法", "評価", "背景", "貢献", "謝辞", "本論", "概要", "構成", "章立て", "論旨",
@@ -145,7 +145,7 @@ other = [
 ]
 # Verbs that are only about text. "Rewrite the conclusion" needs no paper to be a writing request.
 text_only = ["redraft", "rewrite", "reword", "rephrase", "paraphrase", "revise", "shorten", "condense", "tighten", "draft", "polish", "proofread", "copyedit", "copy-edit", "humanize", "humanise", "書き直", "執筆", "改稿", "加筆", "推敲", "添削", "校正", "校閲", "リライト"]
-# A request that rules these out rules out an edit, a design, or a reply.
+# Ruling one of these out is a ban on edits or a limit on them. The words of `design` below do the same for designing a figure.
 edit = ["edit", "change", "modify", "alter", "touch", "rewrite", "revise", "update", "overwrite", "fix", "correct", "replace", "save", "apply", "paste", "modification", "revision", "rewriting", "tamper", "変更", "編集", "修正", "改変", "上書き", "書き換え", "書き直", "書き込", "手直し", "加筆", "改稿", "直", "なお", "変え", "変わ", "触", "さわ", "いじ", "弄", "加え", "入れ", "保存", "更新", "反映", "訂正", "差し替え", "貼り替え", "手"]
 # Hands a text over. With the user or a place as its goal it asks for the text and for no file.
 hand = ["show", "type", "dictate", "print", "post", "paste", "display", "output", "quote", "hand", "send", "give", "return", "put", "見せ", "読ませ", "示", "貼", "出", "表示", "書", "出力", "送", "載せ", "渡", "並べ", "作"]
@@ -187,7 +187,8 @@ japanese = [
   "禁止", "厳禁", "不要", "不可", "無用", "なしで", "なしに", "無しで", "抜きで", "抜き", "だめ", "ダメ", "駄目", "やめて", "避けて", "控えて", "遠慮", "ことなく", "見送", "お断り", "困", "ゼロで", "いらない", "要らない", "いりません", "要りません", "ではなく", "じゃなく", "の代わりに", "のかわりに", ]
 # Says "do not edit" by itself.
 japanese_unchanged = ["そのままに", "そのままで", "そのまま残", "そのまま保", "今のまま", "元のまま", "現状のまま", "原文のまま", "読み取り専用", "ノータッチ", "ドライラン", "据え置き", "状態を保", "凍結", "ロック"]
-# The same, only at the end of a clause. The code adds ず and な, which are parts of many words.
+# Like `japanese`, but only at the end of a clause. The code adds ず and な, which are parts of many words. Of these only
+# そのまま says "do not edit" by itself.
 japanese_final = ["ない", "なし", "そのまま", "NG"]
 # Look like one of these and rule nothing out.
 not_one = [

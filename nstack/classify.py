@@ -48,13 +48,12 @@ def _writing_flags(reading, selected, writing, prose_skills):
     manuscript = reading["paper"] or reading["reviews"] or any(ask["about"] in DOCUMENT for ask in asks)
     named = bool(reading["languages"])
     return {
-        # What the request gives permission for. A step that would do more is skipped or only reports.
+        # Without this permission a step that would edit the text only proposes the new text.
         "edits": bool(edits or revise) and not forbids["edit"],
         "figure_design": any(ask["about"] == "figure" and ask["action"] in (*EDITS, "propose") for ask in asks) and not forbids["design"],
         "revise": revise,
         "reply": not forbids["reply"] and not concerns_only,
         "reply_exists": bool(replies) and not drafts_reply,
-        # What it names.
         "manuscript": manuscript or selected != "prose-polish",
         "section_only": bool(writing) and all(ask["about"] in ("section", "prose") for ask in writing) and not reading["figures"],
         "figures": reading["figures"],

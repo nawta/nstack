@@ -427,8 +427,8 @@ def _ask(clause, lists, base, body, w):
 def _subject(phrase, w, question=False):
     """The noun phrase without what follows it: "the figures" in "the figures match", "Figure 2" in "Figure 2 legible".
 
-    A number ends a noun phrase. In a question or a statement the verb has more words after it, as in "does my
-    rebuttal answer it", unless all of them name software.
+    A number ends a noun phrase, and so does a verb that is its last word. In a question the verb can have more words
+    after it, as in "does my rebuttal answer it", but words that name software together stay together.
     """
     texts = _texts(phrase.tokens)
     if question and (size := next((i for i in range(len(texts), 0, -1) if _kind(texts[:i], w)[0] == "software"), 0)):
@@ -481,8 +481,6 @@ def _name_languages(clause, tokens, w):
             if not answer:
                 clause.languages.add(text)
 
-
-# ---- What a clause rules out ------------------------------------------------
 
 def _split(tokens, questioned, w):
     """The clauses of one segment: a negator can stand in the middle of it."""

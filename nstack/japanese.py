@@ -215,7 +215,7 @@ def _thing(chain, w):
 
 
 def _object(found, action, asks_back):
-    """The noun chain before the last を, が or に. In "XがYか確認して" it is X."""
+    """The noun chain that the verb acts on: the last one with を, or else with the next particle listed here. In "XがYか確認して" it is X."""
     known = [entry for entry in found if entry[1].kind not in (None, "fault", "finding") or entry[1].owner]
     if asks_back and known:
         return known[0]
