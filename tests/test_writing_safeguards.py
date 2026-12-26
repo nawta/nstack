@@ -175,5 +175,49 @@ class OrderTests(SafeguardCase):
         self.assertEqual(parallel.waves(state.create(plan, "x")["task_id"])["waves"], [["a"], ["c"]])
 
 
+class EvidenceTests(SafeguardCase):
+    def running(self, kind, step):
+        task = self.task("x", kind)
+        state.step_transition(task, "start", step, "test", force=True)
+        return task
+
+    def test_empty_values_do_not_close_a_writing_step(self):
+        for kind, step, field in (("paper-review", "figures", "review_findings"), ("prose-polish", "polish", "modified_files")):
+            for value in ("null", '""', '"  "', "[]", "{}", "[null]", '{"findings": []}'):
+                with self.subTest(step=step, value=value):
+                    task = self.running(kind, step)
+                    self.assertEqual(self.cli("state", "append", task, field, value)[0], 0)
+                    code, error = self.cli("step", "done", task, step)
+                    self.assertEqual(code, 2)
+                    self.assertIn("an empty value is not evidence", error)
+                    self.assertEqual(self.status(task, step), "running")
+
+    def test_a_negative_finding_closes_a_report(self):
+        for value in ('"no issues found"', '{"figures_checked": 4, "issues": []}', "0", "false"):
+            with self.subTest(value=value):
+                task = self.running("paper-review", "figures")
+                self.cli("state", "append", task, "review_findings", value)
+                self.assertEqual(self.cli("step", "done", task, "figures")[0], 0)
+
+    def test_an_empty_value_next_to_a_finding_does_no_harm(self):
+        task = self.running("paper-review", "figures")
+        for value in ("null", '"no issues found"', "{}"):
+            self.cli("state", "append", task, "review_findings", value)
+        self.assertEqual(self.cli("step", "done", task, "figures")[0], 0)
+
+    def test_unverified_with_a_note_still_closes_a_report(self):
+        task = self.running("paper-review", "figures")
+        self.cli("state", "append", task, "review_findings", "null")
+        self.assertEqual(self.cli("step", "done", task, "figures", "--unverified")[0], 2)
+        self.assertEqual(self.cli("step", "done", task, "figures", "--unverified", "--note", "no PDF")[0], 0)
+        self.assertEqual(state.summary(task)["unverified_done"][0]["note"], "no PDF")
+
+    def test_an_engineering_step_keeps_its_rule(self):
+        task = self.running("feature", "verify")
+        self.assertEqual(self.cli("step", "done", task, "verify")[0], 2)
+        self.cli("state", "append", task, "test_results", "null")
+        self.assertEqual(self.cli("step", "done", task, "verify")[0], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

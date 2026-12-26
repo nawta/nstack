@@ -114,8 +114,15 @@ def dotted_get(state, path):
     return value
 
 
+def _blank(value):
+    """True for null, an empty string, and a list or object that holds nothing else."""
+    if isinstance(value, (list, dict)): return all(map(_blank, value.values() if isinstance(value, dict) else value))
+    return value is None or isinstance(value, str) and not value.strip()
+
+
 def dotted_update(task_id, path, value, append=False, root=None, step=None):
     event_data = {"path": path}
+    if append and _blank(value): event_data["blank"] = True
     def change(state):
         if append:
             running = [key for key, status in state["step_status"].items() if status == "running"]
@@ -170,9 +177,12 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
             if not unverified and not no_changes:
                 history = events(task_id, root)
                 start = max(i for i, event in enumerate(history) if event["type"] == "step_start" and event["step"] == step)
-                fields = {e["data"].get("path") for e in history[start + 1:] if e["type"] == "state_append" and e.get("step") == step}
-                if needed and not fields.intersection(needed):
-                    raise EvidenceError(f"Step {step} needs evidence after step start: append {' or '.join(sorted(needed))}; or use --unverified --note <why>")
+                records = [e["data"] for e in history[start + 1:] if e["type"] == "state_append" and e.get("step") == step and e["data"].get("path") in needed]
+                # Only the steps of writing plans carry their own evidence list.
+                counted = [record for record in records if not ("evidence" in selected and record.get("blank"))]
+                if needed and not counted:
+                    hint = "; an empty value is not evidence, so if nothing was found, record what was checked and that no issues were found" if records else ""
+                    raise EvidenceError(f"Step {step} needs evidence after step start: append {' or '.join(sorted(needed))}; or use --unverified --note <why>{hint}")
             if no_changes and "modified_files" not in needed:
                 raise EvidenceError("--no-changes applies only to steps that edit files")
             if unverified: state.setdefault("unverified_done", []).append({"step": step, "note": note, "at": now()})
