@@ -60,7 +60,7 @@ Host agent executes each step through the upstream entry point
   - `kind`: `skill`, `playbook`, `mode` (one mode of a skill), `check` (a script inside a skill) or `builtin`
   - `capabilities`
   - `side_effects`: `edits_files`, `commits`, `pushes`, `opens_pr`, `merges`, `deploys`, `writes_memory`, `writes_memory_conditional`, `calls_paid_api`
-  - `inputs`, `outputs`, `permissions`, `done_when`
+  - `inputs`, `outputs`, `permissions`, `done_when`. A writing entry's permissions say whether it reads the network (`network_read`), writes a cache in the home folder (`writes_cache`) or runs a script that the skill ships (`runs_bundled_script`)
   - per-host `invoke` instructions
   - `status`: `available`, `degraded`, `unsupported` or `planned`
   - for writing skills: `upstream` (the key in `upstreams.json`), and where they apply `suits` (a condition on the flags of the request), `only_if_asked` (the upstream runs only on request) and `python_module` (a module that a script needs)
@@ -200,7 +200,7 @@ The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack st
   - A mode is called through its skill: `/paper-writing …` on Claude Code and `$paper-writing …` on Codex.
   - A check is a `python3` command with the absolute path of the installed script.
   - A skill that is installed only as a plugin is called by its plugin name, such as `/yomiyasu:yomiyasu`.
-  - NStack reads files only. It never runs a skill, script, hook or installer. When the host agent runs a paper-writing mode, that skill may fetch public writing guides from GitHub. The registry lists this as the `network_read` permission.
+  - NStack reads files only. It never runs a skill, script, hook or installer. When the host agent runs a paper-writing mode, that skill may run its own script, fetch public writing guides from GitHub and keep them in `~/.cache/paper-writing`. The registry lists this as the permissions `runs_bundled_script`, `network_read` and `writes_cache`.
 - **gbrain.**
   - `recall` runs `gbrain call search` and keeps hits whose frontmatter `project` matches, using the `where` filter that the live `search` schema supports.
   - `propose` writes save candidates into the task state.

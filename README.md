@@ -121,7 +121,8 @@ No profile sets `auto_push`, `auto_merge` or `auto_deploy` to true, and a test e
 | gstack leaf skills | available | available | unsupported by NStack | unsupported |
 | pstack playbooks | available; autopilot degraded | unsupported upstream; built-in fallback | available upstream; not wired by NStack | unsupported |
 | paper-writing (WStack) | available | available | unsupported upstream; built-in fallback | unsupported |
-| yomiyasu and humanizer (WStack) | available | available | available upstream; plans through the CLI only | unsupported |
+| yomiyasu (WStack) | available | available | degraded: listed by its upstream and untested there; plans through the CLI only | unsupported |
+| humanizer (WStack) | available | available | available upstream; plans through the CLI only | unsupported |
 | humanizer_academic (WStack) | available | unsupported upstream; another writing skill or built-in fallback | unsupported upstream; another writing skill or built-in fallback | unsupported |
 | GBrain memory | available if installed | available if installed | available via CLI | available via CLI |
 

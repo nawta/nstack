@@ -2765,7 +2765,9 @@
     ],
     "permissions": [
       "edits_files",
-      "network_read"
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
     ],
     "done_when": [
       "The requested text exists and every claim in it has evidence or a visible placeholder."
@@ -2813,7 +2815,9 @@
       "claim-to-evidence table"
     ],
     "permissions": [
-      "network_read"
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
     ],
     "done_when": [
       "Each key claim has evidence, a limit or a recorded gap."
@@ -2861,7 +2865,9 @@
     ],
     "permissions": [
       "edits_files",
-      "network_read"
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
     ],
     "done_when": [
       "Panel order, labels, encodings and caption are specified."
@@ -2908,7 +2914,9 @@
       "figure findings"
     ],
     "permissions": [
-      "network_read"
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
     ],
     "done_when": [
       "Each figure in scope is inspected or listed as not inspected."
@@ -2955,7 +2963,9 @@
       "prioritised findings"
     ],
     "permissions": [
-      "network_read"
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
     ],
     "done_when": [
       "Findings carry a priority, a location, evidence, a fix and a check."
@@ -3004,7 +3014,9 @@
     ],
     "permissions": [
       "edits_files",
-      "network_read"
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
     ],
     "done_when": [
       "Every agreed concern points to a changed passage."
@@ -3053,7 +3065,9 @@
       "reply text"
     ],
     "permissions": [
-      "network_read"
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
     ],
     "done_when": [
       "Every reviewer concern has a status and a reply."
@@ -3100,7 +3114,9 @@
       "presentation scores with examples"
     ],
     "permissions": [
-      "network_read"
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
     ],
     "done_when": [
       "Scores cover only papers that were read."
@@ -3149,7 +3165,9 @@
       "decision record"
     ],
     "permissions": [
-      "network_read"
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
     ],
     "done_when": [
       "Prompts, agenda and an empty decision record exist."
@@ -3194,7 +3212,9 @@
     "outputs": [
       "field, weights and criteria as JSON"
     ],
-    "permissions": [],
+    "permissions": [
+      "runs_bundled_script"
+    ],
     "done_when": [
       "The field and its criteria are recorded."
     ],
@@ -3238,7 +3258,9 @@
     "outputs": [
       "candidate keys, labels, notes and word hints by line"
     ],
-    "permissions": [],
+    "permissions": [
+      "runs_bundled_script"
+    ],
     "done_when": [
       "Each candidate is judged."
     ],
@@ -3283,7 +3305,9 @@
     "outputs": [
       "draft values beside award-paper ranges"
     ],
-    "permissions": [],
+    "permissions": [
+      "runs_bundled_script"
+    ],
     "done_when": [
       "Flagged values are confirmed on the page."
     ],
@@ -3331,7 +3355,8 @@
       "change notes and check record"
     ],
     "permissions": [
-      "edits_files"
+      "edits_files",
+      "runs_bundled_script"
     ],
     "done_when": [
       "The bundled check ran on the final text, or the reason it did not is stated."
@@ -3344,9 +3369,9 @@
     "status": {
       "claude": "available",
       "codex": "available",
-      "cursor": "available"
+      "cursor": "degraded"
     },
-    "notes": "Saves the final draft as a new file and check records in .yomiyasu/; replaces the source file only when asked to update it. Untested by upstream in Cursor.",
+    "notes": "Saves the final draft as a new file and check records in .yomiyasu/; replaces the source file only when asked to update it. Runs its own check scripts. Upstream lists Cursor and has not tested it there.",
     "suits": "japanese",
     "only_if_asked": {
       "phrases": [
@@ -3387,6 +3412,7 @@
     ],
     "permissions": [
       "edits_files",
+      "runs_bundled_script",
       "calls_paid_api"
     ],
     "done_when": [

@@ -208,6 +208,23 @@ class RegistryValidationTests(unittest.TestCase):
     def test_host_status_must_match_the_upstream_record(self):
         self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.write")["status"].update(claude="unsupported"))
 
+    def test_permissions_follow_the_upstream_text(self):
+        holds = {name: {x["id"].removeprefix("wstack.") for x in registry.query(provider="wstack") if name in x["permissions"]} for name in ("network_read", "writes_cache", "runs_bundled_script", "calls_paid_api")}
+        modes = {f"paper-writing.{x}" for x in ("write", "claims", "figures", "figure-audit", "review", "revision", "response", "compare", "peer")}
+        self.assertEqual(holds["network_read"], modes)
+        self.assertEqual(holds["writes_cache"], modes)
+        self.assertEqual(holds["runs_bundled_script"], modes | {"paper-writing.rubric", "paper-writing.preflight", "paper-writing.layout", "yomiyasu", "humanizer_academic"})
+        self.assertEqual(holds["calls_paid_api"], {"humanizer_academic"})
+
+    def test_permissions_must_agree_with_the_kind_and_the_side_effects(self):
+        self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.rubric").update(permissions=[]))
+        self.broken("skills", lambda s: self.entry(s, "wstack.humanizer")["permissions"].remove("edits_files"))
+        self.broken("skills", lambda s: self.entry(s, "wstack.humanizer_academic")["permissions"].remove("calls_paid_api"))
+
+    def test_a_host_that_the_upstream_has_not_tested_is_not_available(self):
+        self.assertEqual(registry.by_id("wstack.yomiyasu")["status"], {"claude": "available", "codex": "available", "cursor": "degraded"})
+        self.broken("upstreams", lambda u: u["yomiyasu"]["hosts"]["cursor"].pop("notes"))
+
     def test_side_effects_follow_the_upstream_text(self):
         edits = {x["id"] for x in registry.query(provider="wstack") if x["side_effects"]["edits_files"]}
         self.assertEqual(edits, {"wstack.paper-writing.write", "wstack.paper-writing.figures", "wstack.paper-writing.revision", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic"})

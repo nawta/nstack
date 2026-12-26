@@ -511,11 +511,13 @@ These facts come from reading the four checkouts at the pins in `registry/upstre
 
 Evidence: `paper-writing:README.md`, `paper-writing:tools/install.py`, `paper-writing:skills/paper-writing/SKILL.md`, `paper-writing:skills/paper-writing/scripts/upstream.py`, `yomiyasu:README.md`, `yomiyasu:skills/yomiyasu/SKILL.md`, `humanizer:README.md`, `humanizer:SKILL.md`, `humanizer_academic:README.md`, `humanizer_academic:SKILL.md`, `humanizer_academic:references/rebuild-mode.md`.
 
-Four of these facts shape the registry:
+These facts shape the registry:
 
 - The paper-writing installer puts the Codex skill in `~/.agents/skills`, not in `~/.codex/skills`. It makes a link to the clone, so moving the clone breaks the install.
+- Three skills run their own Python scripts: paper-writing (`rubric.py`, `preflight.py`, `layout.py` and `upstream.py`), yomiyasu (`yomiyasu_lint.py` and `yomiyasu_check.py`) and humanizer_academic (`humanizer_check.py` and `build_writer_prompt.py`). humanizer runs none.
+- yomiyasu names Cursor as a host and states that it was not tested there (`yomiyasu:README.md`).
 - yomiyasu runs only when the user names it or clearly asks for Japanese polishing with a skill (`yomiyasu:skills/yomiyasu/SKILL.md`, description).
 - humanizer may add facts that the draft does not contain (`humanizer:README.md`, Usage). The registry invocation limits it to the supplied text.
-- humanizer_academic is written for medical papers. Its rebuild mode deletes content that it finds redundant. The registry invocation asks for editing in place.
+- humanizer_academic is written for medical papers. Its rebuild mode deletes content that it finds redundant, and works best when a model of another family writes the text (`humanizer_academic:SKILL.md`, Choosing the method). The registry invocation asks for its method of editing in place, and the step carries the `paid_api` gate.
 
 yomiyasu, humanizer and humanizer_academic have MIT `LICENSE` files. The paper-writing repository has none at the pin.

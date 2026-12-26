@@ -410,6 +410,13 @@ class ProsePolishTests(WritingCase):
         self.assertEqual(self.polish("Use humanizer on my paper abstract")[0]["owner"], "wstack.humanizer")
         self.assertEqual(self.polish("humanizerを使ってこの文章を直して")[0]["owner"], "wstack.humanizer")
 
+    def test_yomiyasu_on_cursor_is_degraded_and_says_why(self):
+        self.install("yomiyasu", host="cursor")
+        step, plan = self.polish("yomiyasuで推敲して", "cursor")
+        self.assertEqual((step["owner"], step["status"], step["fallback_used"]), ("wstack.yomiyasu", "degraded", False))
+        self.assertIn("has not tested", step["reason"])
+        self.assertNotIn("missing_skills", plan)
+
     def test_plugin_name_reaches_the_plan(self):
         put_skill(self.home / ".claude/plugins/cache/yomiyasu/yomiyasu/3.6.1/skills/yomiyasu", "yomiyasu")
         self.assertTrue(self.polish("yomiyasuで推敲して")[0]["invoke"].startswith("/yomiyasu:yomiyasu "))

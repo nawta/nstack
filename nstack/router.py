@@ -142,6 +142,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             if module and details.get("wstack", {}).get("python_modules", {}).get(module) is False:
                 status = "degraded"
                 notes.append(f"{chosen['id']} needs {module}, which {sys.executable} cannot import ({chosen['module_install']}); if it stays missing, report the check as unavailable")
+            if chosen and "upstream" in chosen and chosen["status"][host] == "degraded":
+                notes.append(f"{chosen['id']} is degraded on {host}: {wstack.upstreams()[chosen['upstream']]['hosts'][host]['notes']}")
             reason = reason or "; ".join(notes)
         stop = list(raw.get("stop_before", []))
         if raw["id"] in ("open_pr", "release") and owner and owner["side_effects"]["commits"]:

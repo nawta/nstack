@@ -78,7 +78,7 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | wstack.paper-writing.rubric | available | available | unsupported | unsupported |
 | wstack.paper-writing.preflight | available | available | unsupported | unsupported |
 | wstack.paper-writing.layout | available | available | unsupported | unsupported |
-| wstack.yomiyasu | available | available | available | unsupported |
+| wstack.yomiyasu | available | available | degraded | unsupported |
 | wstack.humanizer_academic | available | unsupported | unsupported | unsupported |
 | wstack.humanizer | available | available | available | unsupported |
 
@@ -86,7 +86,7 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 
 PStack has no supported Codex adapter. NStack selects built-in agent work with the playbook done criteria. PStack autopilot is degraded on Claude Code because it depends on Cursor cloud agents and `/loop`. Gstack is not registered for Cursor; the built-in agent handles unavailable steps. RStack skill installation is degraded on Cursor; its CLI can still be used directly. Other Skills-compatible agents need a host adapter before registry entries become available.
 
-The paper-writing installer covers Claude Code, Codex and Antigravity, so its entries are unsupported on Cursor. humanizer_academic documents Claude Code and pasting into a chat, so it is unsupported on Codex and Cursor. yomiyasu lists Cursor as a host but has not tested rewriting there. Every writing step has a built-in owner: `builtin.write` for steps that edit, and `builtin.paper-check` or `builtin.review` for steps that report. The done criteria stay the same.
+The paper-writing installer covers Claude Code, Codex and Antigravity, so its entries are unsupported on Cursor. humanizer_academic documents Claude Code and pasting into a chat, so it is unsupported on Codex and Cursor. yomiyasu lists Cursor as a host and has not tested rewriting there, so it is degraded on Cursor and the step says why. Every writing step has a built-in owner: `builtin.write` for steps that edit, and `builtin.paper-check` or `builtin.review` for steps that report. The done criteria stay the same.
 
 NStack looks for writing skills in these folders under the home folder and under the project. It uses the first copy it finds:
 

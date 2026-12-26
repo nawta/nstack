@@ -98,7 +98,14 @@ def _validate_writing_skill(entry, pins):
         raise ValueError(f"{entry['id']}: needs a wstack upstream")
     if not _relative(entry["upstream_path"]) or not PurePosixPath(entry["upstream_path"]).is_relative_to(PurePosixPath(upstream["skill_path"]).parent):
         raise ValueError(f"{entry['id']}: upstream_path must be a file of the skill folder")
+    for effect in ("edits_files", "calls_paid_api"):
+        if entry["side_effects"][effect] != (effect in entry["permissions"]):
+            raise ValueError(f"{entry['id']}: side effects and permissions disagree on {effect}")
+    if entry["kind"] == "check" and "runs_bundled_script" not in entry["permissions"]:
+        raise ValueError(f"{entry['id']}: a check runs a script of the skill, so its permissions must say runs_bundled_script")
     for host, status in entry["status"].items():
+        if status == "degraded" and not upstream["hosts"][host].get("notes"):
+            raise ValueError(f"{entry['id']}: degraded on {host} needs a note in {entry['upstream']} that says why")
         supported = "locations" in upstream["hosts"][host]
         if supported != (status != "unsupported") or supported != bool(entry["invoke"][host]):
             raise ValueError(f"{entry['id']}: status or invocation on {host} disagrees with {entry['upstream']}")
