@@ -63,12 +63,12 @@ Host agent executes each step through the upstream entry point
   - `inputs`, `outputs`, `permissions`, `done_when`. A writing entry's permissions say whether it reads the network (`network_read`), writes a cache in the home folder (`writes_cache`) or runs a script that the skill ships (`runs_bundled_script`)
   - per-host `invoke` instructions
   - `status`: `available`, `degraded`, `unsupported` or `planned`
-  - for writing skills: `upstream` (the key in `upstreams.json`), and where they apply `suits` (a condition on the flags of the request), `only_if_asked` (the upstream runs only on request) and `python_module` (a module that a script needs)
+  - for writing skills: `upstream` (the key in `upstreams.json`), and where they apply `suits` (a condition on the flags of the request), `only_if_asked` (the upstream runs only on request), `python_module` (a module that a script needs) and `needs` (the other files that the entry runs or reads). An upstream can list `mode_files`, which every mode of the skill needs
 
   These annotations are NStack-maintained, because upstream frontmatter carries only names and descriptions.
 - `capabilities.json`: capability → ordered owner list per profile, and whether the capability is *exclusive*. Exclusive capabilities are `commit`, `open_pr`, `release`, `merge`, `memory_write` and `autonomous_control`; one task may have only one owner for each. A capability can also list the `evidence` that `step done` needs.
 
-  A writing capability has two more fields. `manuscript` is `report` or `edit`, and `done_when` holds the criteria that apply to every owner. `nstack registry validate` rejects three mistakes: a `report` capability with an owner that edits files, an `edit` capability with an owner that does not declare its edits, and a writing capability with no built-in owner.
+  A writing capability has two more fields. `manuscript` is `report` or `edit`, and `done_when` holds the criteria that apply to every owner. `nstack registry validate` rejects five mistakes: a `report` capability with an owner that edits files, an `edit` capability with an owner that does not declare its edits, a writing capability with no built-in owner, an owner that does not declare the capability, and evidence other than `review_findings` for a report or `modified_files` for an edit.
 
 Host detection checks real files:
 
@@ -77,7 +77,7 @@ Host detection checks real files:
 | gstack on Claude Code | `~/.claude/skills/gstack/<dir>/SKILL.md` |
 | gstack on Codex | `~/.codex/skills/gstack-<dir>/SKILL.md` |
 | pstack on Claude Code | the Claude plugin cache, found by searching `~/.claude/plugins` for `pstack/**/skills/poteto-mode/SKILL.md` |
-| WStack skills | `SKILL.md` in each folder that `locations` lists for the skill and host in `upstreams.json`, and the file that each entry's `upstream_path` names; see [compatibility.md](compatibility.md#fallbacks) |
+| WStack skills | `SKILL.md` in each folder that `locations` lists for the skill and host in `upstreams.json`, and every file that the entry needs; see [compatibility.md](compatibility.md#fallbacks) |
 | gbrain | `gbrain` on `PATH`, answering a `gbrain call search` health probe |
 
 ### Request, classifier and router (`nstack/request.py`, `nstack/classify.py`, `nstack/router.py`)
@@ -140,7 +140,7 @@ Bug fixes and refactorings never get product-discovery or design-review steps, b
   - a second child for a step already marked `running` is refused;
   - independent top-level tasks in one project may run in parallel;
   - `nstack status` reports a task as stale when its last event is older than `execution.stale_task_hours`, and `nstack close <task> --reason …` ends it.
-- **Approval gates.** Each step lists the actions that need approval: push, merge, deploy, destructive delete, paid API, memory write, budget increase, or use of the final test set. `auto_push`, `auto_merge` and `auto_deploy` default to false in every profile. A step whose owner has the side effect `calls_paid_api` always carries the `paid_api` gate, whatever the workflow file says. `nstack gate check <step>` exits non-zero when an unapproved action is pending. `nstack approve <action>` records the user's approval in the state with a timestamp.
+- **Approval gates.** Each step lists the actions that need approval: push, merge, deploy, destructive delete, paid API, memory write, budget increase, or use of the final test set. `auto_push`, `auto_merge` and `auto_deploy` default to false in every profile. A step whose owner has the side effect `calls_paid_api` always carries the `paid_api` gate, whatever the workflow file says. `nstack gate check <step>` exits non-zero when an unapproved action is pending. `nstack approve <action>` records the user's approval in the state with a timestamp. `paid_api` takes only `--by user`, and `step start` and `step done` exit 3 without it. NStack records the approval. It cannot tell who typed the command, so the host has to ask the user first.
 - **Protected settings.** `config/protected.toml` lists keys that self-improvement proposals may not loosen (for example `execution.auto_push`, `verification.require_tests`, `budget.*`, `memory.write_policy`). The proposal writer refuses any change that loosens them.
 
 ### Publication ownership
