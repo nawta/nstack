@@ -41,7 +41,8 @@ def detect(home, project, host):
         copies = _find(name, upstream, host, home, project) if supported(upstream, host) else []
         found[name] = {"supported": supported(upstream, host), "installed": bool(copies), "copies": copies}
         if copies:
-            call = f"{name}:{name}" if copies[0]["scope"] == "plugin" else name
+            plugin = upstream["hosts"][host].get("plugin", "").partition("@")[0]
+            call = f"{plugin}:{name}" if copies[0]["scope"] == "plugin" else name
             found[name]["invocation"] = paths[f"skill:{name}"] = prefix + call
         elif supported(upstream, host):
             found[name].update(install_hint(name, host))

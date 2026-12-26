@@ -3350,8 +3350,8 @@
     "suits": "japanese",
     "only_if_asked": {
       "phrases": [
-        "(?=[\\s\\S]*日本語)(?=[\\s\\S]*(?:推敲|校正|添削|読みやす))[\\s\\S]*スキル(?:で|を使)",
-        "(?=[\\s\\S]*\\bjapanese\\b)(?=[\\s\\S]*\\b(?:polish|proofread|edit|rewrite))[\\s\\S]*\\b(?:with|using|use) (?:a |an |the |your )?(?:[\\w-]+ ){0,2}skill\\b"
+        "(?=[\\s\\S]*日本語)(?=[\\s\\S]*(?:推敲|校正|添削|読みやす))[\\s\\S]*スキル(?:で|を使(?!わ))",
+        "(?=[\\s\\S]*\\bjapanese\\b)(?=[\\s\\S]*\\b(?:polish|proofread|edit|rewrite))[\\s\\S]*(?<!without )(?<!not )(?<!n't )\\b(?:with|using|use) (?:a |an |the |your )?(?:[\\w-]+ ){0,2}skill\\b"
       ],
       "reason": "upstream runs yomiyasu only when the request names it or asks for Japanese polishing with a skill; name yomiyasu to use it"
     }

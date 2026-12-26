@@ -182,7 +182,8 @@ class ProsePolishTests(WritingCase):
             with self.subTest(request=request):
                 self.assertEqual(self.polish(request)[0]["owner"], "wstack.yomiyasu")
         for request in ("この日本語の文章を推敲して", "Polish this Japanese paragraph", "yomiyasuは使わずに日本語の文章を推敲して",
-                        "Polish this Japanese paragraph without yomiyasu", "論文の英語を推敲して"):
+                        "Polish this Japanese paragraph without yomiyasu", "論文の英語を推敲して",
+                        "スキルを使わずに日本語の文章を推敲して", "Polish this Japanese paragraph without using a skill"):
             with self.subTest(request=request):
                 self.assertNotEqual(self.polish(request)[0]["owner"], "wstack.yomiyasu")
 
