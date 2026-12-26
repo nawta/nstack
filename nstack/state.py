@@ -104,7 +104,6 @@ def every(root=None):
 
 
 def request_id(request):
-    """What tells the same request."""
     words = request.split()
     return fingerprint(" ".join(words[1:] if words and words[0].lower() in CALLS else words))
 
@@ -177,7 +176,7 @@ def barred(item, tasks):
 
 
 def _not_ready(parent, step):
-    """Why no child may work for this step yet, as the error to raise, or None when the step could start now or runs."""
+    """Why no child may work for this step yet, as the error to raise, or None when it has its approvals and either runs or has every step before it over."""
     if parent["step_status"][step] != "running" and (unmet := _unmet(parent, step)):
         return StepDependencyError(f"Step {step} of the parent task {parent['task_id']} requires completed steps: {', '.join(unmet)}. Its child can work after them")
     if missing := policy.gate_check(parent, step):
@@ -190,7 +189,7 @@ def refusal(item, tasks, during=("active",)):
 
     This is the one rule, and every command that starts, schedules or performs something asks it. `during` names the
     statuses in which the command makes sense: an approval is what leads out of a blocked task. Commands that show a
-    task, write notes or evidence, or clean up do not ask.
+    task, write notes or evidence, end a running attempt, or clean up do not ask.
     """
     if why := barred(item, tasks):
         return policy.PolicyConflict(why)

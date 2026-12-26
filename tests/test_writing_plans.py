@@ -301,7 +301,7 @@ class NoTextDecidesTests(PlanCase):
             # Quotation marks of any kind, and a quotation of more than one sentence.
             *((f"Polish. Do not change the names in {opens}Methods.{closes} or the labels.", "Do not change") for opens, closes in ("“”", "‘’", "„“", "«»", "»«", "‹›", '""', "''", "``", "()", "[]", "「」", "『』", "〝〟")),
             ("「本文。要旨。」と書いた文は触らないで。", "と書いた文は触らないで。"),
-            # Abbreviations that no list has.
+            # Abbreviations, in the list of `SENTENCE_END` or not, and question marks inside a sentence.
             ("Shorten it. Please don’t edit Fig. 2 or its caption.", "Please don’t edit Fig."),
             ("Do not change Assump. A or the name of Univ. Tokyo.", "Do not change Assump."),
             ("Do not change the sections Who? What? and How?", "Do not change the sections Who?"),

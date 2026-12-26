@@ -55,7 +55,7 @@ OTHERS = {("research", "validate"), ("research", "verify-frozen"), ("research", 
           ("install",), ("uninstall",), ("doctor",), ("memory", "status"), ("memory", "forget"), ("lock", "release"), ("lock", "status"), ("retro",)}
 
 
-# The commands of WORKS that write files outside the state directory. The leases of `lock` are in the home folder.
+# The commands of WORKS that can write in the project: the files of an experiment, or a worktree and its branch. The leases of `lock` are in the home folder.
 WRITES_FILES = {("worktree", "add"), *(command for command in WORKS if command[0] == "research")}
 SPEC = """question = "q"
 hypotheses = ["h"]
@@ -402,7 +402,7 @@ class FileTests(RuleCase):
             return task, "open_pr", state.next_step(state.get(task))
 
         def feedback():
-            # The step that polishes is not in the plan, and its owner is the paid skill.
+            # The plan skips the step that polishes, and the owner of that step is the paid skill.
             task = self.task(document="paper", text="feedback", language="en")
             self.assertEqual(next(x for x in state.get(task)["selected_skills"] if x["id"] == "polish")["owner"], "wstack.humanizer_academic")
             return task, "polish", "polish_feedback"
