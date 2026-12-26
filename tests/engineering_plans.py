@@ -1,17 +1,19 @@
 """Plans for software and research requests, the same ones for whichever `nstack` Python imports.
 
 The fixture tests/fixtures/engineering_plans.json holds what 9574a9b does, the last version without writing skills:
-its plan for each task type, and the type, the confidence and the plan that it gives to each request of
-engineering_requests.txt and writing_requests.txt when nobody names a type. To record a version, run this file with
-a checkout of that version first on the path:
+the rules of its classifier, its plan for each task type, and the type, the confidence and the plan that it gives to
+each request of engineering_requests.txt and writing_requests.txt when nobody names a type. To record a version, run
+this file with a checkout of that version first on the path:
 
     PYTHONPATH=<checkout> python3 tests/engineering_plans.py > tests/fixtures/engineering_plans.json
 """
 import json
 import tempfile
+import tomllib
 from pathlib import Path
 
 from nstack import registry, router
+from nstack.paths import repo_root
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 TYPES = ("product-development", "feature", "bug-fix", "performance", "autonomous", "refactoring", "research", "investigation", "review-only")
@@ -44,6 +46,11 @@ def _steps(plan, folder):
     return json.loads(json.dumps(plan["steps"]).replace(folder, "<playbooks>"))
 
 
+def rules():
+    """The patterns and the weights that choose a type."""
+    return tomllib.loads((repo_root() / "config/routing.toml").read_text(encoding="utf-8"))["rules"]
+
+
 def plans():
     """Every step of every plan as the caller sees it, by host, installed providers, request and task type."""
     with tempfile.TemporaryDirectory() as folder:
@@ -69,10 +76,10 @@ def unforced():
 
 
 def read(text):
-    """The two parts of a recorded fixture, in the forms that plans() and unforced() return."""
+    """The parts of a recorded fixture, in the forms that rules(), plans() and unforced() return."""
     recorded = json.loads(text)
     steps = lambda numbers: [recorded["steps"][number] for number in numbers]
-    return ({key: steps(numbers) for key, numbers in recorded["plans"].items()},
+    return (recorded["rules"], {key: steps(numbers) for key, numbers in recorded["plans"].items()},
             {request: (kind, confidence, steps(numbers)) for request, (kind, confidence, numbers) in recorded["requests"].items()})
 
 
@@ -90,4 +97,5 @@ if __name__ == "__main__":
 
     by_type = {name: numbered(steps) for name, steps in plans().items()}
     by_request = {request: [kind, confidence, numbered(steps)] for request, (kind, confidence, steps) in unforced().items()}
-    print('{"steps": [\n' + ",\n".join(lines) + f'\n],\n"plans": {table(by_type)},\n"requests": {table(by_request)}}}')
+    listed = {"rules": [json.dumps(rule, ensure_ascii=False) for rule in rules()], "steps": lines}
+    print("{" + "".join(f'"{name}": [\n' + ",\n".join(items) + "\n],\n" for name, items in listed.items()) + f'"plans": {table(by_type)},\n"requests": {table(by_request)}}}')

@@ -1,4 +1,15 @@
-{"steps": [
+{"rules": [
+{"type": "autonomous", "patterns": ["\\bovernight\\b", "\\bautonomous(ly)?\\b", "while i sleep", "land the stack", "without me", "自律", "寝て", "寝る", "放置"], "weight": 12},
+{"type": "research", "patterns": ["研究", "新規性", "実験計画", "仮説", "\\bresearch\\b", "\\bexperiments?\\b", "\\bhypothes[ie]s\\b", "\\bnovelty\\b", "\\bablation\\b"], "weight": 8},
+{"type": "product-development", "patterns": ["new product", "from scratch", "\\bmvp\\b", "new app\\b", "新しい製品", "新規プロダクト", "プロダクトを作", "サービスを作", "アプリを作"], "weight": 8},
+{"type": "refactoring", "patterns": ["\\brefactor", "clean ?up", "dead code", "\\bsimplify\\b", "\\brestructure\\b", "\\bdecouple\\b", "legacy adapter", "リファクタ", "整理", "共通化", "デッドコード"], "weight": 7},
+{"type": "review-only", "patterns": ["review (my|the|this) (diff|pr|change|code)", "code review", "\\breview\\b.*\\b(pr|diff)\\b", "レビューして", "レビューを", "査読"], "weight": 7},
+{"type": "performance", "patterns": ["\\bperformance\\b", "\\bspeed( up)?\\b", "\\blatency\\b", "\\bbenchmark", "\\bfaster\\b", "\\bslow(er|ness)?\\b", "\\bthroughput\\b", "\\boptimi[sz]e", "memory usage", "推論速度", "高速", "速く", "遅い", "最適化", "メモリ使用量"], "weight": 6},
+{"type": "bug-fix", "patterns": ["\\bbugs?\\b", "\\bfix(es|ed)?\\b", "\\bcrash(es|ing)?\\b", "\\bbroken\\b", "\\berrors?\\b", "\\bregression\\b", "\\bflaky\\b", "\\bfails?\\b", "\\bfailing\\b", "バグ", "不具合", "直して", "修正して", "エラー", "落ちる", "動かない"], "weight": 5},
+{"type": "investigation", "patterns": ["how does", "how do", "^why\\b", "\\bwhy (is|does|do)\\b", "\\bexplain\\b", "\\binvestigate\\b", "where is", "what (is|does)", "調査", "仕組み", "どう動", "なぜ", "説明して", "教えて"], "weight": 5},
+{"type": "feature", "patterns": ["\\bimplement", "\\bfeature\\b", "\\bissue\\b", "\\badd\\b", "\\bcreate\\b", "\\bbuild\\b", "\\bsupport\\b", "\\bwrite (a|an|the)\\b", "\\bnew (endpoint|command|option|flag|page|screen)\\b", "\\bexport\\b", "実装", "機能", "追加", "作って", "作成", "対応して", "導入"], "weight": 4}
+],
+"steps": [
 {"id": "recall", "capability": "memory_read", "owner": "gbrain.recall", "provider": "gbrain", "kind": "skill", "status": "available", "invoke": "Use gbrain recall with project isolation", "brief": "Complete recall and report evidence.", "stop_before": [], "gates": [], "done_when": ["Report outcome with evidence."], "requires": [], "fallback_used": false, "reason": ""},
 {"id": "discovery", "capability": "product_discovery", "owner": "gstack.office-hours", "provider": "gstack", "kind": "skill", "status": "available", "invoke": "/office-hours", "brief": "Complete discovery and report evidence. If this skill offers to save to GBrain, decline; record candidates with nstack memory propose instead.", "stop_before": [], "gates": [], "done_when": ["Report outcome with evidence."], "requires": ["recall"], "fallback_used": false, "reason": ""},
 {"id": "architecture", "capability": "architecture_review", "owner": "gstack.plan-eng-review", "provider": "gstack", "kind": "skill", "status": "available", "invoke": "/plan-eng-review", "brief": "Complete architecture and report evidence. If this skill offers to save to GBrain, decline; record candidates with nstack memory propose instead.", "stop_before": [], "gates": [], "done_when": ["Report outcome with evidence."], "requires": ["discovery"], "fallback_used": false, "reason": ""},
