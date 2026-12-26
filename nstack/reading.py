@@ -104,7 +104,7 @@ APOSTROPHES = str.maketrans(dict.fromkeys("’‘‛ʼ′´`", "'"))
 # such as "Fig.", and not before a small letter, a digit or a comma. A line break does not end a sentence. An empty line
 # does, unless a colon stands before it or a list after it.
 CLOSING = r""")\]}"'」』）】"""
-GOES_ON = rf"[{CLOSING}]* [^\S\n]* \n? [^\S\n]* [a-z0-9,;]"
+GOES_ON = rf"[{CLOSING}]*+ [^\S\n]*+ (?: \n [^\S\n]*+ )?+ [a-z0-9,;]"
 SENTENCE_END = re.compile(rf"""
     (?<![A-Za-z]) (?i: figs? | eqs? | eqns? | secs? | sect | tabs? | refs? | nos? | vols? | chs? | chap | app | appx | suppl? | algs? | thm | def | prop | lem | cor
       | vs | cf | e\.?g | i\.?e | etc | al | approx | ca | resp | incl | excl | esp | max | min | avg | a\.?k\.?a | pp? | eds? | dr | mrs? | ms | prof | st | inc | ltd | co | corp | jr | sr | [a-z] ) \.
