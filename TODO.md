@@ -10,8 +10,8 @@
 - The skill should make the agent record events as each step runs. Claude Code recorded them all at the end and skipped `budget check` and `memory propose`.
 - Run the benchmark study (docs/roadmap.md Phase 5). This needs the user's approval because it uses paid model quota.
 - RStack novelty-check, statistical-review, research-retro.
-- Run a writing plan on a real host with the WStack skills installed. Writing plans have only been tested with fake installs and with the pinned upstream checkouts linked into a temporary home.
-- Measure how well a host fills in the reading, on requests that it has not seen. No test covers this, because NStack cannot check whether a reading is right.
+- Run a writing plan on a real host with yomiyasu, humanizer and humanizer_academic installed. The runs so far had the paper-writing skill only, so no step used the other three and no `paid_api` gate was met.
+- Measure how well a host fills in the reading, on requests that it has not seen. Six runs on three requests are all there is, and no test can cover this, because NStack cannot check whether a reading is right.
 - GPU sampling for budgets; CI.
 
 ## For the user

@@ -298,7 +298,7 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 | Conflict detection, recursion guard, approval gates, protected settings | implemented; gates are advisory |
 | Task state, events, checkpoints, resume | implemented |
 | gstack, pstack and host adapters | implemented |
-| WStack detection, routing and writing workflows | implemented; not yet run on a real host |
+| WStack detection, routing and writing workflows | implemented; six runs on two real hosts with the paper-writing skill only |
 | The host's reading of a writing request | form, checks and grants implemented; how well a host fills in the form is not measured |
 | gbrain adapter (recall, propose, approved commit) | implemented |
 | Installer, uninstaller, doctor | implemented |
