@@ -11,7 +11,8 @@ last commit without writing rules. The checks are:
 import unittest
 from pathlib import Path
 
-from nstack import router
+from nstack import cli, request, router
+from nstack.classify import WRITING_TYPES
 from tests.writing_fixtures import WRITING, WritingCase
 
 ROWS = [(line.split("\t") + [""])[:4] for line in (Path(__file__).parent / "fixtures/writing_plans.tsv").read_text(encoding="utf-8").splitlines()]
@@ -126,6 +127,43 @@ class ConfidenceTests(PlanCase):
             with self.subTest(request=text):
                 self.assertEqual(self.confidence(text), (kind, "low"))
         self.assertEqual(self.confidence("Review my paper and list the typos"), ("paper-review", "high"))
+
+
+class HostRestrictionTests(PlanCase):
+    TEXT = "Polish the English in my paper"
+
+    def test_no_edit_turns_every_editing_step_into_a_proposal(self):
+        self.assertEqual(self.edits(self.plan(self.TEXT)), ["polish"])
+        for kind in WRITING_TYPES:
+            with self.subTest(kind=kind):
+                self.assertEqual(self.edits(self.plan("Fix Figure 1 and polish the whole paper with yomiyasu", type=kind, no_edit=True)), [])
+
+    def test_without_keeps_a_skill_out(self):
+        for without, owner in (([], "wstack.humanizer_academic"), (["humanizer_academic"], "wstack.paper-writing.write"), (["humanizer_academic", "paper-writing", "humanizer"], "builtin.write")):
+            with self.subTest(without=without):
+                self.assertEqual(self.active(self.plan(self.TEXT, without=without))["polish"]["owner"], owner)
+
+    def test_the_flags_never_lift_a_restriction_of_the_request(self):
+        plan = self.plan(self.TEXT + ". Do not edit the file and do not use humanizer_academic.", no_edit=False, without=["humanizer"])
+        self.assertEqual(self.edits(plan), [])
+        self.assertEqual(self.active(plan)["polish"]["owner"], "wstack.paper-writing.write")
+        self.assertEqual(request.restrict(request.read("Polish my abstract without any skills"), without=["yomiyasu"])["forbids"]["skills"], "all")
+
+    def test_the_command_line_takes_both_flags(self):
+        args = cli.parser().parse_args(["plan", self.TEXT, "--no-save", "--no-edit", "--without", "humanizer_academic", "--without", "paper-writing"])
+        plan, code = cli.run(args)
+        self.assertEqual((code, self.edits(plan), self.active(plan)["polish"]["owner"]), (0, [], "wstack.humanizer"))
+        with self.assertRaisesRegex(ValueError, "Unknown writing skill: nope"):
+            self.plan(self.TEXT, without=["nope"])
+
+    def test_no_edit_says_when_it_cannot_help(self):
+        self.assertIn("--no-edit has no effect on a bug-fix plan", self.plan("Fix the parser bug", no_edit=True)["warnings"][-1])
+        self.assertEqual(self.plan("Fix the parser bug")["warnings"], [])
+
+    def test_the_skill_tells_the_host_to_compare_the_plan_with_the_request(self):
+        first = next(line for line in (Path(__file__).resolve().parents[1] / "skills/nstack/SKILL.md.tmpl").read_text(encoding="utf-8").splitlines() if line.startswith("1. "))
+        for words in ("compare the plan", "--no-edit", "--without <skill>", "--type <type>"):
+            self.assertIn(words, first)
 
 
 if __name__ == "__main__":

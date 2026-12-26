@@ -43,7 +43,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     if host not in registry.HOSTS:
         raise ValueError(f"Unknown host: {host}")
     cfg = config.load(profile, overrides.get("state_root"))
-    reading = requests.read(request)
+    reading = requests.restrict(requests.read(request), overrides.get("no_edit", False), overrides.get("without", ()))
     classification = classify(request, overrides.get("type"), reading)
     workflow = tomllib.loads((repo_root() / f"workflows/{classification['task_type']}.toml").read_text())
     if availability is None:
@@ -166,6 +166,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     plan = {"task_type":classification["task_type"],"classification":classification,"profile":cfg["profile"],"host":host,"steps":steps,"skipped_steps":skipped,"warnings":warnings}
     if missing:
         plan["missing_skills"] = [{"skill": name, "steps": step_ids, **wstack.install_hint(name, host, details.get("wstack"))} for name, step_ids in missing.items()]
+    if overrides.get("no_edit") and "edits" not in classification["flags"]:
+        warnings.append(f"--no-edit has no effect on a {classification['task_type']} plan, because only writing plans say which steps edit files")
     conflicts = policy.check_conflicts(plan)
     if conflicts:
         plan["warnings"].append({"policy_conflicts":conflicts})
