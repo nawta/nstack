@@ -110,14 +110,14 @@ GRANTED = {
 
 # What each invocation of a skill has to leave out in so many words, and what the rest of it may not mention. A test
 # removes the first from the invocation and looks for the second, so that nobody adds work to it unnoticed.
-REPLY, FIGURE, OTHER_PAPERS = r"(?i)repl|respon|rebut|answer", r"(?i)figure|caption|teaser|artwork|tables", r"(?i)compar"
+REPLY, FIGURE, OTHER_PAPERS = r"(?i)repl|respon|rebut|answer", r"(?i)figure|caption|teaser|artwork|tables", r"(?i)compar|layout|exemplar|award"
 UNCHANGED = "Leave the manuscript unchanged"
 LEFT_OUT = {
     "claim_evidence": ((UNCHANGED,), (REPLY, FIGURE, OTHER_PAPERS)),
     "manuscript_writing": ((), (REPLY, FIGURE, OTHER_PAPERS)),
     "figure_design": ((), (REPLY, OTHER_PAPERS)),
-    "figure_audit": ((UNCHANGED,), (REPLY, OTHER_PAPERS)),
-    "manuscript_review": ((UNCHANGED,), (REPLY, FIGURE, OTHER_PAPERS)),
+    "figure_audit": ((UNCHANGED, "Do not run layout.py"), (REPLY, OTHER_PAPERS)),
+    "manuscript_review": ((UNCHANGED, "Do not run layout.py", "do not measure the manuscript against the exemplars", "compare it with no other paper"), (REPLY, FIGURE, OTHER_PAPERS)),
     "writing_comparison": ((UNCHANGED,), (REPLY, FIGURE)),
     "peer_review_session": ((UNCHANGED,), (REPLY, FIGURE, OTHER_PAPERS)),
     "reviewer_concerns": ((UNCHANGED, "Write no reply text"), (REPLY, FIGURE, OTHER_PAPERS)),
@@ -216,22 +216,28 @@ class ContractTests(PlanCase):
         self.assertIn("Polish the passages that the request names", steps["polish"]["brief"])
         self.assertIn("Change only the text of the manuscript,", self.active(self.build("paper-revision", manuscript="revise"))["revise"]["brief"])
 
-    def test_an_invocation_says_what_it_leaves_out_and_asks_for_nothing_else(self):
-        seen = set()
-        for kind, changes, _ in CONTRACT:
-            for name, step in self.active(self.build(kind, **changes)).items():
-                if step["kind"] not in ("skill", "mode"):
-                    continue
-                seen.add(step["capability"])
-                left_out, not_mentioned = LEFT_OUT[step["capability"]]
-                rest = step["invoke"].removesuffix("Return the result in your answer and change no file.")
-                with self.subTest(kind=kind, reading=changes, step=name, invoke=step["invoke"]):
-                    for phrase in left_out:
-                        self.assertIn(phrase, rest)
-                        rest = rest.replace(phrase, "")
-                    for work in not_mentioned:
-                        self.assertNotRegex(rest, work)
-        self.assertEqual(seen, set(LEFT_OUT))
+    def test_an_invocation_says_what_it_leaves_out_and_asks_for_nothing_else_on_every_host(self):
+        capabilities = set()
+        for host in registry.HOSTS:
+            self.install(*WRITING, host=host)
+            found, owners = self.detect(host), set()
+            for kind, changes, _ in CONTRACT:
+                for name, step in self.active(self.plan(kind, host=host, found=found, **changes)).items():
+                    if step["kind"] not in ("skill", "mode"):
+                        continue
+                    owners.add(step["owner"])
+                    capabilities.add(step["capability"])
+                    left_out, not_mentioned = LEFT_OUT[step["capability"]]
+                    rest = step["invoke"].removesuffix("Return the result in your answer and change no file.")
+                    with self.subTest(host=host, kind=kind, reading=changes, step=name, invoke=step["invoke"]):
+                        for phrase in left_out:
+                            self.assertIn(phrase, rest)
+                            rest = rest.replace(phrase, "")
+                        for work in not_mentioned:
+                            self.assertNotRegex(rest, work)
+            with self.subTest(host=host):
+                self.assertEqual(owners, {entry["id"] for entry in registry.query(provider="wstack") if entry["kind"] in ("skill", "mode") and entry["status"][host] in ("available", "degraded")})
+        self.assertEqual(capabilities, set(LEFT_OUT))
 
     def test_a_revision_leaves_out_the_reply_and_the_figures_whoever_owns_it(self):
         for found in (self.found, self.detect("cursor")):

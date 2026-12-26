@@ -2984,8 +2984,8 @@
       "Each figure in scope is inspected or listed as not inspected."
     ],
     "invoke": {
-      "claude": "{skill} Use the figures mode to inspect the existing figures, tables and captions. Leave the manuscript unchanged.",
-      "codex": "{skill} Use the figures mode to inspect the existing figures, tables and captions. Leave the manuscript unchanged.",
+      "claude": "{skill} Use the figures mode to inspect the existing figures, tables and captions. Do not run layout.py. Leave the manuscript unchanged.",
+      "codex": "{skill} Use the figures mode to inspect the existing figures, tables and captions. Do not run layout.py. Leave the manuscript unchanged.",
       "cursor": null
     },
     "status": {
@@ -3038,8 +3038,8 @@
       "Findings carry a priority, a location, evidence, a fix and a check."
     ],
     "invoke": {
-      "claude": "{skill} Use the review mode. Leave the manuscript unchanged.",
-      "codex": "{skill} Use the review mode. Leave the manuscript unchanged.",
+      "claude": "{skill} Use the review mode. Do not run layout.py, do not measure the manuscript against the exemplars, and compare it with no other paper: separate steps do that when the user wants it. Leave the manuscript unchanged.",
+      "codex": "{skill} Use the review mode. Do not run layout.py, do not measure the manuscript against the exemplars, and compare it with no other paper: separate steps do that when the user wants it. Leave the manuscript unchanged.",
       "cursor": null
     },
     "status": {
@@ -3047,7 +3047,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode review. May look up public bibliographic records."
+    "notes": "Upstream mode review. May look up public bibliographic records. By itself the mode also runs layout.py on a draft PDF and reads the exemplars, which are measured from other papers, so the invocation leaves this to the layout and compare steps."
   },
   {
     "id": "wstack.paper-writing.revision",

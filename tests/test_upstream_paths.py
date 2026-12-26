@@ -77,6 +77,17 @@ class UpstreamPathTests(unittest.TestCase):
             with self.subTest(upstream=name):
                 self.assertEqual(problems(name, checkout), [])
 
+    def test_the_review_names_the_comparisons_that_the_pinned_mode_makes_by_itself(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        folder = (Path(checkout) / PINS["paper-writing"]["skill_path"]).parent
+        invoke = next(entry["invoke"]["claude"] for entry in ENTRIES if entry["id"] == "wstack.paper-writing.review")
+        for file, orders, named in (("SKILL.md", 'For a draft PDF run `python3 "$SKILL/scripts/layout.py"', "Do not run layout.py"), ("references/review.md", "(exemplars.md)", "do not measure the manuscript against the exemplars")):
+            with self.subTest(file=file):
+                self.assertIn(orders, (folder / file).read_text())
+                self.assertIn(named, invoke)
+
 
 class WritingUpstreamCheckTests(unittest.TestCase):
     """The check itself, run on fake checkouts, so that it is covered without the network."""
