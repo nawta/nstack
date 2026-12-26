@@ -273,15 +273,22 @@ class InputTests(LockCase):
     """A command reads what it was given before it takes the lock, and takes everything about the task under it."""
 
     def fed(self, command, content, change):
-        """The answer of a command whose file is a pipe, when the task changes before the pipe has its content."""
-        pipe = self.root / "pipe"
-        pipe.unlink(missing_ok=True)
-        os.mkfifo(pipe)
-        answer = self.pool.submit(self.cli, *(str(pipe) if x == "PIPE" else f"@{pipe}" if x == "@PIPE" else x for x in command))
-        with pipe.open("w") as writer:  # This waits until the command reads.
+        """The answer of a command that waits for the content of the file it was given, when the task changes in the meantime."""
+        file, read, asked, go = self.root / "input", Path.read_text, threading.Event(), threading.Event()
+        file.write_text(content)
+
+        def late(path, *args, **options):
+            if path == file:
+                asked.set()
+                go.wait(20)
+            return read(path, *args, **options)
+
+        with patch.object(Path, "read_text", late):
+            answer = self.pool.submit(self.cli, *(str(file) if x == "FILE" else f"@{file}" if x == "@FILE" else x for x in command))
+            self.assertTrue(asked.wait(20), "the command does not read its input")
             change()
-            writer.write(content)
-        return answer.result(20)
+            go.set()
+            return answer.result(20)
 
     def test_a_command_that_waits_for_its_input_works_for_the_task_as_it_is_afterwards(self):
         def replace(task): return lambda: self.task(old=task)
@@ -289,17 +296,17 @@ class InputTests(LockCase):
 
         parent = self.task(text="edit")
         child = self.child(parent, "polish", text="edit")[1]
-        for label, make, command, content, change, reason in (
-            ("repro", lambda: self.ready(("research", "repro")), ("research", "repro", TASK, "--commands-file", "PIPE"), "python train.py\n", replace, "replaced by a later plan"),
-            ("waves", self.task, ("parallel", "waves", TASK, "--files-json", "PIPE"), "{}", replace, "replaced by a later plan"),
-            ("waves of a child", lambda: child, ("parallel", "waves", TASK, "--files-json", "PIPE"), "{}", parent_replaced, "replaced by a later plan"),
-            ("plan", self.task, ("plan", "Polish its first line", "--type", "prose-polish", "--reading", "@PIPE", "--child-of", TASK, "--step", "polish"), json.dumps(least("prose-polish")), replace, "replaced by a later plan"),
+        for label, make, command, content, change in (
+            ("repro", lambda: self.ready(("research", "repro")), ("research", "repro", TASK, "--commands-file", "FILE"), "python train.py\n", replace),
+            ("waves", self.task, ("parallel", "waves", TASK, "--files-json", "FILE"), "{}", replace),
+            ("waves of a child", lambda: child, ("parallel", "waves", TASK, "--files-json", "FILE"), "{}", parent_replaced),
+            ("plan", self.task, ("plan", "Polish its first line", "--type", "prose-polish", "--reading", "@FILE", "--child-of", TASK, "--step", "polish"), json.dumps(least("prose-polish")), replace),
         ):
             task = make()
             with self.subTest(command=label):
                 code, error = self.fed([task if x == TASK else x for x in command], content, change(task))
                 self.assertEqual(code, 2, error)
-                self.assertIn(reason, error)
+                self.assertIn("replaced by a later plan", error)
                 self.assertEqual(list(self.root.rglob("repro.json")), [])
 
     def test_a_record_goes_to_the_experiment_of_the_task_and_nowhere_else(self):
@@ -315,7 +322,7 @@ class InputTests(LockCase):
             self.assertEqual(self.cli("research", "init", task, "--dir", str(other))[0], 1)
             spec.write_text("seeds = [123]\n" + spec.read_text())
 
-        self.assertEqual(self.fed(("research", "repro", task, "--commands-file", "PIPE"), "python train.py\n", change), (0, ""))
+        self.assertEqual(self.fed(("research", "repro", task, "--commands-file", "FILE"), "python train.py\n", change), (0, ""))
         self.assertEqual((other / "repro.json").read_text(), "theirs\n")
         record = json.loads((self.folder(task) / "repro.json").read_text())
         self.assertEqual((record["seeds"], record["commands"]), ([123], ["python train.py"]))
