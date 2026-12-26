@@ -176,16 +176,18 @@ class OrderTests(SafeguardCase):
 
 
 class EvidenceTests(SafeguardCase):
-    def running(self, kind, step):
-        task = self.task("x", kind)
+    def running(self, kind, step, request="x"):
+        task = self.task(request, kind)
         state.step_transition(task, "start", step, "test", force=True)
         return task
 
     def test_empty_values_do_not_close_a_writing_step(self):
-        for kind, step, field in (("paper-review", "figures", "review_findings"), ("prose-polish", "polish", "modified_files")):
+        # A polish step edits only when the request asks for a change, so its request has to say so.
+        for kind, step, field, request in (("paper-review", "figures", "review_findings", "x"),
+                                           ("prose-polish", "polish", "modified_files", "Polish this paragraph")):
             for value in ("null", '""', '"  "', "[]", "{}", "[null]", '{"findings": []}'):
                 with self.subTest(step=step, value=value):
-                    task = self.running(kind, step)
+                    task = self.running(kind, step, request)
                     self.assertEqual(self.cli("state", "append", task, field, value)[0], 0)
                     code, error = self.cli("step", "done", task, step)
                     self.assertEqual(code, 2)

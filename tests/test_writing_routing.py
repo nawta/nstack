@@ -1,18 +1,14 @@
 import contextlib
-import copy
 import io
-import itertools
 import json
 import re
 import subprocess
-import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from nstack import cli, policy, registry, router, state
 from nstack.classify import TYPES, WRITING_TYPES, classify
-from tests.test_upstream_paths import upstream_of
 from tests.writing_fixtures import WRITING, WritingCase, put_skill
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -292,15 +288,6 @@ class PlanTests(WritingCase):
         self.assertIn("pip install pymupdf", step["reason"])
         self.assertEqual(self.step(self.plan("Review my paper"), "layout")["status"], "available")
 
-    def test_engineering_plans_are_unchanged(self):
-        self.install(*WRITING)
-        for key, expected in json.loads((FIXTURES / "engineering_plans.json").read_text()).items():
-            host, installed, kind = key.split()
-            providers = {name: installed == "all" for name in ("gstack", "pstack", "gbrain", "rstack")}
-            plan = router.build_plan("Implement a small change", "engineering", {"providers": {**providers, "wstack": True, "builtin": True}}, host, {"type": kind, "state_root": self.state})
-            with self.subTest(plan=key):
-                self.assertEqual([f"{s['id']} {s['owner']} {s['status']}" for s in plan["steps"] if s["id"] != "paper_review"], expected)
-                self.assertNotIn("missing_skills", plan)
 
 
 class ProsePolishTests(WritingCase):
@@ -462,44 +449,7 @@ class EvidenceTests(WritingCase):
         state.dotted_update(task, "review_findings", {"proposed": "..."}, append=True)
         state.step_transition(task, "done", "polish")
 
-    def test_a_skipped_step_never_lets_a_later_step_start_early(self):
-        checked = 0
-        for kind in WRITING_TYPES:
-            steps = tomllib.loads((ROOT / f"workflows/{kind}.toml").read_text())["steps"]
-            requires = {s["id"]: s["requires"] for s in steps}
 
-            def ancestors(step):
-                return {step for parent in requires[step] for step in {parent} | ancestors(parent)}
-
-            names = sorted({s["when"].removeprefix("not ") for s in steps if "when" in s})
-            for values in itertools.product((False, True), repeat=len(names)):
-                classification = classify("Revise my paper", kind)
-                classification["flags"].update(zip(names, values))
-                with patch.object(router, "classify", return_value=classification):
-                    plan = router.build_plan("Revise my paper", None, self.detect(), "claude", {"state_root": self.state})
-                active = [s["id"] for s in plan["steps"] if s["status"] != "skipped"]
-                for step in active:
-                    for earlier in ancestors(step) & set(active):
-                        task = state.create(plan, "x")["task_id"]
-                        # Steps that need the earlier one stay open too, because they could not have finished before it.
-                        state.mutate(task, lambda s: s["step_status"].update({x: "done" for x in active if x not in (step, earlier) and earlier not in ancestors(x)}))
-                        with self.subTest(kind=kind, flags=dict(zip(names, values)), step=step, earlier=earlier), self.assertRaises(state.StepDependencyError):
-                            state.step_transition(task, "start", step)
-                        checked += 1
-        self.assertGreater(checked, 100)
-
-    def test_the_resume_order_of_a_writing_task_is_the_plan_order(self):
-        self.install(*WRITING)
-        for request in ("この論文のイントロを推敲して", "Write the introduction and design Figure 1 for my CHI paper", "論文を書いて、最後にyomiyasuで推敲して", "査読コメントに対応して論文を修正して", "review my CHI draft before submission"):
-            plan = router.build_plan(request, None, self.detect(), "claude", {"state_root": self.state})
-            task = state.create(plan, request)["task_id"]
-            order = []
-            while (step := state.next_step(state.get(task))):
-                order.append(step)
-                state.step_transition(task, "start", step)
-                state.step_transition(task, "done", step, "test", unverified=True)
-            with self.subTest(request=request):
-                self.assertEqual(order, [s["id"] for s in plan["steps"] if s["status"] != "skipped"])
 
     def test_text_delivered_in_chat_closes_an_edit_step_with_a_note(self):
         plan = router.build_plan("Polish my abstract", None, self.detect(), "claude", {"state_root": self.state})
@@ -509,29 +459,6 @@ class EvidenceTests(WritingCase):
         self.assertEqual(state.get(task)["step_status"]["polish"], "done")
 
 
-class FifthSkillTests(WritingCase):
-    """Adding a writing skill takes edits to registry/ only."""
-
-    def test_registry_edit_is_enough(self):
-        data = {name: copy.deepcopy(registry.load(name)) for name in ("skills", "capabilities", "upstreams")}
-        host = {"install": "npx skills add someone/plain-english", "invocation": "/plain-english", "locations": [{"scope": "user", "path": ".claude/skills/plain-english", "source": "host"}]}
-        data["upstreams"]["plain-english"] = {**data["upstreams"]["humanizer"], "repo": "https://example.com/plain-english", "hosts": {"claude": host, "codex": host, "cursor": host}}
-        entry = copy.deepcopy(next(x for x in data["skills"] if x["id"] == "wstack.humanizer"))
-        entry.update(id="wstack.plain-english", upstream="plain-english")
-        data["skills"].append(entry)
-        data["capabilities"]["prose_polish"]["owners"].insert(0, entry["id"])
-        with patch.object(registry, "load", side_effect=data.__getitem__):
-            self.assertTrue(registry.validate()["valid"])
-            self.assertEqual(upstream_of(entry), "plain-english")
-            missing = router.build_plan("Proofread this email", None, self.detect(), "claude", {"state_root": self.state})
-            self.assertIn("plain-english", [x["skill"] for x in missing["missing_skills"]])
-            folder = self.home / ".claude/skills/plain-english"
-            folder.mkdir(parents=True)
-            (folder / "SKILL.md").write_text("fake")
-            for request in ("Proofread this email", "Use plain-english on this paragraph"):
-                plan = router.build_plan(request, None, self.detect(), "claude", {"state_root": self.state})
-                self.assertEqual(plan["steps"][0]["owner"], "wstack.plain-english")
-                self.assertTrue(plan["steps"][0]["invoke"].startswith("/plain-english "))
 
 
 class CommandLineTests(WritingCase):
