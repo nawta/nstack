@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import registry
 from .paths import state_root
 
 
@@ -166,16 +167,15 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
             if (no_changes or unverified) and not note:
                 raise EvidenceError("--no-changes and --unverified require --note <why>")
             selected = next(s for s in state["selected_skills"] if s["id"] == step)
-            capability = selected.get("capability")
+            needed = set(registry.capabilities().get(selected.get("capability"), {}).get("evidence", []))
             if not unverified and not no_changes:
                 history = events(task_id, root)
                 start = max(i for i, event in enumerate(history) if event["type"] == "step_start" and event["step"] == step)
                 fields = {e["data"].get("path") for e in history[start + 1:] if e["type"] == "state_append" and e.get("step") == step}
-                needed = {"test_results", "review_findings"} if capability in ("verification", "independent_review", "browser_qa") else {"modified_files"} if capability in ("implementation", "debugging", "refactoring", "optimization") else set()
                 if needed and not fields.intersection(needed):
                     raise EvidenceError(f"Step {step} needs evidence after step start: append {' or '.join(sorted(needed))}; or use --unverified --note <why>")
-            if no_changes and capability not in ("implementation", "debugging", "refactoring", "optimization"):
-                raise EvidenceError("--no-changes applies only to implementation steps")
+            if no_changes and "modified_files" not in needed:
+                raise EvidenceError("--no-changes applies only to steps that edit files")
             if unverified: state.setdefault("unverified_done", []).append({"step": step, "note": note, "at": now()})
         value={"start":"running","done":"done","fail":"failed","skip":"skipped"}[action]
         state["step_status"][step]=value

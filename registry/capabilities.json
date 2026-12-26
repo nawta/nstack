@@ -29,6 +29,9 @@
       "pstack.playbook.feature",
       "pstack.playbook.refactoring",
       "builtin.implement"
+    ],
+    "evidence": [
+      "modified_files"
     ]
   },
   "debugging": {
@@ -36,6 +39,9 @@
     "owners": [
       "pstack.playbook.bug-fix",
       "builtin.implement"
+    ],
+    "evidence": [
+      "modified_files"
     ]
   },
   "refactoring": {
@@ -43,6 +49,9 @@
     "owners": [
       "pstack.playbook.refactoring",
       "builtin.implement"
+    ],
+    "evidence": [
+      "modified_files"
     ]
   },
   "optimization": {
@@ -50,6 +59,9 @@
     "owners": [
       "pstack.playbook.hillclimb",
       "builtin.implement"
+    ],
+    "evidence": [
+      "modified_files"
     ]
   },
   "measurement_validity": {
@@ -64,6 +76,10 @@
     "owners": [
       "pstack.skill.tdd",
       "builtin.test"
+    ],
+    "evidence": [
+      "test_results",
+      "review_findings"
     ]
   },
   "code_review": {
@@ -79,6 +95,10 @@
       "gstack.review",
       "pstack.skill.interrogate",
       "builtin.review"
+    ],
+    "evidence": [
+      "test_results",
+      "review_findings"
     ]
   },
   "browser_qa": {
@@ -87,6 +107,10 @@
       "gstack.qa",
       "gstack.qa-only",
       "gstack.browse"
+    ],
+    "evidence": [
+      "test_results",
+      "review_findings"
     ]
   },
   "ios_qa": {

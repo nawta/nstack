@@ -8,6 +8,8 @@ from .paths import repo_root
 
 GUARD = "Run only the named playbook. Do not invoke /nstack, /gstack, /autoplan, or poteto-mode routing to other playbooks inside this step."
 
+NOT_INSTALLED = "not installed"
+
 
 def _condition(expr, classification, cfg):
     if not expr:
@@ -38,21 +40,24 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         project_dir = Path(top.stdout.strip()) if top.returncode == 0 else Path.cwd()
         availability = registry.detect_availability(project_dir=project_dir, host=host)
     providers = availability.get("providers", availability)
-    paths = availability.get("paths", {})
-    def usable(skill):
+    details = availability if "providers" in availability else {}
+    paths = details.get("paths", {})
+    def problem(skill):
+        """Why this entry cannot own a step on this host, or None when it can."""
+        provider = skill["provider"]
         if skill["orchestrator"]:
-            return False
+            return "orchestrators never own a step"
         if skill["status"][host] not in ("available", "degraded"):
-            return False
-        if skill["provider"] == "gstack" and availability.get("gstack", {}).get("skills", {}).get(skill["id"]) is False:
-            return False
-        if skill["provider"] == "pstack" and skill["kind"] == "playbook" and not (paths.get(skill["id"]) and Path(paths[skill["id"]]).is_file()):
-            return False
-        if skill["provider"] not in ("builtin", "rstack") and not cfg["providers"][skill["provider"]]["enabled"]:
-            return False
-        if skill["provider"] == "rstack" and not cfg["providers"]["rstack"]["enabled"]:
-            return False
-        return providers.get(skill["provider"], skill["provider"] in ("builtin", "rstack"))
+            return f"{skill['status'][host]} on {host}"
+        if provider != "builtin" and not cfg["providers"][provider]["enabled"]:
+            return f"providers.{provider} is turned off"
+        if not providers.get(provider, provider in ("builtin", "rstack")):
+            return NOT_INSTALLED
+        if details.get(provider, {}).get("skills", {}).get(skill["id"]) is False:
+            return NOT_INSTALLED
+        if provider == "pstack" and skill["kind"] == "playbook" and not (paths.get(skill["id"]) and Path(paths[skill["id"]]).is_file()):
+            return NOT_INSTALLED
+        return None
     steps, skipped, warnings = [], [], []
     for raw in workflow["steps"]:
         owner_id = raw.get("owner")
@@ -70,7 +75,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         candidates += registry.capabilities()[raw["capability"]]["owners"]
         candidates += [s["id"] for s in registry.query(raw["capability"], "builtin")]
         seen = set(); candidates = [x for x in candidates if x and not (x in seen or seen.add(x))]
-        chosen = next((registry.by_id(x) for x in candidates if registry.by_id(x) and usable(registry.by_id(x))), None)
+        chosen = next((registry.by_id(x) for x in candidates if registry.by_id(x) and not problem(registry.by_id(x))), None)
         original = registry.by_id(owner_id) if owner_id else None
         planned = bool(original and original["status"][host] == "planned")
         if not chosen:
