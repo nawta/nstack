@@ -63,7 +63,7 @@ The classifier takes the names of polishing skills from the registry.
 
 **Adding a workflow.** Add `workflows/<task-type>.toml` and classifier rules in `config/routing.toml`, then extend the router tests. The tests build every workflow under every profile, host and provider-availability combination, and fail on conflicting owners or on routing to an upstream orchestrator.
 
-**Changing the classifier.** Add the request to the classifier tests with its expected type. Keep English and Japanese patterns. Writing requests go in `tests/fixtures/writing_requests.txt`, and requests that must keep an engineering or research type go in `tests/fixtures/engineering_requests.txt`. Each line is `type|request`. The comments in `config/routing.toml` explain the keys that the writing rules use.
+**Changing the classifier.** Add the request to the classifier tests with its expected type. Keep English and Japanese patterns. Writing requests go in `tests/fixtures/writing_requests.txt`, and requests that must keep an engineering or research type go in `tests/fixtures/engineering_requests.txt`. Each line is `type|request`. The comments in `config/routing.toml` explain the keys that the writing rules use, and the tables `[refusals]`, `[writing_flags]` and `[writing_facts]`.
 
 ## Release checklist
 

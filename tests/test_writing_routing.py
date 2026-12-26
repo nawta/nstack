@@ -131,6 +131,52 @@ class PlanTests(WritingCase):
                 for part in ("what the work is and how it works", "Why it matters", "unless the motivation is already evident", "not a finding", "which of the three"):
                     self.assertIn(part, check)
 
+    def test_a_request_that_rules_out_edits_gets_no_editing_step(self):
+        self.install(*WRITING)
+        requests = {"Review my manuscript for resubmission. Do not edit it.": "revise", "Draft a response to reviewers. Do not edit the paper.": None,
+                    "この論文のイントロを推敲して。ファイルは変更しないで": "draft", "Revise the abstract of my paper, suggestions only": "draft",
+                    "Redesign the teaser figure for my CHI paper, but leave the manuscript unchanged": "design", "論文の図1を見やすくして。原稿は書き換えないで": "design",
+                    "Polish the English in my paper without editing the file": "polish", "yomiyasuで推敲して。元のファイルは変えないで": "polish"}
+        for host in ("claude", "cursor"):
+            for request, proposal in requests.items():
+                with self.subTest(request=request, host=host):
+                    plan = self.plan(request, host)
+                    active = [s for s in plan["steps"] if s["status"] != "skipped"]
+                    self.assertFalse([s["id"] for s in active if "edits_files" in s["side_effects"]])
+                    self.assertTrue(all(s["evidence"] == ["review_findings"] for s in active))
+                    proposals = [s for s in active if registry.capabilities()[s["capability"]]["manuscript"] == "edit"]
+                    self.assertEqual([s["id"] for s in proposals], [proposal] if proposal else [])
+                    for step in proposals:
+                        self.assertIn("leave every file unchanged", step["brief"])
+                        self.assertNotIn("This step edits files", step["brief"])
+                        self.assertTrue(step["invoke"].endswith("Return the result in the reply and change no file."))
+                        self.assertIn("No file was changed", step["done_when"][0])
+        self.assertEqual(list(self.active(self.plan("Draft a response to reviewers. Do not edit the paper."))), ["concerns", "response"])
+
+    def test_a_proposal_replaces_every_editing_step_of_every_writing_workflow(self):
+        self.install(*WRITING)
+        for kind in WRITING_TYPES:
+            for ending, edits in (("", True), ("。原稿は変更しないで", False)):
+                plan = self.plan("論文の図1を直して、yomiyasuで全文を推敲して" + ending, kind=kind)
+                editing = [s for s in plan["steps"] if s["status"] != "skipped" and registry.capabilities()[s["capability"]]["manuscript"] == "edit"]
+                with self.subTest(kind=kind, edits=edits):
+                    self.assertEqual(bool(editing), kind != "paper-review")
+                    self.assertTrue(all(("edits_files" in s["side_effects"]) == edits for s in editing))
+
+    def test_a_limit_on_the_edit_is_not_a_ban_on_edits(self):
+        for request in ("Polish my abstract without changing the meaning", "Polish the English in my paper but do not change the numbers", "Revise the introduction. Do not change anything else.",
+                        "Rewrite my abstract, don't change it to passive voice", "Do not change the paper's structure, tighten the related work section", "Revise the paper to address the comments only",
+                        "意味を変えずに論文のイントロを推敲して", "論文のイントロを推敲して。数値は変更しないで", "論文のイントロを直して。他は変更しないで", "査読者の指摘だけ直して論文を改稿して"):
+            with self.subTest(request=request):
+                self.assertTrue([s["id"] for s in self.plan(request)["steps"] if s["side_effects"]])
+
+    def test_work_that_the_request_rules_out_does_not_choose_the_task_type(self):
+        for request, kind in {"Review my paper. Do not rewrite the introduction.": "paper-review", "Review my manuscript, don't polish the English": "paper-review",
+                              "この論文をレビューして。イントロは書き直さないで": "paper-review", "Draft the introduction of my paper without polishing the English": "paper-draft"}.items():
+            with self.subTest(request=request):
+                result = classify(request)
+                self.assertEqual((result["task_type"], result["confidence"]), (kind, "high"))
+
     def test_done_criteria_keep_the_limits_of_each_check(self):
         needed = {"claim_evidence": ("evidence", "condition", "comparison", "limitation", "gap"),
                   "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Word hints are suggestions, not defects", "unavailable"),
@@ -288,6 +334,18 @@ class EvidenceTests(WritingCase):
         finish("rubric", "review_findings")
         finish("claims", "review_findings")
         finish("draft", "modified_files")
+
+    def test_a_proposal_needs_findings_and_cannot_close_as_an_edit(self):
+        plan = router.build_plan("Polish my abstract. Do not edit the file.", None, self.detect(), "claude", {"state_root": self.state})
+        task = state.create(plan, "x")["task_id"]
+        state.step_transition(task, "start", "polish")
+        state.dotted_update(task, "modified_files", "abstract.tex", append=True)
+        with self.assertRaises(state.EvidenceError):
+            state.step_transition(task, "done", "polish")
+        with self.assertRaises(state.EvidenceError):
+            state.step_transition(task, "done", "polish", "nothing to change", no_changes=True)
+        state.dotted_update(task, "review_findings", {"proposed": "..."}, append=True)
+        state.step_transition(task, "done", "polish")
 
     def test_text_delivered_in_chat_closes_an_edit_step_with_a_note(self):
         plan = router.build_plan("Polish my abstract", None, self.detect(), "claude", {"state_root": self.state})

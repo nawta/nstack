@@ -10,7 +10,7 @@ id = "revise"
 capability = "manuscript_revision"
 requires = ["concerns"]
 stop_before = ["commit", "open_pr", "push", "merge"]
-brief = "Make the manuscript changes that the concern table calls for. Ask before running a new experiment."
+brief = "Write the changed passages that the concern table calls for. Ask before running a new experiment."
 when = "not response_only"
 [[steps]]
 id = "figures"
@@ -28,4 +28,4 @@ when = "not response_only"
 id = "response"
 capability = "reviewer_response"
 requires = ["revise", "figures", "preflight"]
-brief = "Write the reply to the reviewers as separate text, in the format the venue asks for."
+brief = "Write the reply to the reviewers as separate text, in the format the venue asks for. If the user already has a reply, check it against the concern table and report what to change."

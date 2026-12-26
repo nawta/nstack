@@ -12,6 +12,8 @@ GUARD = "Run only the named playbook. Do not invoke /nstack, /gstack, /autoplan,
 
 REPORT_ONLY = " Report only: leave the manuscript and its files unchanged."
 EDITS_FILES = " This step edits files. Change only what the request covers."
+PROPOSES = " The request rules out edits. Report the proposed text and leave every file unchanged."
+PROPOSED = "No file was changed. The proposed text is in review_findings, next to the passage it would replace."
 
 
 def _condition(expr, classification, cfg):
@@ -122,8 +124,12 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             if impl and owner and impl["provider"] == owner["provider"]:
                 status = "skipped"; reason = "Reviewer is not independent of implementation provider"
             brief += " Report-only; do not edit files."
+        # A request that rules out edits turns every editing step into a proposal, in every writing workflow.
+        proposes = spec.get("manuscript") == "edit" and classification["flags"].get("report_only", False)
         if spec.get("manuscript") and status != "skipped":
-            brief += REPORT_ONLY if spec["manuscript"] == "report" else EDITS_FILES
+            brief += PROPOSES if proposes else REPORT_ONLY if spec["manuscript"] == "report" else EDITS_FILES
+            if proposes and invoke:
+                invoke = invoke.rstrip(".") + ". Return the result in the reply and change no file."
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
             notes = [f"{skill['id']} not used: {problem(skill)}" for skill in passed_over]
             for skill in passed_over:
@@ -139,7 +145,10 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             stop.append("commit")
         step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":raw.get("gates",[]),"done_when":[*spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
         if spec.get("manuscript"):
-            step["side_effects"] = [] if status == "skipped" else [effect for effect, present in owner["side_effects"].items() if present]
+            step["evidence"] = ["review_findings"] if proposes else spec["evidence"]
+            step["side_effects"] = [] if status == "skipped" else [effect for effect, present in owner["side_effects"].items() if present and not (proposes and effect == "edits_files")]
+            if proposes:
+                step["done_when"].insert(0, PROPOSED)
         steps.append(step)
         if status == "skipped":
             skipped.append({"id":raw["id"],"reason":reason})

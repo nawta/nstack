@@ -59,8 +59,12 @@ weight = 4
 # A writing rule needs a writing verb and a manuscript (or prose) object close
 # together, because words such as "draft", "paper", "figure" and "abstract" are
 # common in engineering requests. The weights are far above the rules above, so
-# that a paper about latency or experiments is still a paper. [writing_flags]
-# is computed only for the writing task types.
+# that a paper about latency or experiments is still a paper.
+#
+# "Review my paper. Do not rewrite the introduction." asks for a review and
+# rules out a rewrite. The writing rules and [writing_flags] read a request
+# without the parts that [refusals] matches. [writing_facts] and `unless` read
+# the whole request. Both tables are computed only for the writing task types.
 
 [terms]
 venue = '\b(?:CHI|UIST|DIS|CSCW|NeurIPS|ICML|ICLR|CVPR|ICCV|ECCV|EMNLP|NAACL|ICRA|IROS|CoRL|Interspeech|ICASSP|IMWUT|UbiComp|SIGGRAPH)\b'
@@ -85,6 +89,20 @@ prose_skill_called = '(?:(?<![\w.])[/$]{{prose_skills}}|^\s*{{prose_skills}}\s*(
 building = '(?:^\W*(?:(?:please|can you|could you)\s+)?(?:implement|build|develop|deploy|debug|refactor|reproduce|re-?implement|install)\b|\b(?:pull request|PRs?|diff|codebase|unit tests?)\b|(?:コード|スクリプト|プログラム|アプリ|ツール|機能|ボタン|画面|システム|API)[^。\n]{0,6}(?:実装|追加|作成|作って|作り|開発|書いて|直して|修正して)|実装して|プルリク|差分)'
 researching = '(?:実験計画|実装(?:し|と|から)|実験を(?:回|行|実行|実施|走)|新規性を(?:確認|調査|検証|調べ)|\b(?:run|conduct|design)\s+(?:(?!to\b)[\w-]+\s+){0,3}(?:experiments?|ablations?|user stud(?:y|ies))\b)'
 technical_doc = '(?:\b(?:README|docs|documentation|tutorial|changelog|release notes|blog|landing page|web\s?(?:page|site)|dashboard)\b|設計書|仕様書|ドキュメント|ブログ|ダッシュボード)'
+not_en = '''(?:\b(?:(?:do|must|should|may|can|will|shall)\s+not|(?:do|must|should|ca|wo)n['’]?t|cannot|never|without|no\s+need\s+to|avoid)\s+(?:(?:actually|directly|ever|even)\s+)?)'''
+edit_word_en = '(?:(?:edit|touch|alter|fix)(?:ing)?|(?:chang|rewrit|revis|updat|overwrit)(?:e|ing)|modify(?:ing)?|mak(?:e|ing)\s+(?:any\s+)?(?:edits?|changes?|modifications?)(?:\s+(?:to|in))?)'
+not_ja = '(?:しないで|しないこと|しないよう|しない(?=\s*(?:$|[。、\n]))|しなくて|せずに?|なしで?|無しで?|不要|禁止|厳禁|不可|いらない|いりません)'
+not_verb_ja = '(?:ないで|ないこと|ないよう|ない(?=\s*(?:$|[。、\n]))|なくて|ずに|ず(?=\s*(?:$|[。、\n])))'
+edit_word_ja = '(?:(?:変更|編集|修正|改変|上書き|書き換え|書き直し|手直し|加筆)(?:は|を|も)?{{not_ja}}|(?:直さ|変え|書き換え|書き直さ|触ら|いじら|手を加え){{not_verb_ja}})'
+# The whole manuscript. "Do not change the references" limits an edit and does not rule it out.
+all_en = '(?:it|this|them|anything|any\s+files?|(?:the|my|our|this|any)\s+(?:(?:original|source|actual|latex|tex)\s+)*(?:paper|manuscript|text|draft|files?|source|document|thesis|dissertation|submission)(?:\s+(?:of\s+(?:the|my|our|this)\s+(?:paper|manuscript|draft)|itself|files?))?)'
+all_ja = '(?:(?:^|[。、,.\n])\s*|(?<![^こそ元私A-Za-z]の)(?:(?:論文|原稿)の)?(?:論文|原稿|本文|ファイル|文章|テキスト|中身)(?:自体|そのもの|本体)?(?:は|を|も|には|に)|何も|一切|勝手に|直接)\s*(?:一切|まだ|勝手に|直接|絶対に|何も)?\s*'
+end_en = '(?=\s*(?:$|[^\w\s\x27’]|[^\x00-\x7f]|(?:and|but|just|only|yet|now|for\s+now|directly|while|before|until|unless)\b))'
+
+# What a request rules out. The name of the pattern is only a label.
+[refusals]
+english = '{{not_en}}(?:{{edit_word_en}}|(?:us|humani[sz]|paraphras)(?:e|ing)|(?:draft|polish|proofread|review|check|shorten|add|run)(?:n?ing)?|writ(?:e|ing))\b(?:(?!\s+(?:but|just|only|instead)\b|\s+and\s+(?:then\s+|just\s+)?(?:write|draft|review|check|polish|report|list|tell|give|return|suggest|show|propose|comment)\b)[^.,;:!?\n。、])*'
+japanese = '{{edit_word_ja}}|(?:推敲|校正|添削|改稿|レビュー)(?:は|を|も)?{{not_ja}}|書か{{not_verb_ja}}'
 
 [[rules]]
 type = "paper-draft"
@@ -175,15 +193,29 @@ weight = 50
 once = true
 
 [writing_flags]
-manuscript = '{{paper_en}}|{{paper_ja}}|{{venue}}'
 # Text of one section and no figure, so there is nothing for a layout or figure check.
 section_only = '^(?![\s\S]*(?:{{figure_en}}|{{figure_ja}}|\b(?:whole|entire|full)\s+(?:paper|draft|manuscript)|論文全体|原稿全体|全文))[\s\S]*(?:{{section_en}}|{{section_ja}}|\bparagraphs?\b|\bsection\b|[節章]|セクション|段落)'
 figures = '{{figure_en}}|{{figure_ja}}'
 figure_design = '\b{{figure_edit_en}}\s+{{gap_en}}{{figure_en}}|{{figure_ja}}[^。\n]{0,20}{{figure_edit_ja}}'
-# The language of the text, which a Japanese request about "the paper" does not settle.
-japanese = '(?<!説明は)(?<!回答は)(?<!解説は)日本語(?!で(?:の)?(?:説明|返|回答|教え|コメント|報告|解説|指摘))|和文|(?<!in )\bjapanese\b|\b(?:written|text|prose|paragraphs?|draft|paper)\s+in\s+japanese\b'
-english = '(?<!説明は)(?<!回答は)(?<!解説は)英語(?!で(?:の)?(?:説明|返|回答|教え|コメント|報告|解説|指摘))|英文|\benglish\b|^(?![\s\S]*(?:(?<!in )\bjapanese\b|\b(?:written|text|prose|paragraphs?|draft|paper)\s+in\s+japanese\b))[^ぁ-んァ-ヶ一-龠]*$'
 response_only = '^(?![\s\S]*(?:\b(?:revise|revision|update|edit|camera[- ]ready|resubmi\w+)\b|修正|改稿|改訂|再投稿|直して|反映))[\s\S]*(?:\brebuttals?\b|\brespon(?:d|ses?)\s+to\b|\brepl(?:y|ies)\s+to\b|リバッタル|反論|回答|返答|返信|返事)'
 compare = '\bcompare\b|(?:受賞論文|他の論文|同種の論文)[^。\n]{0,10}比較'
 peer = '\bpeer[- ]review\s+(?:session|meeting)\b|読み合わせ'
 prose_skill_named = '{{prose_skill_called}}'
+
+[writing_facts]
+manuscript = '{{paper_en}}|{{paper_ja}}|{{venue}}'
+# The request wants findings or proposed text, and no file may change.
+report_only = [
+  '{{not_en}}{{edit_word_en}}(?:\s+or\s+\w+)?(?:\s+{{all_en}})?{{end_en}}',
+  '\bno\s+(?:edits?|editing|changes?|modifications?)(?:\s+(?:to|in)\s+{{all_en}})?{{end_en}}',
+  '\b(?:leave|keep)\s+{{all_en}}\s+(?:unchanged|untouched|unedited|as[- ]is|as\s+it\s+is|alone)\b',
+  '(?:^|[.,;:(\n]\s*|\b(?:give|provide|return|leave|make|want|need|with|as)\s+(?:me\s+)?(?:your\s+|a\s+)?)(?:suggestions?|feedback|comments?|findings|report)[- ]only\b',
+  '\b(?:only|just)\s+(?:suggest|flag|point\s+out|comment|(?:give|provide|return)\s+(?:me\s+)?(?:your\s+)?(?:suggestions?|feedback|comments?|findings))\b',
+  '\bread-only{{end_en}}',
+  '{{all_ja}}{{edit_word_ja}}',
+  '(?:論文|原稿|本文|ファイル)はそのまま(?=\s*(?:$|[。、\n]|で|に))',
+  '(?:提案|指摘|コメント|フィードバック|報告|レビュー|問題点|修正案|改善案)(?:だけ|のみ)(?=\s*(?:$|[。、\n]|で|に(?:して|とど)|して|を?(?:お願い|ください|出して|返して|教えて|挙げて|列挙)))',
+]
+# The language of the text, which a Japanese request about "the paper" does not settle.
+japanese = '(?<!説明は)(?<!回答は)(?<!解説は)日本語(?!で(?:の)?(?:説明|返|回答|教え|コメント|報告|解説|指摘))|和文|(?<!in )\bjapanese\b|\b(?:written|text|prose|paragraphs?|draft|paper)\s+in\s+japanese\b'
+english = '(?<!説明は)(?<!回答は)(?<!解説は)英語(?!で(?:の)?(?:説明|返|回答|教え|コメント|報告|解説|指摘))|英文|\benglish\b|^(?![\s\S]*(?:(?<!in )\bjapanese\b|\b(?:written|text|prose|paragraphs?|draft|paper)\s+in\s+japanese\b))[^ぁ-んァ-ヶ一-龠]*$'

@@ -97,7 +97,9 @@ The classifier assigns one of fourteen task types:
 
 It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement`, `unattended`, `has_spec`). It uses keyword and pattern rules in `config/routing.toml`, so a user can edit them. Every classification records the rules that matched, so the agent can see why. `--type` overrides it.
 
-A writing rule matches a writing verb close to a manuscript or prose object, because words such as "draft", "figure" and "paper" are common in engineering requests. The rule does not count when the request also builds software or runs experiments, so a request to research, implement and write up stays `research`. For the writing types only, the classifier adds flags such as `manuscript`, `english`, `japanese` and `section_only`.
+A writing rule matches a writing verb close to a manuscript or prose object, because words such as "draft", "figure" and "paper" are common in engineering requests. The rule does not count when the request also builds software or runs experiments, so a request to research, implement and write up stays `research`. For the writing types only, the classifier adds flags such as `manuscript`, `english`, `japanese`, `section_only` and `report_only`.
+
+The writing rules read only what a request asks for. `[refusals]` in `config/routing.toml` matches the parts that rule something out, in English and Japanese. "Review my paper. Do not rewrite the introduction." is a `paper-review`, because the second sentence does not count as a request for a rewrite.
 
 The router loads `workflows/<type>.toml`, drops steps whose `when` condition is false, and assigns each step to the first installed owner. Missing providers degrade in this order:
 
@@ -105,7 +107,9 @@ The router loads `workflows/<type>.toml`, drops steps whose `when` condition is 
 2. the `builtin` entry, which is the host agent doing the work directly with NStack's done-criteria;
 3. `blocked`, with the reason stated.
 
-The workflow file of a writing step names no owner. The router takes the owners of the capability in registry order and drops those whose `suits` condition is false. It moves a skill that the request names to the front. When the router passes over an owner, the `reason` of the step says why. If the skill is not installed, the plan also lists it in `missing_skills` with the upstream install command. Each writing step carries `side_effects`.
+The workflow file of a writing step names no owner. The router takes the owners of the capability in registry order and drops those whose `suits` condition is false. It moves a skill that the request names to the front. When the router passes over an owner, the `reason` of the step says why. If the skill is not installed, the plan also lists it in `missing_skills` with the upstream install command. Each writing step carries `side_effects` and the `evidence` that `step done` needs.
+
+A request can rule out edits, for example with "Do not edit the paper" or "原稿は変更しないで". The flag `report_only` is then true, and one rule applies to every writing workflow: a step of an `edit` capability becomes a proposal. It keeps its owner, reports the proposed text, has no `edits_files` side effect, and needs `review_findings` as evidence. A limit such as "do not change the numbers" is not a ban on edits, so the step still edits.
 
 Bug fixes and refactorings never get product-discovery or design-review steps, because those workflow files do not contain them.
 

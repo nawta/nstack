@@ -107,8 +107,8 @@ def _validate_writing_skill(entry, pins):
 def _validate_manuscript_capability(cap, spec):
     """A report capability has owners that cannot edit; an edit capability has owners that say they do."""
     owners = [by_id(x) for x in spec["owners"]]
-    if spec["manuscript"] not in ("report", "edit") or not spec.get("done_when"):
-        raise ValueError(f"{cap}: manuscript must be report or edit, with done criteria")
+    if spec["manuscript"] not in ("report", "edit") or not spec.get("done_when") or not spec.get("evidence"):
+        raise ValueError(f"{cap}: manuscript must be report or edit, with done criteria and evidence")
     if not any(o["provider"] == "builtin" for o in owners):
         raise ValueError(f"{cap}: needs a built-in owner")
     for owner in owners:

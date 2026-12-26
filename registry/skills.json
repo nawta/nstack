@@ -2867,8 +2867,8 @@
       "Panel order, labels, encodings and caption are specified."
     ],
     "invoke": {
-      "claude": "{skill} Use the figures mode to design or change the requested figures and captions.",
-      "codex": "{skill} Use the figures mode to design or change the requested figures and captions.",
+      "claude": "{skill} Use the figures mode for the requested figures and captions.",
+      "codex": "{skill} Use the figures mode for the requested figures and captions.",
       "cursor": null
     },
     "status": {
@@ -3010,8 +3010,8 @@
       "Every agreed concern points to a changed passage."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode to make the agreed manuscript changes.",
-      "codex": "{skill} Use the revision mode to make the agreed manuscript changes.",
+      "claude": "{skill} Use the revision mode for the agreed manuscript changes.",
+      "codex": "{skill} Use the revision mode for the agreed manuscript changes.",
       "cursor": null
     },
     "status": {
@@ -3393,7 +3393,7 @@
       "Every number, name and citation in the result is in the input."
     ],
     "invoke": {
-      "claude": "{skill} Edit the named passage in place. Use only facts in the manuscript and keep the terms of its field, because the skill is written for medical papers. Do not use rebuild mode, which can send text to another model, unless the user asks for it and the paid_api approval is recorded",
+      "claude": "{skill} Use its method for editing in place, on the named passage only. Use only facts in the manuscript and keep the terms of its field, because the skill is written for medical papers. Do not use rebuild mode, which can send text to another model, unless the user asks for it and the paid_api approval is recorded",
       "codex": null,
       "cursor": null
     },

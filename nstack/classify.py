@@ -30,17 +30,36 @@ def _routing():
         rule["unless"] = [expand(pattern) for pattern in rule.get("unless", [])]
         # The report shows a pattern as it is written in the file.
         rule["patterns"] = {pattern: expand(pattern) for pattern in rule["patterns"]}
-    return routing["rules"], {name: expand(pattern) for name, pattern in routing.get("writing_flags", {}).items()}
+    for table in ("refusals", "writing_flags", "writing_facts"):
+        routing[table] = {name: [expand(pattern) for pattern in ([value] if isinstance(value, str) else value)] for name, value in routing[table].items()}
+    return routing
+
+
+def _split(request, refusals):
+    refused = []
+    asked = re.sub("|".join(pattern for patterns in refusals.values() for pattern in patterns), lambda match: refused.append(match[0]) or " ", request, flags=re.I)
+    return asked, "\n".join(refused)
+
+
+def split(request):
+    """What a request asks for, and what it rules out."""
+    return _split(request, _routing()["refusals"])
+
+
+def _flags(table, text):
+    return {name: any(re.search(pattern, text, re.I) for pattern in patterns) for name, patterns in table.items()}
 
 
 def classify(request, override=None):
     if override and override not in TYPES:
         raise ValueError(f"Unknown task type: {override}")
-    rules, writing_flags = _routing()
+    routing = _routing()
+    asked, _ = _split(request, routing["refusals"])
     scores = {name: 0 for name in TYPES}
     matched = []
-    for rule in rules:
-        hits = [source for source, pattern in rule["patterns"].items() if re.search(pattern, request, re.I)]
+    for rule in routing["rules"]:
+        text = asked if rule["type"] in WRITING_TYPES else request
+        hits = [source for source, pattern in rule["patterns"].items() if re.search(pattern, text, re.I)]
         if hits and not any(re.search(p, request, re.I) for p in rule["unless"]):
             scores[rule["type"]] += rule["weight"] * (1 if rule.get("once") else len(hits))
             matched.append({"type": rule["type"], "patterns": hits, "weight": rule["weight"]})
@@ -57,7 +76,7 @@ def classify(request, override=None):
     else:
         confidence = "high"
     if selected in WRITING_TYPES:
-        flags.update({name: bool(re.search(pattern, request, re.I)) for name, pattern in writing_flags.items()})
+        flags.update({**_flags(routing["writing_flags"], asked), **_flags(routing["writing_facts"], request)})
         # Every type but prose-polish works on a manuscript, whether or not the request says so.
         flags["manuscript"] = flags["manuscript"] or selected != "prose-polish"
         risk = "low" if selected == "paper-review" else "medium"

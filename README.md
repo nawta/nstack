@@ -169,7 +169,7 @@ WStack is the name for four writing skills that NStack can route to: paper-writi
 
 A `paper-draft` plan that covers more than the text of one section also has the figure audit and the layout comparison. A rebuttal with no revision has only the concern table and the reply.
 
-Each writing step has done criteria that a reviewer can check, and they are the same for the skill and for its fallback. The `side_effects` list of a step says whether it edits files. No step of a `paper-review` plan edits the manuscript.
+Each writing step has done criteria that a reviewer can check, and they are the same for the skill and for its fallback. The `side_effects` list of a step says whether it edits files. No step of a `paper-review` plan edits the manuscript. If the request rules out edits, as in "Do not edit the paper" or "ファイルは変更しないで", no step of any writing plan edits a file. The steps that would edit report the proposed text.
 
 Every figure step includes a teaser check. From the teaser figure, a reader can say what the work is and how it works. Why it matters is there too, unless the motivation is already evident for that kind of work.
 

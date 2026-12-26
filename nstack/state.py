@@ -167,7 +167,7 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
             if (no_changes or unverified) and not note:
                 raise EvidenceError("--no-changes and --unverified require --note <why>")
             selected = next(s for s in state["selected_skills"] if s["id"] == step)
-            needed = set(registry.capabilities().get(selected.get("capability"), {}).get("evidence", []))
+            needed = set(selected.get("evidence", registry.capabilities().get(selected.get("capability"), {}).get("evidence", [])))
             if not unverified and not no_changes:
                 history = events(task_id, root)
                 start = max(i for i, event in enumerate(history) if event["type"] == "step_start" and event["step"] == step)
