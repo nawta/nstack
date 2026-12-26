@@ -1,12 +1,13 @@
 """How a writing plan depends on the host, the settings and the installed skills, and what its steps ask for."""
 import json
+import re
 import subprocess
 import unittest
 from unittest.mock import patch
 
-from nstack import policy, registry, router, state
+from nstack import cli, policy, registry, router, state
 from nstack.classify import TYPES, WRITING_TYPES
-from tests.writing_fixtures import WRITING, WritingCase, least, put_skill
+from tests.writing_fixtures import ROOT, WRITING, WritingCase, least, put_skill
 
 # A reading for each type that puts as many steps as it can into the plan.
 FULL = {
@@ -228,6 +229,32 @@ class CommandLineTests(WritingCase):
             self.plan("paper-review")
         self.assertFalse([args for args in ran if str(self.home) in " ".join(map(str, args))])
         self.assertEqual({p: p.read_bytes() for p in self.home.rglob("*") if p.is_file()}, before)
+
+
+class HostProcedureTests(unittest.TestCase):
+    """The skill template is all that a host reads, so it has to match the command line."""
+
+    TEXT = (ROOT / "skills/nstack/SKILL.md.tmpl").read_text(encoding="utf-8")
+
+    def options(self, parser):
+        found = {option for action in parser._actions for option in action.option_strings}
+        for action in parser._actions:
+            for child in action.choices.values() if isinstance(action.choices, dict) else ():
+                found |= self.options(child)
+        return found
+
+    def test_every_option_in_the_procedure_exists(self):
+        named = set(re.findall(r"--[a-z][a-z-]+", self.TEXT))
+        self.assertLessEqual({"--type", "--reading", "--supersedes", "--no-save", "--no-changes"}, named)
+        self.assertLessEqual(named, self.options(cli.parser()))
+
+    def test_planning_asks_for_the_type_the_reading_and_the_replacement(self):
+        planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
+        for words in (*WRITING_TYPES, "word for word", "whether or not `classification.writing_hint` names it", "Fill it in from the user's own words", "Allow an edit only if the user asked for a change to a file or a text in place",
+                      "ask the user or take the value that changes nothing", "add `--supersedes TASK`"):
+            with self.subTest(words=words):
+                self.assertIn(words, planning)
+        self.assertIn("Before a writing step changes a file, read the request once more", self.TEXT)
 
 
 if __name__ == "__main__":

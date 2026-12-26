@@ -11,6 +11,7 @@
 - Run the benchmark study (docs/roadmap.md Phase 5). This needs the user's approval because it uses paid model quota.
 - RStack novelty-check, statistical-review, research-retro.
 - Run a writing plan on a real host with the WStack skills installed. Writing plans have only been tested with fake installs and with the pinned upstream checkouts linked into a temporary home.
+- Measure how well a host fills in the reading, on requests that it has not seen. No test covers this, because NStack cannot check whether a reading is right.
 - GPU sampling for budgets; CI.
 
 ## For the user

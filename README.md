@@ -21,6 +21,7 @@ NStack is the only router. It never sends work to an upstream router. It gives e
 ```text
 /nstack <request>
   1. nstack plan     classify the request, pick a workflow, assign one owner per step
+                     (for writing, the agent first states what the request allows)
   2. nstack memory recall   (if GBrain is available) look up related past work
   3. for each step:  nstack step start → run the named skill or playbook → record evidence → nstack step done
   4. before push, PR, merge, deploy, memory write or final-test-set use:
@@ -66,7 +67,7 @@ In Claude Code type `/nstack <request>`; in Codex type `$nstack <request>`. Thes
 | `/nstack このモデルの推論速度を改善して。精度は現在のモデルと同等以上に維持して。` (make inference faster, keep accuracy at least as high) | `performance` | baseline and measurement check (pstack `benchmark-checklist`), pstack `hillclimb`, final tests, gated PR |
 | `/nstack この研究アイデアの新規性を確認して、実験計画を立て、実装と評価まで進めて。` (check novelty, design the experiment, implement and evaluate) | `research` | novelty review (manual for now), `rstack-experiment-design`, engineering design, implementation, `rstack-research-hillclimb`, `rstack-reproducibility-check` |
 
-The other task types are `product-development`, `bug-fix`, `refactoring`, `autonomous`, `investigation` and `review-only`, plus the five writing types under [Paper writing](#paper-writing-wstack). Each workflow is a TOML file in [workflows/](workflows/). If the classification is wrong, rerun `plan` with `--type <type>`.
+The other task types are `product-development`, `bug-fix`, `refactoring`, `autonomous`, `investigation` and `review-only`, plus the five writing types under [Paper writing](#paper-writing-wstack). Each workflow is a TOML file in [workflows/](workflows/). If the classification is wrong, rerun `plan` with `--type <type>`. The classifier never chooses a writing type.
 
 The CLI also works on its own:
 
@@ -81,7 +82,7 @@ The CLI also works on its own:
 | `parallel`, `worktree`, `lock` | dependency waves, git worktrees, advisory resource locks |
 | `retro` | look back over finished tasks and draft workflow changes |
 
-Run `bin/nstack <command> --help` for options. Exit codes are 0 (ok), 1 (error), 2 (policy refusal, for example a conflict, a recursion limit or missing evidence), 3 (approval needed), 4 (budget exceeded) and 5 (frozen evaluator changed).
+Run `bin/nstack <command> --help` for options. Exit codes are 0 (ok), 1 (error, for example a reading that cannot be used), 2 (policy refusal, for example a conflict, a recursion limit, missing evidence or a write to a protected field), 3 (approval needed), 4 (budget exceeded) and 5 (frozen evaluator changed).
 
 ## Tests on real hosts
 
@@ -165,16 +166,40 @@ WStack is the name for four writing skills that NStack can route to: paper-writi
 | `/nstack この論文のイントロを推敲して` (revise the introduction of this paper) | `paper-draft` | field rubric, claim-to-evidence table, draft, LaTeX preflight |
 | `/nstack Design the teaser figure for my CHI paper` | `paper-figures` | field rubric, figure design, figure audit |
 | `/nstack review my CHI draft before submission` | `paper-review` | field rubric, claim-to-evidence table, LaTeX preflight, layout comparison with award papers, figure audit, prioritized review |
-| `/nstack 査読コメントに対応して論文を修正して` (answer the reviews and revise the paper) | `paper-revision` | concern table, manuscript changes, LaTeX preflight, reply |
+| `/nstack 査読コメントに対応して論文を修正し、回答も書いて` (revise the paper for the reviews and write the reply) | `paper-revision` | concern table, manuscript changes, LaTeX preflight, reply |
 | `/nstack Polish the English in my paper` | `prose-polish` | one polishing step |
 
-A `paper-draft` plan also has the figure audit and the layout comparison, unless every part that the request names is a section or a paragraph and it mentions no figure. "Write the abstract and the introduction of my paper" names two sections, so it gets neither.
+**Who reads the request.** NStack does not decide from the text of a request what a writing plan may do. The host agent reads your request, chooses the writing type and states its reading as JSON:
 
-**What a plan may edit.** A step edits files only when a clause of the request asks for a change. A question or a check gets a report, as in "Are the tables in my paper readable?". A request for ideas gets a proposal, as in "Suggest a shorter title for my paper". The `design` and `revise` steps are in a plan only when the request asks to change a figure or the manuscript. Drafting or checking a reply to reviewers has only the concern table and the reply. A request that asks only for the concerns has no reply step.
+```sh
+nstack plan "この論文のイントロを推敲して。主張は変えないで。" --type paper-draft --reading '{
+  "target": "the introduction of main.tex", "text": "edit", "figures": "none", "language": "ja",
+  "skills": {"use": [], "refuse": []}, "limits": ["主張は変えないで"], "not_limits": []
+}'
+```
 
-If the request rules out edits, as in "Do not edit the paper" or "ファイルは変更しないで", or wants the text in the reply, as in "print it here", the steps that would edit report the proposed text. A limit such as "do not change the numbers" keeps the edit, and every step quotes the limit. When NStack cannot tell a ban from a limit, it treats the clause as a ban.
+`nstack plan "<request>" --type <type>` without `--reading` prints the form for a type. Without `--type`, a request gets one of the nine other types. If it has a word such as "manuscript" or "推敲", the output also has a `writing_hint` with the writing types to consider. The hint changes nothing in the plan. The plans of the nine other types do not take a reading, so they do not check what a request rules out.
 
-NStack reads requests with word lists and grammar rules, not with a model, and it can miss an unusual wording. The skill therefore tells the host agent to compare the plan with your request and to run `nstack plan` again with `--no-edit`, `--without <skill>` or `--type <type>` when they disagree. The first two flags only add restrictions.
+**What NStack checks in a reading.**
+
+- Every field of the type is there, and no other. A missing field is an error, never a permission.
+- `skills.use` and `skills.refuse` have known names and share none.
+- Each entry of `limits` is in the request character for character.
+- Each sentence with a negation or a word such as "only", "if" or "だけ" is covered by `limits` or listed in `not_limits`. Otherwise the error quotes the sentence. The check knows English and Japanese words, and it can miss a restriction that uses none of them.
+
+**What a plan may edit.** Each kind of edit needs its own value in the reading. One value never allows another kind of edit.
+
+| Field | Value that allows edits | Steps that then edit |
+| --- | --- | --- |
+| `text` | `edit` | `draft` and `polish` |
+| `figures` | `design` | `figure_design` in `paper-draft` and `paper-revision`, `design` in `paper-figures` |
+| `manuscript` | `revise` | `revise` |
+
+With `propose`, the step reports the proposed text and changes no file. With any other value, the step is not in the plan. A `paper-review` plan has no step that edits. A reply to reviewers is always reported and never written to a file. The value of `reply` is `draft`, `check`, `rewrite` or `none`, and each of the first three has its own done criteria. Every step quotes the target and the limits. When a limit is only a part of a sentence, the step quotes the whole sentence too.
+
+**What NStack cannot check.** It cannot tell whether the reading is right, or whether the agent passed on your request word for word. A host agent that states "edit" for a request that rules out edits gets a plan that edits. For that reason the skill tells the agent to show you its reading with the plan and to read the request once more before a step changes a file. NStack also cannot tell who typed `--by user` in an approval.
+
+**Correcting a plan.** `nstack plan` refuses to save a writing plan while another task for the same request text can still run. `--supersedes TASK` closes the old task for good and saves the new plan. A closed task can be reopened, and a superseded one cannot.
 
 The `side_effects` list of a step covers edits of your files and text sent to a paid model. It does not list what a skill does outside your files. The paper-writing modes can fetch public writing guides and keep them in `~/.cache/paper-writing`, also in a plan that edits nothing. `nstack registry show <owner>` lists these permissions as `network_read`, `writes_cache` and `runs_bundled_script`.
 
@@ -182,13 +207,20 @@ Each writing step has done criteria that a reviewer can check, and they are the 
 
 Every figure step includes a teaser check. From the teaser figure, a reader can say what the work is and how it works. Why it matters is there too, unless the motivation is already evident for that kind of work.
 
-**English or Japanese.** NStack uses what the request says about the text, such as "論文の英語" or "this Japanese paragraph". The language of the answer, as in "explain the edits in English" or "説明は日本語で", does not count. NStack treats an English request that names no language as a request about English text. A Japanese request about a paper leaves the question open when it names no language, because the paper may be in English. The step then goes to paper-writing, which handles both languages, or to the built-in agent. A Japanese request about other prose, such as "ブログ記事を推敲して", means Japanese text.
+**Choice of polishing skill.** A skill in `skills.use` goes first, and a skill in `skills.refuse` owns no step. With `"refuse": "all"`, the built-in agent owns every step. For a skill that nobody asked for, `language` and `document` of the reading decide. `language` is the language of the text, not of the request or of the answer.
 
-**Choice of polishing skill.** A skill that the request names goes first. A skill that it refuses, as in "without yomiyasu" or "yomiyasuは使わないで", owns no step. "Do not use any skills" or "スキルは使わないで" gives every step to the built-in agent. Otherwise, English papers go to humanizer_academic, then to paper-writing, then to humanizer. Other English text goes to humanizer. humanizer_academic is written for medical papers, so the step tells it to keep the terms of the paper's field. It can hand text to another model, so its step has the `paid_api` gate and waits for your approval. If you do not want that, add "without humanizer_academic" to the request.
+| Text | Owners in order |
+| --- | --- |
+| English, part of a paper | humanizer_academic, paper-writing, humanizer, built-in agent |
+| English, any other text | humanizer, built-in agent |
+| Japanese or unknown, part of a paper | paper-writing, built-in agent |
+| Japanese or unknown, any other text | built-in agent |
 
-**yomiyasu** runs only when the request names it, or when one clause asks both for Japanese polishing and for a skill. "Polish this Japanese text. Use a skill to count the characters." does not ask for it. That is the rule of its upstream. For any other Japanese request, the step uses another owner and says how to ask for yomiyasu.
+humanizer_academic is written for medical papers, so the step tells it to keep the terms of the paper's field. It can hand text to another model, so its step has the `paid_api` gate and waits for your approval. If you do not want that, say so in the request.
 
-**Missing skills.** The `missing_skills` list of a plan names each skill that was wanted, the steps that wanted it, and the install command from the README of that skill. A copy counts only if it has every file that the step needs and its `SKILL.md` has the name of the skill. A copy that lacks a file is listed too, with its `missing_files`. `nstack doctor` shows the same commands for each host. It also shows the path of every copy it found, and whether the version or commit of the copy matches the pin.
+**yomiyasu** is in a plan only when `skills.use` names it, because its upstream runs it only on request. When it would suit the text and nobody asked for it, the step says how to ask.
+
+**Missing skills.** The `missing_skills` list of a plan names each skill that was wanted, the steps that wanted it, and the install command from the README of that skill. A copy counts only if it has every file that the step needs, and if its `SKILL.md` has a closed front matter with the name of the skill and instructions after it. A copy that lacks a file is listed too, with its `missing_files`. `nstack doctor` shows the same commands for each host. It also shows the path of every copy it found, and whether the version or commit of the copy matches the pin.
 
 [examples/walkthrough-writing.md](examples/walkthrough-writing.md) shows the output of `doctor` and `plan` for these cases.
 
@@ -200,7 +232,7 @@ GBrain is optional; if it is missing, memory steps are skipped and everything el
 
 ## Safety
 
-Push, merge, deploy, destructive deletes, paid API use, memory writes, budget overruns and use of the final test set all need a recorded approval. These checks are advisory: the agent runs them, and NStack cannot stop an agent that skips them. The skill tells the agent to ask the user before recording any approval. Workflow-improvement proposals from `nstack retro` are never applied automatically and may not loosen protected settings. Details and limits are in [docs/security.md](docs/security.md).
+Push, merge, deploy, destructive deletes, paid API use, memory writes, budget overruns and use of the final test set all need a recorded approval. These checks are advisory: the agent runs them, and NStack cannot stop an agent that skips them. The skill tells the agent to ask the user before recording any approval. The generic `state set` and `state append` commands reach only the notes and the evidence of a task, so the plan, the approvals and the step statuses change only through their own commands. Workflow-improvement proposals from `nstack retro` are never applied automatically and may not loosen protected settings. Details and limits are in [docs/security.md](docs/security.md).
 
 ## Benchmarks
 

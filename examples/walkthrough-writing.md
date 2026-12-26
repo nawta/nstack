@@ -1,6 +1,6 @@
 # Writing plan record
 
-These commands were run on 2026-12-27 in a throwaway Git repository with a temporary home folder. Three writing skills were linked into `~/.claude/skills/` from checkouts at the pinned commits: paper-writing, yomiyasu and humanizer_academic. No skill ran, because only the CLI was used. The output is from the CLI. `TASK` stands for a task id, and long lines are shortened.
+These commands were run on 2026-12-27 in a throwaway Git repository with a temporary home folder. Three writing skills were linked into `~/.claude/skills/` from checkouts at the pinned commits: paper-writing, yomiyasu and humanizer_academic. No skill ran and no host agent took part. A script ran the commands that the `/nstack` skill tells a host agent to run, with readings that were written beforehand. The output is from the CLI. `TASK` and `NEW` stand for task ids, and long lines are shortened.
 
 ## What is installed
 
@@ -21,9 +21,131 @@ $ nstack doctor --project-dir . --json
 }
 ```
 
+## From the request to a plan
+
+The request is "この論文のイントロを推敲して。主張は変えないで。" (revise the introduction of this paper, do not change the claims). Without `--type`, NStack finds none of its nine other types and names the writing types to consider:
+
+```text
+$ nstack plan "この論文のイントロを推敲して。主張は変えないで。" --no-save --json
+"task_type": "investigation", "confidence": "none", ...
+"writing_hint": ["paper-draft", "paper-review", "prose-polish"]
+```
+
+The host agent chooses `paper-draft`. Without `--reading`, the command prints the form for that type and exits 1:
+
+```text
+$ nstack plan "この論文のイントロを推敲して。主張は変えないで。" --type paper-draft
+nstack: A paper-draft plan needs --reading '<json>' or --reading @<file>: a JSON object with what the user asked for. Give every field.
+  "target": "..." the text, figure or file to work on, such as "the introduction of paper/main.tex"
+  "text": "edit": the user asked for a change to a file or to a text in place | "propose": report the new text and change no file
+  "figures": "design": ... | "propose": ... | "audit": ... | "none": leave the figures out
+  "language": "en": the text to work on is English | "ja": it is Japanese | "other": ...
+  "skills": {"use": [], "refuse": []} the writing skills that the user asked for and the ones that the user ruled out, ...
+  "limits": [] every sentence or clause of the request that restricts the work, copied word for word
+  "not_limits": [] every other sentence of the request with a negation or a word such as "only", "if" or "だけ", copied whole
+When the request does not decide a field, ask the user or take the last value.
+(exit code 1)
+```
+
+A reading that leaves out a field or passes over the second sentence is refused:
+
+```text
+nstack: This reading cannot be used:
+  "language" is missing
+  nstack plan with --type paper-draft and no --reading prints the form
+(exit code 1)
+
+nstack: This reading cannot be used:
+  may restrict the work, so copy it to limits or, if it restricts nothing, to not_limits: 主張は変えないで
+  nstack plan with --type paper-draft and no --reading prints the form
+(exit code 1)
+```
+
+With this reading, the plan is saved:
+
+```json
+{"target": "the introduction of main.tex", "text": "edit", "figures": "none", "language": "ja",
+ "skills": {"use": [], "refuse": []}, "limits": ["主張は変えないで"], "not_limits": []}
+```
+
+| Step | Owner | Status | Side effects |
+| --- | --- | --- | --- |
+| rubric | wstack.paper-writing.rubric | available | none |
+| claims | wstack.paper-writing.claims | available | none |
+| draft | wstack.paper-writing.write | available | `edits_files` |
+| figure_design | wstack.paper-writing.figures | skipped (`The reading says figures = none`) | |
+| polish | wstack.paper-writing.write | skipped (`The reading says polish_skill = no`) | |
+| figures | wstack.paper-writing.figure-audit | skipped (`The reading says figures = none`) | |
+| preflight | wstack.paper-writing.preflight | available | none |
+| layout | wstack.paper-writing.layout | skipped (`The reading says figures = none`) | |
+
+`polish_skill` is "yes" when `skills.use` names a polishing skill. The brief of the draft step says what it may change:
+
+```text
+Write or revise the requested part from the claim table. This step edits files. Change only the text, and only
+what the request covers. Work on: the introduction of main.tex. The user set these limits: "主張は変えないで".
+```
+
+## Order and evidence
+
+preflight cannot start before the steps behind it. Evidence needs content, and it cannot be taken back:
+
+```text
+$ nstack step start TASK preflight
+nstack: Step preflight requires completed steps: draft, claims, rubric; or use --force --note
+(exit code 2)
+$ nstack step start TASK rubric
+$ nstack step done TASK rubric
+nstack: Step rubric needs evidence after step start: append review_findings; or use --unverified --note <why>
+(exit code 2)
+$ nstack state append TASK review_findings false
+nstack: A finding is a text, or an object or list with content. If nothing was found, say what was checked and that no issues were found
+(exit code 2)
+$ nstack state append TASK review_findings '{"field": "hci", "venue": "CHI", "source": "stated by the user"}'
+$ nstack state set TASK review_findings '[]'
+Policy refusal: state set does not write review_findings. ...
+(exit code 2)
+$ nstack step done TASK rubric
+(exit code 0)
+```
+
+## A corrected plan
+
+Suppose that the user sees the reading and wants to read the new text before the file changes. The host agent plans again with `"text": "propose"`. NStack does not save a second task for the same request next to the first:
+
+```text
+$ nstack plan "この論文のイントロを推敲して。主張は変えないで。" --type paper-draft --reading '{... "text": "propose" ...}'
+Policy refusal: Task TASK for the same request can still run. Add --supersedes TASK to replace it with this plan
+(exit code 2)
+```
+
+With `--supersedes TASK`, the new plan is saved as `NEW`, and the draft step is a proposal:
+
+```json
+{
+  "id": "draft",
+  "owner": "wstack.paper-writing.write",
+  "invoke": "/paper-writing Use the write mode for the requested scope only. Return the result in the reply and change no file.",
+  "brief": "Write or revise the requested part from the claim table. The user did not allow this step to edit. Report the proposed text and leave every file unchanged. Work on: the introduction of main.tex. The user set these limits: \"主張は変えないで\".",
+  "side_effects": [],
+  "evidence": ["review_findings"]
+}
+```
+
+The old task cannot run again:
+
+```text
+$ nstack step start TASK claims
+Policy refusal: This task was replaced by a later plan and cannot run again
+(exit code 2)
+$ nstack reopen TASK --reason "try again"
+Policy refusal: This task was replaced by a later plan and cannot run again
+(exit code 2)
+```
+
 ## A review before submission
 
-`nstack plan "review my CHI draft before submission" --host claude --json` gives a `paper-review` plan with confidence `high`. The `side_effects` list of every step is empty, so no step edits a file or sends text to a paid model. The owners can still read the network and write their own cache. `nstack registry show wstack.paper-writing.review` lists `network_read`, `writes_cache` and `runs_bundled_script` under `permissions`.
+For "review my CHI draft before submission", the type is `paper-review`, and the reading has `"compare": "no"` and `"session": "no"`. The `side_effects` list of every step is empty, so no step edits a file or sends text to a paid model. The owners can still read the network and write their own cache. `nstack registry show wstack.paper-writing.review` lists `network_read`, `writes_cache` and `runs_bundled_script` under `permissions`.
 
 | Step | Owner | Status |
 | --- | --- | --- |
@@ -32,9 +154,9 @@ $ nstack doctor --project-dir . --json
 | preflight | wstack.paper-writing.preflight | available |
 | layout | wstack.paper-writing.layout | degraded |
 | figures | wstack.paper-writing.figure-audit | available |
-| compare | wstack.paper-writing.compare | skipped (`Condition false: compare`) |
+| compare | wstack.paper-writing.compare | skipped (`The reading says compare = no`) |
 | review | wstack.paper-writing.review | available |
-| peer_session | wstack.paper-writing.peer | skipped (`Condition false: peer`) |
+| peer_session | wstack.paper-writing.peer | skipped (`The reading says session = no`) |
 
 The layout step is degraded because PyMuPDF was not installed. Its `reason` says so:
 
@@ -43,56 +165,17 @@ wstack.paper-writing.layout needs pymupdf, which .../python3 cannot import (pip 
 if it stays missing, report the check as unavailable
 ```
 
-## Order and evidence
-
-`nstack plan "この論文のイントロを推敲して" --host claude` (revise the introduction of this paper) gives a `paper-draft` plan with the steps rubric, claims, draft and preflight. Only draft has the side effect `edits_files`. preflight cannot start before the draft, although two steps between them are skipped:
-
-```text
-$ nstack step start TASK preflight
-nstack: Step preflight requires completed steps: draft; or use --force --note
-(exit code 2)
-$ nstack step start TASK rubric
-$ nstack step done TASK rubric
-nstack: Step rubric needs evidence after step start: append review_findings; or use --unverified --note <why>
-(exit code 2)
-$ nstack state append TASK review_findings '{"field": "hci", "venue": "CHI", "source": "stated by the user"}'
-$ nstack step done TASK rubric
-(exit code 0)
-```
-
-## A request that rules out edits
-
-With "ファイルは変更しないで" (do not change the file) added to the same request, the draft step keeps its owner and becomes a proposal:
-
-```json
-{
-  "id": "draft",
-  "owner": "wstack.paper-writing.write",
-  "invoke": "/paper-writing Use the write mode for the requested scope only. Return the result in the reply and change no file.",
-  "brief": "Write or revise the requested part from the claim table. The request does not allow edits. Report the proposed text and leave every file unchanged. The request sets these limits: \"ファイルは変更しないで\".",
-  "side_effects": [],
-  "evidence": ["review_findings"]
-}
-```
-
-"数式は触らないで" (do not touch the equations) names a part, so it is a limit. The draft step keeps `edits_files`, and its brief ends with `The request sets these limits: "数式は触らないで".`
-
-If the plan allows something that the request rules out, the host agent adds the restriction itself:
-
-```text
-$ nstack plan "Polish the English in my paper" --no-edit --without humanizer_academic
-```
-
-The polish step then goes to `wstack.paper-writing.write`, with empty `side_effects`.
-
 ## Consent before text leaves the agent
 
-`nstack plan "Polish the English in my paper" --host claude` gives the step to humanizer_academic, which can hand text to another model. The step carries the `paid_api` gate:
+For "Polish the English in my paper", the type is `prose-polish`, and the reading has `"text": "edit"`, `"document": "paper"` and `"language": "en"`. The step goes to humanizer_academic, which can hand text to another model. It carries the `paid_api` gate:
 
 ```text
 $ nstack gate check TASK polish
 approved: False
 missing: ["paid_api"]
+(exit code 3)
+$ nstack approve TASK paid_api --by agent
+nstack: paid_api takes only the user's own approval, not one by agent. Ask the user. Only after an explicit yes, run: ...
 (exit code 3)
 $ nstack approve TASK paid_api --by user
 $ nstack gate check TASK polish
@@ -101,13 +184,14 @@ missing: []
 (exit code 0)
 ```
 
-`Polish my abstract without humanizer_academic` gives the step to `wstack.paper-writing.write` with no gate.
+"Polish my abstract without humanizer_academic" gets the same reading with `"refuse": ["humanizer_academic"]` and the limit "without humanizer_academic". The step goes to `wstack.paper-writing.write` with no gate.
 
 ## Japanese polishing and yomiyasu
 
-yomiyasu was installed, but `この日本語の文章を推敲して` (polish this Japanese text) does not name it. The step goes to `builtin.write`, and its `reason` says how to ask:
+yomiyasu was installed. For "この日本語の文章を推敲して" (polish this Japanese text), `skills.use` is empty. The step goes to `builtin.write`, and its `reason` says how to ask:
 
 ```text
-wstack.yomiyasu not used: upstream runs yomiyasu only when the request names it or asks for
-Japanese polishing with a skill; name yomiyasu to use it
+wstack.yomiyasu not used: upstream runs yomiyasu only when the user asks for it; name yomiyasu to use it
 ```
+
+With `"use": ["yomiyasu"]`, `wstack.yomiyasu` owns the step.

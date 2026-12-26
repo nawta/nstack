@@ -9,7 +9,7 @@ Status: MVP implementation, 2026-12-06. Upstream facts cited here are verified i
 | What NStack is | A small planner, task-state store, and policy checker, plus a `/nstack` skill that tells the host agent how to use them. It does not re-implement any gstack, pstack, or gbrain workflow. |
 | Runtime | Python 3.11+ standard library only (`tomllib`, `json`, `fcntl`, `subprocess`). No package install needed. |
 | Config format | TOML (read with `tomllib`). State and registry files are JSON. |
-| Routing | Deterministic rules over the request text plus explicit flags. The agent can override the chosen workflow. |
+| Routing | Deterministic rules over the request text plus explicit flags. The agent can override the chosen workflow. Writing work is the exception: the host agent chooses the type and states what the request allows, and NStack checks and enforces that statement. |
 | Execution | The host agent executes each step. NStack emits a plan that names the upstream entry point and how to call it on the current host, then records results. |
 | Upstream coupling | Upstreams stay separate installs. NStack keeps a pinned registry (`registry/`) and checks it against real checkouts in tests. |
 | Memory | gbrain is optional. NStack reads from it, proposes save candidates, and writes only after an explicit approval command. |
@@ -37,6 +37,7 @@ User request
    ▼
 nstack CLI (nstack/, Python stdlib)
    ├── classify      request → task type, size, risk, flags
+   ├── reading       for writing: form for the host's reading, and the checks on it
    ├── route         task type + profile + installed providers → workflow plan
    ├── registry      skills.json / capabilities.json / upstreams.json + host detection
    ├── policy        conflict detection, recursion guard, approval gates, budget
@@ -63,7 +64,7 @@ Host agent executes each step through the upstream entry point
   - `inputs`, `outputs`, `permissions`, `done_when`. A writing entry's permissions say whether it reads the network (`network_read`), writes a cache in the home folder (`writes_cache`) or runs a script that the skill ships (`runs_bundled_script`)
   - per-host `invoke` instructions
   - `status`: `available`, `degraded`, `unsupported` or `planned`
-  - for writing skills: `upstream` (the key in `upstreams.json`), and where they apply `suits` (a condition on the flags of the request), `only_if_asked` (the upstream runs only on request), `python_module` (a module that a script needs) and `needs` (the other files that the entry runs or reads). An upstream can list `mode_files`, which every mode of the skill needs
+  - for writing skills: `upstream` (the key in `upstreams.json`), and where they apply `suits` (fields of the host's reading with the values that the entry accepts), `only_if_asked` (the upstream runs only on request), `python_module` (a module that a script needs) and `needs` (the other files that the entry runs or reads). An upstream can list `mode_files`, which every mode of the skill needs
 
   These annotations are NStack-maintained, because upstream frontmatter carries only names and descriptions.
 - `capabilities.json`: capability → ordered owner list per profile, and whether the capability is *exclusive*. Exclusive capabilities are `commit`, `open_pr`, `release`, `merge`, `memory_write` and `autonomous_control`; one task may have only one owner for each. A capability can also list the `evidence` that `step done` needs.
@@ -80,9 +81,9 @@ Host detection checks real files:
 | WStack skills | `SKILL.md` in each folder that `locations` lists for the skill and host in `upstreams.json`, and every file that the entry needs; see [compatibility.md](compatibility.md#fallbacks) |
 | gbrain | `gbrain` on `PATH`, answering a `gbrain call search` health probe |
 
-### Request, classifier and router (`nstack/request.py`, `nstack/classify.py`, `nstack/router.py`)
+### Classifier (`nstack/classify.py`)
 
-The classifier assigns one of fourteen task types:
+Without `--type`, the classifier assigns one of nine task types:
 
 - `product-development`
 - `feature`
@@ -93,34 +94,51 @@ The classifier assigns one of fourteen task types:
 - `research`
 - `investigation`
 - `review-only`
-- `paper-draft`, `paper-review`, `paper-figures`, `paper-revision` and `prose-polish`, for writing
 
-It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement`, `unattended`, `has_spec`). It uses keyword and pattern rules in `config/routing.toml`, so a user can edit them. Every classification records the rules that matched, so the agent can see why. `--type` overrides it.
+It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement`, `unattended`, `paper`, `has_spec`). It uses keyword and pattern rules in `config/routing.toml`, so a user can edit them. Every classification records the rules that matched, so the agent can see why. `--type` overrides it.
 
-The nine engineering and research types use pattern rules. The five writing types do not, because words such as "draft", "figure" and "paper" are common in engineering requests. They come from a reading of the request.
+The five writing types, `paper-draft`, `paper-review`, `paper-figures`, `paper-revision` and `prose-polish`, are reached only through `--type`. When a request has a word that suggests writing work, such as "manuscript" or "推敲", the result also has a `writing_hint` with the candidate types. It is advice for the host agent. It is not precise, and it changes no type, no confidence and no step.
 
-**The reading.** `request.read` returns one record that the classifier, the flags, the owners and the briefs share:
+### The host's reading of a writing request (`nstack/reading.py`)
 
-- `asked`: the text without the clauses that rule something out
-- `limits`: the ruled-out clauses, word for word
-- `forbids`: `edit`, `design` and `reply` as true or false, and `skills` as a list of names or `all`
-- `asks`: for each clause that asks for something, the kind of verb and the kind of thing that it acts on
+NStack does not try to tell from the text of a request what the user allows. The host agent has the request in front of it and answers to the user, so the host reads it. NStack demands the reading, checks it and enforces it.
 
-`nstack/english.py` and `nstack/japanese.py` cut the text into clauses. They know where the object and the negator stand: after the verb in English, before it in Japanese. The vocabulary is in the flat word lists of `config/routing.toml`, and the names of the writing skills come from the registry. Nothing else in NStack looks for a prohibition.
+A reading is a JSON object. Every type needs `target`, `skills` (with `use` and `refuse`), `limits` and `not_limits`. The other fields depend on the type:
 
-**The type.** The last noun of the object decides. In "Fix the paper upload bug" and "論文の図を描くコードの変更をレビューして" it is software, so the request keeps the type and the confidence of the pattern rules. In "Review my paper on error messages" it is a paper, whatever the paper is about. A request for experiments that ends in a paper stays `research`. The confidence is `low` when a request has both a writing part and a software part, and when the object is a word that the lists do not know.
+| Type | Fields |
+| --- | --- |
+| `paper-draft` | `text`, `figures`, `language` |
+| `paper-review` | `compare`, `session` |
+| `paper-figures` | `figures` |
+| `paper-revision` | `manuscript`, `figures`, `reply` |
+| `prose-polish` | `text`, `document`, `language` |
 
-**Permissions.** Nothing is allowed by default.
+`nstack plan "<request>" --type <type>` without `--reading` exits 1 and prints the form: one line per field, with every value and what it says. The saved task records the reading as given, with credentials and e-mail addresses redacted as in every record.
 
-- A step edits files when a clause asks for a change and no clause forbids it. The flag is `edits`. Without it, a step of an `edit` capability becomes a proposal: it keeps its owner, reports the proposed text, has no `edits_files` side effect, and needs `review_findings` as evidence.
-- The flags `figure_design`, `revise` and `reply` decide whether the design, the revision and the reply are in the plan. A question about a figure is an audit. Drafting or checking a reply does not revise the manuscript.
-- "Do not change X" rules out every edit when X is the file, the paper or a word that the lists do not know. It is a limit when X is a part or an aspect, such as the title, the numbers or the meaning.
-- Two kinds of request rule out edits without a negator. One says that the result goes somewhere else than a file, as in "print it here" or "チャットに出して". The other makes a statement about the files or the edits that is neither a fact about them (a path, a place, a finished change) nor a permission, as in "The files are frozen" or "反映は私がやります".
-- `nstack plan --no-edit` and `--without SKILL` add to `forbids`. They never remove anything from it.
+**Checks.** `nstack plan` refuses a reading, and says what is wrong with it, in these cases:
 
-Other flags describe the request, such as `manuscript`, `english`, `japanese` and `section_only`. `section_only` is true when every object of the request is a section or a paragraph and the request mentions no figure. It drops the figure audit and the layout comparison from a `paper-draft` plan.
+- A field is missing, unknown, or has a value that it does not take. Silence is never read as permission.
+- A skill name is unknown, or a name is in both `skills.use` and `skills.refuse`. `"refuse": "all"` covers every name.
+- An entry of `limits` or `not_limits` is not in the request character for character.
+- A sentence of the request may restrict the work, and the reading passes over it. NStack looks for sentences with a negation or a word such as "only", "without", "if", "だけ" or "禁止", in English and Japanese. Typographic apostrophes and full-width letters count as plain ones. Each word that it finds has to stand inside an entry of `limits`, or the whole sentence has to be in `not_limits`. The error quotes the sentence.
 
-**Limits of the reading.** It is a small grammar and a vocabulary, and it can miss an unusual sentence. `tests/fixtures/` holds more than 400 software and research requests that must keep their earlier type, about 300 writing requests, and more than 700 requests with the type, steps, edits and owners that their plans must have. For anything outside them, the skill tells the host agent to compare the plan with the request, and the user can correct it with the flags above.
+The last check finds too much on purpose, and it decides nothing. It makes the host look at the sentence. A restriction without any of these words, such as "a colleague is working in that file", is not found.
+
+`--reading` with one of the nine other types is an error, because those workflows cannot keep to it.
+
+**Grants.** Each kind of edit has its own field, and each editing step names its field as `grant` in the workflow file.
+
+| Field | Value that allows edits | What the step may change |
+| --- | --- | --- |
+| `text` | `edit` | the text |
+| `figures` | `design` | the figures, tables and captions |
+| `manuscript` | `revise` | the text of the manuscript |
+
+With `propose`, the step keeps its owner, reports the proposed text, has no `edits_files` side effect, and needs `review_findings` as evidence. With any other value, the step is skipped. No step of a `paper-review` plan edits. A reply to reviewers is reported and never written to a file.
+
+**What NStack cannot check.** NStack cannot tell whether the reading is right, or whether the host passed on the request word for word. It does not compare the fields with the limits, so a reading with `"text": "edit"` and the limit "Do not edit the file" gives a plan that edits and quotes the limit. Two rules in the skill cover this. The host shows its reading with the plan, and it reads the request once more before a writing step changes a file.
+
+### Router (`nstack/router.py`)
 
 The router loads `workflows/<type>.toml`, drops steps whose `when` condition is false, and assigns each step to the first installed owner. Missing providers degrade in this order:
 
@@ -128,7 +146,9 @@ The router loads `workflows/<type>.toml`, drops steps whose `when` condition is 
 2. the `builtin` entry, which is the host agent doing the work directly with NStack's done-criteria;
 3. `blocked`, with the reason stated.
 
-The workflow file of a writing step names no owner. The router takes the owners of the capability in registry order and drops those whose `suits` condition is false and those in `forbids`. It moves a skill that the request names to the front. When the router passes over an owner, the `reason` of the step says why. If the skill is not installed, the plan also lists it in `missing_skills` with the upstream install command. Each writing step carries `side_effects` and the `evidence` that `step done` needs, and its brief quotes the `limits` of the request. A workflow step can have a `brief_if` table, which replaces the brief when a flag is true. The reply step uses it to tell a check of an existing reply from a new reply.
+The workflow file of a writing step names no owner. The router takes the owners of the capability in registry order. It drops the skills in `skills.refuse`, and those whose `suits` condition does not fit the reading unless `skills.use` names them. Skills in `skills.use` go to the front. If there are several, the ones that fit the language of the text come first. An entry with `only_if_asked` owns a step only when `skills.use` names it. When the router passes over an owner, the `reason` of the step says why. If the skill is not installed, the plan also lists it in `missing_skills` with the upstream install command. A skill in `skills.use` that no step can use is a warning. Each writing step carries `side_effects` and the `evidence` that `step done` needs, and its brief quotes the target and the limits of the reading. When a limit is only a part of a sentence, the brief quotes the whole sentence too, so that a second restriction next to it is not lost.
+
+A condition in a writing workflow is a table of fields and values, such as `when = {figures = ["design", "propose", "audit"]}`. The `polish` step of `paper-draft` is in the plan when `skills.use` names a polishing skill. The three replies to reviewers are three capabilities with one step each, so the value of `reply` picks the entry before any skill name does, and a check, a new reply and a rewrite have their own done criteria.
 
 Bug fixes and refactorings never get product-discovery or design-review steps, because those workflow files do not contain them.
 
@@ -169,7 +189,8 @@ Each pstack step in a plan carries a `stop_before` list, by default `open_pr`, `
 
 Each step records a `status`: `pending`, `running`, `done`, `failed`, `skipped` or `blocked`.
 
-- **Retry.** A failed step may be retried once. The failure goes into `known_failures` and into the retry brief.
+- **Order.** A step starts only when every step behind it is `done` or `skipped`. `step start --force --note "<why>"` starts one step early. It does not release the steps after it, which still wait for the steps that were passed over.
+- **Retry.** A failed step may be retried once. The failure goes into `known_failures` and into the retry brief. Evidence counts only for the attempt that it was recorded in.
 - **Fall back.** A step whose provider is missing on this host selects another owner for the capability, then `builtin` if needed. An owner marked `degraded` can still be selected.
 - **Stop.** A second failure, a failed gate or an exceeded budget sets the task to `blocked`. NStack writes a checkpoint and reports what is needed to continue. It keeps the acceptance criteria as they are.
 
@@ -179,7 +200,7 @@ The state root is `.nstack/` next to the **main** checkout. NStack finds it with
 
 - `state.json` holds the fields listed in the task brief:
   - task id, type, user intent, requirements, constraints, acceptance criteria;
-  - current phase and selected skills (the plan);
+  - current phase, selected skills (the plan) and the reading of a writing task;
   - design decisions, modified files, test results, experiment results;
   - known failures, remaining tasks, resource budget and approvals;
   - `orchestrator_depth` and `parent_task`.
@@ -187,7 +208,17 @@ The state root is `.nstack/` next to the **main** checkout. NStack finds it with
 - `checkpoints/NNNN.json`: a full copy of the state at each phase boundary, written by `nstack checkpoint`.
 - `artifacts/`: large outputs (logs, reports), referenced by path from the state, never inlined.
 
-The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack state summary` (a fixed-size digest) and `nstack resume` (the summary plus the next step). Writes go through `nstack state set/append`. Each write takes an `fcntl` lock on the task directory and replaces the file atomically, so parallel agents do not corrupt it.
+The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack state summary` (a fixed-size digest) and `nstack resume` (the summary plus the next step). Each write takes an `fcntl` lock on the task directory and replaces the file atomically, so parallel agents do not corrupt it.
+
+| Fields | Written by |
+| --- | --- |
+| `requirements`, `constraints`, `acceptance_criteria`, `design_decisions`, `remaining_tasks` | `state set`, `state append` |
+| `modified_files`, `test_results`, `review_findings` | `state append` |
+| everything else, such as the plan, `approvals`, `step_status` and `experiment_results` | the command that the field belongs to, such as `plan`, `approve`, `step` or `research` |
+
+Evidence is never changed or removed. A finding is a text, or an object or list with content. `null`, `false` and `0` are not findings, and `{"issues": 0}` is one. A changed file is a path. `test_results` takes any value, as in 0.1.0. These rules stop a wrong command, not an agent that edits `state.json` itself.
+
+`nstack plan --supersedes TASK` closes a task for good and saves the new plan. When the new plan or an existing one is a writing plan, `nstack plan` does not save it while a task with the same request text still has steps to run. It exits 2 and names the task. It compares the text only, so a host that changes the request has to name the old task itself.
 
 ### Budget (`nstack/budget.py`)
 
@@ -252,7 +283,7 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 
 ### Parallel work (`nstack/parallel.py`)
 
-- `nstack parallel waves` groups plan steps into waves from their `requires` edges and declared file sets. It puts two steps in the same wave only if they are independent and their file sets do not overlap.
+- `nstack parallel waves` groups the steps that are neither done nor skipped into waves from their `requires` edges and declared file sets. It puts two steps in the same wave only if they are independent and their file sets do not overlap.
 - `nstack worktree add <task> <step>` creates `git worktree` checkouts under `.nstack/worktrees/`.
 - `nstack lock acquire <name>` creates an advisory lease under the state root lock directory, for example `gpu:0`. It is for GPU and other shared resources.
 - Memory writes go through the single gbrain server, which serializes them; NStack does not open the gbrain database.
@@ -268,6 +299,7 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 | Task state, events, checkpoints, resume | implemented |
 | gstack, pstack and host adapters | implemented |
 | WStack detection, routing and writing workflows | implemented; not yet run on a real host |
+| The host's reading of a writing request | form, checks and grants implemented; how well a host fills in the form is not measured |
 | gbrain adapter (recall, propose, approved commit) | implemented |
 | Installer, uninstaller, doctor | implemented |
 | RStack `rstack-experiment-design`, `rstack-research-hillclimb`, `rstack-reproducibility-check` | implemented |
@@ -314,7 +346,8 @@ In a live test on 2026-12-06, Codex 0.166.0 found project skills in both `.agent
 | D6 | Registry annotations maintained by NStack, checked against pinned checkouts | Parse upstream frontmatter at runtime | Upstream metadata has no side-effect or permission fields. | Annotations can drift; the upstream regression test catches renamed or removed paths, but not changed behaviour. |
 | D7 | Memory writes need an explicit approve command | Auto-save after tasks | The user's standing rule: save only on request, never personal data or credentials. | Less knowledge is captured automatically. |
 | D8 | Benchmark harness ships without results | Run all six conditions now | The six conditions use paid model quota and need the user's approval. | The README makes no performance claims until the harness has run. |
-| D9 | Five writing task types with one workflow file each | One `writing` type with flags | `--type` can correct a wrong guess, and `paper-review.toml` contains no step that edits. | A request that mixes two kinds of writing can be classified with low confidence, and the agent then asks. |
+| D9 | Five writing task types with one workflow file each | One `writing` type with flags | Each type asks for few fields, and `paper-review.toml` contains no step that edits. | A request that mixes two kinds of writing needs two plans, or the host picks the type that covers more of it. |
 | D10 | Done criteria of writing steps belong to the capability | Repeat them in each workflow or registry entry | The built-in fallback meets the same criteria as the skill, and the plans share one text. | A reader of a workflow file has to open `capabilities.json` for the criteria. |
 | D11 | `rstack.paper-review` is removed | Keep it as `planned`; implement it | The paper-writing review already compares claims with methods, results and source data. A second owner would overlap. | Without paper-writing, the step is built-in review. |
-| D12 | Read a writing request with a clause grammar and word lists | More patterns; ask a model for the reading | Three rounds of patterns each missed a request one word away from a fixed one, and every miss allowed more than the request did. The grammar allows nothing by default, and the vocabulary can grow without touching it. | About 1,400 lines of code for two languages. The host agent still has to check the plan. |
+| D12 | The host reads a writing request, and NStack checks and enforces the reading | Patterns over the text; a clause grammar with word lists | Three rounds of patterns and a parser of about 1,400 lines each missed a request one word away from a fixed one, and every miss allowed more than the request did. The host is a language model that has the request and answers to the user. | The host makes one more call and fills in a form. NStack cannot tell whether the reading is right. |
+| D13 | Refuse to save a writing plan next to a task for the same request | Preview by default; close the old task without asking | A task that was planned again must not stay runnable, and a second task for the same text can be meant. The host names the task that it replaces. | The rule compares the text of the request, so a changed request needs `--supersedes` from the host. |

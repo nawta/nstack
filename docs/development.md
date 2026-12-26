@@ -5,10 +5,10 @@
 | Path | Contents |
 | --- | --- |
 | `bin/nstack` | launcher; finds the repository from its own path and runs `nstack.cli` |
-| `nstack/` | the CLI and its modules: `request`, `words`, `english` and `japanese` (they read the request), `classify`, `router`, `registry`, `policy`, `state`, `budget`, `config`, `install`, `research`, `parallel`, `retro`, and `adapters/` for gstack, pstack, wstack, gbrain and the hosts |
+| `nstack/` | the CLI and its modules: `classify` (types without `--type`), `reading` (the form of the host's reading and the checks on it), `router`, `registry`, `policy`, `state`, `budget`, `config`, `install`, `research`, `parallel`, `retro`, and `adapters/` for gstack, pstack, wstack, gbrain and the hosts |
 | `registry/` | `upstreams.json` (pinned commits), `skills.json` (every routable entry point with side effects and host status), `capabilities.json` (who may own each capability) |
 | `workflows/` | one TOML file per task type |
-| `config/` | `default.toml`, `profiles/`, `routing.toml` (classifier rules), `protected.toml` (settings that proposals may not loosen) |
+| `config/` | `default.toml`, `profiles/`, `routing.toml` (classifier rules and the cues of the writing hint), `protected.toml` (settings that proposals may not loosen) |
 | `skills/`, `rstack/skills/` | skill templates; the installer fills in `{{NSTACK_CLI}}`, `{{HOST}}` and `{{INVOKE_PREFIX}}` |
 | `benchmarks/` | comparison harness and fixture tasks |
 | `tests/` | `unittest` tests |
@@ -56,18 +56,26 @@ The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTAC
    - Give each host the upstream's own install command, the `invocation` and the `locations` to search, in the order the host prefers them.
    - A location has a `scope` (`user` or `project`), a `path` and a `source`. Set `source` to `upstream` when the upstream text names the folder, and to `host` when only the host's convention does. A `*` in the path stands for a plugin version. A location can have its own `invocation`.
    - Give a host that the upstream does not document `"status": "unsupported"` and a note that says why.
-2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. In `needs`, list every other file of the skill that the entry runs or reads. If all modes of a skill share files, list those once in `mode_files` of the upstream. Use `suits` for the language or kind of text. Use `only_if_asked` with a `reason` if the upstream runs only when the request names it or asks for polishing with a skill.
+2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. In `needs`, list every other file of the skill that the entry runs or reads. If all modes of a skill share files, list those once in `mode_files` of the upstream. Use `suits` for the language or the kind of text, as fields of the reading with the values that the entry accepts, such as `{"language": ["en"], "document": ["paper"]}`. Use `only_if_asked` with a `reason` if the upstream runs only when the user asks for it.
 3. Put each entry in the `owners` list of its capability, in order of preference.
 4. Record the file list of the skill, as in step 3 of moving a pin.
 5. Run `bin/nstack registry validate`, the full test suite and the upstream regression test.
 
-No test has a list of skills that you have to extend. `USED_BY` in `tests/test_writing_detection.py` states by hand which files the first four skills need, and you can add yours to it. The classifier takes the names of polishing skills from the registry.
+No test has a list of skills that you have to extend. `USED_BY` in `tests/test_writing_detection.py` states by hand which files the first four skills need, and you can add yours to it. The reading takes the names of the writing skills from the registry.
 
 **Adding a workflow.** Add `workflows/<task-type>.toml` and classifier rules in `config/routing.toml`, then extend the router tests. The tests build every workflow under every profile, host and provider-availability combination, and fail on conflicting owners or on routing to an upstream orchestrator.
 
-A step starts only when every step that it requires is done. A skipped step passes its own requirements on to the steps after it, so a skip never lets a later step start early. In a writing workflow, `requires` names every step whose work the step reads. The table `ORDER` in `tests/test_writing_safeguards.py` states that order by hand, so change it together with the workflow file.
+A step starts only when every step behind it is done or skipped. A skipped or forced step does not release the steps after it from what stands before it. In a writing workflow, `requires` names every step whose work the step reads. The table `ORDER` in `tests/test_writing_safeguards.py` states that order by hand, so change it together with the workflow file.
 
-**Changing the classifier.** Add the request to the classifier tests with its expected type. The engineering types use patterns in English and Japanese, and the writing types use the reading of the request. Writing requests go in `tests/fixtures/writing_requests.txt`, and requests that must keep an engineering or research type go in `tests/fixtures/engineering_requests.txt`. Each line is `type|request`. `tests/fixtures/engineering_plans.json` holds the whole engineering and research plans of the last version without writing skills, `9574a9b`. If you change one of those plans on purpose, record the file again as the first lines of `tests/engineering_plans.py` describe. Requests with the steps, edits and owners that their plans must have go in `tests/fixtures/writing_plans.tsv`, whose format `tests/test_writing_plans.py` explains. If a writing request is misread, first look for a word that is missing from the lists in `config/routing.toml`. Change `nstack/english.py` or `nstack/japanese.py` only for a rule that you can state without the request that led to it.
+**Changing a writing workflow or the reading.** Nothing in NStack may decide from the text of a request what a writing plan does.
+
+- `USES` in `nstack/reading.py` lists the fields of each writing type, and `VALUES` the values of each field with the text that the form prints. Put the value that changes the least last. The form tells the host to take that one in doubt.
+- A step that edits needs `grant`, the field of the reading that allows it. `EDITS` in `nstack/reading.py` names the one value of the field that lets a step edit files. A new kind of edit needs a field of its own.
+- A `when` table in a writing workflow lists fields and the values for which the step is in the plan.
+- Add the readings and the exact plans to `CONTRACT` in `tests/test_writing_plans.py`, and the steps that a grant reaches to `GRANTED`. The tests fail when `CONTRACT` leaves out a value of a field.
+- `RESTRICTS` in `nstack/reading.py` finds the sentences that the host may not pass over. Add a word when it misses a restriction. A sentence that it finds for nothing costs the host one entry of `not_limits`.
+
+**Changing the classifier.** The classifier chooses among the nine types that are not for writing. `tests/fixtures/engineering_plans.json` holds what the last version without writing skills, `9574a9b`, does: its plan for each type, and the type, the confidence and the plan that it gives to each request of `tests/fixtures/engineering_requests.txt` and `tests/fixtures/writing_requests.txt`. After you add a request or change a plan on purpose, record the file again as the first lines of `tests/engineering_plans.py` describe. Each line of the two lists is `type|request`. In the writing list, the type is the one that a host would choose, and no test checks it.
 
 ## Release checklist
 
