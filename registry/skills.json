@@ -2454,49 +2454,6 @@
     "notes": "Planned"
   },
   {
-    "id": "rstack.paper-review",
-    "provider": "rstack",
-    "kind": "skill",
-    "upstream_path": null,
-    "capabilities": [
-      "paper_review"
-    ],
-    "side_effects": {
-      "edits_files": false,
-      "commits": false,
-      "pushes": false,
-      "opens_pr": false,
-      "merges": false,
-      "deploys": false,
-      "writes_memory": false,
-      "calls_paid_api": false,
-      "writes_memory_conditional": false
-    },
-    "read_only": false,
-    "orchestrator": false,
-    "inputs": [
-      "task context"
-    ],
-    "outputs": [
-      "step result"
-    ],
-    "permissions": [],
-    "done_when": [
-      "Report the outcome and evidence."
-    ],
-    "invoke": {
-      "claude": "/rstack-paper-review",
-      "codex": "$rstack-paper-review",
-      "cursor": "/rstack-paper-review"
-    },
-    "status": {
-      "claude": "planned",
-      "codex": "planned",
-      "cursor": "planned"
-    },
-    "notes": "Planned"
-  },
-  {
     "id": "rstack.research-retro",
     "provider": "rstack",
     "kind": "skill",

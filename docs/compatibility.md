@@ -60,7 +60,6 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | rstack.reproducibility-check | available | available | degraded | unsupported |
 | rstack.novelty-check | planned | planned | planned | unsupported |
 | rstack.statistical-review | planned | planned | planned | unsupported |
-| rstack.paper-review | planned | planned | planned | unsupported |
 | rstack.research-retro | planned | planned | planned | unsupported |
 | gbrain.recall | available | available | available | unsupported |
 | gbrain.save | available | available | available | unsupported |

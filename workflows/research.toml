@@ -94,13 +94,10 @@ owner = "rstack.reproducibility-check"
 [[steps]]
 id = "paper_review"
 capability = "paper_review"
-fallback = ["builtin.review"]
 requires = ["reproducibility"]
 stop_before = []
 gates = []
-done_when = ["Report outcome with evidence."]
-brief = "Complete paper_review and report evidence."
-owner = "rstack.paper-review"
+brief = "Review the manuscript against the recorded experiments. Check each reported number against the trial log and the reproducibility record."
 when = "paper"
 [[steps]]
 id = "retro"

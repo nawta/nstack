@@ -89,9 +89,9 @@ class DetectionTests(WritingCase):
         self.assertTrue(report["providers"]["claude"]["wstack"]["upstreams"]["paper-writing"]["installed"])
         codex = report["providers"]["codex"]["wstack"]["upstreams"]["paper-writing"]
         self.assertIn("tools/install.py --target codex", codex["install"])
-        self.assertNotIn("claim_evidence", report["degraded_capabilities"]["claude"])
+        self.assertNotIn("paper_review", report["degraded_capabilities"]["claude"])
         self.assertIn("prose_polish", report["degraded_capabilities"]["claude"])
-        self.assertIn("claim_evidence", report["degraded_capabilities"]["codex"])
+        self.assertIn("paper_review", report["degraded_capabilities"]["codex"])
 
 
 class RegistryValidationTests(unittest.TestCase):
