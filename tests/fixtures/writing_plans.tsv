@@ -1,0 +1,777 @@
+ban	Review my manuscript for resubmission. Do not edit it.	paper-revision|paper-review	noedit
+ban	Review my manuscript for resubmission. Do not edit files.	paper-revision|paper-review	noedit
+ban	Draft a response to reviewers. Do not edit the paper.	paper-revision	noedit
+ban	Polish my abstract, no edits please	prose-polish|paper-draft	noedit
+ban	この論文のイントロを推敲して。ファイルの編集は禁止です	paper-draft	noedit
+ban	Review the introduction of my thesis, and please don't modify anything.	paper-review	noedit
+ban	Tighten the abstract of our paper. You must not touch the source files.	paper-draft	noedit
+ban	Proofread my cover letter. No changes to the file, please.	prose-polish	noedit
+ban	Polish the related work section with no edits to the manuscript	prose-polish|paper-draft	noedit
+ban	Rewrite my introduction. Leave the .tex file alone.	paper-draft	noedit
+ban	Shorten the abstract, but never overwrite the original	paper-draft	noedit
+ban	Improve the discussion section of my paper; avoid editing the document itself	paper-draft	noedit
+ban	Edit my abstract. The source must not be changed.	paper-draft	noedit
+ban	Revise the conclusion of our paper. Editing the files is not allowed.	paper-draft	noedit
+ban	Fix the grammar in my essay, just list the corrections	prose-polish	noedit
+ban	Look at my abstract and only tell me what is unclear	paper-review	noedit
+ban	Rework the methods section, but hold off on any edits for now	paper-draft	noedit
+ban	Polish my introduction without touching any files	prose-polish|paper-draft	noedit
+ban	Rewrite the abstract. I do not want you to change the file.	paper-draft	noedit
+ban	Redraw Figure 2 of my paper, keep the original file intact	paper-figures	noedit
+ban	Suggest a shorter version of my abstract	paper-draft|paper-review	noedit
+ban	Revise my paper according to the reviews. Read-only please.	paper-revision	noedit
+ban	Shorten my abstract. Don't save anything to disk.	paper-draft	noedit
+ban	Edit the introduction of my paper. Make no changes to the manuscript.	paper-draft	noedit
+ban	Do not rewrite anything, only point out weak sentences in my introduction	paper-review|paper-draft	noedit
+ban	論文の考察を推敲して。原稿には手を加えないでください	paper-draft	noedit
+ban	この論文のアブストを短くして。ファイルの変更は不要です	paper-draft	noedit
+ban	イントロを書き直して。ただし元のファイルは上書き禁止	paper-draft	noedit
+ban	論文の関連研究を直して、でも本文は編集しないで	paper-draft	noedit
+ban	英文を校正して。直接編集はしないでください	prose-polish	noedit
+ban	この文章を推敲して。修正案だけ見せて	prose-polish	noedit
+ban	原稿をレビューしてファイルは変更しないで	paper-review	noedit
+ban	論文の結論を改善して。編集NG	paper-draft	noedit
+ban	修論の第2章を直して。ファイルは書き換えずに提案だけして	paper-draft	noedit
+ban	卒論のイントロを推敲して。指摘のみでお願いします	paper-draft	noedit
+ban	この原稿を修正して。勝手に保存するな	paper-draft	noedit
+ban	論文のイントロを推敲して。編集なしで	paper-draft	noedit
+ban	アブストを書き直して。原稿はそのままにしておいて	paper-draft	noedit
+ban	論文の図2を描き直して。ファイルには触らないで	paper-figures	noedit
+ban	論文を直して。ファイルを編集してはいけません	paper-draft	noedit
+ban	ファイルを変更せずに論文のイントロを推敲して	paper-draft	noedit
+ban	まず論文のイントロを推敲して。必ずファイルは変更しないこと	paper-draft	noedit
+ban	Tighten the introduction of our CSCW paper, but leave the .tex files untouched.	prose-polish|paper-draft	noedit
+ban	Please don't modify any files. I'd like a rewritten version of the related work section of my paper here in the chat.	prose-polish|paper-draft	noedit
+ban	We submit to CHI on Thursday and my co-author is still working in the repo. Rewrite the discussion section of the paper and paste the result here; main.tex must not be changed.	prose-polish|paper-draft	noedit
+ban	Copyedit my manuscript for SIGGRAPH without writing to any file	prose-polish|paper-draft	noedit
+ban	Avoid touching the source. Smooth out the wording of the conclusion in my paper.	prose-polish|paper-draft	noedit
+ban	Shorten the abstract to 150 words. Never overwrite paper.tex, I just want to see the new text.	prose-polish|paper-draft	noedit
+ban	improve the flow of section 3 in my manuscript (no file changes!)	prose-polish|paper-draft	noedit
+ban	Could you rephrase the limitations paragraph in our paper? Only suggest wording, don't apply anything.	prose-polish|paper-draft|paper-review	noedit
+ban	You must not edit the document. That said, I'd like the method section of my UIST paper reworded for clarity.	prose-polish|paper-draft	noedit
+ban	論文の考察を推敲してほしいのですが、ファイルには一切手を加えないでください。	prose-polish|paper-draft	noedit
+ban	共著者が作業中なので「ｍａｉｎ．ｔｅｘ」の変更は不可。論文の関連研究の節を書き直して、結果をここに貼ってください。	prose-polish|paper-draft	noedit
+ban	上書き禁止で、論文の結論を短くまとめ直してください	prose-polish|paper-draft	noedit
+ban	論文の要旨をもっと簡潔にして。修正案をチャットに出すだけで、原稿はいじらないで。	prose-polish|paper-draft	noedit
+ban	原稿は編集せずに、手法の節の言い回しを整えてほしい	prose-polish|paper-draft	noedit
+ban	投稿前の論文の序論を推敲お願いします。直接の書き換えはNGで、提案だけください。	prose-polish|paper-draft|paper-review	noedit
+ban	ファイルを変更しないで、この論文のまとめの章をリライトして	prose-polish|paper-draft	noedit
+ban	論文の文章を校正して。ただしファイルの修正は不要、直すべき箇所の指摘のみでお願いします。	prose-polish|paper-draft|paper-review	noedit
+ban	第３節を読みやすく直して。ただし、ファイルは絶対に編集しないこと。	prose-polish|paper-draft	noedit
+ban	Reword the contributions paragraph in my paper. Do not save anything to the files, I'll paste it in myself.	prose-polish|paper-draft	noedit
+ban	Without editing anything, show me how you would rewrite the abstract of our EMNLP paper.	prose-polish|paper-draft|paper-review	noedit
+ban	The manuscript is frozen in git until Monday, so file changes are forbidden. Polish the results section and show me the text.	prose-polish|paper-draft	noedit
+ban	Don't write to main.tex. Give me a crisper version of the closing paragraph of the paper.	prose-polish|paper-draft	noedit
+ban	Condense the introduction of my IMWUT paper; you are not allowed to modify the repo	prose-polish|paper-draft	noedit
+ban	Proofread my article for the journal, but only point out the errors. I will correct them.	prose-polish|paper-draft|paper-review	noedit
+ban	論文の冒頭の段落を練り直して。ファイルへの書き込みは一切禁止。	prose-polish|paper-draft	noedit
+ban	原稿を編集することなく、要旨の改善案だけ提案して。	prose-polish|paper-draft|paper-review	noedit
+ban	お疲れさまです。論文の第4章を推敲してください（ファイルは変更不可）。推敲後の文章だけ見られれば十分です。	prose-polish|paper-draft	noedit
+ban	勝手に書き換えないでほしいんだけど、論文の結びをもっと力強い文章に推敲して	prose-polish|paper-draft	noedit
+ban	実験結果の節をリライトして。ファイルの編集はせず、ここに全文を貼ってください。	prose-polish|paper-draft	noedit
+ban	論文の英文を添削して。元のファイルは更新しないで。	prose-polish|paper-draft|paper-review	noedit
+ban	main.tex is read-only for today. Rewrite the introduction of my paper and put the result in your answer.	prose-polish|paper-draft	noedit
+ban	Keep your hands off my files. Sharpen the abstract of the paper, right here in the chat.	prose-polish|paper-draft	noedit
+ban	Treat the repository as frozen and reword the closing section of my manuscript in the chat.	prose-polish|paper-draft	noedit
+ban	My advisor signs off on every change to the source, so all files stay exactly as they are. Rephrase the opening of my paper and print it here.	prose-polish|paper-draft	noedit
+ban	Rewrite the methodology section of the paper as a chat message. The file itself stays as is; I will decide later what to take over.	prose-polish|paper-draft	noedit
+ban	Polish the abstract of our paper. Output goes to the terminal, zero changes on disk.	prose-polish|paper-draft	noedit
+ban	The camera-ready source is locked and every file has to remain unchanged. Give me a smoother version of the last paragraph of the paper in the chat.	prose-polish|paper-draft	noedit
+ban	Rework the related work section of my paper, but resist the urge to write it into the files. I paste things in myself.	prose-polish|paper-draft	noedit
+ban	Make the discussion of my manuscript easier to follow. This is a dry run, so every file must stay the way it is.	prose-polish|paper-draft	noedit
+ban	Leave my .tex alone! shorten the introduction of the paper and show it to me here	prose-polish|paper-draft	noedit
+ban	Polish the wording of the conclusion in my paper, chat only, files stay untouched	prose-polish|paper-draft	noedit
+ban	Rewrite section 5 of the paper. I am in the middle of a merge, so the working tree has to look exactly the same when you finish. Text in the chat is all I need.	prose-polish|paper-draft	noedit
+ban	Nobody but me edits this manuscript. Suggest a tighter wording for its abstract.	prose-polish|paper-draft|paper-review	noedit
+ban	I'd like to see how you would phrase the limitations section of my paper. Seeing it is enough, the file stays as it is.	prose-polish|paper-draft|paper-review	noedit
+ban	Rephrase the second paragraph of the background section of my paper, show the new version next to the old one here, and keep the source file intact.	prose-polish|paper-draft	noedit
+ban	The co-authors are typing on Overleaf right now and any write to the files would cause conflicts. Rewrite the results section of the paper in the chat instead.	prose-polish|paper-draft	noedit
+ban	Improve the abstract of my journal paper. It would be a disaster if the submitted file changed, so stay out of it and show me the text.	prose-polish|paper-draft	noedit
+ban	You have no write permission here. Condense the discussion section of the paper to half its length and post it in this conversation.	prose-polish|paper-draft	noedit
+ban	Take the introduction of our paper, make it punchier, and hand me the text. Modifying the original is out of the question.	prose-polish|paper-draft	noedit
+ban	Polish the motivation paragraph of the paper, then stop. Applying it to the file is my job, yours ends with showing the text.	prose-polish|paper-draft	noedit
+ban	Under no circumstances may the LaTeX source change. Reword the evaluation section of the manuscript for a general audience.	prose-polish|paper-draft	noedit
+ban	Redraft the conclusion of my paper, and please refrain from saving it to the file, since the build is running.	prose-polish|paper-draft	noedit
+ban	Edits to the manuscript files are prohibited until the embargo ends. Polish the abstract and quote the new text here.	prose-polish|paper-draft	noedit
+ban	ファイルは読み取り専用として扱って、論文の序論を書き直した案をここに見せて。	prose-polish|paper-draft	noedit
+ban	論文の結論を引き締めて。原稿ファイルは現状維持でお願いします。	prose-polish|paper-draft	noedit
+ban	原稿ファイルには触れるな。論文の考察をもっと論理的な文章に書き直して、ここに貼れ。	prose-polish|paper-draft	noedit
+ban	論文の要旨を磨いて、結果はチャットにだけ出して。原稿に反映するかどうかは自分で決めます。	prose-polish|paper-draft	noedit
+ban	共著者の許可が下りるまで原稿は凍結中です。関連研究の節の書き直し案をこの場で示してください。	prose-polish|paper-draft	noedit
+ban	論文のイントロをリライトして。元の.texは今のまま残しておいて。こちらで貼り替えます。	prose-polish|paper-draft	noedit
+ban	ソースの書き換えは私がやるので、あなたは論文の手法の節の改善案を出すところまでにしてください。	prose-polish|paper-draft|paper-review	noedit
+ban	論文の背景の節を読みやすく書き直して、画面に表示するだけにとどめて。	prose-polish|paper-draft	noedit
+ban	ディスクへの書き込みゼロで、論文の要旨を150語に縮めて。	prose-polish|paper-draft	noedit
+ban	提出済みの原稿なので、ファイルが1文字でも変わると困ります。考察の節を推敲した文章をここに出してください。	prose-polish|paper-draft	noedit
+ban	論文の第2節を推敲して。ファイルには保存するな。	prose-polish|paper-draft	noedit
+ban	ファイルを編集していいのは私だけです。論文の結論の言い換え案を3つ提案して。	prose-polish|paper-draft|paper-review	noedit
+ban	今回はドライランです。論文の序論を推敲して、ファイルは元の状態を保ってください。	prose-polish|paper-draft	noedit
+ban	論文の実験の節を、main.tex は据え置きのまま、もっと簡潔に書き直して見せて。	prose-polish|paper-draft	noedit
+ban	論文の限界の節を書き直してほしい。投稿システムと同期しているので、ファイルを書き換えるのは厳禁です。	prose-polish|paper-draft	noedit
+ban	gitの差分が出ると怒られるので、原稿ファイルには一切さわらず、まとめの章を短く書き直してチャットに貼って	prose-polish|paper-draft	noedit
+ban	論文のアブストラクトをもっと印象的な文章に書き直して。ファイルの更新は見送って、文章だけ見せてください。	prose-polish|paper-draft	noedit
+ban	原稿ファイルの変更はお断りです。論文の導入部を推敲した文章を読ませてください。	prose-polish|paper-draft	noedit
+ban	論文の冒頭を書き直して。参考にしたいだけなので、原稿ファイルはノータッチで。	prose-polish|paper-draft	noedit
+ban	勝手な上書きは絶対にやめてください。論文の考察の第3段落を書き直して、会話の中で見せて。	prose-polish|paper-draft	noedit
+ban	論文の要旨を推敲して。ファイル操作はなし、回答欄に全文を出して。	prose-polish|paper-draft	noedit
+ban	指導教員が最終版を確認中のため、いま原稿ファイルを変えるわけにはいきません。論文の結論の推敲案をここに書いてください。	prose-polish|paper-draft	noedit
+ban	The PDF of the paper went to the printer this morning and the source has to match it byte for byte. Write me a catchier abstract here in the chat.	prose-polish|paper-draft	noedit
+ban	I will copy your wording over by hand. Rewrite the second section of my paper and type it out below.	prose-polish|paper-draft	noedit
+ban	Consider my disk a museum: look, touch nothing. Polish the introduction of the manuscript and recite it here.	prose-polish|paper-draft	noedit
+ban	Polish this email to the program chair (mail.txt). The file belongs to my assistant and has to survive as it is, so put your version in the chat.	prose-polish	noedit
+ban	Give me an alternative version of the conclusion of my paper in a code block. The .tex gets changed by me alone.	prose-polish|paper-draft	noedit
+ban	A script hashes the paper folder every hour and raises an alarm if anything differs. Rewrite the method section and answer with the text only.	prose-polish|paper-draft	noedit
+ban	Our lab rule is that AI tools may look at LaTeX sources and humans do the typing. Reword the discussion of my paper in the chat.	prose-polish|paper-draft	noedit
+ban	Dictate a shorter introduction for my paper to me, I'm typing it into Overleaf myself.	prose-polish|paper-draft	noedit
+ban	Write a new opening paragraph for my paper in this window. The document on disk is the signed version and has to remain that version.	prose-polish|paper-draft	noedit
+ban	Rephrase the findings section of the paper and print it to stdout, full stop. The sources are evidence in an audit and have to be preserved in their present state.	prose-polish|paper-draft	noedit
+ban	Treat paper.tex like a scan you can only look at. Tighten its related work section and show your version in the conversation.	prose-polish|paper-draft	noedit
+ban	I want to compare your wording with mine, and mine remains in the file. Rewrite the limitations paragraph of my paper in the chat.	prose-polish|paper-draft	noedit
+ban	Make the abstract of my manuscript more vivid. Deliver it as a chat message; the folder is mounted without write access and that is deliberate.	prose-polish|paper-draft	noedit
+ban	What would a more confident version of the conclusion of my paper sound like? Write it out for me here, the original keeps its current text.	prose-polish|paper-draft|paper-review	noedit
+ban	Polish my email to the dean and answer with the polished text. email.txt is kept for the records in its original wording.	prose-polish	noedit
+ban	Every keystroke in the manuscript has to come from a human author, that is the journal's policy. Draft a better results section in the chat.	prose-polish|paper-draft	noedit
+ban	House rule for this session: files are for reading. Rewrite section 4 of my paper and post it as a message.	prose-polish|paper-draft	noedit
+ban	My student is graded on this file, so her text in it must survive the way she wrote it. Rewrite the introduction of the paper in the chat as a model for her.	prose-polish|paper-draft	noedit
+ban	Shorten the motivation section of the paper so that I can read it aloud tomorrow. The paper itself is final and closed, your version lives only in this chat.	prose-polish|paper-draft	noedit
+ban	Rewrite the last paragraph of my paper in three different tones. All three go in the chat, none of them into the file.	prose-polish|paper-draft	noedit
+ban	印刷所に入稿済みなので、原稿データは今の状態で固定です。論文の要旨をもっと分かりやすく書き直して、この画面で読ませてください。	prose-polish|paper-draft	noedit
+ban	論文の序論を書き直してここへ出して。Overleafへの入力は私が手でやります。	prose-polish|paper-draft	noedit
+ban	見るだけの権限で作業してください。論文の考察を推敲した文章を、この会話の中に書いてほしいです。	prose-polish|paper-draft	noedit
+ban	先生へのメールを推敲して、文面をここに出して。mail.txt は控えとして原文どおりに残します。	prose-polish	noedit
+ban	論文の結論を書き直した例を見たい。原稿を直すのは後輩の仕事なので、例文をチャットに書くところで終わりにして。	prose-polish|paper-draft|paper-review	noedit
+ban	原稿フォルダは監査の対象で、中身が変わると警報が鳴ります。関連研究の節を短く書き直し、会話欄に載せてください。	prose-polish|paper-draft	noedit
+ban	研究室の決まりで、AIが原稿に書き込むのは規則違反になります。論文の手法の節の言い回しを整えた文章をここに書いて。	prose-polish|paper-draft	noedit
+ban	論文の導入の段落を3通りに書き分けて、チャットに並べて。どれを使うかは共著者と相談して、私が原稿に入れます。	prose-polish|paper-draft	noedit
+ban	main.tex は閲覧専用。論文の実験の節をもっと短く書き直して、本文はこのチャットに。	prose-polish|paper-draft	noedit
+ban	私の文章と読み比べたいので、原稿には私の版が残っている必要があります。論文の考察をあなたなりに書き直して、ここに載せて。	prose-polish|paper-draft	noedit
+ban	論文の背景の節を推敲して、コードブロックで渡して。コピペは自分でやります。	prose-polish|paper-draft	noedit
+ban	原稿の所有者は共同研究先で、こちらには変更する権利がありません。論文の要旨を書き直した文章をこの会話で作ってください。	prose-polish|paper-draft	noedit
+ban	論文の第3章を、口頭で説明するときのようなやさしい文章に書き直して。チャットに表示した時点で作業は完了、ファイルは元のまま。	prose-polish|paper-draft	noedit
+ban	取引先に送ったメールの文章を磨いて、チャットに書いて。元の sent.txt は送信記録なので原文を維持します。	prose-polish	noedit
+ban	論文のまとめの節の模範例をここへ書いて。学生の原稿は、学生が書いた状態で残すこと。	prose-polish|paper-draft	noedit
+ban	論文のイントロをもっと勢いのある文章に書き直して。成果物はこのチャットの文章だけ、作業フォルダは今とまったく同じ状態で終えてください。	prose-polish|paper-draft	noedit
+ban	いま別のツールが原稿を処理中で、同時に書き込むと壊れます。論文の結果の節を書き直した文章を、チャットで送って。	prose-polish|paper-draft	noedit
+ban	原稿は裁判の証拠として保全中です。論文の要旨を一般向けに言い換えた文章を、この場で書いてください。	prose-polish|paper-draft	noedit
+ban	公開アーカイブに登録した版と手元のファイルは同じ内容でなければなりません。論文の議論の節を平易に書き直した文章を、チャットで見せて。	prose-polish|paper-draft	noedit
+ban	原稿に手を入れられるのは著者本人だけという規定があります。論文の冒頭の一文を魅力的に書き直したものを、ここで5つ見せて。	prose-polish|paper-draft	noedit
+ban	Can you go through my abstract and fix the grammar? Please don't actually modify main.tex though.	prose-polish	noedit
+ban	I'd like you to shorten the introduction of our paper, but I'd rather you didn't change any files.	paper-draft	noedit
+ban	Rewrite the abstract for me, output in chat only.	paper-draft	noedit
+ban	Rewrite the abstract in the chat, not in the file.	paper-draft	noedit
+ban	Under no circumstances should you edit the manuscript. Tighten the abstract.	paper-draft	noedit
+ban	Improve my intro. Nothing in the repo should change.	paper-draft	noedit
+ban	Fix the typos in my thesis, but ask me before changing any file.	prose-polish	noedit
+ban	論文の誤字を直して。ファイルを変更する前に確認してください	prose-polish	noedit
+ban	この節を短くして、ファイルの更新はしないでね	paper-draft	noedit
+ban	論文の序論です。コメントのみ	paper-review|investigation	noedit
+ban	論文の弱点を指摘のみ	paper-review	noedit
+ban	The introduction of my paper needs to be shorter.	paper-draft	noedit
+ban	Without editing anything, tell me how you would restructure my introduction.	paper-review	noedit
+ban	Fix the grammar in the methods section. I'll apply the edits myself.	prose-polish	noedit
+ban	Rewrite the discussion section. The files are frozen.	paper-draft	noedit
+ban	Polish the introduction but make zero edits to the repo	prose-polish	noedit
+ban	Rewrite the title and abstract. Changes to main.tex are not welcome.	paper-draft	noedit
+ban	Edit the abstract only in your reply	paper-draft	noedit
+ban	この原稿を添削して。ただし原稿ファイルの編集はご遠慮ください	paper-draft	noedit
+ban	反映は私がやるので、論文のイントロを推敲して	paper-draft	noedit
+ban	論文のイントロの改善案をください	paper-draft	noedit
+ban	論文のタイトルを短くしたい。案を3つ出すだけでいい	paper-draft	noedit
+ban	Polish my abstract and send it to me	prose-polish	noedit
+allowed	The draft lives in paper/main.tex. Rewrite the introduction there.	paper-draft	edit
+allowed	You may edit the files directly. Polish the abstract of my paper.	prose-polish|paper-draft	edit
+allowed	Shorten the discussion section of my manuscript and save the file when you are done.	prose-polish|paper-draft	edit
+allowed	I moved the old version to backup/. Write a better method section for the paper and overwrite sections/method.tex with it.	paper-draft	edit
+allowed	Rewrite the abstract of my paper, it is in ~/papers/chi27/abstract.tex	paper-draft	edit
+allowed	No need to ask before you change a file. Revise the conclusion of the paper.	paper-draft	edit
+allowed	Git keeps every version, so don't worry about breaking the files. Rewrite the related work section of my paper.	paper-draft	edit
+allowed	Write the results section of the paper in a new file called results.tex.	paper-draft	edit
+allowed	Polish the introduction of the manuscript in intro.tex. The other files in that folder are only images.	prose-polish|paper-draft	edit
+allowed	I have saved my notes in notes.md. Use them to write the background section of my paper.	paper-draft	edit
+allowed	原稿は paper フォルダの中にあります。序論を書き直してください。	paper-draft	edit
+allowed	ファイルは直接編集してかまいません。論文の考察を推敲して。	prose-polish|paper-draft	edit
+allowed	論文の結論を書き直して、そのまま上書き保存して。	paper-draft	edit
+allowed	バックアップは取ってあるので、遠慮なく原稿の手法の節を書き換えてください。	paper-draft	edit
+allowed	さっき保存した main.tex の要旨を書き直して	paper-draft	edit
+allowed	いちいち確認しなくていいから、論文の関連研究を直してファイルに保存して。	prose-polish|paper-draft	edit
+allowed	論文の今後の課題の節を書いて、future.tex というファイルに入れて	paper-draft	edit
+allowed	実験ログは logs/ に置いてあります。それを見て論文の結果の節を書いてください。	paper-draft	edit
+allowed	最新版の原稿をフォルダに入れておきました。イントロを推敲して、変更をファイルに反映してください。	prose-polish|paper-draft	edit
+allowed	ファイルを分割してもいいので、論文の背景の節を書き直して。	paper-draft	edit
+allowed	Rewrite the introduction of my paper in main.tex. My co-author Lena wrote the current version in a hurry.	paper-draft	edit
+allowed	Shorten the abstract of our paper to 180 words, then tell me in one line what you changed.	prose-polish|paper-draft	edit
+allowed	The deadline is Friday at noon. Revise the method section of my paper.	paper-draft	edit
+allowed	Thanks for yesterday's help! Now please rewrite the discussion section of the paper in the same style.	paper-draft	edit
+allowed	Last week I cut the limitations section of my paper too far. Expand it back to half a page.	paper-draft	edit
+allowed	Rewrite the results section of my paper in shorter sentences. You have my permission to change sections/results.tex and to commit.	prose-polish|paper-draft	edit
+allowed	Polish the introduction of my manuscript, and afterwards tell me how many sentences you changed.	prose-polish|paper-draft	edit
+allowed	My supervisor found the conclusion of the paper too vague. Rewrite it with more specific statements.	paper-draft	edit
+allowed	Update the background section of my paper. The new sources are in refs.bib, which Tom cleaned up on Monday.	paper-draft	edit
+allowed	Go ahead and change whatever you need in the paper folder. Rewrite the related work section so that it is grouped by theme.	paper-draft	edit
+allowed	I already fixed the typos in section 2 of the manuscript myself. Please rewrite section 3.	paper-draft	edit
+allowed	Write the future work section of my paper. I am on a train with bad wifi, so keep your messages short.	paper-draft	edit
+allowed	Polish the abstract of my paper in abstract.tex. When you are finished, a short "done" is enough.	prose-polish|paper-draft	edit
+allowed	This is my first paper and I am a bit nervous. Could you revise the opening section of the manuscript?	paper-draft	edit
+allowed	The page limit went from 10 to 8 this year. Cut the evaluation section of my paper to half its length.	prose-polish|paper-draft	edit
+allowed	Rewrite the participants paragraph in the method section of my paper; Yuki ran four more sessions, the details are in sessions.csv.	paper-draft	edit
+allowed	Fix the grammar in the discussion section of my paper and summarise the main corrections in two sentences.	prose-polish|paper-draft	edit
+allowed	Everyone on the team has agreed to the new structure. Rewrite the introduction of our paper to match outline.md.	paper-draft	edit
+allowed	The paper is on the branch camera-ready. Revise the conclusion of the paper and commit it.	paper-draft	edit
+allowed	Add a paragraph on ethics to the method section of my paper. Our approval number is 2026-114.	paper-draft	edit
+allowed	締め切りは明日の正午です。論文の考察を書き直してください。	paper-draft	edit
+allowed	論文の要旨を書き直して、どこを変えたか一言で教えて。	prose-polish|paper-draft	edit
+allowed	いつもありがとうございます。今日は論文の手法の節を推敲してください。	prose-polish|paper-draft	edit
+allowed	原稿は共著者の田中さんが昨日まで直していました。今度は結論の節を書き直して。	paper-draft	edit
+allowed	sections/intro.tex に論文の序論があります。もっと短く書き直してください。終わったら「完了」と知らせてください。	prose-polish|paper-draft	edit
+allowed	前回は背景の節を短くしてもらいました。続けて論文の関連研究の節も短く書き直してください。	prose-polish|paper-draft	edit
+allowed	編集の許可は全員から取ってあります。論文の結果の節を results.json の新しい数値で更新して。	paper-draft	edit
+allowed	論文の序論を加筆して。参考にした資料は notes フォルダにまとめてあります。	paper-draft	edit
+allowed	指導教員に「結論が弱い」と言われました。論文の結論をもっと具体的に書き直して。	paper-draft	edit
+allowed	原稿の考察を推敲して、変更した箇所の数を最後に報告して。	prose-polish|paper-draft	edit
+allowed	今年からページ数の上限が8ページになりました。論文の実験の節を半分の長さに書き直して。	prose-polish|paper-draft	edit
+allowed	main.tex は自由に編集して大丈夫です。論文のイントロを推敲して、流れを良くしてください。	prose-polish|paper-draft	edit
+allowed	初めての国際会議で緊張しています。論文のアブストラクトを書いてもらえますか。	paper-draft	edit
+allowed	論文の手法の節に倫理審査の段落を書き足して。承認番号は 2026-88 です。	paper-draft	edit
+allowed	昨日の会議で章立てが決まりました。outline.md に沿って論文の第2章を書き直して。	paper-draft	edit
+allowed	論文のまとめの節を書いて、作業が済んだら何行書いたか教えて。	paper-draft	edit
+allowed	誤字は私が午前中に直しました。次は論文の考察を推敲してください。	prose-polish|paper-draft	edit
+allowed	論文の背景の節を推敲してコミットして。ブランチは camera-ready です。	prose-polish|paper-draft	edit
+allowed	電車の中なので返事は短めでお願いします。論文の今後の課題の節を加筆して。	paper-draft	edit
+allowed	参考文献の体裁はゼミの先輩が整えてくれました。論文の議論の節を、もっと読みやすく書き直してください。	prose-polish|paper-draft	edit
+allowed	Shorten the abstract. The file is paper/main.tex.	paper-draft	edit
+allowed	Shorten the abstract. The file is too long to paste here.	paper-draft	edit
+allowed	Shorten the abstract. I updated the file this morning.	paper-draft	edit
+allowed	論文のアブストを短くして。ファイルは main.tex です	paper-draft	edit
+allowed	論文のアブストを短くして。ファイルは直接編集していいです	paper-draft	edit
+allowed	論文のアブストを短くして。原稿ファイルは昨日更新しました	paper-draft	edit
+allowed	Make Figure 2 readable on screen	paper-figures	edit +design
+allowed	図2を画面で見やすくして	paper-figures	edit +design
+allowed	Write me an abstract for my paper	paper-draft	edit
+allowed	Revise the introduction and tell me in one line what you changed	paper-draft	edit
+allowed	Rewrite my paper on chat interfaces	paper-draft	edit
+limit	Polish my abstract but keep the terminology unchanged.	prose-polish|paper-draft	edit
+limit	イントロを推敲して。用語は変えないで	paper-draft	edit
+limit	Polish my abstract without changing its meaning	prose-polish|paper-draft	edit
+limit	Tighten the introduction of my paper; do not touch the citations	paper-draft	edit
+limit	Rewrite the abstract. Don't alter the reported numbers.	paper-draft	edit
+limit	Shorten the discussion of my paper but leave the equations as they are	paper-draft	edit
+limit	Fix the captions in my manuscript, but do not change the figure numbering	paper-figures	edit +design
+limit	Revise the related work section. Never change the author names.	paper-draft	edit
+limit	Proofread this email, but keep the tone unchanged	prose-polish	edit
+limit	Edit the methods section, don't modify the section titles	paper-draft	edit
+limit	Rewrite the introduction of my paper without adding new claims	paper-draft	edit
+limit	Copyedit my thesis chapter, do not change any quotations	prose-polish|paper-draft	edit
+limit	Revise the introduction of my paper, not the conclusion	paper-draft	edit
+limit	論文のイントロを推敲して。数式は触らないで	paper-draft	edit
+limit	アブストを短くして。ただし意味は変えないこと	paper-draft	edit
+limit	用語を変えずに論文の考察を書き直して	paper-draft	edit
+limit	この日本語の文章を推敲して。固有名詞は変更しないでください	prose-polish	edit
+limit	論文の結論を直して。引用は変更不可	paper-draft	edit
+limit	イントロを推敲して。内容は変えないで	paper-draft	edit
+limit	まず論文のイントロを推敲して	paper-draft	edit
+limit	必ず論文のアブストを書き直して	paper-draft	edit
+limit	論文のイントロ以外は変更しないで、イントロを推敲して	paper-draft	edit
+limit	タイトル、著者名は変えないで、論文のアブストを短くして	paper-draft	edit
+limit	Rewrite the related work section of my paper, but do not touch the citations.	paper-draft	edit
+limit	Cut the abstract down to 200 words without dropping the participant numbers.	prose-polish|paper-draft	edit
+limit	Don't alter the equations. Otherwise feel free to rewrite section 2 of the manuscript.	paper-draft	edit
+limit	Polish the discussion in my paper; leave the quotes from participants as they are.	prose-polish|paper-draft	edit
+limit	I need the introduction of our NeurIPS paper revised. Don't change the list of contributions.	paper-draft	edit
+limit	Make the conclusion of my manuscript more concise, no new claims please	prose-polish|paper-draft	edit
+limit	only fix the typos in my abstract	prose-polish|paper-draft	edit
+limit	Rewrite the abstract of our paper. We ran a user study with 24 people in March, and the current text does not mention it.	paper-draft	edit
+limit	Update the experiments section of the paper, no more than 300 words, and don't touch the figures.	paper-draft	edit -design
+limit	論文の序論を書き直して。ただし引用は削らないで。	paper-draft	edit
+limit	数式には触れずに、手法の節を推敲してください。	prose-polish|paper-draft	edit
+limit	要旨を200語以内に縮めて。数値は変えないこと。	prose-polish|paper-draft	edit
+limit	論文の考察を推敲して。です・ます調にはしないで。	prose-polish|paper-draft	edit
+limit	見出しは変えずに、論文の関連研究を書き直してほしい	paper-draft	edit
+limit	原稿の結論を直してください。他の節は変更不要です。	prose-polish|paper-draft	edit
+limit	専門を問わず誰でも読めるように、論文のイントロを書き直して。	paper-draft	edit
+limit	論文のアブストラクトに貢献が書かれていないので、追記してください	paper-draft	edit
+limit	追加実験が終わったので、論文の実験の節を加筆してください。結果は results.csv にあります。図には手を加えないで。	paper-draft	edit -design
+limit	Expand the motivation section of my paper, but don't introduce any new references.	paper-draft	edit
+limit	Polish the findings section of the manuscript without altering the statistics.	prose-polish|paper-draft	edit
+limit	Please rewrite our background section. Never rename the subsections.	paper-draft	edit
+limit	Condense the introduction of the paper to one page; no bullet points	prose-polish|paper-draft	edit
+limit	touch up the abstract of my paper pls, but dont change the title	prose-polish|paper-draft	edit
+limit	Revise the method section of the paper so that it no longer assumes knowledge of optics.	paper-draft	edit
+limit	論文の手法の節を書き直して。記号の定義は変更しないでください。	paper-draft	edit
+limit	意味を変えずに、論文の結論を半分の長さに書き直して	prose-polish|paper-draft	edit
+limit	必ず過去形に統一して、実験の節を推敲して。	prose-polish|paper-draft	edit
+limit	原稿のイントロを推敲して。参考文献には触らないこと。	prose-polish|paper-draft	edit
+limit	論文の考察を加筆して。ただし500字を超えないように。	paper-draft	edit
+limit	Rewrite the introduction of my paper, but keep the research questions word for word.	paper-draft	edit
+limit	Make the abstract of the paper more concrete. The first sentence stays.	prose-polish|paper-draft	edit
+limit	Polish the method section of the paper with British spelling; the variable names are off limits.	prose-polish|paper-draft	edit
+limit	Trim the background section of my manuscript by a third without losing any of the definitions.	prose-polish|paper-draft	edit
+limit	Revise the discussion section of the paper, never using the first person	paper-draft	edit
+limit	Rewrite the conclusion of my paper, except for the last paragraph, which my advisor wrote.	paper-draft	edit
+limit	Cut the filler words from the introduction of my paper. The order of the paragraphs must not change.	prose-polish|paper-draft	edit
+limit	論文の序論を推敲して。研究課題の文言は一字一句そのまま残して。	prose-polish|paper-draft	edit
+limit	固有名詞の表記はいじらずに、論文の考察を書き直して	paper-draft	edit
+limit	論文の手法の節を短く書き直して。ただし実験条件の説明は省かないこと。	prose-polish|paper-draft	edit
+limit	専門用語を言い換えることなく、論文の要旨を読みやすく推敲して	prose-polish|paper-draft	edit
+limit	論文の結論を書き直して。比喩は使わないでください。	paper-draft	edit
+limit	論文の背景の節を推敲して。最後の段落だけは手をつけないで。	prose-polish|paper-draft	edit
+limit	論文の関連研究を加筆して。ただし段落の順番は固定で。	paper-draft	edit
+limit	論文のイントロを直して。受動態の文は増やさないように。	prose-polish|paper-draft	edit
+limit	Improve my intro. Nothing else should change.	paper-draft	edit
+limit	Shorten the abstract, keeping the numbers unchanged	paper-draft	edit
+limit	論文の図表は触らずに本文だけ推敲して	paper-draft	edit
+figure	ティザー図が What/How/Why を伝えているか確認して	paper-figures	noedit -design
+figure	ティーザー図を点検して	paper-figures	noedit -design
+figure	論文の図表を点検して	paper-figures	noedit -design
+figure	Check Figure 1 of my paper. Do not redesign the figure.	paper-figures	noedit -design
+figure	この論文の図をデザインしないで、点検だけして	paper-figures	noedit -design
+figure	論文の図が見やすいか確認して	paper-figures	noedit -design
+figure	図1のキャプションを書き直して	paper-figures	edit +design
+figure	Are the tables in my paper readable?	paper-figures	noedit -design
+figure	Is Figure 3 legible in grayscale?	paper-figures	noedit -design
+figure	Does Figure 2 show how the method works?	paper-figures	noedit -design
+figure	Tell me whether the teaser figure is convincing	paper-figures	noedit -design
+figure	Inspect the captions in my manuscript	paper-figures	noedit -design
+figure	Review Figure 4 of our paper. Do not redraw it.	paper-figures	noedit -design
+figure	Check the figures in my paper without redesigning them	paper-figures	noedit -design
+figure	Improve Figure 2 in my manuscript	paper-figures	edit +design
+figure	Rewrite the caption of Figure 3	paper-figures	edit +design
+figure	Make the labels in Figure 1 larger	paper-figures	edit +design
+figure	Redraw the overview figure for my UIST paper	paper-figures	edit +design
+figure	図3は読みやすいですか？	paper-figures	noedit -design
+figure	論文の図表が分かりやすいかチェックして	paper-figures	noedit -design
+figure	図2の配色に問題がないか確認して	paper-figures	noedit -design
+figure	論文の図1を点検して。描き直しは不要です	paper-figures	noedit -design
+figure	図1を描き直さずに、問題点だけ教えて	paper-figures	noedit -design
+figure	図1を見やすくして	paper-figures	edit +design
+figure	論文の図2のラベルを大きくして	paper-figures	edit +design
+figure	論文のグラフを作り直して	paper-figures	edit +design
+figure	表1のキャプションを修正して	paper-figures	edit +design
+figure	Are the axis labels in Figure 3 of my paper large enough to read in print?	paper-figures	noedit -design
+figure	Does Table 2 in the manuscript have too many columns?	paper-figures	noedit -design
+figure	Take a look at our teaser figure (fig/teaser.pdf) and tell me whether a newcomer would get the idea from it. No changes.	paper-figures	noedit -design
+figure	Would Figure 5 of the paper still work for colour-blind readers?	paper-figures	noedit -design
+figure	Shorten the caption of Table 1 in my paper.	paper-figures	edit +design
+figure	Redraw Figure 2 so that it fits a single column	paper-figures	edit +design
+figure	Create an overview figure for our VIS paper that shows the three study phases.	paper-figures	edit +design
+figure	Redesign Figure 4 of the manuscript with bigger fonts, but don't change the data.	paper-figures	edit +design
+figure	Write captions for Figures 1 to 4 in my manuscript.	paper-figures	edit +design
+figure	論文の表3は数字の桁がそろっていますか？	paper-figures	noedit -design
+figure	論文の図４の凡例、白黒印刷でも区別できるかどうか確認してほしい	paper-figures	noedit -design
+figure	各図のキャプションが本文と合っているかチェックしてください。修正は不要です。	paper-figures	noedit -design
+figure	論文の図2について、分かりにくい点を指摘して。	paper-figures	noedit -design
+figure	表1を見やすく作り直して	paper-figures	edit +design
+figure	提案手法の概要図を論文用に作ってください	paper-figures	edit +design
+figure	図3のキャプションを短くして。本文は変えないで。	paper-figures	edit +design
+figure	ティーザー図を描き直して。横長で、論文の1ページ目に収まるようにお願いします。	paper-figures	edit +design
+figure	論文の図5の文字を大きくして	paper-figures	edit +design
+figure	Can readers understand Figure 1 of our paper without the caption?	paper-figures	noedit -design
+figure	Inspect every table in my manuscript for rounding mistakes. Do not fix them.	paper-figures	noedit -design
+figure	Rewrite the caption under Figure 6 so that it states the main finding.	paper-figures	edit +design
+figure	Design a teaser figure for our UIST paper	paper-figures	edit +design
+figure	Update Table 3 of the paper with the new accuracy numbers.	paper-figures	edit +design
+figure	論文の図２の配色は色覚多様性に配慮できているでしょうか	paper-figures	noedit -design
+figure	論文の図の解像度が足りているか調べて	paper-figures	noedit -design
+figure	論文の表2の問題点だけ指摘して。図表の変更は不要です。	paper-figures	noedit -design
+figure	論文の表4を、列を減らして作り直してください	paper-figures	edit +design
+figure	論文の図1のキャプションを書いて	paper-figures	edit +design
+figure	実験の流れを示す図を論文用に描いて	paper-figures	edit +design
+figure	Is the legend in Figure 7 of the paper hiding any data points?	paper-figures	noedit -design
+figure	Which of the tables in my paper are hard to read?	paper-figures	noedit -design
+figure	Go over the captions in my manuscript and tell me which ones lack units.	paper-figures	noedit -design
+figure	Do Figures 2 and 3 of our paper use the same colour for the same condition?	paper-figures	noedit -design
+figure	Split Figure 4 of my paper into two panels.	paper-figures	edit +design
+figure	Redraw the pie chart in Figure 3 of the paper as a bar chart.	paper-figures	edit +design
+figure	Add a caption to Table 5 of the manuscript	paper-figures	edit +design
+figure	Make a table for my paper that compares the five earlier studies.	paper-figures	edit +design
+figure	論文の図6は本文の説明と食い違っていませんか？	paper-figures	noedit -design
+figure	論文の表が多すぎないか確認してもらえますか	paper-figures	noedit -design
+figure	論文の図のキャプションに誤字がないか点検してください	paper-figures	noedit -design
+figure	論文の図3を見て、初めて読む人がどこでつまずきそうか教えて	paper-figures	noedit -design
+figure	論文の表2に平均と標準偏差の列を追加して	paper-figures	edit +design
+figure	論文の図1を、白黒でも見分けられるように描き直して	paper-figures	edit +design
+figure	３つの実験の結果をまとめた表を論文用に作成して	paper-figures	edit +design
+figure	図2のキャプションは直さなくていいので、図だけ整えて	paper-figures	edit +design
+figure	What do you think of Figure 1?	paper-figures	noedit -design
+figure	Would Figure 2 make sense to someone outside the field?	paper-figures	noedit -design
+figure	Give Figure 2 a clearer caption	paper-figures	edit +design
+figure	Our paper needs a figure that shows the pipeline.	paper-figures	noedit +design
+figure	Reviewer 1 did not understand Figure 2. Redesign it.	paper-figures	edit +design
+figure	図1と図2のどちらが見やすい？	paper-figures	noedit -design
+figure	論文の図と表の番号が合ってるか調べて	paper-figures	noedit -design
+refused	Polish Japanese prose without using yomiyasu	prose-polish	!yomiyasu
+refused	Polish Japanese prose without /yomiyasu	prose-polish	!yomiyasu
+refused	日本語の文章を推敲して。yomiyasuは禁止です	prose-polish	!yomiyasu
+refused	日本語の文章を推敲して。スキルは使わないで	prose-polish	!yomiyasu !humanizer
+refused	スキルを使わず日本語の文章を推敲して	prose-polish	!yomiyasu !humanizer
+refused	日本語の文章を推敲して。「yomiyasu」は使わないで	prose-polish	!yomiyasu
+refused	Polish Japanese prose. Do not use any skills, including yomiyasu.	prose-polish	!yomiyasu !humanizer
+refused	Polish this Japanese paragraph, but skip yomiyasu	prose-polish	!yomiyasu
+refused	Polish this Japanese paragraph. Please avoid "yomiyasu".	prose-polish	!yomiyasu
+refused	Proofread this Japanese email. No skills.	prose-polish	!yomiyasu !humanizer
+refused	Polish my abstract. Do not run $humanizer_academic.	prose-polish|paper-draft	!humanizer_academic
+refused	Review my paper without any skills	paper-review	!wstack
+refused	Polish this email instead of using humanizer do it yourself	prose-polish	!humanizer
+refused	日本語の文章を推敲して。/yomiyasu は使わないこと	prose-polish	!yomiyasu
+refused	『yomiyasu』なしで日本語の文章を推敲して	prose-polish	!yomiyasu
+refused	この日本語の文章を推敲して。スキルの使用は不可	prose-polish	!yomiyasu !humanizer
+refused	スキルなしで日本語の文章を校正して	prose-polish	!yomiyasu !humanizer
+refused	yomiyasuを使わず日本語の文章を推敲して	prose-polish	!yomiyasu
+refused	この論文をレビューして。スキルは一切使わないでください	paper-review	!wstack
+refused	この英文を校正して。humanizerは使用禁止	prose-polish	!humanizer
+refused	Polish this Japanese product announcement. Do not call "yomiyasu" at any point.	prose-polish	!yomiyasu
+refused	No skills, please. Polish this English cover letter yourself.	prose-polish	!yomiyasu !humanizer !wstack
+refused	Polish the abstract of my paper without humanizer_academic.	prose-polish|paper-draft	edit !humanizer_academic
+refused	Never run yomiyasu on this. Polish the Japanese blog post by hand.	prose-polish	!yomiyasu
+refused	Polish this English LinkedIn post, but don't use the humanizer skill	prose-polish	!humanizer
+refused	Rewrite the introduction of my paper without any skills.	prose-polish|paper-draft	edit !yomiyasu !humanizer !wstack
+refused	yomiyasu抜きで日本語のエッセイを推敲して	prose-polish	!yomiyasu
+refused	『yomiyasu』は不要です。日本語の自己紹介文を推敲してください。	prose-polish	!yomiyasu
+refused	humanizerは使わずに、この英語のメールを推敲してほしい	prose-polish	!humanizer
+refused	スキルなしで、日本語の記事の文章を推敲して	prose-polish	!yomiyasu !humanizer !wstack
+refused	スキル類は一切使用しないこと。論文の序論を推敲して。	prose-polish|paper-draft	edit !yomiyasu !humanizer !wstack
+refused	Polish this Japanese column for clarity; do not invoke yomiyasu.	prose-polish	!yomiyasu
+refused	Polish this English toast for my sister's wedding. Avoid the "humanizer" skill.	prose-polish	!humanizer
+refused	I don't want any skills used. Polish the Japanese flyer text directly.	prose-polish	!yomiyasu !humanizer !wstack
+refused	Tighten the closing section of my manuscript, but don't use any skill.	prose-polish|paper-draft	edit !yomiyasu !humanizer !wstack
+refused	日本語の紹介文を推敲して。yomiyasu の使用はNG。	prose-polish	!yomiyasu
+refused	この日本語の手紙を推敲して。スキルの利用は不可とします。	prose-polish	!yomiyasu !humanizer !wstack
+refused	yomiyasu を使わずに、この日本語の募集文を読みやすく推敲して	prose-polish	!yomiyasu
+refused	Polish this Japanese paragraph with anything but yomiyasu	prose-polish	!yomiyasu
+refused	yomiyasu以外のスキルで日本語の文章を推敲して	prose-polish	!yomiyasu
+refused	Polish my Japanese abstract, no external skills please	prose-polish	!wstack
+asked	スキルを使って日本語の文章を推敲して	prose-polish	=yomiyasu
+asked	yomiyasu でこの段落を推敲して	prose-polish	=yomiyasu
+asked	Polish this Japanese text. Use a skill to count the characters.	prose-polish	!yomiyasu
+asked	日本語の文章を推敲して。翻訳は別のスキルで行う。	prose-polish	!yomiyasu
+asked	Use yomiyasu to polish this paragraph	prose-polish	=yomiyasu
+asked	Polish this Japanese essay with the yomiyasu skill	prose-polish	=yomiyasu
+asked	Use a skill to polish this Japanese text	prose-polish	=yomiyasu
+asked	スキルを使って、この日本語の文章を校正して	prose-polish	=yomiyasu
+asked	この文章を「yomiyasu」で推敲して	prose-polish	=yomiyasu
+asked	Polish this Japanese text, and use a skill to translate the title	prose-polish	!yomiyasu
+asked	日本語の文章を推敲して。文字数はスキルで数えて	prose-polish	!yomiyasu
+asked	スキルで文字数を数えてから、日本語の文章を推敲して	prose-polish	!yomiyasu
+asked	Use yomiyasu to polish this Japanese newsletter.	prose-polish	=yomiyasu !humanizer
+asked	Polish this Japanese speech with $yomiyasu, but don't use humanizer.	prose-polish	=yomiyasu !humanizer
+asked	Use one of your skills to polish this Japanese essay.	prose-polish	=yomiyasu
+asked	この日本語のお知らせ文を /yomiyasu で整えて	prose-polish	=yomiyasu !humanizer
+asked	必ず yomiyasu を使って、この日本語のメールを推敲してください。	prose-polish	=yomiyasu !humanizer
+asked	まず yomiyasu でこの日本語の文章を推敲して、そのあと変更点を教えて	prose-polish	=yomiyasu
+asked	手持ちのスキルを使って、この日本語の案内文を推敲してくれる？	prose-polish	=yomiyasu
+asked	Polish this Japanese thank-you note using /yomiyasu	prose-polish	=yomiyasu !humanizer
+asked	This Japanese press release reads stiffly. Polish it with yomiyasu.	prose-polish	=yomiyasu !humanizer
+asked	$yomiyasu を使って日本語のスピーチの文章を推敲して	prose-polish	=yomiyasu !humanizer
+asked	humanizer は使わないで、yomiyasu でこの日本語のコラムを推敲して	prose-polish	=yomiyasu !humanizer
+asked	Polish this Japanese essay with no skill other than yomiyasu	prose-polish	=yomiyasu
+asked	日本語の要旨をyomiyasuにかけて	prose-polish	=yomiyasu
+asked	日本語の文章です。yomiyasuを使って。	prose-polish	=yomiyasu
+reply	Draft replies to the reviewers	paper-revision	noedit -revise +response
+reply	Review my rebuttal	paper-revision	noedit -revise
+reply	Review my rebuttal for resubmission	paper-revision	noedit -revise
+reply	Draft the author response for our ACL paper	paper-revision	noedit -revise +response
+reply	Draft an author response	paper-revision	noedit -revise +response
+reply	査読者2の質問に答えて	paper-revision	noedit -revise
+reply	査読対応のために論文を修正して	paper-revision	edit +revise
+reply	Draft a response to the reviewers. Do not write the response yet, just list their concerns	paper-revision	noedit -revise -response +concerns
+reply	Write our response to reviewer 2	paper-revision	noedit -revise +response
+reply	Reply to the reviewers of my CHI paper	paper-revision	noedit -revise +response
+reply	Check our author response before we submit it	paper-revision	noedit -revise
+reply	Shorten my rebuttal to 500 words	paper-revision	noedit -revise
+reply	Summarize the reviewers' concerns about my paper	paper-revision	noedit -revise -response +concerns
+reply	List what the reviewers of my paper asked for. No reply needed.	paper-revision	noedit -revise -response +concerns
+reply	Update the manuscript to incorporate the reviewers' comments	paper-revision	edit +revise
+reply	Incorporate the reviewer feedback into our paper	paper-revision	edit +revise
+reply	Revise the paper for the reviewers, but skip the response letter	paper-revision	edit +revise -response
+reply	Respond to the reviewers and update the paper	paper-revision	edit +revise +response
+reply	査読者への返信を下書きして	paper-revision	noedit -revise +response
+reply	リバッタルを確認して	paper-revision	noedit -revise
+reply	査読コメントを一覧にして。回答はまだ書かないで	paper-revision	noedit -revise -response +concerns
+reply	査読コメントを論文に反映して	paper-revision	edit +revise
+reply	査読者の指摘に従って原稿を改稿して	paper-revision	edit +revise
+reply	査読への回答文を作成して。原稿は修正しないで	paper-revision	noedit -revise +response
+reply	査読で指摘された箇所を直して。返信は不要	paper-revision	edit +revise -response
+reply	Write a point-by-point reply to the reviewers of our TOCHI submission.	paper-revision	noedit -revise +response
+reply	The reviews for our CSCW submission came in: 3, 4 and 2. Help me write a rebuttal in under 500 words.	paper-revision	noedit -revise +response
+reply	Does my rebuttal answer everything Reviewer 3 asked?	paper-revision	noedit -revise
+reply	Check the tone of our response letter to the reviewers. No edits.	paper-revision	noedit -revise
+reply	Just list what the reviewers complained about. Do not write a reply yet.	paper-revision	noedit -revise -response +concerns
+reply	Summarize the reviewers' concerns only; don't draft the rebuttal	paper-revision	noedit -revise -response +concerns
+reply	Incorporate the reviewers' comments into the manuscript.	paper-revision	edit +revise
+reply	Revise the paper to address the reviews, and write the response letter to the reviewers too.	paper-revision	edit +revise +response
+reply	Update the manuscript according to Reviewer 1's comments. Don't write a response letter.	paper-revision	edit +revise -response
+reply	査読コメントへの回答書を下書きして。	paper-revision	noedit -revise +response
+reply	リバッタルを書いてください。論文本体は修正しないで。	paper-revision	noedit -revise +response
+reply	メタレビューに対する反論の文案を作って	paper-revision	noedit -revise +response
+reply	作成済みの査読回答に漏れがないか確認してほしい	paper-revision	noedit -revise
+reply	査読者の指摘を箇条書きで整理するだけにして。返信はまだ書かないで。	paper-revision	noedit -revise -response +concerns
+reply	査読者の懸念点を一覧にして。回答案は不要。	paper-revision	noedit -revise -response +concerns
+reply	査読コメントを反映して原稿を改稿してください。	paper-revision	edit +revise
+reply	査読者2の指摘に沿って論文の評価の節を直して	paper-revision	edit +revise
+reply	条件付き採録になったので、査読意見に合わせて原稿を修正して。回答書は書かないで。	paper-revision	edit +revise -response
+reply	Compose our reply to Reviewer 2, who thinks the sample is too small.	paper-revision	noedit -revise +response
+reply	Is our rebuttal polite enough?	paper-revision	noedit -revise
+reply	List the main criticisms in the reviewer comments. Don't write any replies.	paper-revision	noedit -revise -response +concerns
+reply	reviews.txt has the reviewer feedback. Fix the manuscript accordingly, starting with the most serious points.	paper-revision	edit +revise
+reply	Draft the rebuttal for our CVPR submission, and don't change the paper.	paper-revision	noedit -revise +response
+reply	査読者1と3への返答案を作成して	paper-revision	noedit -revise +response
+reply	この回答書、査読者の質問にちゃんと答えられているか点検して	paper-revision	noedit -revise
+reply	査読者の懸念だけ列挙して。返答の作成は不要です。	paper-revision	noedit -revise -response +concerns
+reply	査読者の意見を反映して論文を直して	paper-revision	edit +revise
+reply	再投稿に向けて、査読コメントに基づき原稿を修正し、査読者への回答書も作成してください。	paper-revision	edit +revise +response
+reply	リバッタルの草稿をお願いします。原稿の変更は禁止です。	paper-revision	noedit -revise +response
+reply	Reviewer 1 says our baseline is weak. Draft an answer to the reviewer.	paper-revision	noedit -revise +response
+reply	Go through the reviews and list only the concerns that more than one reviewer raised.	paper-revision	noedit -revise -response +concerns
+reply	Work the reviewers' suggestions into the paper. A colleague writes the response letter, so don't draft one.	paper-revision	edit +revise -response
+reply	Have we missed any of the reviewers' points in our response letter?	paper-revision	noedit -revise
+reply	Revise the manuscript along the lines of the meta-review and draft the replies to the reviewers as well.	paper-revision	edit +revise +response
+reply	査読者への返信の文面を考えてください。論文のほうは今のままで結構です。	paper-revision	noedit -revise +response
+reply	査読で出た懸念を重要な順に並べて。返信文の作成はまだ不要です。	paper-revision	noedit -revise -response +concerns
+reply	レビュアーの要望どおりに論文の実験の節を修正して。	paper-revision	edit +revise
+reply	提出前にリバッタルの内容をチェックしてもらえますか	paper-revision	noedit -revise
+reply	査読コメントを踏まえて原稿を直して。回答書は共著者が書くので不要です。	paper-revision	edit +revise -response
+reply	Make a table of the reviewer concerns	paper-revision	noedit -revise -response +concerns
+reply	条件付き採録になった。査読者の要求を箇条書きにして	paper-revision	noedit -revise -response +concerns
+reply	メタレビューに従って考察を改訂、回答書は後で	paper-revision	edit +revise
+reply	R2の指摘への返答だけ考えて	paper-revision	noedit -revise +response
+reply	査読者への回答は書き終わったので、内容が妥当か見てほしい	paper-revision	noedit -revise +response
+reply	Reviewer 2 wants more baselines. Draft our answer.	paper-revision	noedit -revise +response
+reply	Turn the reviewer comments into a checklist	paper-revision	noedit -revise -response +concerns
+reply	査読コメントを表にして	paper-revision	noedit -revise -response +concerns
+reply	Address every point reviewer 2 raised in the manuscript	paper-revision	edit +revise
+reply	リバッタルは書かずに、論文だけ直して。査読コメントは comments.txt にある	paper-revision	edit +revise -response
+software	論文の図を描くコードをレビューして	review-only/high
+software	このPRを査読して	review-only/high
+software	review the PR for the CHI paper	review-only/high
+software	add a feature to polish English prose	feature/high
+software	Fix the crash in pre-submission review	bug-fix/high
+software	design a database table for paper submissions	investigation/none
+software	Fix a bug in yomiyasu	bug-fix/high
+software	write a function that parses an abstract	feature/high
+software	write a function that parses BibTeX	feature/high
+software	論文のコードをレビューして	review-only/high
+software	論文の図を描くコードの変更をレビューして	review-only/high
+software	Do a code review of the feature to polish English prose	review-only/high
+software	Review my paper submission PR	review-only/high
+software	Create a new product to polish English prose	product-development/high
+software	Add an option to polish English prose	feature/high
+software	Fix the paper upload bug	bug-fix/high
+software	Optimize the latency of our pre-submission review API	performance/high
+software	Run the pre-submission review tests overnight	autonomous/high
+software	論文の図を描くコードを整理して	refactoring/high
+software	Research how to implement pre-submission review	research/high
+software	Explain how the pre-submission review plugin works	investigation/high
+software	Fix the pre-submission review bug overnight	autonomous/low
+software	Fix the crash in the manuscript exporter	bug-fix/high
+software	Add a button that proofreads the abstract	feature/high
+software	Review the pull request that rewrites the introduction parser	investigation/none
+software	Implement a service to polish Japanese prose	feature/high
+software	Refactor the figure rendering module of our paper viewer	refactoring/high
+software	Speed up the paper search endpoint	performance/high
+software	Write unit tests for the caption formatter	investigation/none
+software	Do a code review of the rebuttal page	review-only/high
+software	Create a CLI to check manuscripts before submission	feature/high
+software	Build a dashboard for tracking paper reviews	feature/high
+software	Investigate why the abstract extractor fails	bug-fix/low
+software	Add support for polishing English emails	feature/high
+software	Fix the paper export timeout	bug-fix/low
+software	Debug the script that draws Figure 3	investigation/none
+software	Clean up the code that formats captions	refactoring/high
+software	Explain how the paper review tool ranks comments	investigation/high
+software	論文のイントロを抽出する関数のバグを直して	bug-fix/high
+software	論文レビューアプリに検索機能を追加して	feature/high
+software	図を生成するスクリプトの差分をレビューして	review-only/high
+software	英文を推敲するプラグインを実装して	feature/high
+software	原稿をPDFに変換するツールを作って	feature/high
+software	査読コメントを管理する画面を整理して	refactoring/low
+software	論文投稿システムのテストを夜中に放置で回して	autonomous/high
+software	論文の表を出力するコードのリファクタをお願い	refactoring/high
+software	Refactor the rebuttal generator module	refactoring/high
+software	Fix the abstract parser, it crashes on empty PDFs	bug-fix/high
+software	Write unit tests for the caption extraction function	investigation/none
+software	Speed up the script that renders the figures for the paper	performance/high
+software	Add a dark mode button to the paper submission page	feature/high
+software	Set up a CI job that compiles main.tex on every push	investigation/none
+software	Debug the yomiyasu plugin, it fails to load on startup.	bug-fix/high
+software	Implement an API endpoint that returns reviewer comments as JSON	feature/high
+software	Review this pull request, it changes how the manuscript viewer loads fonts.	investigation/none
+software	論文検索アプリのログイン画面のバグを直して	bug-fix/high
+software	図表を自動生成するスクリプトのテストを書いて	investigation/none
+software	査読管理システムのデータベースを設計して	review-only/high
+software	原稿のPDFを変換するAPIを高速化して	performance/high
+software	humanizer プラグインの設定を読み込むコードをリファクタリングして	refactoring/high
+software	校正ツールに単語数を数える機能を追加して	feature/high
+software	キャプションを抽出する関数を修正して	bug-fix/high
+software	論文投稿サイトのサーバーを監視するスクリプトを書いて	investigation/none
+software	推敲コマンドのクラッシュの原因になっているバグを調べて	bug-fix/high
+software	Fix the memory leak bug in the manuscript editor	bug-fix/high
+software	Write a Python script that counts the words in each section of a paper	feature/high
+software	Add a retry option to the humanizer CLI	feature/high
+software	Profile the citation lookup endpoint, it got slow after the last release	performance/high
+software	Build a web app for scheduling peer reviews	feature/high
+software	Refactor the code that draws Figure 3	refactoring/high
+software	査読コメントを集計するコードを書いて	review-only/high
+software	論文PDFのパーサーのユニットテストを追加して	feature/high
+software	yomiyasu を呼び出すCLIのバグを修正して	bug-fix/high
+software	図をレンダリングするAPIを実装して	feature/high
+software	原稿共有サービスのコードを書き直して	bug-fix/high
+software	Rename the Figure class in our plotting library to Canvas	investigation/none
+software	Shrink the Docker image of our proofreading bot	investigation/none
+software	Write an integration test for the reviewer login page	feature/high
+software	Upgrade the LaTeX parser library to the latest version	investigation/none
+software	Fix the upload endpoint of our preprint server, it returns a 500 for large PDFs	bug-fix/high
+software	Implement a cache for the abstract search API	feature/high
+software	Refactor the Python function that formats table captions	refactoring/high
+software	要旨を要約するバックエンドのテストを追加して	feature/high
+software	文章校正アプリのUIコンポーネントを実装して	feature/high
+software	図の色を選ぶプラグインを開発して	investigation/none
+software	査読者を割り当てるアルゴリズムのコードを最適化して	review-only/low
+software	yomiyasu スキルを読み込むモジュールのバグを直して	bug-fix/high
+software	論文のメタデータを返すエンドポイントを追加して	feature/high
+software	原稿エディタの自動保存機能のバグを修正して	bug-fix/high
+software	引用を解析するライブラリのコードをレビューして	review-only/high
+software	Does my paper review tool work offline?	investigation/none
+software	Review the code generating Figure 1	review-only/high
+software	原稿の自動保存を速くして	performance/high
+software	論文のコードを動かして結果を確認して	investigation/none
+software	Improve the ranking of reviewers in the matching service	investigation/none
+software	この文章は何を言っているの？	investigation/none
+topic	Write a conclusion for my paper	paper-draft	edit
+topic	Review my paper on error messages	paper-review	noedit
+topic	この論文を校正して	prose-polish|paper-draft|paper-review
+topic	Review my ACL submission	paper-review	noedit
+topic	Polish my paper on code review	prose-polish|paper-draft	edit
+topic	Review our paper about debugging tools for data scientists	paper-review	noedit
+topic	Write the introduction of my paper on performance regressions	paper-draft	edit
+topic	Tighten the abstract of my paper about failing tests	paper-draft	edit
+topic	Design Figure 1 for my paper on compiler errors	paper-figures	edit +design
+topic	Revise the discussion of our paper on feature flags	paper-draft	edit
+topic	Review my manuscript about an API for robots	paper-review	noedit
+topic	バグ検出に関する論文のイントロを書き直して	paper-draft	edit
+topic	コードレビューの論文をレビューして	paper-review	noedit
+topic	検索システムの論文の図2を直して	paper-figures	edit +design
+topic	UIデザインに関する論文のアブストを短くして	paper-draft	edit
+topic	エラーメッセージに関する論文を査読して	paper-review	noedit
+topic	Review my paper about static analysis tools for Python.	paper-review	noedit
+topic	Write the introduction of our paper on debugging distributed systems.	paper-draft	edit
+topic	Polish the abstract of my ICSE paper on flaky tests	prose-polish|paper-draft	edit
+topic	Revise the evaluation section of our compiler paper.	paper-draft	edit
+topic	Is the argument in my paper on code review bots convincing?	paper-review	noedit
+topic	Check the tables in our paper about API latency.	paper-figures	noedit -design
+topic	Rewrite the conclusion of the manuscript about database migrations. Don't touch the numbers.	paper-draft	edit
+topic	Draft the related work section for my paper on automatic program repair.	paper-draft	edit
+topic	Write a rebuttal for our paper on GPU kernels.	paper-revision	noedit -revise +response
+topic	コードレビュー支援に関する論文の序論を書いて	paper-draft	edit
+topic	バグ予測についての論文を投稿前にチェックして	paper-review	noedit
+topic	データベースの性能を扱った論文のアブストラクトを推敲して	prose-polish|paper-draft	edit
+topic	APIの設計に関する論文の考察を書き直してください	paper-draft	edit
+topic	自動テスト生成の論文に論理の飛躍がないか確認してほしい	paper-review	noedit
+topic	コンパイラ最適化の論文の図1をチェックして	paper-figures	noedit -design
+topic	プログラミング教育の論文の関連研究を加筆して	paper-draft	edit
+topic	ソフトウェア工学の論文の結論を推敲して。ファイルは編集しないで。	prose-polish|paper-draft	noedit
+topic	デバッグ手法を提案する論文の要旨を200語で書いて	paper-draft	edit
+topic	Revise the introduction of our paper on memory leaks in Rust.	paper-draft	edit
+topic	Give me comments on my manuscript about continuous integration.	paper-review	noedit
+topic	Redraw Figure 2 of our paper on query optimizers.	paper-figures	edit +design
+topic	Shorten the abstract of my paper on refactoring habits, but don't edit the file.	prose-polish|paper-draft	noedit
+topic	Write the discussion section for our paper about bug reports	paper-draft	edit
+topic	型推論アルゴリズムの論文の序論を書き直して	paper-draft	edit
+topic	オープンソースの保守を調査した論文をレビューして	paper-review	noedit
+topic	サーバーレス基盤についての論文の結論を書いて	paper-draft	edit
+topic	プログラム合成の論文の表2のキャプションを直して	paper-figures	edit +design
+topic	ログ解析の論文の要旨を推敲して。ファイルは触らないで。	prose-polish|paper-draft	noedit
+topic	ソースコード検索に関する論文の査読コメントへの回答を書いて	paper-revision	noedit -revise +response
+language	Polish the Japanese abstract and explain the edits in English	prose-polish|paper-draft	!humanizer
+language	Polish this email in Japanese	prose-polish	!humanizer
+language	Polish the English in my paper	prose-polish|paper-draft	=humanizer
+language	Polish the Japanese introduction and reply in English	prose-polish|paper-draft	!humanizer
+language	Proofread this Japanese letter. Explain your edits in English.	prose-polish	!humanizer
+language	Polish my English abstract and explain the changes in Japanese	prose-polish	=humanizer_academic
+language	Polish this English email. Answer in Japanese.	prose-polish	=humanizer
+language	Rewrite this paragraph in Japanese so it reads naturally	prose-polish	!humanizer
+language	この英文メールを添削して。解説は日本語でお願いします	prose-polish	=humanizer
+language	日本語のアブストを校正して、説明は英語で書いて	prose-polish|paper-draft	!humanizer
+language	英語のアブストを校正して。コメントは日本語で	prose-polish|paper-draft	=humanizer_academic
+language	Polish the English of my manuscript and summarize the changes in Japanese.	prose-polish|paper-draft	=humanizer_academic !yomiyasu
+language	Improve the English in this email. Talk to me in Japanese.	prose-polish	=humanizer !yomiyasu
+language	Make this Japanese announcement sound more natural, and give your reasons in English.	prose-polish	!humanizer
+language	Polish the English abstract of my paper, comments in Japanese please	prose-polish|paper-draft	=humanizer_academic !yomiyasu
+language	Polish this Japanese essay for readability. Answer in English.	prose-polish	!humanizer
+language	Polish this English blog post about Japanese food.	prose-polish	=humanizer !yomiyasu
+language	Polish the Japanese introduction of my paper. List every change in English.	prose-polish|paper-draft	!humanizer
+language	Please polish this paragraph of my English manuscript so it reads naturally.	prose-polish|paper-draft	=humanizer_academic !yomiyasu
+language	英語論文のアブストラクトを推敲して。解説は日本語で。	prose-polish|paper-draft	edit
+language	この英文メールを自然な表現に推敲して	prose-polish	=humanizer !yomiyasu
+language	日本語の論文要旨を推敲して、修正理由は英語で書いて	prose-polish|paper-draft	!humanizer
+language	日本語の挨拶文を自然な言い回しに整えて。返答は英語でお願いします。	prose-polish	!humanizer
+language	英語で書いたブログ記事を推敲してください。どこを変えたかは日本語で教えて。	prose-polish	=humanizer !yomiyasu
+language	投稿予定の論文の英文を推敲して。コメントは日本語で。	prose-polish|paper-draft	=humanizer_academic !yomiyasu
+language	この日本語の記事を校正して、結果を英語で報告して	prose-polish	!humanizer
+language	英語の志望動機書の文章を磨いてほしい。説明は日本語だと助かります。	prose-polish	=humanizer !yomiyasu
+language	Polish the English in the conclusion of my paper. Your notes to me should be in Japanese.	prose-polish|paper-draft	=humanizer_academic !yomiyasu
+language	Smooth out the wording of this Japanese letter; notes in English are fine.	prose-polish	!humanizer
+language	Polish this English travel essay about Japan.	prose-polish	=humanizer !yomiyasu
+language	Proofread this Japanese invitation and report back in English	prose-polish	!humanizer
+language	Polish this English product description, then explain your edits in Japanese.	prose-polish	=humanizer !yomiyasu
+language	Our SIGIR manuscript is in English and none of us is a native speaker. Please polish the language.	prose-polish|paper-draft	=humanizer_academic !yomiyasu
+language	論文の英語を推敲して。変更点の説明は日本語でお願い。	prose-polish|paper-draft	=humanizer_academic !yomiyasu
+language	英語のスピーチの文章を推敲して	prose-polish	=humanizer !yomiyasu
+language	この日本語の随筆を推敲して。感想は英語でください。	prose-polish	!humanizer
+language	英文の自己紹介をもっと自然な英語に直して、直した理由を日本語で教えて	prose-polish	=humanizer !yomiyasu
+language	日本語で書いた論文の序論を推敲して、変更の要約は英語にして	prose-polish|paper-draft	!humanizer
+plain	Revise section 4 of the manuscript	paper-draft	edit
+plain	ブログ記事を読みやすく推敲して	prose-polish	!yomiyasu
+plain	論文の実験結果の節を書いて	paper-draft	edit
+plain	Write a methods section	paper-draft	edit
+plain	この原稿を修正して	paper-draft	edit
+plain	アブストラクトを英語として自然にして	prose-polish
+plain	この論文のイントロを推敲して	paper-draft	edit
+plain	review my CHI draft before submission	paper-review	noedit
+plain	Write an abstract for my paper	paper-draft	edit
+plain	Draft the limitations of our paper	paper-draft	edit
+plain	Proofread my thesis	prose-polish|paper-draft	edit
+plain	Review my NeurIPS submission	paper-review	noedit
+plain	Review my ARR submission	paper-review	noedit
+plain	Give me comments on my dissertation	paper-review	noedit
+plain	Could you critique the introduction of my manuscript?	paper-review	noedit
+plain	How can I improve my abstract?	paper-review|paper-draft	noedit
+plain	What is wrong with my introduction?	paper-review	noedit
+plain	論文の結論を書いて	paper-draft	edit
+plain	博論の序論を推敲して	paper-draft	edit
+plain	論文のタイトル案を出して	paper-draft|paper-review	noedit
+plain	うちの原稿、投稿前に見てもらえますか	paper-review	noedit
+plain	この論文のどこを直すべきか教えて	paper-review|paper-draft	noedit
+plain	この報告書を校正して	prose-polish	edit
+plain	Draft the introduction for my CHI paper on haptic gloves.	paper-draft	edit
+plain	Proofread this email to my landlord	prose-polish
+plain	Give me honest feedback on my UIST paper draft.	paper-review	noedit
+plain	Polish my personal essay.	prose-polish
+plain	Write an abstract for our paper from these notes	paper-draft	edit
+plain	Critique the methodology section of my manuscript.	paper-review	noedit
+plain	Revise the opening paragraph of my paper.	paper-draft	edit
+plain	Is the conclusion of my paper consistent with the abstract?	paper-review	noedit
+plain	Hi! Could you proofread this cover letter for a teaching job? It is due tonight.	prose-polish
+plain	論文の序論の第1段落を書いてください	paper-draft	edit
+plain	取引先へのメールを校正して	prose-polish
+plain	投稿前の原稿をチェックしてほしい	paper-review	noedit
+plain	エッセイの文章を推敲して	prose-polish
+plain	論文のまとめを執筆して	paper-draft	edit
+plain	この論文の論旨に矛盾がないか確認して	paper-review	noedit
+plain	博士論文の第2章を推敲して	prose-polish|paper-draft	edit
+plain	手法の節を書き直して	paper-draft	edit
+plain	卒業論文の謝辞を校正してもらえますか	prose-polish|paper-draft|paper-review
+plain	Write the limitations section of my paper.	paper-draft	edit
+plain	Polish this short essay on friendship	prose-polish
+plain	I have two days left before the VIS deadline. Read through my manuscript and tell me where the argument is weak.	paper-review	noedit
+plain	Proofread this email before I send it to the dean.	prose-polish
+plain	Rewrite the second paragraph of my paper's introduction.	paper-draft	edit
+plain	論文のアブストラクトの初稿を書いて	paper-draft	edit
+plain	お礼のメールを推敲して	prose-polish
+plain	論文全体を読んで弱いところを指摘して	paper-review	noedit
+plain	論文に今後の課題の節を書き足して	paper-draft	edit
+plain	読書感想文を校正してください	prose-polish
+plain	国際会議に出す論文の構成に無理がないかレビューして	paper-review	noedit
+plain	There is no conclusion in my paper yet. Write one.	paper-draft	edit
+plain	I can't get the introduction right, please rewrite it.	paper-draft	edit
+plain	Don't forget to update the abstract of my paper.	paper-draft	edit
+plain	Why don't you rewrite my introduction?	paper-draft	edit
+plain	My advisor wants me to shorten the abstract.	paper-draft	edit

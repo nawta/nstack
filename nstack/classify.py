@@ -1,15 +1,11 @@
 import re
-import tomllib
 
-from . import registry
+from . import registry, words
 from . import request as requests
-from .adapters import wstack
-from .paths import repo_root
 from .words import DOCUMENT, EDITS
 
 WRITING_TYPES = ("paper-draft", "paper-review", "paper-figures", "paper-revision", "prose-polish")
 TYPES = ("product-development", "feature", "bug-fix", "performance", "autonomous", "refactoring", "research", "investigation", "review-only", *WRITING_TYPES)
-ASCII_WORDS = re.I | re.A
 FLAGS = {
     "touches_ui": r"\b(ui|frontend|css|ios|page)\b|画面",
     "needs_measurement": r"\b(speed|latency|benchmark|accuracy)\b|速度|高速|精度",
@@ -19,22 +15,27 @@ FLAGS = {
 }
 
 
-def _routing():
-    """Load config/routing.toml with every {{term}} written out. A term may use the terms above it."""
-    routing = tomllib.loads((repo_root() / "config/routing.toml").read_text())
-    terms = {"writing_skills": wstack.spelled(wstack.upstreams()),
-             "prose_skills": wstack.spelled({s["upstream"] for s in registry.query("prose_polish", "wstack") if s["kind"] == "skill"})}
-
-    def expand(pattern):
-        return re.sub(r"\{\{(\w+)\}\}", lambda match: terms[match[1]], pattern)
-
-    for name, pattern in routing.get("terms", {}).items():
-        terms[name] = expand(pattern)
-    for rule in routing["rules"]:
-        rule["unless"] = [expand(pattern) for pattern in rule.get("unless", [])]
-        # The report shows a pattern as it is written in the file.
-        rule["patterns"] = {pattern: expand(pattern) for pattern in rule["patterns"]}
-    return routing
+def _writing_type(ask, reviews, prose_skills):
+    """The writing type that a verb and its object make together, or None. The object decides first."""
+    about, action = ask["about"], ask["action"]
+    if about in ("reply", "reviews"):
+        return "paper-revision"
+    if about == "session":
+        return "paper-review"
+    if action == "work" or action == "tell" and not ask["fault"]:
+        return None
+    if about == "figure":
+        return "paper-figures"
+    if about in ("paper", "section"):
+        if reviews and action in ("change", "refine", "answer", "propose"):
+            return "paper-revision"
+        if action == "polish" or action in EDITS and action != "write" and (ask["fluent"] or prose_skills & set(ask["skills"])):
+            return "prose-polish"
+        return {"review": "paper-review", "report": "paper-review", "tell": "paper-review", "answer": None}.get(action, "paper-draft")
+    if about in ("prose", "language"):
+        return "prose-polish" if action in ("change", "refine", "polish", "review", "report", "propose") else None
+    # A README is a project file, so only a verb about language makes it a writing request.
+    return "prose-polish" if action in ("polish", "refine") and about in ("docs", None) or about is None and ask["fluent"] and ask["name"] and action in EDITS else None
 
 
 def _writing_flags(reading, selected, writing, prose_skills):
@@ -69,31 +70,47 @@ def _writing_flags(reading, selected, writing, prose_skills):
 def classify(request, override=None, reading=None):
     if override and override not in TYPES:
         raise ValueError(f"Unknown task type: {override}")
-    routing, reading = _routing(), reading or requests.read(request)
-    asked = reading["asked"]
+    routing, reading = words.load().table, reading or requests.read(request)
     scores = {name: 0 for name in TYPES}
     matched = []
     for rule in routing["rules"]:
-        text, mode = (asked, ASCII_WORDS) if rule["type"] in WRITING_TYPES else (request, re.I)
-        hits = [source for source, pattern in rule["patterns"].items() if re.search(pattern, text, mode)]
-        if hits and not any(re.search(p, text, mode) for p in rule["unless"]):
-            scores[rule["type"]] += rule["weight"] * (1 if rule.get("once") else len(hits))
+        hits = [pattern for pattern in rule["patterns"] if re.search(pattern, request, re.I)]
+        if hits:
+            scores[rule["type"]] += rule["weight"] * len(hits)
             matched.append({"type": rule["type"], "patterns": hits, "weight": rule["weight"]})
+    engineering = max(scores.values())
+    asks = reading["asks"]
+    prose_skills = {skill["upstream"] for skill in registry.query("prose_polish", "wstack") if skill["kind"] == "skill"}
+    writing = [(ask, kind) for ask in asks if (kind := _writing_type(ask, reading["reviews"], prose_skills))]
+    # A section with no paper around it belongs to the engineering rules when one of them matches, unless the verb is about text.
+    writing = [(ask, kind) for ask, kind in writing if ask["sure"] or ask["text_only"] or not engineering]
+    if any(ask["about"] == "research" for ask in asks):
+        # Research that ends in a paper is a research project.
+        writing = []
+    for ask, kind in writing:
+        # New text counts more than a change, and "list the typos" less than the review that it comes with.
+        weight = routing["weights"][kind] + 20 * (kind == "paper-draft" and ask["action"] == "write") - 20 * (kind == "prose-polish" and ask["action"] not in EDITS)
+        if weight > scores[kind]:
+            scores[kind] = weight
+        matched.append({"type": kind, "patterns": [f"{ask['verb']}: {ask['name'] or ask['about']}"], "weight": weight})
     flags = {key: bool(re.search(pattern, request, re.I)) for key, pattern in FLAGS.items()}
     ranked = sorted(scores.values(), reverse=True)
     selected = override or max(TYPES, key=lambda name: scores[name])
+    other = [ask for ask in asks if ask not in [ask for ask, _ in writing]]
+    software = any(ask["about"] in ("software", "docs") or ask["action"] == "work" and ask["about"] is None and engineering for ask in other)
+    sure = any(ask["sure"] or ask["text_only"] and not engineering for ask, kind in writing if kind == selected)
+    unclear = bool(writing) and (software or not sure)
     if override:
         confidence = "override"
     elif ranked[0] == 0:
         selected = "investigation"
         confidence = "none"
-    elif ranked[0] == ranked[1] or ranked[0] - ranked[1] <= 2:
+    elif ranked[0] - ranked[1] <= 2 or unclear or any(ask["about"] is None and ask["name"] for ask, _ in writing) or reading["paper"] and not asks and selected != "investigation":
         confidence = "low"
     else:
         confidence = "high"
     if selected in WRITING_TYPES:
-        prose_skills = {skill["upstream"] for skill in registry.query("prose_polish", "wstack") if skill["kind"] == "skill"}
-        flags.update(_writing_flags(reading, selected, [ask for ask in reading["asks"] if ask["about"]], prose_skills))
+        flags.update(_writing_flags(reading, selected, [ask for ask, _ in writing], prose_skills))
         risk = "low" if selected == "paper-review" else "medium"
     else:
         risk = "high" if selected == "autonomous" or re.search(r"auth|payment|migration|delete|production|本番|認証", request, re.I) else "low" if selected in ("investigation", "review-only") else "medium"
