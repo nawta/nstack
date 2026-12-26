@@ -6,11 +6,11 @@ import os
 import re
 import subprocess
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import config, state
+from . import config, policy, state
 from .paths import home, state_root
 
 STALE_HOURS = 12
@@ -59,16 +59,16 @@ def _worktree(task, step):
 
 
 def worktree_add(task, step, base=None):
-    item = state.get(task)
-    if step not in item["step_status"]: raise ValueError(f"Unknown step: {step}")
-    state.permit(item)
-    path = _worktree(task, step)
-    if path.exists(): raise ValueError(f"Worktree already exists: {path}")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    branch = f"nstack/{task}/{step}"
-    _git("worktree", "add", str(path), "-b", branch, base or "HEAD", cwd=state_root().parent)
-    state.mutate(task, lambda s: s.setdefault("worktrees", {}).update({step: str(path)}), "worktree_add", step, {"path": str(path)})
-    return {"path": str(path), "branch": branch}
+    with state.working(task, writes_files=True) as item:
+        if step not in item["step_status"]: raise ValueError(f"Unknown step: {step}")
+        policy.check_live(item, step)
+        path = _worktree(task, step)
+        if path.exists(): raise ValueError(f"Worktree already exists: {path}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        branch = f"nstack/{task}/{step}"
+        _git("worktree", "add", str(path), "-b", branch, base or "HEAD", cwd=state_root().parent)
+        state.mutate(task, lambda s: s.setdefault("worktrees", {}).update({step: str(path)}), "worktree_add", step, {"path": str(path)})
+        return {"path": str(path), "branch": branch}
 
 
 def worktree_list(task):
@@ -129,8 +129,9 @@ def held_lock(name, timeout=0, task=None):
 
 
 def lock_acquire(name, timeout=0, task=None):
-    """CLI lease: advisory metadata; release explicitly or after staleness. The task is a label, and one that names a saved task has to be able to work."""
-    if task and (item := state.every().get(task)): state.permit(item)
+    """CLI lease: advisory metadata; release explicitly or after staleness. The task is a label, and one that names a saved task has to be able to work, also after the wait."""
+    saved = state.every().get(task) if task else None
+    if saved: state.permit(saved)
     path = _lock_path(name); deadline = time.monotonic() + timeout
     while True:
         with path.open("a+") as handle:
@@ -140,8 +141,10 @@ def lock_acquire(name, timeout=0, task=None):
                 time.sleep(0.05);continue
             handle.seek(0); old = json.loads(handle.read() or "{}")
             if not _live(old):
-                info = {"pid": os.getpid(), "task": task, "timestamp": datetime.now(timezone.utc).isoformat(), "mode": "cli_lease"}
-                handle.seek(0);handle.truncate();handle.write(json.dumps(info));handle.flush()
+                # No command that holds the lock of the tasks waits for a lease, so taking them in this order cannot block for good.
+                with state.working(task) if saved else nullcontext():
+                    info = {"pid": os.getpid(), "task": task, "timestamp": datetime.now(timezone.utc).isoformat(), "mode": "cli_lease"}
+                    handle.seek(0);handle.truncate();handle.write(json.dumps(info));handle.flush()
                 fcntl.flock(handle, fcntl.LOCK_UN)
                 return {"name": name, "holder": info, "advisory": True}
             fcntl.flock(handle, fcntl.LOCK_UN)

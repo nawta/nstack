@@ -62,8 +62,11 @@ def locked(task_id, root=None):
         yield directory
 
 
-def saving(root=None):
-    """The one lock for saving, replacing and reopening tasks. What was found about the other tasks holds until it is released. Take it before the lock of a task."""
+def tasks_lock(root=None):
+    """The one lock for what decides which task may work: saving, replacing, reopening, closing and blocking a task, and the status of a step.
+
+    The commands that work write under it too, so what `permit` says holds until they are done. Take it before the lock of a task.
+    """
     return _flock((Path(root) if root else state_root()) / "tasks.lock")
 
 
@@ -168,8 +171,8 @@ def barred(item, tasks):
     if item["parent_task"] not in tasks:
         return f"The parent of task {name} is gone"
     parent = tasks[item["parent_task"]]
-    if parent["step_status"].get(item["parent_step"]) in ("done", "skipped"):
-        return f"Step {item['parent_step']} of the parent task is over, so its child {name} has no work left. End it with nstack close {name} --reason R"
+    if parent["step_status"].get(item["parent_step"]) in policy.OVER:
+        return f"Step {item['parent_step']} of the parent task is over, so its child {name} has no work left. If it is not closed yet, run nstack close {name} --reason R"
     return barred(parent, tasks)
 
 
@@ -197,9 +200,24 @@ def refusal(item, tasks, during=("active",)):
     return (refusal(parent, tasks) or _not_ready(parent, item["parent_step"])) if parent else None
 
 
-def permit(item, root=None, during=("active",)):
+def permit(item, root=None, during=("active",), writes_files=False):
+    """Raise what `refusal` says. A command that can write in the project is refused for a writing task without a step left that may change files."""
     if error := refusal(item, every(root), during):
         raise error
+    if writes_files and item.get("reading") and not any(_may_edit(step) for step in item["selected_skills"] if step["id"] not in over(item)):
+        raise policy.PolicyConflict(f"No step that is left in task {item['task_id']} may change a file, so this command writes none for it")
+
+
+@contextmanager
+def working(task_id, root=None, during=("active",), writes_files=False):
+    """Hold a task that may work while a command writes for it, so that nobody replaces, closes or blocks it in the meantime.
+
+    A command that waits, for a lease, an answer or a calculation, waits first and enters here with the result.
+    """
+    with tasks_lock(root):
+        item = get(task_id, root)
+        permit(item, root, during, writes_files)
+        yield item
 
 
 def rivals(item, tasks, leaving=()):
@@ -230,7 +248,7 @@ def save(plan, request, parent_id=None, parent_step=None, budget=None, approvals
     Everything is checked first. Writing the new task is then the one step that replaces the old one, because `barred`
     reads it there. Closing the old task and its children after that only shows it.
     """
-    with saving(root):
+    with tasks_lock(root):
         tasks, old = every(root), plan.get("supersedes")
         leaving = []
         if old:
@@ -287,8 +305,8 @@ def dotted_update(task_id, path, value, append=False, root=None, step=None):
         if append:
             running = [key for key, status in state["step_status"].items() if status == "running"]
             if step is None and len(running) > 1: raise ValueError("Multiple steps running; state append requires --step")
+            if step is not None and step not in running: raise ValueError(f"Evidence step is not running: {step!r}")
             owner = step or (running[0] if len(running) == 1 else None)
-            if step and step not in running: raise ValueError("Evidence step is not running")
             event_data["step"] = owner
             if path == "modified_files" and not any(_may_edit(x) for x in state["selected_skills"] if owner in (None, x["id"])):
                 state.setdefault("unexpected_edits", []).append({"step": owner, "path": value, "at": now()})
@@ -368,7 +386,8 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
             if counts[step]>=2 and state["status"]=="active":
                 state["status"]="blocked"
                 state["block_reason"]={"kind":"failures","step":step}
-    result=mutate(task_id,change,"unverified_done" if action == "done" and unverified else "step_"+action,step,{"note":note,"no_changes":no_changes,"force":force},root)
+    with tasks_lock(root):
+        result=mutate(task_id,change,"unverified_done" if action == "done" and unverified else "step_"+action,step,{"note":note,"no_changes":no_changes,"force":force},root)
     if action=="fail" and result.get("block_reason")=={"kind":"failures","step":step}: checkpoint(task_id,"second failure",root)
     return result
 
@@ -376,10 +395,8 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
 def approve(task_id,action,by,note=None,root=None):
     if action not in policy.ACTIONS: raise ValueError(f"Unknown approval action: {action}")
     if action in policy.USER_ONLY and by != "user": raise policy.ApprovalRequired(f"{action} takes only the user's own approval, not one by {by}. {policy.ask_user(task_id, action)}")
-    def change(state):
-        permit(state, root, during=("active", "blocked"))
-        state["approvals"][action] = {"by": by, "at": now(), "note": note or ""}
-    return mutate(task_id,change,"approval",data={"action":action,"by":by},root=root)
+    with working(task_id, root, during=("active", "blocked")):
+        return mutate(task_id,lambda s:s["approvals"].update({action:{"by":by,"at":now(),"note":note or ""}}),"approval",data={"action":action,"by":by},root=root)
 
 
 def events(task_id,root=None):
@@ -397,7 +414,7 @@ def prerequisites(steps, step):
 
 
 def over(state):
-    return {name for name, status in state["step_status"].items() if status in ("done", "skipped")}
+    return {name for name, status in state["step_status"].items() if status in policy.OVER}
 
 
 def _unmet(state, step):
@@ -432,7 +449,8 @@ def list_tasks(hours=24,root=None):
 
 
 def close(task_id,reason,root=None):
-    return mutate(task_id,lambda s:s.update(status="closed",block_reason=None),"closed",data={"reason":reason},root=root)
+    with tasks_lock(root):
+        return mutate(task_id,lambda s:s.update(status="closed",block_reason=None),"closed",data={"reason":reason},root=root)
 
 
 def reopen(task_id, reason, root=None):
@@ -447,6 +465,6 @@ def reopen(task_id, reason, root=None):
         s["failures_since_reopen"] = {}
         for key, value in s["step_status"].items():
             if value == "blocked": s["step_status"][key] = "pending"
-    with saving(root):
+    with tasks_lock(root):
         tasks = every(root)
         return mutate(task_id, change, "reopened", data={"reason": reason}, root=root)

@@ -75,14 +75,14 @@ def directory(task, given=None):
 
 
 def init(task, given=None):
-    state.permit(state.get(task))
-    path = directory(task, given)
-    path.mkdir(parents=True, exist_ok=True)
-    spec = path / "experiment.toml"
-    if spec.exists():
-        raise ResearchError(f"Already exists: {spec}")
-    spec.write_text(TEMPLATE)
-    return {"path": str(spec)}
+    with state.working(task, writes_files=True):
+        path = directory(task, given)
+        path.mkdir(parents=True, exist_ok=True)
+        spec = path / "experiment.toml"
+        if spec.exists():
+            raise ResearchError(f"Already exists: {spec}")
+        spec.write_text(TEMPLATE)
+        return {"path": str(spec)}
 
 
 def spec(task):
@@ -127,12 +127,11 @@ def _files(task, data):
 
 
 def freeze(task, refreeze=False, reason=None):
-    with state.locked(task) as task_folder:
+    with state.working(task, writes_files=True), state.locked(task) as task_folder:
         return _freeze_locked(task, task_folder, refreeze, reason)
 
 
 def _freeze_locked(task, task_folder, refreeze, reason):
-    state.permit(state.get(task))
     checked = validate(task)
     if not checked["valid"]: raise ResearchError("; ".join(checked["problems"]))
     folder = directory(task)
@@ -176,12 +175,6 @@ def verify_frozen(task):
     return {"ok": True, "generation": record.get("generation", 1)}
 
 
-def _append(task, record):
-    folder = directory(task)
-    with state.locked(task) as task_folder:
-        _append_locked(task_folder, folder, record)
-
-
 def _append_locked(task_folder, folder, record):
     item = json.loads((task_folder / "state.json").read_text())
     record = state._redact(record)
@@ -195,7 +188,7 @@ def _append_locked(task_folder, folder, record):
 
 
 def trial(task, hypothesis, phase, split, metric, seed=None, status="keep", commit=None, note=None):
-    state.permit(state.get(task))
+    state.permit(state.get(task), writes_files=True)
     if split != "dev": raise ResearchError("trial only accepts the dev split; use research confirm for test")
     if phase not in ("exploratory", "confirmatory"): raise ResearchError("Invalid phase")
     if status not in ("keep", "discard", "crash"): raise ResearchError("Invalid status")
@@ -205,7 +198,8 @@ def trial(task, hypothesis, phase, split, metric, seed=None, status="keep", comm
     record = {"timestamp": state.now(), "hypothesis": hypothesis, "phase": phase, "split": split,
               "metric": float(metric), "seed": seed, "status": status, "commit": commit or _git("rev-parse", "HEAD"),
               "note": note, "freeze_generation": verify_frozen(task)["generation"]}
-    _append(task, record)
+    with state.working(task, writes_files=True), state.locked(task) as task_folder:
+        _append_locked(task_folder, directory(task), record)
     count = len([x for x in state.get(task)["experiment_results"] if x["split"] == "dev"])
     limit = data["budget"]["max_trials"]
     return {"trial": record, "trial_count": count, "max_trials": limit,
@@ -213,12 +207,11 @@ def trial(task, hypothesis, phase, split, metric, seed=None, status="keep", comm
 
 
 def confirm(task, metric, seeds=None):
-    with state.locked(task) as task_folder:
+    with state.working(task, writes_files=True), state.locked(task) as task_folder:
         return _confirm_locked(task, task_folder, metric, seeds)
 
 
 def _confirm_locked(task, task_folder, metric, seeds):
-    state.permit(state.get(task))
     frozen = verify_frozen(task)
     item = json.loads((task_folder / "state.json").read_text())
     approval = item["approvals"].get("final_test_set")
@@ -272,7 +265,7 @@ def _summary_rows(task, data, generation):
 
 
 def repro(task, commands_file=None, config_glob=None):
-    state.permit(state.get(task))
+    state.permit(state.get(task), writes_files=True)
     _, data = spec(task)
     root = Path.cwd()
     files = {}
@@ -295,5 +288,6 @@ def repro(task, commands_file=None, config_glob=None):
               "gpu": gpu.stdout.strip() if gpu and gpu.returncode == 0 else "unavailable", "cpu_count": os.cpu_count(),
               "seeds": data.get("seeds", []), "commands": Path(commands_file).read_text().splitlines() if commands_file else [],
               "status": "issues" if issues else "ok" if checked else "unknown", "checked_hyperparameters": checked, "issues": issues}
-    (directory(task) / "repro.json").write_text(json.dumps(result, indent=2) + "\n")
+    with state.working(task, writes_files=True):
+        (directory(task) / "repro.json").write_text(json.dumps(result, indent=2) + "\n")
     return result

@@ -146,12 +146,13 @@ def run(args):
         def check(item):
             missing = policy.gate_check(item,args.step)
             state.permit(item,during=("active","blocked","closed") if missing else ("active","blocked"))
+            policy.check_live(item,args.step)
             if item["status"] == "active" and missing:
                 item.update(status="blocked",block_reason={"kind":"gate","step":args.step})
             elif item["status"] == "blocked" and item.get("block_reason") == {"kind":"gate","step":args.step} and not missing:
                 item.update(status="active",block_reason=None)
             return missing
-        missing=state.mutate(args.task,check,"gate_checked",args.step)
+        with state.tasks_lock():missing=state.mutate(args.task,check,"gate_checked",args.step)
         return {"approved":not missing,"missing":missing},3 if missing else 0
     if cmd=="budget":
         if args.action=="record":
@@ -165,7 +166,7 @@ def run(args):
         if result["exceeded"]:
             def block(s):
                 if s["status"] != "closed": s.update(status="blocked",block_reason={"kind":"budget","step":s.get("current_phase")})
-            state.mutate(args.task,block,"budget_exceeded",data={"exceeded":result["exceeded"]})
+            with state.tasks_lock():state.mutate(args.task,block,"budget_exceeded",data={"exceeded":result["exceeded"]})
             state.checkpoint(args.task,"budget exceeded")
         return result,4 if result["exceeded"] else 0
     if cmd=="registry":

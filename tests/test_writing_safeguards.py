@@ -361,6 +361,23 @@ class EvidenceTests(SafeguardCase):
             self.assertEqual([(x["step"], x["path"]) for x in state.summary(task)["unexpected_edits"]], [(step, "main.tex")])
             self.assertEqual(state.get(task)["modified_files"], ["main.tex"])
 
+    def test_a_step_that_is_named_for_evidence_has_to_be_running(self):
+        task = self.task("paper-review")
+        for running in ((), ("rubric",), ("claims", "figures")):
+            for step in running:
+                state.step_transition(task, "start", step, "test", force=True)
+            for named in ("", " ", "nothing", "review", *(["rubric"] if "claims" in running else [])):
+                with self.subTest(running=running, named=named):
+                    self.assertEqual(self.cli("state", "append", task, "modified_files", '"main.tex"', "--step", named)[0], 1)
+            if len(running) == 1:
+                state.step_transition(task, "done", "rubric", "test", unverified=True)
+        self.assertEqual(self.cli("state", "append", task, "modified_files", '"main.tex"')[0], 1)
+        self.assertEqual((state.get(task)["modified_files"], state.summary(task)["unexpected_edits"]), ([], []))
+        # With the step named, the record holds the step back.
+        self.assertEqual(self.cli("state", "append", task, "modified_files", '"main.tex"', "--step", "claims")[0], 0)
+        self.assertEqual(self.cli("state", "append", task, "review_findings", '"no issues"', "--step", "claims")[0], 0)
+        self.assertEqual(self.cli("step", "done", task, "claims")[0], 2)
+
     def test_an_edit_outside_any_step_is_unexpected_when_no_step_of_the_plan_edits(self):
         for text, expected in (("propose", ["main.tex"]), ("edit", [])):
             task = self.task("prose-polish", text=text)

@@ -2,9 +2,13 @@
 import itertools
 import json
 import subprocess
+import threading
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 
-from nstack import cli, router, state
+from nstack import cli, parallel, router, state
 from nstack.classify import WRITING_TYPES
 from tests.writing_fixtures import WRITING, WritingCase, least
 
@@ -51,6 +55,20 @@ OTHERS = {("research", "validate"), ("research", "verify-frozen"), ("research", 
           ("install",), ("uninstall",), ("doctor",), ("memory", "status"), ("memory", "forget"), ("lock", "release"), ("lock", "status"), ("retro",)}
 
 
+# The commands of WORKS that write files outside the state directory. The leases of `lock` are in the home folder.
+WRITES_FILES = {("worktree", "add"), *(command for command in WORKS if command[0] == "research")}
+SPEC = """question = "q"
+hypotheses = ["h"]
+baselines = ["b"]
+stop_rule = "s"
+metric = {name = "m", direction = "maximize", definition = "d"}
+splits = {train = "a", dev = "b", test = "c", test_locked = true}
+statistics = {test = "", alpha = 0.05, correction = "", min_effect = "", power_note = ""}
+budget = {gpu_hours = 0, max_trials = 20, wall_minutes = 1}
+evaluator = {files = ["%s"]}
+"""
+
+
 class RuleCase(WritingCase):
     def setUp(self):
         super().setUp()
@@ -83,8 +101,23 @@ class RuleCase(WritingCase):
         return code, json.loads(out).get("task_id") if out else None, error
 
     def call(self, command, arguments, task, step="polish"):
-        names = {TASK: task, STEP: step, CANDIDATE: self.candidate(task), FOLDER: str(self.root / "experiment")}
+        names = {TASK: task, STEP: step, CANDIDATE: self.candidate(task), FOLDER: str(self.folder(task))}
         return self.cli(*command, *(names.get(x, x) for x in arguments))
+
+    def folder(self, task):
+        return self.root / "experiment" / task
+
+    def repository(self):
+        for args in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "x"]):
+            subprocess.run(["git", "-C", str(self.root), *args], check=True)
+
+    def experiment(self, task, frozen=True):
+        """Give a task an experiment that is ready for its next command."""
+        self.assertEqual(self.call(("research", "init"), WORKS["research", "init"], task), (0, ""))
+        (self.folder(task) / "eval.py").write_text("SCORE = 1\n")
+        (self.folder(task) / "experiment.toml").write_text(SPEC % (self.folder(task) / "eval.py"))
+        if frozen:
+            self.assertEqual(self.cli("research", "freeze", task), (0, ""))
 
     def candidate(self, task):
         return next((x["id"] for x in state.get(task).get("memory_candidates", [])), "none")
@@ -168,15 +201,14 @@ class EveryCommandTests(RuleCase):
             state.close(task, "next case")
 
     def test_the_same_commands_work_for_a_task_that_may(self):
-        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
-        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+        self.repository()
         task = self.task(text="edit")
         self.cli("memory", "propose", task, "--kind", "lesson", "--title", "x", "--body", "y", "--source", "z")
         for command in (("gate", "check"), ("approve",), ("parallel", "waves"), ("worktree", "add"), ("lock", "acquire"), ("research", "init"), ("memory", "approve"), ("memory", "commit"), ("plan",), ("step", "start")):
             with self.subTest(command=command):
                 self.assertEqual(self.call(command, WORKS[command], task), (0, ""))
         self.assertIn("put_page", self.calls())
-        self.assertTrue((self.root / "experiment/experiment.toml").exists())
+        self.assertTrue((self.folder(task) / "experiment.toml").exists())
 
     def test_a_lease_for_a_label_that_is_no_task_needs_no_task(self):
         self.assertEqual(self.cli("lock", "acquire", "gpu:1", "--task", "training by hand")[0], 0)
@@ -194,6 +226,214 @@ class EveryCommandTests(RuleCase):
         self.assertEqual(self.cli("memory", "approve", task, self.candidate(task), "--by", "user")[0], 0)
         self.assertEqual(state.get(task)["approvals"]["memory_write"]["by"], "user")
         self.assertTrue(commit()["available"])
+
+
+class WaitTests(RuleCase):
+    """A command that waits asks the rule again after the wait, under the lock that replacing and closing a task take."""
+
+    def setUp(self):
+        super().setUp()
+        self.repository()
+
+    def ready(self, command):
+        """A task for which this command succeeds."""
+        task = self.task(text="edit")
+        self.assertEqual(self.cli("memory", "propose", task, "--kind", "lesson", "--title", "x", "--body", "y", "--source", "z")[0], 0)
+        if command == ("memory", "commit"):
+            self.assertEqual(self.cli("memory", "approve", task, self.candidate(task), "--by", "user")[0], 0)
+        if command == ("step", "done"):
+            self.assertEqual(self.cli("step", "start", task, "polish")[0], 0)
+            self.assertEqual(self.cli("state", "append", task, "modified_files", '"main.tex"')[0], 0)
+        if command[0] == "research" and command[1] != "init":
+            self.experiment(task, frozen=command[1] in ("trial", "confirm"))
+        if command == ("research", "confirm"):
+            self.assertEqual(self.cli("approve", task, "final_test_set", "--by", "user")[0], 0)
+        return task
+
+    def written(self, task):
+        """What the commands write: the record of the task apart from what ends it, its children, the memories and every file outside the state directory."""
+        record = {key: value for key, value in state.get(task).items() if key not in ("status", "updated_at")}
+        events = [event for event in state.events(task) if event["type"] not in ("superseded", "closed")]
+        children = [name for name, item in state.every().items() if item["parent_task"] == task]
+        files = {str(path): path.read_bytes() for path in self.root.rglob("*") if path.is_file() and self.state not in path.parents and path.name != "calls"}
+        return record, events, children, self.calls().count("put_page"), files
+
+    def while_it_waits(self, start, change):
+        """Run the change, which takes the lock of the tasks, and start the command before the change writes. Returns what the command answers."""
+        flock, write, waits, answers = state._flock, state._write, threading.Event(), []
+
+        def tell(path):
+            if path.name == "tasks.lock" and threading.current_thread() is not threading.main_thread():
+                waits.set()
+            return flock(path)
+
+        def write_late(*args):
+            if threading.current_thread() is threading.main_thread() and not answers:
+                answers.append(pool.submit(start))
+                self.assertTrue(waits.wait(10), "the command does not wait for the lock")
+            write(*args)
+
+        with ThreadPoolExecutor(1) as pool, patch.object(state, "_flock", tell), patch.object(state, "_write", write_late):
+            change()
+        return answers[0].result()
+
+    def test_a_command_that_waited_writes_nothing_for_a_task_that_may_no_longer_work(self):
+        self.cli("lock", "release", "gpu:0")  # A lease that nobody holds is an empty file, and it is there from here on.
+        # `parallel waves` writes nothing, and `step fail` ends a running attempt in any task.
+        for command in [command for command in WORKS if command not in (("parallel", "waves"), ("step", "fail"))]:
+            for change, code in ((lambda task: self.task(old=task), 2), (lambda task: state.close(task, "later"), 2 if command == ("plan",) else 1), (lambda task: self.task(), 0)):
+                task = self.ready(command)
+                before = self.written(task)
+                with self.subTest(command=command, code=code):
+                    answer, error = self.while_it_waits(lambda: self.call(command, WORKS[command], task), lambda: change(task))
+                    self.assertEqual(answer, code, error)
+                    (self.assertNotEqual if code == 0 else self.assertEqual)(self.written(task), before)
+                self.cli("lock", "release", "gpu:0")
+                if not code:
+                    state.close(task, "next case")
+
+    def test_whatever_decides_which_task_may_work_waits_for_the_same_lock(self):
+        def exceeded(task): state.mutate(task, lambda s: s["resource_budget"].update(limits={"max_tokens": 1}, used={"tokens": 2}))
+        for command, prepare in ((("close", TASK, "--reason", "x"), None), (("reopen", TASK, "--reason", "x"), lambda task: state.close(task, "x")), (("budget", "check", TASK), exceeded),
+                                 (("step", "skip", TASK, "polish"), None), (("step", "fail", TASK, "polish"), lambda task: state.step_transition(task, "start", "polish")), (("gate", "check", TASK, "polish"), None)):
+            task = self.task(text="edit", document="paper", language="en", **({} if command[0] == "gate" else {"refuse": "all"}))
+            if prepare:
+                prepare(task)
+            before = state.get(task)
+            with self.subTest(command=command):
+                self.while_it_waits(lambda: self.cli(*(task if x == TASK else x for x in command)), lambda: self.assertEqual(state.get(self.task())["status"], "active"))
+                self.assertNotEqual((state.get(task)["status"], state.get(task)["step_status"]), (before["status"], before["step_status"]))
+
+    def test_a_memory_is_not_written_when_the_task_or_the_candidate_changed_before_the_answer_about_the_page(self):
+        asked, go = self.root / "asked", self.root / "go"
+        stub = self.root / "no-gbrain"
+        stub.write_text(stub.read_text().replace("if [", f"if [ \"$2\" = get_page ]; then touch {asked}; while [ ! -e {go} ]; do sleep 0.02; done; fi\nif [", 1))
+
+        def committed(task): state.mutate(task, lambda s: s["memory_candidates"][0].update(status="committed"))
+        for change, code, status, writes in ((lambda task: self.task(old=task), 2, "approved", 0), (lambda task: state.close(task, "later"), 1, "approved", 0), (committed, 0, "committed", 0), (lambda task: None, 0, "committed", 1)):
+            task = self.ready(("memory", "commit"))
+            for path in (asked, go, self.root / "calls"):
+                path.unlink(missing_ok=True)
+            with ThreadPoolExecutor(1) as pool:
+                answer = pool.submit(self.cli, "memory", "commit", task, self.candidate(task))
+                while not asked.exists():
+                    time.sleep(0.02)
+                change(task)
+                go.touch()
+            with self.subTest(code=code, writes=writes):
+                self.assertEqual((answer.result()[0], self.calls().count("put_page"), state.get(task)["memory_candidates"][0]["status"]), (code, writes, status))
+
+    def test_a_lease_that_was_waited_for_goes_only_to_a_task_that_may_still_work(self):
+        for change, code in ((lambda task: self.task(old=task), 2), (lambda task: state.close(task, "later"), 1), (lambda task: None, 0)):
+            task, waits, sleep = self.task(text="edit"), threading.Event(), time.sleep
+            self.assertEqual(self.cli("lock", "acquire", "gpu:0")[0], 0)
+            with ThreadPoolExecutor(1) as pool, patch("nstack.parallel.time.sleep", lambda seconds: (waits.set(), sleep(seconds))):
+                answer = pool.submit(self.cli, "lock", "acquire", "gpu:0", "--task", task, "--timeout", "10")
+                self.assertTrue(waits.wait(10))
+                change(task)
+                parallel.lock_release("gpu:0")
+            with self.subTest(code=code):
+                self.assertEqual(answer.result()[0], code)
+                holder = json.loads(WritingCase.cli(self, "lock", "status", "--json")[1])["gpu:0"]
+                self.assertEqual((holder["active"], holder["holder"].get("task")), (True, task) if code == 0 else (False, None))
+            self.cli("lock", "release", "gpu:0")
+
+
+class FileTests(RuleCase):
+    """A writing task that may change no file writes none in the project, and a step that is over gets no work."""
+
+    def setUp(self):
+        super().setUp()
+        self.repository()
+
+    def outside(self):
+        """Every file outside the state directory and the home folder, and every branch and worktree of the repository."""
+        git = [subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, text=True, check=True).stdout for args in (["branch", "--list"], ["worktree", "list"])]
+        return git, {str(path) for path in self.root.rglob("*") if not {self.state, self.home, self.root / ".git"} & {path, *path.parents} and path.name != "calls"}
+
+    def test_a_task_that_may_change_no_file_writes_none_through_any_command(self):
+        def over(action):
+            task = self.task(text="edit")
+            for one in action:
+                state.step_transition(task, one, "polish", "x", unverified=one == "done")
+            return task
+
+        before = self.outside()
+        for label, make, step in (("a proposal", lambda: self.task(), "polish"), ("a review", lambda: self.task("paper-review"), "rubric"), ("a draft in chat with an audit", lambda: self.task("paper-draft", figures="audit"), "rubric"),
+                                  ("an edit that was skipped", lambda: over(["skip"]), "polish"), ("an edit that is done", lambda: over(["start", "done"]), "polish")):
+            task = make()
+            for command, arguments in {**WORKS, **OPEN}.items():
+                with self.subTest(task=label, command=command):
+                    code, error = self.call(command, arguments, task, step)
+                    if command in WRITES_FILES:
+                        self.assertEqual(code, 2)
+                        self.assertIn(f"No step that is left in task {task} may change a file", error)
+                    self.assertEqual(self.outside(), before)
+                if command == ("close",):
+                    self.cli("reopen", task, "--reason", "next case")
+
+    def test_the_records_of_an_experiment_can_be_read_after_the_last_edit(self):
+        task = self.task(text="edit")
+        self.experiment(task)
+        self.assertEqual(self.call(("research", "trial"), WORKS["research", "trial"], task), (0, ""))
+        state.step_transition(task, "skip", "polish")
+        for command in ("validate", "verify-frozen", "summary"):
+            with self.subTest(command=command):
+                self.assertEqual(self.cli("research", command, task), (0, ""))
+        before = {path: path.read_bytes() for path in self.folder(task).iterdir()}
+        for command in WRITES_FILES:
+            with self.subTest(command=command):
+                self.assertEqual(self.call(command, WORKS[command], task)[0], 2)
+        self.assertEqual({path: path.read_bytes() for path in self.folder(task).iterdir()}, before)
+
+    def test_an_engineering_task_keeps_its_experiments_and_worktrees(self):
+        task = state.save(router.build_plan("Test the idea", None, self.found, "claude", {"type": "research", "state_root": self.state}), "Test the idea")["task_id"]
+        step = state.next_step(state.get(task))
+        self.assertEqual(self.call(("worktree", "add"), WORKS["worktree", "add"], task, step), (0, ""))
+        for name, status in state.get(task)["step_status"].items():
+            if status == "pending":
+                state.step_transition(task, "skip", name)
+        self.experiment(task)
+
+    def test_a_step_that_is_over_gets_no_worktree_and_its_gate_blocks_nothing(self):
+        def engineering():
+            task = state.save(router.build_plan("Add the export", None, self.found, "claude", {"type": "feature", "state_root": self.state}), "Add the export")["task_id"]
+            state.step_transition(task, "skip", "open_pr")
+            return task, "open_pr", state.next_step(state.get(task))
+
+        def feedback():
+            # The step that polishes is not in the plan, and its owner is the paid skill.
+            task = self.task(document="paper", text="feedback", language="en")
+            self.assertEqual(next(x for x in state.get(task)["selected_skills"] if x["id"] == "polish")["owner"], "wstack.humanizer_academic")
+            return task, "polish", "polish_feedback"
+
+        def done():
+            task = self.task("paper-draft", text="edit")
+            state.step_transition(task, "start", "rubric")
+            state.step_transition(task, "done", "rubric", "test", unverified=True)
+            return task, "rubric", "claims"
+
+        before = self.outside()
+        for make, status in ((engineering, "skipped"), (feedback, "skipped"), (done, "done")):
+            task, step, following = make()
+            record = (state.task_dir(task) / "state.json").read_bytes()
+            with self.subTest(make=make.__name__):
+                for command in (("gate", "check"), ("worktree", "add")):
+                    code, error = self.call(command, WORKS[command], task, step)
+                    self.assertEqual(code, 2)
+                    if (make, command) != (feedback, ("worktree", "add")):
+                        self.assertIn(f"Step {step} is {status}, so it has no work left", error)
+                self.assertEqual(((state.task_dir(task) / "state.json").read_bytes(), self.outside()), (record, before))
+                self.assertEqual(self.cli("step", "start", task, following)[0], 0)
+
+    def test_a_task_that_an_earlier_version_blocked_at_the_gate_of_such_a_step_can_go_on(self):
+        task = self.task(document="paper", text="feedback", language="en")
+        state.mutate(task, lambda s: s.update(status="blocked", block_reason={"kind": "gate", "step": "polish"}))
+        shown = state.summary(task)["cannot_run"]
+        self.assertIn(f"run nstack reopen {task} --reason R", shown)
+        self.assertNotIn("approve", shown)
+        self.assertEqual(self.cli("reopen", task, "--reason", "the step is skipped")[0], 0)
+        self.assertEqual(self.cli("step", "start", task, "polish_feedback")[0], 0)
 
 
 class ChildTests(RuleCase):

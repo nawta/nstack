@@ -7,6 +7,8 @@ from .text import fingerprint
 ACTIONS = ("push", "merge", "deploy", "destructive_delete", "paid_api", "memory_write", "budget_increase", "final_test_set", "open_pr")
 # Only the user can approve these, and a step that has one of them as a gate waits for it.
 USER_ONLY = ("paid_api",)
+# The statuses of a step that has no work left.
+OVER = ("done", "skipped")
 EFFECT_CAPS = {"commits": "commit", "opens_pr": "open_pr", "pushes": "push", "merges": "merge", "deploys": "deploy", "writes_memory": "memory_write"}
 
 
@@ -100,13 +102,19 @@ def gate_check(state, step):
     return [action for action in gates(selected) if not approved(state, action)]
 
 
+def check_live(state, step):
+    if (status := state["step_status"].get(step)) in OVER:
+        raise PolicyConflict(f"Step {step} is {status}, so it has no work left")
+
+
 def stopped(state):
     """The error for work on a task that is blocked or closed, with the way on."""
     task, block = state["task_id"], state.get("block_reason") or {}
     reopen = f"nstack reopen {task} --reason R"
     if state["status"] == "closed":
         return ValueError(f"Task {task} is closed. To go on, run {reopen}")
-    if block.get("kind") != "gate":
+    # An earlier version let a step that is over block the task at its gate.
+    if block.get("kind") != "gate" or state["step_status"].get(block["step"]) in OVER:
         return ValueError(f"Task {task} is blocked by {block.get('kind', 'an unknown cause')}. To go on, run {reopen}")
     step, check = block["step"], f"nstack gate check {task} {block['step']}"
     missing = gate_check(state, step)
