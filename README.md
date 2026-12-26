@@ -184,7 +184,7 @@ nstack plan "この論文のイントロを推敲して。主張は変えない�
 
 - Every field of the type is there, and no other. A missing field is an error, never a permission.
 - `skills.use` and `skills.refuse` have known names and share none.
-- Each entry of `limits` is in the request character for character.
+- Each entry of `limits` and `not_limits` is in the request character for character.
 - Each sentence with a negation or a word such as "only", "if" or "だけ" is covered by `limits` or listed in `not_limits`. Otherwise the error quotes the sentence. The check knows English and Japanese words, and it can miss a restriction that uses none of them.
 
 **What a plan may edit.** Each kind of edit needs its own value in the reading. One value never allows another kind of edit.
@@ -195,7 +195,7 @@ nstack plan "この論文のイントロを推敲して。主張は変えない�
 | `figures` | `design` | `figure_design` in `paper-draft` and `paper-revision`, `design` in `paper-figures` |
 | `manuscript` | `revise` | `revise` |
 
-With `propose`, the step reports the proposed text and changes no file. With any other value, the step is not in the plan. A `paper-review` plan has no step that edits. A reply to reviewers is always reported and never written to a file. The value of `reply` is `draft`, `check`, `rewrite` or `none`, and each of the first three has its own done criteria. Every step quotes the target and the limits. When a limit is only a part of a sentence, the step quotes the whole sentence too.
+With `propose`, the step reports the proposed text and changes no file. With any other value, the step is not in the plan. If `figures` is not `none`, a `paper-draft` plan also has the figure audit and the layout comparison, which report only. A `paper-review` plan has no step that edits. A reply to reviewers is always reported and never written to a file. The value of `reply` is `draft`, `check`, `rewrite` or `none`, and each of the first three has its own done criteria. Every step quotes the target and the limits. When a limit is only a part of a sentence, the step quotes the whole sentence too.
 
 **What NStack cannot check.** It cannot tell whether the reading is right, or whether the agent passed on your request word for word. A host agent that states "edit" for a request that rules out edits gets a plan that edits. For that reason the skill tells the agent to show you its reading with the plan and to read the request once more before a step changes a file. NStack also cannot tell who typed `--by user` in an approval.
 
