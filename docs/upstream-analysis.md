@@ -497,3 +497,25 @@ A complete license audit of gstack bundled dependencies and vendor assets is **U
 Pstack third-party runtime dependency licensing is **UNVERIFIED**.
 Gbrain includes separately noticed vendored Snowball material.
 Evidence: `gstack:LICENSE`, `cursor/plugins:pstack/LICENSE`, `gbrain:third-party/snowball/NOTICE.md`.
+
+## 9. Writing skills (WStack)
+
+These facts come from reading the four checkouts at the pins in `registry/upstreams.json`. No skill was run on a host. `rubric.py` was run once to confirm the command line that the registry gives.
+
+| Upstream | Hosts in its own text | Files it writes | Network |
+| --- | --- | --- | --- |
+| paper-writing | Claude Code, Codex, Antigravity | The manuscript, only when edits are requested. A review leaves it unchanged. Guide texts go to `~/.cache/paper-writing`. | Public Princeton ZLab guides on GitHub |
+| yomiyasu | Claude Code, Codex, Cursor and others | The final draft as a new file, and check records in `.yomiyasu/`. It replaces the source file only when asked to update it. | None stated |
+| humanizer | Claude Code, Codex, Cursor and others | The requested files | None stated |
+| humanizer_academic | Claude Code, or pasting into a chat | The requested files | Rebuild mode may send a claim list to another model, after asking the author |
+
+Evidence: `paper-writing:README.md`, `paper-writing:tools/install.py`, `paper-writing:skills/paper-writing/SKILL.md`, `paper-writing:skills/paper-writing/scripts/upstream.py`, `yomiyasu:README.md`, `yomiyasu:skills/yomiyasu/SKILL.md`, `humanizer:README.md`, `humanizer:SKILL.md`, `humanizer_academic:README.md`, `humanizer_academic:SKILL.md`, `humanizer_academic:references/rebuild-mode.md`.
+
+Four of these facts shape the registry:
+
+- The paper-writing installer puts the Codex skill in `~/.agents/skills`, not in `~/.codex/skills`. It makes a link to the clone, so moving the clone breaks the install.
+- yomiyasu runs only when the user names it or clearly asks for Japanese polishing with a skill (`yomiyasu:skills/yomiyasu/SKILL.md`, description).
+- humanizer may add facts that the draft does not contain (`humanizer:README.md`, Usage). The registry invocation limits it to the supplied text.
+- humanizer_academic is written for medical papers. Its rebuild mode deletes content that it finds redundant. The registry invocation asks for editing in place.
+
+yomiyasu, humanizer and humanizer_academic have MIT `LICENSE` files. The paper-writing repository has none at the pin.

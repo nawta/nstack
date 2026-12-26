@@ -13,7 +13,8 @@ Status: MVP implementation, 2026-12-06. Upstream facts cited here are verified i
 | Execution | The host agent executes each step. NStack emits a plan that names the upstream entry point and how to call it on the current host, then records results. |
 | Upstream coupling | Upstreams stay separate installs. NStack keeps a pinned registry (`registry/`) and checks it against real checkouts in tests. |
 | Memory | gbrain is optional. NStack reads from it, proposes save candidates, and writes only after an explicit approval command. |
-| Research | RStack lives in `rstack/`. MVP ships `rstack-experiment-design`, `rstack-research-hillclimb` and `rstack-reproducibility-check`; the other four skills are registered as `planned`. |
+| Research | RStack lives in `rstack/`. MVP ships `rstack-experiment-design`, `rstack-research-hillclimb` and `rstack-reproducibility-check`; the other three skills are registered as `planned`. |
+| Writing | WStack is a provider with four upstream skills. Their modes, checks, languages and conditions are registry data. |
 
 ## Why a separate layer is needed
 
@@ -40,11 +41,11 @@ nstack CLI (nstack/, Python stdlib)
    ├── registry      skills.json / capabilities.json / upstreams.json + host detection
    ├── policy        conflict detection, recursion guard, approval gates, budget
    ├── state         .nstack/tasks/<id>/state.json + events.jsonl + checkpoints
-   └── adapters      gstack, pstack, gbrain, hosts (claude, codex, cursor)
+   └── adapters      gstack, pstack, wstack, gbrain, hosts (claude, codex, cursor)
    │
    ▼
 Host agent executes each step through the upstream entry point
-   (gstack leaf skill, pstack poteto-mode playbook, RStack skill, or built-in agent work)
+   (gstack leaf skill, pstack poteto-mode playbook, WStack skill or script, RStack skill, or built-in agent work)
 ```
 
 ## Components
@@ -56,15 +57,18 @@ Host agent executes each step through the upstream entry point
   - `id` (e.g. `gstack.review`, `pstack.playbook.hillclimb`, `rstack.experiment-design`, `builtin.implement`)
   - `provider`
   - `upstream_path`: path inside the upstream repo, so a test can check that it exists
-  - `kind`: `skill`, `playbook` or `builtin`
+  - `kind`: `skill`, `playbook`, `mode` (one mode of a skill), `check` (a script inside a skill) or `builtin`
   - `capabilities`
   - `side_effects`: `edits_files`, `commits`, `pushes`, `opens_pr`, `merges`, `deploys`, `writes_memory`, `writes_memory_conditional`, `calls_paid_api`
   - `inputs`, `outputs`, `permissions`, `done_when`
   - per-host `invoke` instructions
-  - `status`: `available`, `degraded` or `planned`
+  - `status`: `available`, `degraded`, `unsupported` or `planned`
+  - for writing skills: `upstream` (the key in `upstreams.json`), and where they apply `suits` (a condition on the flags of the request), `only_if_asked` (the upstream runs only on request) and `python_module` (a module that a script needs)
 
   These annotations are NStack-maintained, because upstream frontmatter carries only names and descriptions.
-- `capabilities.json`: capability → ordered owner list per profile, and whether the capability is *exclusive*. Exclusive capabilities are `commit`, `open_pr`, `release`, `merge`, `memory_write` and `autonomous_control`; one task may have only one owner for each.
+- `capabilities.json`: capability → ordered owner list per profile, and whether the capability is *exclusive*. Exclusive capabilities are `commit`, `open_pr`, `release`, `merge`, `memory_write` and `autonomous_control`; one task may have only one owner for each. A capability can also list the `evidence` that `step done` needs.
+
+  A writing capability has two more fields. `manuscript` is `report` or `edit`, and `done_when` holds the criteria that apply to every owner. `nstack registry validate` rejects three mistakes: a `report` capability with an owner that edits files, an `edit` capability with an owner that does not declare its edits, and a writing capability with no built-in owner.
 
 Host detection checks real files:
 
@@ -73,11 +77,12 @@ Host detection checks real files:
 | gstack on Claude Code | `~/.claude/skills/gstack/<dir>/SKILL.md` |
 | gstack on Codex | `~/.codex/skills/gstack-<dir>/SKILL.md` |
 | pstack on Claude Code | the Claude plugin cache, found by searching `~/.claude/plugins` for `pstack/**/skills/poteto-mode/SKILL.md` |
+| WStack skills | `<skill>/SKILL.md` in the user, project and plugin folders of the host, listed in [compatibility.md](compatibility.md#fallbacks); a `check` also needs its script |
 | gbrain | `gbrain` on `PATH`, answering a `gbrain call search` health probe |
 
 ### Classifier and router (`nstack/classify.py`, `nstack/router.py`)
 
-The classifier assigns one of nine task types:
+The classifier assigns one of fourteen task types:
 
 - `product-development`
 - `feature`
@@ -88,14 +93,19 @@ The classifier assigns one of nine task types:
 - `research`
 - `investigation`
 - `review-only`
+- `paper-draft`, `paper-review`, `paper-figures`, `paper-revision` and `prose-polish`, for writing
 
 It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement`, `unattended`, `has_spec`). It uses keyword and pattern rules in `config/routing.toml`, so a user can edit them. Every classification records the rules that matched, so the agent can see why. `--type` overrides it.
+
+A writing rule matches a writing verb close to a manuscript or prose object, because words such as "draft", "figure" and "paper" are common in engineering requests. The rule does not count when the request also builds software or runs experiments, so a request to research, implement and write up stays `research`. For the writing types only, the classifier adds flags such as `manuscript`, `english`, `japanese` and `section_only`.
 
 The router loads `workflows/<type>.toml`, drops steps whose `when` condition is false, and assigns each step to the first installed owner. Missing providers degrade in this order:
 
 1. another installed provider with the same capability;
 2. the `builtin` entry, which is the host agent doing the work directly with NStack's done-criteria;
 3. `blocked`, with the reason stated.
+
+The workflow file of a writing step names no owner. The router takes the owners of the capability in registry order and drops those whose `suits` condition is false. It moves a skill that the request names to the front. When the router passes over an owner, the `reason` of the step says why. If the skill is not installed, the plan also lists it in `missing_skills` with the upstream install command. Each writing step carries `side_effects`.
 
 Bug fixes and refactorings never get product-discovery or design-review steps, because those workflow files do not contain them.
 
@@ -128,6 +138,7 @@ gstack `/gstack-ship` also commits, pushes and opens a PR. NStack therefore give
 | performance | pstack `hillclimb` | pstack `hillclimb` (one commit per accepted win) | pstack `opening-a-pr`, after approval |
 | autonomous | pstack `autopilot-stack` | pstack playbook | pstack `autopilot-stack`, which never merges. NStack never selects `autopilot-full`; merging stays with the user. |
 | research | builtin agent work and RStack skills | builtin | none by default |
+| the five writing workflows | WStack skills or builtin agent work | none; the user commits | none |
 
 Each pstack step in a plan carries a `stop_before` list, by default `open_pr`, `push` and `merge`. The plan text tells the agent to stop at that point unless `nstack approve` has recorded the action. Both autopilot playbooks are `degraded` on Claude Code, because they depend on Cursor cloud agents and Cursor's `/loop`.
 
@@ -175,6 +186,11 @@ The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack st
   3. follow that one playbook.
 
   The plan prints both absolute paths. Upstream pstack has no Codex adapter. On Codex the step is marked `degraded` and routes to the `builtin` owner with the playbook's done-criteria copied into the plan. The standalone mirror `backnotprop/pstack` is listed as an optional Codex source, but NStack does not install it.
+- **WStack.** Detects the four writing skills from registry data and builds their invocations.
+  - A mode is called through its skill: `/paper-writing …` on Claude Code and `$paper-writing …` on Codex.
+  - A check is a `python3` command with the absolute path of the installed script.
+  - A skill that is installed only as a plugin is called by its plugin name, such as `/yomiyasu:yomiyasu`.
+  - NStack reads files only. It never runs a skill, script, hook or installer. When the host agent runs a paper-writing mode, that skill may fetch public writing guides from GitHub. The registry lists this as the `network_read` permission.
 - **gbrain.**
   - `recall` runs `gbrain call search` and keeps hits whose frontmatter `project` matches, using the `where` filter that the live `search` schema supports.
   - `propose` writes save candidates into the task state.
@@ -198,7 +214,7 @@ The CLI and three installed procedures implement these checks:
 
   The status is `unknown` when no config file or hyperparameter value was checked; it is `ok` only after at least one comparison without a mismatch.
 
-`novelty-check`, `statistical-review`, `paper-review` and `research-retro` exist as registry entries with status `planned` and a SKILL.md that states they are not implemented.
+`novelty-check`, `statistical-review` and `research-retro` exist as registry entries with status `planned` and a SKILL.md that states they are not implemented.
 
 ### Workflow improvement (`nstack/retro.py`)
 
@@ -228,10 +244,11 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 | Conflict detection, recursion guard, approval gates, protected settings | implemented; gates are advisory |
 | Task state, events, checkpoints, resume | implemented |
 | gstack, pstack and host adapters | implemented |
+| WStack detection, routing and writing workflows | implemented; not yet run on a real host |
 | gbrain adapter (recall, propose, approved commit) | implemented |
 | Installer, uninstaller, doctor | implemented |
 | RStack `rstack-experiment-design`, `rstack-research-hillclimb`, `rstack-reproducibility-check` | implemented |
-| RStack novelty-check, statistical-review, paper-review, research-retro | planned |
+| RStack novelty-check, statistical-review, research-retro | planned |
 | Budget: wall-clock time and experiment counts | implemented; GPU hours, tokens and cost count only when recorded |
 | Parallel waves, worktrees, locks | implemented as helpers; no scheduler launches parallel agents |
 | Retro proposals | implemented |
@@ -274,3 +291,6 @@ In a live test on 2026-12-06, Codex 0.166.0 found project skills in both `.agent
 | D6 | Registry annotations maintained by NStack, checked against pinned checkouts | Parse upstream frontmatter at runtime | Upstream metadata has no side-effect or permission fields. | Annotations can drift; the upstream regression test catches renamed or removed paths, but not changed behaviour. |
 | D7 | Memory writes need an explicit approve command | Auto-save after tasks | The user's standing rule: save only on request, never personal data or credentials. | Less knowledge is captured automatically. |
 | D8 | Benchmark harness ships without results | Run all six conditions now | The six conditions use paid model quota and need the user's approval. | The README makes no performance claims until the harness has run. |
+| D9 | Five writing task types with one workflow file each | One `writing` type with flags | `--type` can correct a wrong guess, and `paper-review.toml` contains no step that edits. | A request that mixes two kinds of writing can be classified with low confidence, and the agent then asks. |
+| D10 | Done criteria of writing steps belong to the capability | Repeat them in each workflow or registry entry | The built-in fallback meets the same criteria as the skill, and the plans share one text. | A reader of a workflow file has to open `capabilities.json` for the criteria. |
+| D11 | `rstack.paper-review` is removed | Keep it as `planned`; implement it | The paper-writing review already compares claims with methods, results and source data. A second owner would overlap. | Without paper-writing, the step is built-in review. |

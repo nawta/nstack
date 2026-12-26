@@ -5,7 +5,7 @@
 | Path | Contents |
 | --- | --- |
 | `bin/nstack` | launcher; finds the repository from its own path and runs `nstack.cli` |
-| `nstack/` | the CLI and its modules: `classify`, `router`, `registry`, `policy`, `state`, `budget`, `config`, `install`, `research`, `parallel`, `retro`, and `adapters/` for gstack, pstack, gbrain and the hosts |
+| `nstack/` | the CLI and its modules: `classify`, `router`, `registry`, `policy`, `state`, `budget`, `config`, `install`, `research`, `parallel`, `retro`, and `adapters/` for gstack, pstack, wstack, gbrain and the hosts |
 | `registry/` | `upstreams.json` (pinned commits), `skills.json` (every routable entry point with side effects and host status), `capabilities.json` (who may own each capability) |
 | `workflows/` | one TOML file per task type |
 | `config/` | `default.toml`, `profiles/`, `routing.toml` (classifier rules), `protected.toml` (settings that proposals may not loosen) |
@@ -26,7 +26,7 @@ Tests run in temporary directories; they set `NSTACK_STATE_ROOT`, pass `--home <
 
 ### Upstream regression test
 
-`tests/test_upstream_paths.py` checks that every `upstream_path` in `registry/skills.json` exists in the pinned checkouts, that pstack playbooks also exist in the generated Claude Code copy (`harness/pstack/claude-code`), and that each checkout is at the pinned commit. It is skipped unless the checkouts are given:
+`tests/test_upstream_paths.py` checks that every `upstream_path` in `registry/skills.json` exists in the pinned checkouts, that pstack playbooks also exist in the generated Claude Code copy (`harness/pstack/claude-code`), that each writing skill still has its registered name, and that each checkout is at the pinned commit. The same check runs on fake checkouts in every test run. The run on real checkouts is skipped unless you give them:
 
 ```sh
 scripts/check_upstreams.sh ~/.cache/nstack-upstreams   # clones or fetches the pinned commits, then runs the test
@@ -34,6 +34,8 @@ scripts/check_upstreams.sh ~/.cache/nstack-upstreams   # clones or fetches the p
 NSTACK_UPSTREAM_GSTACK=/path/to/gstack NSTACK_UPSTREAM_PSTACK=/path/to/cursor-plugins \
   python3 -m unittest tests.test_upstream_paths -v
 ```
+
+The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTACK_UPSTREAM_YOMIYASU`, `NSTACK_UPSTREAM_HUMANIZER` and `NSTACK_UPSTREAM_HUMANIZER_ACADEMIC`. Only the checkouts that you name are checked.
 
 ## Common changes
 
@@ -47,9 +49,18 @@ NSTACK_UPSTREAM_GSTACK=/path/to/gstack NSTACK_UPSTREAM_PSTACK=/path/to/cursor-pl
 
 **Adding a registry entry.** Fill in every field: capabilities, side effects, inputs, outputs, permissions, done criteria, the invocation for each host, and the status on each host. Then run `bin/nstack registry validate` and the full test suite. `tests/test_docs_matrix.py` fails if `docs/compatibility.md` disagrees with the registry.
 
+**Adding a writing skill.** This takes edits to `registry/` and a row in `docs/compatibility.md`.
+
+1. Add the upstream to `registry/upstreams.json` under the name of its skill folder. Give it `"provider": "wstack"`, the pin, the license, `skill_path` and the upstream's own install command for each host. Mark a host that the upstream does not document with `"status": "unsupported"`.
+2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. Use `suits` for the language or kind of text. Use `only_if_asked` if the upstream runs only on request.
+3. Put each entry in the `owners` list of its capability, in order of preference.
+4. Run `bin/nstack registry validate`, the full test suite and the upstream regression test.
+
+The classifier takes the names of polishing skills from the registry.
+
 **Adding a workflow.** Add `workflows/<task-type>.toml` and classifier rules in `config/routing.toml`, then extend the router tests. The tests build every workflow under every profile, host and provider-availability combination, and fail on conflicting owners or on routing to an upstream orchestrator.
 
-**Changing the classifier.** Add the request to the classifier tests with its expected type. Keep English and Japanese patterns.
+**Changing the classifier.** Add the request to the classifier tests with its expected type. Keep English and Japanese patterns. Writing requests go in `tests/fixtures/writing_requests.txt`, and requests that must keep an engineering or research type go in `tests/fixtures/engineering_requests.txt`. Each line is `type|request`. The comments in `config/routing.toml` explain the keys that the writing rules use.
 
 ## Release checklist
 

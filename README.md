@@ -1,6 +1,6 @@
 # NStack
 
-NStack picks a development or research process for a task and runs it through skills you already have installed: [gstack](https://github.com/garrytan/gstack) for planning, review, QA and release; [pstack](https://github.com/cursor/plugins/tree/main/pstack) for engineering playbooks such as bug fixing, refactoring and hillclimbing; and, optionally, [GBrain](https://github.com/garrytan/gbrain) for memory that lasts across sessions and projects. It also adds RStack, a few research skills that neither pack provides.
+NStack picks a development or research process for a task and runs it through skills you already have installed: [gstack](https://github.com/garrytan/gstack) for planning, review, QA and release; [pstack](https://github.com/cursor/plugins/tree/main/pstack) for engineering playbooks such as bug fixing, refactoring and hillclimbing; and, optionally, [GBrain](https://github.com/garrytan/gbrain) for memory that lasts across sessions and projects. For papers it routes to WStack, a set of four separately installed writing skills. It also adds RStack, a few research skills that none of these packs provide.
 
 NStack is a Python command-line tool plus one skill, `/nstack`, for Claude Code and Codex. The CLI classifies the request, builds a plan that names one owner for every step, keeps the task's state on disk, and checks approvals and budgets. The host agent does the actual work by calling the upstream skills the plan names.
 
@@ -38,7 +38,7 @@ The plan has no product-discovery or design-review steps.
 
 ## Install
 
-Requirements: Python 3.11 or newer (tests pass on 3.11, 3.14 and 3.15), Git. NStack uses only the Python standard library. gstack, pstack and GBrain are optional and are installed with their own installers; NStack detects them and never runs their install scripts or hooks.
+Requirements: Python 3.11 or newer (tests pass on 3.11, 3.14 and 3.15), Git. NStack uses only the Python standard library. gstack, pstack, GBrain and the writing skills are optional and are installed with their own installers; NStack detects them and never runs their install scripts or hooks.
 
 Start with a project-scope install. It writes only inside the project:
 
@@ -66,7 +66,7 @@ In Claude Code type `/nstack <request>`; in Codex type `$nstack <request>`. Thes
 | `/nstack このモデルの推論速度を改善して。精度は現在のモデルと同等以上に維持して。` (make inference faster, keep accuracy at least as high) | `performance` | baseline and measurement check (pstack `benchmark-checklist`), pstack `hillclimb`, final tests, gated PR |
 | `/nstack この研究アイデアの新規性を確認して、実験計画を立て、実装と評価まで進めて。` (check novelty, design the experiment, implement and evaluate) | `research` | novelty review (manual for now), `rstack-experiment-design`, engineering design, implementation, `rstack-research-hillclimb`, `rstack-reproducibility-check` |
 
-The other task types are `product-development`, `bug-fix`, `refactoring`, `autonomous`, `investigation` and `review-only`. Each workflow is a TOML file in [workflows/](workflows/). If the classification is wrong, rerun `plan` with `--type <type>`.
+The other task types are `product-development`, `bug-fix`, `refactoring`, `autonomous`, `investigation` and `review-only`, plus the five writing types under [Paper writing](#paper-writing-wstack). Each workflow is a TOML file in [workflows/](workflows/). If the classification is wrong, rerun `plan` with `--type <type>`.
 
 The CLI also works on its own:
 
@@ -99,13 +99,15 @@ Settings are TOML: [config/default.toml](config/default.toml), overlaid by a pro
 
 | Profile | What it changes from the defaults |
 | --- | --- |
-| `minimal` | turns off gstack, pstack, GBrain and RStack, so every step is built-in agent work; no independent review |
+| `minimal` | turns off gstack, pstack, GBrain, RStack and WStack, so every step is built-in agent work; no independent review |
 | `product` | independent review on every task (`independent_review = "always"`) |
 | `engineering` | nothing yet: the defaults (independent review only when risk is high or the change is large) |
 | `research` | RStack on; reproducibility required |
 | `autonomous` | sets `execution.mode = "autonomous"`; push, merge and deploy still need approval |
 
 The task type, not the profile, decides which steps a plan has; for example, product discovery appears only in `product-development` plans.
+
+To turn off one provider, add its table to `.nstack/config.toml`, for example `[providers.wstack]` with `enabled = false`. Its steps then go to another provider or to the built-in agent.
 
 No profile sets `auto_push`, `auto_merge` or `auto_deploy` to true, and a test enforces this.
 
@@ -118,6 +120,9 @@ No profile sets `auto_push`, `auto_merge` or `auto_deploy` to true, and a test e
 | RStack skills | available | available | degraded (CLI only) | unsupported |
 | gstack leaf skills | available | available | unsupported by NStack | unsupported |
 | pstack playbooks | available; autopilot degraded | unsupported upstream; built-in fallback | available upstream; not wired by NStack | unsupported |
+| paper-writing (WStack) | available | available | unsupported upstream; built-in fallback | unsupported |
+| yomiyasu and humanizer (WStack) | available | available | available upstream; plans through the CLI only | unsupported |
+| humanizer_academic (WStack) | available | unsupported upstream; another writing skill or built-in fallback | unsupported upstream; another writing skill or built-in fallback | unsupported |
 | GBrain memory | available if installed | available if installed | available via CLI | available via CLI |
 
 "Degraded" means the step runs with reduced function. The pstack autopilot playbooks depend on Cursor cloud agents and Cursor's `/loop`, so they are degraded on Claude Code. Upstream pstack has no Codex adapter, so pstack steps on Codex run as built-in agent work with the playbook's done criteria. The full matrix, with fallbacks per skill, is in [docs/compatibility.md](docs/compatibility.md); a test checks it against [registry/skills.json](registry/skills.json).
@@ -131,6 +136,10 @@ NStack does not copy upstream code. It refers to upstream files by path at a pin
 | gstack | 1.109.0.0 (`5a0f2a3`) | product discovery, plan reviews, code review, QA, release |
 | pstack (cursor/plugins) | 0.15.51 (`ab87fbc`) | feature, bug-fix, refactoring, perf, hillclimb, autopilot playbooks |
 | GBrain | tested 0.60.806.0 and 0.60.809.0 | recall and approved memory writes |
+| [paper-writing](https://github.com/nawta/paper-writing-skill) | `de7e5d3` | paper drafting, figures, review, revision and paper checks (no license file, nothing copied) |
+| [yomiyasu](https://github.com/nanaism/yomiyasu) | 3.6.1 (`c39bffb`) | Japanese prose polishing |
+| [humanizer](https://github.com/blader/humanizer) | 5.0.2 (`772ddef`) | English prose polishing |
+| [humanizer_academic](https://github.com/matsuikentaro1/humanizer_academic) | 3.2.0 (`f912c18`) | English prose polishing for papers |
 | karpathy/autoresearch | `228791f` | design reference for the research loop only (no license file, nothing copied) |
 
 `scripts/check_upstreams.sh` checks out the pinned commits and verifies that every path in the registry still exists. Run it before moving a pin.
@@ -142,7 +151,37 @@ NStack does not copy upstream code. It refers to upstream files by path at a pin
 | `rstack-experiment-design` | implemented | writes `experiment.toml`: falsifiable hypotheses, baselines and controls, metric definition, splits with a locked test set, seeds, statistics plan, compute budget, stop rule |
 | `rstack-research-hillclimb` | implemented | trial loop with a frozen evaluator: every trial checks the evaluator hashes, every trial is logged including discarded ones, trials use the dev split only, and the test split is used once per freeze after the user approves |
 | `rstack-reproducibility-check` | implemented | records the environment (Python, lockfile hash, git commit and dirty state, GPU when present, seeds, commands) and compares recorded hyperparameters with config files |
-| `rstack-novelty-check`, `rstack-statistical-review`, `rstack-paper-review`, `rstack-research-retro` | planned | each skill file says it is not implemented; the agent does the work by hand and labels it as such |
+| `rstack-novelty-check`, `rstack-statistical-review`, `rstack-research-retro` | planned | each skill file says it is not implemented; the agent does the work by hand and labels it as such |
+
+A research request that mentions a paper also gets a `paper_review` step. The paper-writing review owns it when that skill is installed, and built-in review owns it otherwise.
+
+## Paper writing (WStack)
+
+WStack is the name for four writing skills that NStack can route to: paper-writing, yomiyasu, humanizer and humanizer_academic. NStack does not install, copy or run them. The host agent calls the skill or script that a step names.
+
+| Example request | Task type | Steps |
+| --- | --- | --- |
+| `/nstack この論文のイントロを推敲して` (revise the introduction of this paper) | `paper-draft` | field rubric, claim-to-evidence table, draft, LaTeX preflight |
+| `/nstack Design the teaser figure for my CHI paper` | `paper-figures` | field rubric, figure design, figure audit |
+| `/nstack review my CHI draft before submission` | `paper-review` | field rubric, claim-to-evidence table, LaTeX preflight, layout comparison with award papers, figure audit, prioritized review |
+| `/nstack 査読コメントに対応して論文を修正して` (answer the reviews and revise the paper) | `paper-revision` | concern table, manuscript changes, LaTeX preflight, reply |
+| `/nstack Polish the English in my paper` | `prose-polish` | one polishing step |
+
+A `paper-draft` plan that covers more than the text of one section also has the figure audit and the layout comparison. A rebuttal with no revision has only the concern table and the reply.
+
+Each writing step has done criteria that a reviewer can check, and they are the same for the skill and for its fallback. The `side_effects` list of a step says whether it edits files. No step of a `paper-review` plan edits the manuscript.
+
+Every figure step includes a teaser check. From the teaser figure, a reader can say what the work is and how it works. Why it matters is there too, unless the motivation is already evident for that kind of work.
+
+**English or Japanese.** NStack uses what the request says about the text, such as "論文の英語" or "this Japanese paragraph". It treats an English request that names no language as a request about English text. A Japanese request that names no language leaves the question open, because the paper may be in English. The step then goes to paper-writing, which handles both languages, or to the built-in agent.
+
+**Choice of polishing skill.** A skill that the request names goes first. Otherwise, English papers go to humanizer_academic, then to paper-writing, then to humanizer. Other English text goes to humanizer. humanizer_academic is written for medical papers, so the step tells it to keep the terms of the paper's field.
+
+**yomiyasu** runs only when the request names it or asks for Japanese polishing with a skill. That is the rule of its upstream. For any other Japanese request, the step uses another owner and says how to ask for yomiyasu.
+
+**Missing skills.** The `missing_skills` list of a plan names each skill that was wanted, the steps that wanted it, and the install command from the README of that skill. `nstack doctor` shows the same commands for each host, and the path of every copy it found.
+
+**Layout comparison** needs PyMuPDF. If the Python that runs NStack cannot find it, the step is `degraded` and its `reason` says so.
 
 ## Memory (GBrain)
 
@@ -175,4 +214,4 @@ See [docs/development.md](docs/development.md) for the layout, the upstream regr
 
 ## License
 
-NStack is MIT licensed (see [LICENSE](LICENSE)). gstack, pstack and GBrain are MIT licensed by their authors and are installed separately. NStack contains none of their code.
+NStack is MIT licensed (see [LICENSE](LICENSE)). gstack, pstack, GBrain, yomiyasu, humanizer and humanizer_academic are MIT licensed by their authors. The paper-writing repository has no license file at the pinned commit. All of them are installed separately, and NStack contains none of their code.

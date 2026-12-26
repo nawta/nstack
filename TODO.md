@@ -9,7 +9,8 @@
 - Install pstack (`/plugin marketplace add cursor/plugins`, `/plugin install pstack@cursor-plugins`) and run a real Claude Code task through the pstack playbooks. pstack steps have only been tested with fake installs.
 - The skill should make the agent record events as each step runs. Claude Code recorded them all at the end and skipped `budget check` and `memory propose`.
 - Run the benchmark study (docs/roadmap.md Phase 5). This needs the user's approval because it uses paid model quota.
-- RStack novelty-check, statistical-review, paper-review, research-retro.
+- RStack novelty-check, statistical-review, research-retro.
+- Run a writing plan on a real host with the WStack skills installed. Writing plans have only been tested with fake installs and with the pinned upstream checkouts linked into a temporary home.
 - GPU sampling for budgets; CI.
 
 ## For the user

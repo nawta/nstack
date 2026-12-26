@@ -1,13 +1,13 @@
 # Roadmap
 
-The phases follow the NStack design brief. Each row is sized to become one GitHub issue. "Done" means the repository has the implementation and tests for it as of 0.1.0 (2026-12-07). "Partial" says what is missing. "Planned" means nothing is implemented yet.
+The phases follow the NStack design brief. Each row is sized to become one GitHub issue. "Done" means the repository has the implementation and tests for it as of 0.1.0 (2026-12-07) or the unreleased changes in `CHANGELOG.md`. "Partial" says what is missing. "Planned" means nothing is implemented yet.
 
 | Phase | Done | Partial | Planned |
 | --- | --- | --- | --- |
 | 1. Upstream investigation | 5 | 0 | 0 |
 | 2. MVP | 11 | 0 | 0 |
 | 3. Memory and autonomous development | 4 | 4 | 1 |
-| 4. Research factory | 3 | 0 | 4 |
+| 4. Research factory | 4 | 0 | 3 |
 | 5. Evaluation and continuous improvement | 2 | 1 | 4 |
 
 ## Phase 1: Upstream investigation
@@ -59,7 +59,7 @@ The phases follow the NStack design brief. Each row is sized to become one GitHu
 | `rstack-reproducibility-check` | environment record and hyperparameter comparison; unknown when nothing was checked | done |
 | `rstack-statistical-review` | effect sizes, confidence intervals, multiple-comparison correction and seed variance on synthetic data with known answers | planned |
 | `rstack-novelty-check` | closest prior work found from primary sources; every citation checked | planned |
-| `rstack-paper-review` | venue-specific review criteria; separate scores for novelty, soundness, experiments, reproducibility | planned |
+| Paper review in the research workflow | `paper_review` uses the paper-writing review when it is installed and built-in review otherwise; replaces the planned `rstack-paper-review` | done |
 | `rstack-research-retro` | memory candidates for confirmed and failed hypotheses | planned |
 
 ## Phase 5: Evaluation and continuous improvement
