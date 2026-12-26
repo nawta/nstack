@@ -328,6 +328,14 @@ class ReplanTests(SafeguardCase):
         self.assertEqual(self.save("--no-save")[0], 0)
         self.assertEqual(self.save(request="Polish the other letter")[0], 0)
 
+    def test_a_writing_plan_also_replaces_an_engineering_plan_of_the_same_request(self):
+        _, first, _ = self.save(kind="feature")
+        code, task, error = self.save()
+        self.assertEqual((code, task), (2, None))
+        self.assertIn(f"Add --supersedes {first} ", error)
+        code, second, _ = self.save("--supersedes", first)
+        self.assertEqual((code, state.get(first)["status"], state.get(second)["supersedes"]), (0, "closed", first))
+
     def test_a_superseded_task_cannot_run_again(self):
         self.install(*WRITING)
         _, wrong, _ = self.save(text="edit", language="ja", use=["yomiyasu"])
