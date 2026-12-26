@@ -25,6 +25,8 @@ NOTES = ("requirements", "constraints", "acceptance_criteria", "design_decisions
 EVIDENCE = ("modified_files", "test_results", "review_findings")
 # The words that call NStack on a host. They are not a part of the request.
 CALLS = ("/nstack", "$nstack")
+# What a command names that writes the files of an experiment, where another one names the step that it writes for.
+EXPERIMENT = object()
 # How many seconds a command waits for a lock that another command holds.
 WAIT = 30
 # The environment variable with the locks that a command holds, for the programs that it starts, and what it named when this process started.
@@ -158,7 +160,7 @@ def _new(plan, request, parent=None, parent_step=None):
     task_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     timestamp = now()
     steps = plan["steps"]
-    return {"task_id":task_id,"task_type":plan["task_type"],"user_intent":request,"request_id":request_id(request),"requirements":[],"constraints":[],"acceptance_criteria":[],"current_phase":"planned","selected_skills":steps,"reading":plan.get("reading"),"target_id":fingerprint(plan["reading"]["target"]) if plan.get("reading") else None,"supersedes":plan.get("supersedes"),"design_decisions":[],"modified_files":[],"test_results":[],"review_findings":[],"experiment_results":[],"known_failures":[],"failures_since_reopen":{},"block_reason":None,"remaining_tasks":[],"unverified_done":[],"resource_budget":{"limits":{},"used":{},"unmeasured":[]},"approvals":{},"orchestrator_depth":parent["orchestrator_depth"]+1 if parent else 0,"parent_task":parent["task_id"] if parent else None,"parent_step":parent_step,"status":"active","created_at":timestamp,"updated_at":timestamp,"profile":plan["profile"],"host":plan["host"],"step_status":{s["id"]:"skipped" if s["status"]=="skipped" else "blocked" if s["status"]=="blocked" else "pending" for s in steps}}
+    return {"task_id":task_id,"task_type":plan["task_type"],"user_intent":request,"request_id":request_id(request),"requirements":[],"constraints":[],"acceptance_criteria":[],"current_phase":"planned","selected_skills":steps,"reading":plan.get("reading"),"target_id":fingerprint(plan["reading"]["target"]) if plan.get("reading") else None,"rules":reading.RULES if plan.get("reading") else None,"supersedes":plan.get("supersedes"),"design_decisions":[],"modified_files":[],"test_results":[],"review_findings":[],"experiment_results":[],"known_failures":[],"failures_since_reopen":{},"block_reason":None,"remaining_tasks":[],"unverified_done":[],"resource_budget":{"limits":{},"used":{},"unmeasured":[]},"approvals":{},"orchestrator_depth":parent["orchestrator_depth"]+1 if parent else 0,"parent_task":parent["task_id"] if parent else None,"parent_step":parent_step,"status":"active","created_at":timestamp,"updated_at":timestamp,"profile":plan["profile"],"host":plan["host"],"step_status":{s["id"]:"skipped" if s["status"]=="skipped" else "blocked" if s["status"]=="blocked" else "pending" for s in steps}}
 
 
 def _store(item, root):
@@ -172,8 +174,8 @@ def _store(item, root):
 
 
 def create(plan, request, root=None):
-    """Save a plan next to whatever there is. `save` is the way that looks at the other tasks first."""
-    return _store(_new(plan, request), root)
+    """Save a plan next to whatever there is, as a task that replaces none and has no parent. `save` is the way that looks at the other tasks."""
+    return _store(_new({**plan, "supersedes": None}, request), root)
 
 
 def _family(task_id, tasks):
@@ -190,16 +192,17 @@ def barred(item, tasks):
     name = item["task_id"]
     if later := _successor(name, tasks):
         return f"Task {name} was replaced by a later plan, {later}, and cannot run again"
-    if item["task_type"] in reading.FIELDS and not reading.complete(item["task_type"], item.get("reading")):
-        return f"Task {name} was saved by an earlier version, without the reading that this one checks. Plan the request again with --supersedes {name}"
-    if not item["parent_task"]:
-        return None
-    if item["parent_task"] not in tasks:
-        return f"The parent of task {name} is gone"
-    parent = tasks[item["parent_task"]]
-    if parent["step_status"].get(item["parent_step"]) in policy.OVER:
-        return f"Step {item['parent_step']} of the parent task is over, so its child {name} has no work left. If it is not closed yet, run nstack close {name} --reason R"
-    return barred(parent, tasks)
+    if item["parent_task"]:
+        if item["parent_task"] not in tasks:
+            return f"The parent of task {name} is gone"
+        parent = tasks[item["parent_task"]]
+        if parent["step_status"].get(item["parent_step"]) in policy.OVER:
+            return f"Step {item['parent_step']} of the parent task is over, so its child {name} has no work left. If it is not closed yet, run nstack close {name} --reason R"
+        if why := barred(parent, tasks):
+            return why
+    if item["task_type"] in reading.FIELDS and item.get("rules") != reading.RULES:
+        return f"Task {name} was checked by other rules for writing plans than the ones of this version. Plan its request again with --supersedes {name}, and then the requests of its children with --child-of and the new task"
+    return None
 
 
 def _not_ready(parent, step):
@@ -226,16 +229,24 @@ def refusal(item, tasks, during=("active",)):
     return (refusal(parent, tasks) or _not_ready(parent, item["parent_step"])) if parent else None
 
 
-def permit(item, root=None, during=("active",), writes_files=False):
-    """Raise what `refusal` says. A command that can write in the project is refused for a writing task without a step left that may change files."""
+def permit(item, root=None, during=("active",), writes=None):
+    """Raise what `refusal` says, and refuse a command that writes in the project what no step may write.
+
+    `writes` is EXPERIMENT for the files of an experiment, or the step whose files a worktree is for.
+    """
     if error := refusal(item, every(root), during):
         raise error
-    if writes_files and item.get("reading") and not any(_may_edit(step) for step in item["selected_skills"] if step["id"] not in over(item)):
-        raise policy.PolicyConflict(f"No step that is left in task {item['task_id']} may change a file, so this command writes none for it")
+    if writes is EXPERIMENT:
+        if item["task_type"] in reading.FIELDS:
+            raise policy.PolicyConflict(f"Task {item['task_id']} is a {item['task_type']} task, and no step of a writing plan runs an experiment. Plan the experiment as a task of its own with --type research")
+    elif writes is not None:
+        if writes not in item["step_status"]: raise ValueError(f"Unknown step: {writes}")
+        policy.check_live(item, writes)
+        if not _may_edit(item, writes): raise policy.PolicyConflict(f"Step {writes} of task {item['task_id']} may change no file, so it gets no worktree")
 
 
 @contextmanager
-def working(task_id, root=None, during=("active",), writes_files=False, timeout=None):
+def working(task_id, root=None, during=("active",), writes=None, timeout=None):
     """Hold a task that may work while a command writes for it, so that nobody replaces, closes or blocks it in the meantime.
 
     A command reads the files and streams that it was given, and waits for a lease or an answer, before it enters here.
@@ -243,7 +254,7 @@ def working(task_id, root=None, during=("active",), writes_files=False, timeout=
     """
     with tasks_lock(root, timeout):
         item = get(task_id, root)
-        permit(item, root, during, writes_files)
+        permit(item, root, during, writes)
         yield item
 
 
@@ -262,6 +273,8 @@ def check_parent(parent_id, parent_step, tasks, leaving=()):
     """The parent of a new task. Refuses a parent that cannot take a child for this step."""
     if parent_id not in tasks:
         raise ValueError(f"Task not found: {parent_id}")
+    if parent_id in leaving:
+        raise ValueError("--supersedes cannot replace the parent of the new task")
     parent = tasks[parent_id]
     if error := refusal(parent, tasks):
         raise policy.PolicyConflict(f"The parent task cannot take a child. {error}")
@@ -315,9 +328,14 @@ def _has_content(value, named=False):
     return named and value is not None
 
 
-def _may_edit(step):
-    """Whether a step may change files. Only the steps of a writing plan say that they may not."""
-    return "edits_files" in step.get("side_effects", ["edits_files"])
+def _step(state, name):
+    return next(step for step in state["selected_skills"] if step["id"] == name)
+
+
+def _may_edit(state, name):
+    """Whether a step may change files. A step of a writing plan may when it says so and its own field of the stored reading allows an edit."""
+    step = _step(state, name)
+    return "side_effects" not in step or "edits_files" in step["side_effects"] and (state.get("reading") or {}).get(step.get("grant")) in reading.EDITING
 
 
 def dotted_update(task_id, path, value, append=False, root=None, step=None):
@@ -335,7 +353,7 @@ def dotted_update(task_id, path, value, append=False, root=None, step=None):
             if step is not None and step not in running: raise ValueError(f"Evidence step is not running: {step!r}")
             owner = step or (running[0] if len(running) == 1 else None)
             event_data["step"] = owner
-            if path == "modified_files" and not any(_may_edit(x) for x in state["selected_skills"] if owner in (None, x["id"])):
+            if path == "modified_files" and not any(_may_edit(state, name) for name in ([owner] if owner else state["step_status"])):
                 state.setdefault("unexpected_edits", []).append({"step": owner, "path": value, "at": now()})
         parts=path.split("."); target=state
         for part in parts[:-1]: target=target[int(part)] if isinstance(target,list) else target[part]
@@ -375,9 +393,11 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         if (action, current) != ("fail", "running"): permit(state, root)
         allowed = {"start": ("pending", "failed"), "done": ("running",), "fail": ("running",), "skip": ("pending", "failed")}
         if current not in allowed[action]: raise ValueError(f"Cannot {action} step {step} from {current}")
-        selected = next(s for s in state["selected_skills"] if s["id"] == step)
+        selected = _step(state, step)
         if action in ("start", "done"): policy.require_user(state, selected)
         if action == "start":
+            if "edits_files" in selected.get("side_effects", []) and not _may_edit(state, step):
+                raise policy.PolicyConflict(f"Step {step} would edit files, and the reading of the task does not allow it. Plan the request again with --supersedes {task_id}")
             unmet = _unmet(state, step)
             if unmet and not force: raise StepDependencyError(f"Step {step} requires completed steps: {', '.join(unmet)}; or use --force --note")
         if action == "done":
@@ -385,7 +405,7 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
             history = events(task_id, root)
             start = max((i for i, event in enumerate(history) if event["type"] == "step_start" and event["step"] == step), default=-1)
             fields = {e["data"].get("path") for e in history[start + 1:] if e["type"] == "state_append" and e.get("step") == step}
-            if "modified_files" in fields and not _may_edit(selected):
+            if "modified_files" in fields and not _may_edit(state, step):
                 raise EvidenceError(f"Step {step} may change no file, and this attempt recorded a changed file. Undo the change, run nstack step fail {task_id} {step} --note <what happened>, and start the step again")
             if no_changes and "modified_files" in fields:
                 raise EvidenceError(f"This attempt of step {step} recorded a changed file, so --no-changes does not fit")

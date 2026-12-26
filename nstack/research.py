@@ -71,7 +71,7 @@ def directory(task):
 
 
 def init(task, given=None):
-    with state.working(task, writes_files=True):
+    with state.working(task, writes=state.EXPERIMENT):
         path = Path(given).resolve() if given else directory(task)
         spec = path / "experiment.toml"
         if spec.exists():
@@ -125,7 +125,7 @@ def _files(task, data):
 
 
 def freeze(task, refreeze=False, reason=None):
-    with state.working(task, writes_files=True), state.locked(task) as task_folder:
+    with state.working(task, writes=state.EXPERIMENT), state.locked(task) as task_folder:
         return _freeze_locked(task, task_folder, refreeze, reason)
 
 
@@ -190,7 +190,7 @@ def trial(task, hypothesis, phase, split, metric, seed=None, status="keep", comm
     if split != "dev": raise ResearchError("trial only accepts the dev split; use research confirm for test")
     if phase not in ("exploratory", "confirmatory"): raise ResearchError("Invalid phase")
     if status not in ("keep", "discard", "crash"): raise ResearchError("Invalid status")
-    with state.working(task, writes_files=True), state.locked(task) as task_folder:
+    with state.working(task, writes=state.EXPERIMENT), state.locked(task) as task_folder:
         generation = verify_frozen(task)["generation"]
         _, data = spec(task)
         if hypothesis not in data["hypotheses"]: raise ResearchError(f"Unknown hypothesis: {hypothesis}")
@@ -204,7 +204,7 @@ def trial(task, hypothesis, phase, split, metric, seed=None, status="keep", comm
 
 
 def confirm(task, metric, seeds=None):
-    with state.working(task, writes_files=True), state.locked(task) as task_folder:
+    with state.working(task, writes=state.EXPERIMENT), state.locked(task) as task_folder:
         return _confirm_locked(task, task_folder, metric, seeds)
 
 
@@ -273,7 +273,7 @@ def repro(task, commands_file=None, config_glob=None):
               "untracked_count": len((_git("ls-files", "--others", "--exclude-standard") or "").splitlines()),
               "gpu": gpu.stdout.strip() if gpu and gpu.returncode == 0 else "unavailable", "cpu_count": os.cpu_count(),
               "commands": Path(commands_file).read_text().splitlines() if commands_file else []}
-    with state.working(task, writes_files=True):
+    with state.working(task, writes=state.EXPERIMENT):
         spec_path, data = spec(task)
         issues = []
         checked = 0

@@ -122,9 +122,13 @@ class RuleCase(WritingCase):
     def candidate(self, task):
         return next((x["id"] for x in state.get(task).get("memory_candidates", [])), "none")
 
+    def engineering(self, kind, request=None):
+        request = request or f"Look at pipeline {next(self.numbers)}"
+        return state.save(router.build_plan(request, None, self.found, "claude", {"type": kind, "state_root": self.state}), request)["task_id"]
+
     def ready(self, command):
         """A task for which this command succeeds."""
-        task = self.task(text="edit")
+        task = self.engineering("research") if command[0] == "research" else self.task(text="edit")
         self.assertEqual(self.cli("memory", "propose", task, "--kind", "lesson", "--title", "x", "--body", "y", "--source", "z")[0], 0)
         if command == ("memory", "commit"):
             self.assertEqual(self.cli("memory", "approve", task, self.candidate(task), "--by", "user")[0], 0)
@@ -163,11 +167,17 @@ class EveryCommandTests(RuleCase):
         self.assertEqual(sum(map(len, lists)), len(set().union(*lists)))
 
     def test_no_command_works_for_a_task_that_may_not(self):
-        def unread(**reading):
-            task = self.task(text="edit")
-            state.mutate(task, lambda s: s.update(reading={**s["reading"], **reading} if reading else None))
-            if reading:
-                state.mutate(task, lambda s: s["reading"].pop("ruled_out") and None)
+        def older(change, task=None):
+            """A task as a version with other rules left it."""
+            task = task or self.task(text="edit")
+            state.mutate(task, change)
+            return task
+
+        def older_with_a_parent():
+            parent = self.task(text="edit")
+            task = self.child(parent, "polish", text="edit")[1]
+            for name in (parent, task):
+                older(lambda s: s.pop("rules") and None, name)
             return task
 
         def child_of(change):
@@ -178,9 +188,11 @@ class EveryCommandTests(RuleCase):
 
         cases = {
             "replaced": (self.replaced, "was replaced by a later plan"),
-            # cdfd9c7 saved no reading, and f592313 saved one with fewer fields.
-            "without a reading": (unread, "without the reading that this one checks"),
-            "with an older reading": (lambda: unread(text="edit"), "without the reading that this one checks"),
+            # cdfd9c7 saved no reading, and up to 2527d69 no task says which rules checked it.
+            "without a reading": (lambda: older(lambda s: s.update(rules=None, reading=None)), "was checked by other rules"),
+            "of an earlier version": (lambda: older(lambda s: s.pop("rules") and None), "was checked by other rules"),
+            "of a later version": (lambda: older(lambda s: s.update(rules=s["rules"] + 1)), "was checked by other rules"),
+            "child of an earlier version": (older_with_a_parent, "was checked by other rules"),
             "child of a replaced task": (lambda: child_of(lambda parent: self.task(old=parent)), "was replaced by a later plan"),
             "child of a step that is over": (lambda: child_of(lambda parent: state.step_transition(parent, "skip", "polish")), "of the parent task is over"),
         }
@@ -204,6 +216,38 @@ class EveryCommandTests(RuleCase):
                 with self.subTest(task=label, command=command):
                     self.assertEqual(self.call(command, arguments, task)[0], 0)
 
+    def test_a_family_that_other_rules_checked_is_planned_again_from_the_parent_on(self):
+        parent = self.task(request="Polish the letter", target="abstract.tex", text="edit")
+        child = self.child(parent, "polish", request="Polish line 1", target="abstract.tex", text="edit")[1]
+        for name in (parent, child):
+            state.mutate(name, lambda s: s.pop("rules") and None)
+        self.assertIn(f"Plan its request again with --supersedes {parent}, and then the requests of its children", state.summary(child)["cannot_run"])
+        self.assertEqual(self.replace(child, "Polish line 1", target="appendix.tex", text="edit")[0], 2)
+        code, again, error = self.replace(parent, "Polish the letter", target="abstract.tex", text="edit")
+        self.assertEqual((code, error, state.get(child)["status"]), (0, "", "closed"))
+        self.assertEqual(self.child(again, "polish", request="Polish line 1", target="appendix.tex", text="edit")[0], 2)
+        code, child, error = self.child(again, "polish", request="Polish line 1", target="abstract.tex", text="edit")
+        self.assertEqual((code, error), (0, ""))
+        self.assertEqual(self.cli("step", "start", child, "polish"), (0, ""))
+        # An engineering plan has no reading, so these rules say nothing about it.
+        task = self.engineering("feature")
+        self.assertIsNone(state.get(task)["rules"])
+        state.mutate(task, lambda s: s.pop("rules"))
+        self.assertIsNone(state.summary(task)["cannot_run"])
+
+    def test_an_edit_that_the_stored_reading_does_not_allow_does_not_start(self):
+        self.repository()
+        for kind, field, value, step in (("prose-polish", "text", "edit", "polish"), ("paper-draft", "text", "edit", "draft"), ("paper-draft", "polish", "edit", "polish"), ("paper-figures", "figures", "design", "design"), ("paper-revision", "manuscript", "revise", "revise")):
+            task = self.task(kind, refuse="all", **{field: value})
+            state.mutate(task, lambda s: s["reading"].update({field: "propose"}) or s["step_status"].update({name: "skipped" for name in s["step_status"] if name != step}))
+            with self.subTest(kind=kind, step=step):
+                code, error = self.cli("step", "start", task, step, "--force", "--note", "x")
+                self.assertEqual(code, 2)
+                self.assertIn(f"Step {step} would edit files, and the reading of the task does not allow it", error)
+                self.assertEqual(self.cli("worktree", "add", task, step)[0], 2)
+                state.mutate(task, lambda s: s["reading"].update({field: value}))
+                self.assertEqual(self.cli("step", "start", task, step), (0, ""))
+
     def test_a_task_that_is_blocked_or_closed_works_again_only_after_it_is_reopened(self):
         for status, reason in (("closed", None), ("blocked", {"kind": "failures", "step": "polish"}), ("blocked", {"kind": "budget", "step": "polish"})):
             task = self.task(text="edit")
@@ -225,11 +269,10 @@ class EveryCommandTests(RuleCase):
         self.repository()
         task = self.task(text="edit")
         self.cli("memory", "propose", task, "--kind", "lesson", "--title", "x", "--body", "y", "--source", "z")
-        for command in (("gate", "check"), ("approve",), ("parallel", "waves"), ("worktree", "add"), ("lock", "acquire"), ("research", "init"), ("memory", "approve"), ("memory", "commit"), ("plan",), ("step", "start")):
+        for command in (("gate", "check"), ("approve",), ("parallel", "waves"), ("worktree", "add"), ("lock", "acquire"), ("memory", "approve"), ("memory", "commit"), ("plan",), ("step", "start")):
             with self.subTest(command=command):
                 self.assertEqual(self.call(command, WORKS[command], task), (0, ""))
         self.assertIn("put_page", self.calls())
-        self.assertTrue((self.folder(task) / "experiment.toml").exists())
 
     def test_a_lease_for_a_label_that_is_no_task_needs_no_task(self):
         self.assertEqual(self.cli("lock", "acquire", "gpu:1", "--task", "training by hand")[0], 0)
@@ -346,7 +389,7 @@ class WaitTests(RuleCase):
 
 
 class FileTests(RuleCase):
-    """A writing task that may change no file writes none in the project, and a step that is over gets no work."""
+    """A writing task writes in the project only what one of its steps may edit, and a step that is over gets no work."""
 
     def setUp(self):
         super().setUp()
@@ -373,27 +416,42 @@ class FileTests(RuleCase):
                     code, error = self.call(command, arguments, task, step)
                     if command in WRITES_FILES:
                         self.assertEqual(code, 2)
-                        self.assertIn(f"No step that is left in task {task} may change a file", error)
+                        self.assertRegex(error, "may change no file, so it gets no worktree|so it has no work left" if command[0] == "worktree" else "no step of a writing plan runs an experiment")
                     self.assertEqual(self.outside(), before)
                 if command == ("close",):
                     self.cli("reopen", task, "--reason", "next case")
 
-    def test_the_records_of_an_experiment_can_be_read_after_the_last_edit(self):
-        task = self.task(text="edit")
-        self.experiment(task)
+    def test_a_grant_reaches_a_worktree_for_its_own_step_and_no_experiment(self):
+        for kind, reading, editing in (("prose-polish", {"text": "edit"}, {"polish"}), ("paper-draft", {"text": "edit", "polish": "propose", "figures": "audit"}, {"draft"}),
+                                       ("paper-draft", {"polish": "edit", "figures": "design"}, {"polish", "figure_design"}), ("paper-figures", {"figures": "design"}, {"design"}),
+                                       ("paper-revision", {"manuscript": "revise", "figures": "propose", "reply": "draft"}, {"revise"}), ("paper-review", {"layout": "yes"}, set())):
+            task = self.task(kind, **reading)
+            tasks = [task, *(self.child(task, step, kind, **reading)[1] for step in ("polish",) if kind == "prose-polish")]
+            for name in tasks:
+                for command in WRITES_FILES - {("worktree", "add")}:
+                    with self.subTest(kind=kind, reading=reading, child=name != task, command=command):
+                        before = self.outside()
+                        self.assertEqual(self.call(command, WORKS[command], name)[0], 2)
+                        self.assertEqual(self.outside(), before)
+                given = {step for step in state.get(name)["step_status"] if self.cli("worktree", "add", name, step)[0] == 0}
+                with self.subTest(kind=kind, reading=reading, child=name != task):
+                    self.assertEqual((given, set(parallel.worktree_list(name))), (editing, editing))
+
+    def test_the_records_of_an_experiment_can_be_read_after_its_task_is_closed(self):
+        task = self.ready(("research", "trial"))
         self.assertEqual(self.call(("research", "trial"), WORKS["research", "trial"], task), (0, ""))
-        state.step_transition(task, "skip", "polish")
+        state.close(task, "done")
         for command in ("validate", "verify-frozen", "summary"):
             with self.subTest(command=command):
                 self.assertEqual(self.cli("research", command, task), (0, ""))
         before = {path: path.read_bytes() for path in self.folder(task).iterdir()}
         for command in WRITES_FILES:
             with self.subTest(command=command):
-                self.assertEqual(self.call(command, WORKS[command], task)[0], 2)
+                self.assertEqual(self.call(command, WORKS[command], task)[0], 1)
         self.assertEqual({path: path.read_bytes() for path in self.folder(task).iterdir()}, before)
 
     def test_an_engineering_task_keeps_its_experiments_and_worktrees(self):
-        task = state.save(router.build_plan("Test the idea", None, self.found, "claude", {"type": "research", "state_root": self.state}), "Test the idea")["task_id"]
+        task = self.engineering("research")
         step = state.next_step(state.get(task))
         self.assertEqual(self.call(("worktree", "add"), WORKS["worktree", "add"], task, step), (0, ""))
         for name, status in state.get(task)["step_status"].items():
@@ -403,7 +461,7 @@ class FileTests(RuleCase):
 
     def test_a_step_that_is_over_gets_no_worktree_and_its_gate_blocks_nothing(self):
         def engineering():
-            task = state.save(router.build_plan("Add the export", None, self.found, "claude", {"type": "feature", "state_root": self.state}), "Add the export")["task_id"]
+            task = self.engineering("feature")
             state.step_transition(task, "skip", "open_pr")
             return task, "open_pr", state.next_step(state.get(task))
 
@@ -427,8 +485,7 @@ class FileTests(RuleCase):
                 for command in (("gate", "check"), ("worktree", "add")):
                     code, error = self.call(command, WORKS[command], task, step)
                     self.assertEqual(code, 2)
-                    if (make, command) != (feedback, ("worktree", "add")):
-                        self.assertIn(f"Step {step} is {status}, so it has no work left", error)
+                    self.assertIn(f"Step {step} is {status}, so it has no work left", error)
                 self.assertEqual(((state.task_dir(task) / "state.json").read_bytes(), self.outside()), (record, before))
                 self.assertEqual(self.cli("step", "start", task, following)[0], 0)
 
@@ -600,7 +657,19 @@ class ChildTests(RuleCase):
         parent = self.task(target="the letter to a@example.org", text="edit")
         self.assertNotIn("example.org", (state.task_dir(parent) / "state.json").read_text())
         self.assertEqual(self.child(parent, "polish", target="the letter to b@example.org", text="edit")[0], 2)
-        self.assertEqual(self.child(parent, "polish", target="the letter to  a@example.org", text="edit")[0], 0)
+        self.assertEqual(self.child(parent, "polish", target="the letter to a@example.org", text="edit")[0], 0)
+
+    def test_a_target_is_the_same_only_character_for_character(self):
+        parent = self.task(target="a b.tex", text="edit")
+        for other in ("a  b.tex", "a b.tex ", "a\tb.tex", "a\u00a0b.tex", "A b.tex"):
+            with self.subTest(target=other):
+                code, _, error = self.child(parent, "polish", target=other, text="edit")
+                self.assertEqual(code, 2)
+                self.assertIn('Give "target": "a b.tex", character for character', error)
+        child = self.child(parent, "polish", request="Polish line 1", target="a b.tex", text="edit")[1]
+        self.assertEqual(self.replace(child, "Polish line 1", target="a  b.tex", text="edit")[0], 2)
+        # White space still does not tell two requests apart.
+        self.assertEqual(state.request_id("/nstack Polish  a b.tex"), state.request_id("Polish a\nb.tex"))
 
     def test_a_child_of_an_engineering_task_names_its_own_target(self):
         parent = state.save(router.build_plan("Look at the paper pipeline", None, self.found, "claude", {"type": "feature", "state_root": self.state}), "Look at the paper pipeline")["task_id"]

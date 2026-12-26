@@ -1,6 +1,6 @@
 import tomllib
 
-from . import registry
+from . import reading, registry
 from .paths import repo_root
 from .text import fingerprint
 
@@ -68,22 +68,35 @@ def check_lineage(parent, step, active_children):
 
 
 def check_child(plan, parent, step):
-    """Refuse a writing child that edits more than the step of its parent may edit, one that edits another target than its writing parent, and an engineering child of a writing parent. An engineering child of an engineering parent is not checked. The limits and the refused skills of the parent are in the plan already."""
-    if parent.get("reading") and not plan.get("reading"):
+    """Refuse a child that could do more than its parent and the step that it works for allow, however its plan was made.
+
+    An engineering parent allows a writing child every edit in a step that is not read-only. An engineering child of an engineering parent is not checked.
+    """
+    writing = parent.get("reading")
+    if writing and not plan.get("reading"):
         raise PolicyConflict(f"A {plan['task_type']} plan cannot keep to the limits of a writing task, so its child needs a writing type and a reading")
     above = next(s for s in parent["selected_skills"] if s["id"] == step)
     edits = [child for child in plan["steps"] if "edits_files" in child.get("side_effects", [])]
     for child in edits:
-        if not _allows(above, child):
+        if not _allows(parent, above, plan, child):
             raise PolicyConflict(f"Step {child['id']} of the child would edit files, and step {step} of its parent does not allow this edit")
-    if edits and parent.get("reading") and fingerprint(plan["reading"]["target"]) != parent.get("target_id"):
-        raise PolicyConflict(f"A child that edits works on the target of its parent, because NStack cannot tell whether another target lies inside it. Give \"target\": \"{parent['reading']['target']}\" and name the part in the request of the child")
+    if not writing:
+        return
+    if edits and fingerprint(plan["reading"]["target"]) != parent["target_id"]:
+        raise PolicyConflict(f"A child that edits works on the target of its parent, because NStack cannot tell whether another target lies inside it. Give \"target\": \"{writing['target']}\", character for character, and name the part in the request of the child")
+    if more := [*reading.beyond(plan["task_type"], plan["reading"], parent, above)]:
+        raise PolicyConflict(" ".join([*more, f"If the user asked for this work, plan the request of the parent again with --supersedes {parent['task_id']}"]))
+    quoted = [f'"{text}"' for texts in reading.restrictions(parent) for text in texts]
+    for child in plan["steps"]:
+        upstream = (registry.by_id(child["owner"]) or {}).get("upstream")
+        if child["status"] != "skipped" and (not all(text in child["brief"] for text in quoted) or upstream and reading.refuses(parent, upstream)):
+            raise PolicyConflict(f"Step {child['id']} does not keep the limits and the refused skills of its parent. Build the plan with this parent, as nstack plan --child-of does")
 
 
-def _allows(above, child):
+def _allows(parent, above, plan, child):
     """Whether a parent step may itself make the edit of this writing step."""
     if "side_effects" in above:
-        return above["capability"] == child["capability"] and above["grant"] in ("rebuild", child["grant"])
+        return above["capability"] == child["capability"] and plan["reading"][child["grant"]] in reading.COVERS[child["grant"]][parent["reading"][above["grant"]]]
     owner = registry.by_id(above.get("owner"))
     return bool(owner and not owner["read_only"])
 

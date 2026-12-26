@@ -12,7 +12,7 @@ from contextlib import contextmanager, nullcontext, suppress
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import config, policy, state
+from . import config, state
 from .paths import home, state_root
 
 STALE_HOURS = 12
@@ -75,9 +75,7 @@ def _worktree(task, step):
 
 
 def worktree_add(task, step, base=None):
-    with state.working(task, writes_files=True) as item:
-        if step not in item["step_status"]: raise ValueError(f"Unknown step: {step}")
-        policy.check_live(item, step)
+    with state.working(task, writes=step):
         path, branch, repository = _worktree(task, step), f"nstack/{task}/{step}", state_root().parent
         # Neither is there before, so whatever is there after a failure comes from this command.
         if path.exists(): raise ValueError(f"Worktree already exists: {path}")

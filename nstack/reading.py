@@ -64,6 +64,26 @@ FIELDS = {
         "language": LANGUAGE,
     },
 }
+# Which values of a child each value of its parent covers, by field: the same work and less of it. A new reply and a
+# changed one are different work. `language` and `document` are not here. They say what a text is and allow nothing, so a
+# child states them for its own part.
+WORDS = {"rebuild": ("rebuild", "edit", "propose", "feedback", "none"), "edit": ("edit", "propose", "feedback", "none"), "propose": ("propose", "feedback", "none"),
+         "feedback": ("feedback", "none"), "none": ("none",)}
+ASKED = {"yes": ("yes", "no"), "no": ("no",)}
+COVERS = {
+    "text": WORDS,
+    "polish": WORDS,
+    "manuscript": {"revise": ("revise", "propose", "none"), "propose": ("propose", "none"), "none": ("none",)},
+    "figures": {"design": ("design", "propose", "audit", "none"), "propose": ("propose", "audit", "none"), "audit": ("audit", "none"), "none": ("none",)},
+    "reply": {"rewrite": ("rewrite", "check", "none"), "draft": ("draft", "check", "none"), "check": ("check", "none"), "none": ("none",)},
+    "layout": ASKED,
+    "compare": ASKED,
+    "session": ASKED,
+}
+# The number of the rules that a writing plan is checked against: the fields and the table above, the checks here and in
+# `policy.check_child`, and what the workflows, the registry and the router put into its steps. Raise it with every change
+# after which a new plan allows less than a saved one. A task with another number does no work.
+RULES = 1
 # The values that let a step edit files, and what the step may then change. A step names its field as `grant` in the workflow file.
 EDITING = ("edit", "rebuild", "design", "revise")
 SCOPES = {"text": "the text", "polish": "the wording of the text", "figures": "the figures, tables and captions", "manuscript": "the text of the manuscript"}
@@ -170,17 +190,12 @@ def load(argument):
     return given
 
 
-def complete(kind, given):
-    """Whether a saved reading has the fields that this version asks for. A plan from another form shares grants that are now apart."""
-    return isinstance(given, dict) and not [*_shape(kind, given)]
-
-
 def check(kind, request, given, parent=None):
     """Return the reading, or raise a ValueError that says what is wrong with it. `parent` is the task that a child works for."""
     if given is None:
         raise ValueError(form(kind))
     problems = [*_shape(kind, given)] or [*_conflicts(given), *_quotes(request, given)]
-    if not problems and (refused := [name for name in given["skills"]["use"] if _refuses(parent, name)]):
+    if not problems and (refused := [name for name in given["skills"]["use"] if refuses(parent, name)]):
         problems = [f"the parent task rules out {', '.join(refused)}, so skills.use cannot name it"]
     if problems:
         raise ValueError("\n  ".join(["This reading cannot be used:", *problems, f"nstack plan with --type {kind} and no --reading prints the form"]))
@@ -273,18 +288,50 @@ def _around(request, limits):
     return [request[slice(*part)] for part in _parts(text, [match.end() for match in PARAGRAPH_END.finditer(text)]) if _touches(part, places) and not _inside(part, places)]
 
 
-def _refuses(task, name):
+def refuses(task, name):
     refused = task["reading"]["skills"]["refuse"] if task and task.get("reading") else []
     return refused == "all" or name in refused
 
 
+def restrictions(task):
+    """What the briefs quote of a writing task: its limits, and the text around them."""
+    limits = task["reading"]["limits"]
+    return limits, _around(task["user_intent"], limits)
+
+
 def facts(request, given, parent=None):
-    """What a condition in a workflow file or in the registry can ask about, and what the briefs quote: the limits and the text around them.
+    """What a condition in a workflow file or in the registry can ask about, and what the briefs quote.
 
     A child also keeps the limits of a writing parent and the skills that it refuses.
     """
-    limits, around = given["limits"], _around(request, given["limits"])
-    if parent and parent.get("reading"):
-        limits, around = limits + parent["reading"]["limits"], around + _around(parent["user_intent"], parent["reading"]["limits"])
-    refused = [name for name in wstack.upstreams() if _refuses({"reading": given}, name) or _refuses(parent, name)]
-    return {"document": "paper", **given, "limits": list(dict.fromkeys(limits)), "around": list(dict.fromkeys(around)), "skills": {**given["skills"], "refuse": refused}}
+    own = {"reading": given, "user_intent": request}
+    quoted = [restrictions(task) for task in (own, parent) if task and task.get("reading")]
+    limits, around = (list(dict.fromkeys(text for part in parts for text in part)) for parts in zip(*quoted))
+    refused = [name for name in wstack.upstreams() if refuses(own, name) or refuses(parent, name)]
+    return {"document": "paper", **given, "limits": limits, "around": around, "skills": {**given["skills"], "refuse": refused}}
+
+
+def _said(parent, kind, field):
+    """The field of the parent that speaks of the work of this field, or None.
+
+    A polishing plan calls `text` what a draft calls `polish`. A draft with `none` there is still work on its text.
+    """
+    if kind == "prose-polish" and parent.get("polish", "none") != "none":
+        return "polish"
+    return next((name for name in (field, *(["text"] if field == "polish" else [])) if name in parent), None)
+
+
+def beyond(kind, given, parent, step):
+    """What a child asks for and the reading of its parent does not cover, as one text for each field. `step` is the parent step that it works for."""
+    # A review inspects the figures in a step of its own, and its reading has no field for that.
+    above = {**({"figures": "audit"} if step["capability"] == "figure_audit" else {}), **parent["reading"]}
+    for field, values in FIELDS[kind].items():
+        if field not in COVERS:
+            continue
+        name = _said(above, kind, field)
+        # What the parent has no field for, nobody asked for.
+        covered = COVERS[field][above[name] if name else list(values)[-1]]
+        if given[field] not in covered:
+            says = f"the reading of its parent says {name} = {above[name]}, which does not cover it" if name else f"a {parent['task_type']} reading has no field for this work"
+            instead = " or ".join(f'"{value}"' for value in values if value in covered)
+            yield f"The child says {field} = {given[field]}, and {says}. " + (f"Give {instead} for {field}." if instead else f"No {kind} plan can work for this step.")

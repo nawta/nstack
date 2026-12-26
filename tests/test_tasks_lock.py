@@ -322,7 +322,7 @@ class InputTests(LockCase):
         self.assertEqual(state.get(task)["research_dir"], str(self.folder(task)))
 
     def test_an_experiment_that_could_not_be_started_leaves_the_task_as_it_was(self):
-        task = self.task(text="edit")
+        task = self.ready(("research", "init"))
         with patch.object(Path, "write_text", side_effect=OSError("disk full")):
             self.assertEqual(self.call(("research", "init"), (TASK, "--dir", FOLDER), task)[0], 1)
         self.assertNotIn("research_dir", state.get(task))

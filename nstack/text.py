@@ -11,5 +11,5 @@ def visible(text):
 
 
 def fingerprint(text):
-    """What tells the same text, apart from white space. Take it before redaction, which can turn two texts into one."""
-    return hashlib.sha256(" ".join(text.split()).encode(errors="surrogatepass")).hexdigest()
+    """What tells the same text, character for character. Take it before redaction, which can turn two texts into one."""
+    return hashlib.sha256(text.encode(errors="surrogatepass")).hexdigest()

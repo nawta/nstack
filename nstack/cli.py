@@ -113,16 +113,15 @@ def run(args):
         return classify(args.request),0
     if cmd=="plan":
         if (args.child_of is None)!=(args.step is None):raise ValueError("--child-of and --step must be used together")
-        if args.supersedes is not None:
-            state.get(args.supersedes)
-            if args.supersedes==args.child_of:raise ValueError("--supersedes cannot replace the parent of the new task")
+        if args.supersedes is not None:state.get(args.supersedes)
         tasks=state.every() if args.child_of is not None or args.supersedes is not None else {}
         parent_id,parent_step=state.lineage(args.child_of,args.step,tasks,args.supersedes)
         parent=state.check_parent(parent_id,parent_step,tasks,[args.supersedes]) if parent_id is not None else None
         plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type,"reading":None if args.reading is None else reading.load(args.reading),"parent":parent})
         if any(isinstance(w,dict) and "policy_conflicts" in w for w in plan["warnings"]):return plan,2
-        if parent:policy.check_child(plan,parent,parent_step)
-        if args.no_save:return plan,0
+        if args.no_save:
+            if parent:policy.check_child(plan,parent,parent_step)
+            return plan,0
         if args.supersedes:plan["supersedes"]=args.supersedes
         settings=config.load(args.profile);limits=settings["budget"]
         unmeasured=[key for key in ("gpu_hours","api_usd","tokens") if limits.get(budget.KEYS[key],0)>0]

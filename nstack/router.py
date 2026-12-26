@@ -190,7 +190,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             step["evidence"] = ["review_findings"] if proposes else spec["evidence"]
             step["side_effects"] = [] if status == "skipped" else [effect for effect, present in owner["side_effects"].items() if present and (edits or effect != "edits_files")]
             if "grant" in raw:
-                step["grant"] = grant
+                step["grant"] = raw["grant"]
             if proposes:
                 step["done_when"].insert(0, PROPOSED)
         steps.append(step)

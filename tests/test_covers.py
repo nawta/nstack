@@ -1,0 +1,168 @@
+"""What a child may do with what its parent was given: every value of every field, every way to save a child."""
+import functools
+import itertools
+import unittest
+from unittest.mock import patch
+
+from nstack import policy, reading, registry, router, state
+from nstack.classify import WRITING_TYPES
+from tests.test_task_rule import RuleCase
+from tests.writing_fixtures import least
+
+# The work that each value stands for, from the most to the least. A value covers itself and what stands after it in one of these lines.
+LINES = {
+    "text": ["rebuild edit propose feedback none"],
+    "polish": ["rebuild edit propose feedback none"],
+    "manuscript": ["revise propose none"],
+    "figures": ["design propose audit none"],
+    # A new reply is not a changed version of the old one.
+    "reply": ["rewrite check none", "draft check none"],
+    "layout": ["yes no"],
+    "compare": ["yes no"],
+    "session": ["yes no"],
+}
+# These say what the text is. A child says it for its own part.
+DESCRIBE = {"language", "document"}
+
+
+def covers(field, above, below):
+    return field in DESCRIBE or any(line.index(above) <= line.index(below) for line in map(str.split, LINES[field]) if above in line and below in line)
+
+
+class CoversTests(RuleCase):
+    def setUp(self):
+        super().setUp()
+        # The registry does not change here, and most of the time of a plan goes into reading it.
+        cached = patch.object(registry, "load", functools.cache(registry.load))
+        cached.start()
+        self.addCleanup(cached.stop)
+
+    def said(self, field, value):
+        return {field: value, **({"use": ["humanizer_academic"]} if value == "rebuild" else {})}
+
+    def test_the_table_has_every_field_that_allows_work_and_every_value(self):
+        self.assertEqual({field for fields in reading.FIELDS.values() for field in fields} - set(reading.COVERS), DESCRIBE)
+        for field, covered in reading.COVERS.items():
+            values = {value for fields in reading.FIELDS.values() for value in fields.get(field, ())}
+            with self.subTest(field=field):
+                self.assertLessEqual(values, set(covered))
+                self.assertEqual({(above, below) for above in covered for below in covered[above]}, {(above, below) for above in covered for below in covered if covers(field, above, below)})
+
+    def test_a_child_asks_for_the_work_of_its_parent_or_for_less(self):
+        pairs = refused = 0
+        for kind in WRITING_TYPES:
+            for field, values in reading.FIELDS[kind].items():
+                for above, below in itertools.product(values, values):
+                    parent = state.create(self.plan(kind, found=self.found, **self.said(field, above)), "the paper")
+                    # An edit needs the step that makes it. Any other step stands for the reading of its task.
+                    steps = [step for step in parent["selected_skills"] if step["status"] != "skipped"]
+                    step = next((step for step in steps if below in reading.EDITING and step.get("grant") == field), steps[0])["id"]
+                    plan = self.plan(kind, found=self.found, **self.said(field, below))
+                    pairs += 1
+                    with self.subTest(kind=kind, field=field, parent=above, child=below):
+                        if covers(field, above, below):
+                            policy.check_child(plan, parent, step)
+                            continue
+                        refused += 1
+                        with self.assertRaises(policy.PolicyConflict) as caught:
+                            policy.check_child(plan, parent, step)
+                        if below not in reading.EDITING:
+                            for part in (f"The child says {field} = {below}", f"the reading of its parent says {field} = {above}", f"--supersedes {parent['task_id']}"):
+                                self.assertIn(part, str(caught.exception))
+        self.assertGreater(refused, pairs // 4)
+
+    def test_a_child_of_another_type_is_compared_by_the_work_and_not_by_the_name_of_the_field(self):
+        feedback, academic = {"text": "feedback"}, {"use": ["humanizer_academic"]}
+        for above, said, step, kind, changes, allowed in (
+            # New text, by whatever plan, is more than feedback.
+            ("prose-polish", feedback, "polish_feedback", "prose-polish", {}, False),
+            ("prose-polish", feedback, "polish_feedback", "paper-draft", {}, False),
+            ("prose-polish", feedback, "polish_feedback", "prose-polish", feedback, True),
+            ("paper-draft", {"text": "edit", "polish": "feedback"}, "polish_feedback", "prose-polish", {}, False),
+            ("paper-draft", {"text": "edit", "polish": "feedback"}, "polish_feedback", "prose-polish", feedback, True),
+            # What a polishing plan calls `text`, a draft calls `polish`.
+            ("paper-draft", {"polish": "edit"}, "polish", "prose-polish", {"text": "edit"}, True),
+            ("paper-draft", {"text": "edit", "polish": "propose"}, "polish", "prose-polish", {"text": "edit"}, False),
+            ("paper-draft", {"polish": "rebuild", **academic}, "polish", "prose-polish", {"text": "rebuild", **academic}, True),
+            ("prose-polish", {}, "polish", "paper-draft", {"polish": "propose"}, True),
+            ("prose-polish", feedback, "polish_feedback", "paper-draft", {"polish": "propose"}, False),
+            # A draft without polishing is still work on its text.
+            ("paper-draft", {"text": "edit"}, "claims", "prose-polish", {}, True),
+            ("paper-draft", {"text": "edit"}, "claims", "paper-draft", {"polish": "propose"}, False),
+            # A field that the parent does not have.
+            ("paper-draft", {}, "claims", "paper-review", {}, True),
+            ("paper-draft", {}, "claims", "paper-review", {"compare": "yes"}, False),
+            ("paper-draft", {}, "claims", "paper-review", {"session": "yes"}, False),
+            ("paper-draft", {"text": "edit"}, "draft", "paper-revision", {"manuscript": "propose"}, False),
+            ("paper-review", {}, "review", "paper-revision", {"reply": "check"}, False),
+            ("paper-review", {}, "review", "prose-polish", {}, True),
+            ("paper-review", {}, "review", "prose-polish", feedback, True),
+            ("paper-figures", {"figures": "design"}, "design", "paper-draft", {"layout": "yes"}, False),
+            # The figure audit of a review has a step and no field.
+            ("paper-review", {}, "figures", "paper-figures", {"figures": "audit"}, True),
+            ("paper-review", {}, "figures", "paper-figures", {"figures": "propose"}, False),
+            ("paper-review", {}, "review", "paper-figures", {"figures": "audit"}, False),
+        ):
+            with self.subTest(parent=above, says=said, step=step, child=kind, asks=changes):
+                parent = self.task(above, **said)
+                code, task, error = self.child(parent, step, kind, **changes)
+                self.assertEqual(code, 0 if allowed else 2, error)
+                if not allowed:
+                    self.assertRegex(error, "The child says|would edit files")
+
+    def test_a_plan_that_replaces_a_child_is_compared_with_the_same_parent(self):
+        parent = self.task("paper-review", request="Review draft. Do not compare with other papers.", limits=["Do not compare with other papers."])
+        child = self.child(parent, "rubric", "paper-review", request="Check the first part")[1]
+        for changes in ({"layout": "yes"}, {"compare": "yes"}, {"layout": "yes", "compare": "yes"}, {"session": "yes"}):
+            for options in ((), ("--no-save",)):
+                with self.subTest(reading=changes, options=options):
+                    code, _, error = self.replace(child, "Check the first part", *options, kind="paper-review", **changes)
+                    self.assertEqual(code, 2)
+                    self.assertIn(f"The child says {next(iter(changes))} = yes", error)
+        self.assertEqual(state.get(child)["status"], "active")
+        self.assertEqual(self.replace(child, "Check the first part", kind="paper-review")[0], 0)
+
+
+class SaveTests(RuleCase):
+    """A caller of the Python functions gets the answer of the command line."""
+
+    REQUEST = "Polish line 1"
+
+    def built(self, parent=None, **changes):
+        return router.build_plan(self.REQUEST, None, self.found, "claude", {"type": "prose-polish", "reading": least("prose-polish", **changes), "state_root": self.state, "parent": parent})
+
+    def test_a_plan_that_was_built_without_its_parent_is_not_saved(self):
+        for label, said, changes in (("a limit", {"request": "Polish my text. Keep the title.", "limits": ["Keep the title."]}, {}), ("a refused skill", {"refuse": ["humanizer"]}, {"language": "en"}), ("every skill", {"refuse": "all"}, {"language": "en"}),
+                                     ("the text around a limit", {"request": "Polish my text. Keep the title. And the names.", "limits": ["Keep the title."]}, {})):
+            parent = self.task(**said)
+            child = self.child(parent, "polish", request=self.REQUEST, **changes)[1]
+            before = state.every()
+            for named in ((), (parent, "polish")):
+                with self.subTest(parent=label, named=bool(named)), self.assertRaisesRegex(policy.PolicyConflict, "Step polish does not keep the limits and the refused skills of its parent"):
+                    state.save({**self.built(**changes), "supersedes": child}, self.REQUEST, *named)
+            self.assertEqual(state.every(), before)
+            with self.subTest(parent=label, built="with it"):
+                item = state.save({**self.built(state.get(parent), **changes), "supersedes": child}, self.REQUEST)
+                self.assertEqual((item["parent_task"], item["parent_step"]), (parent, "polish"))
+                self.assertEqual(self.cli("step", "start", item["task_id"], "polish"), (0, ""))
+            state.close(item["task_id"], "next case")
+
+    def test_the_other_checks_of_a_child_hold_here_too(self):
+        parent = self.task(text="edit", target="abstract.tex")
+        for label, plan in (("another target", self.built(text="edit", target="appendix.tex")), ("more work", self.built(text="rebuild", use=["humanizer_academic"], target="abstract.tex")),
+                            ("no reading", router.build_plan(self.REQUEST, None, self.found, "claude", {"type": "feature", "state_root": self.state}))):
+            with self.subTest(child=label), self.assertRaises(policy.PolicyConflict):
+                state.save(plan, self.REQUEST, parent, "polish")
+        with self.assertRaisesRegex(ValueError, "cannot replace the parent of the new task"):
+            state.save({**self.built(text="edit", target="abstract.tex"), "supersedes": parent}, self.REQUEST, parent, "polish")
+        self.assertEqual(list(state.every()), [parent])
+
+    def test_a_task_that_is_saved_next_to_the_others_replaces_none(self):
+        parent = self.task(refuse="all")
+        child = self.child(parent, "polish", request=self.REQUEST)[1]
+        self.assertIsNone(state.create({**self.built(), "supersedes": child}, "another request")["supersedes"])
+        self.assertEqual(self.cli("step", "start", child, "polish"), (0, ""))
+
+
+if __name__ == "__main__":
+    unittest.main()
