@@ -161,7 +161,7 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         selected = next(s for s in state["selected_skills"] if s["id"] == step)
         if action in ("start", "done"): policy.require_user(state, selected)
         if action == "start":
-            unmet = [required for required in selected["requires"] if state["step_status"].get(required) not in ("done", "skipped")]
+            unmet = _unmet(state, step)
             if unmet and not (force and note): raise StepDependencyError(f"Step {step} requires completed steps: {', '.join(unmet)}; or use --force --note")
         if action == "done":
             if (no_changes or unverified) and not note:
@@ -211,9 +211,24 @@ def events(task_id,root=None):
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
+def prerequisites(steps, skipped, step):
+    """The steps that must be done before this one. A skipped step passes its own requirements on."""
+    requires = {s["id"]: s.get("requires", []) for s in steps}
+    found = list(requires[step])
+    for name in found:  # The list grows while it is read, which covers a skipped step behind another one.
+        if name in skipped: found.extend(x for x in requires[name] if x not in found)
+    return [name for name in found if name not in skipped]
+
+
+def _unmet(state, step):
+    skipped = {name for name, status in state["step_status"].items() if status == "skipped"}
+    return [name for name in prerequisites(state["selected_skills"], skipped, step) if state["step_status"].get(name) != "done"]
+
+
 def next_step(state):
-    done={s for s,v in state["step_status"].items() if v in ("done","skipped")}
-    return next((s["id"] for s in state["selected_skills"] if state["step_status"][s["id"]]=="failed" and all(r in done for r in s["requires"])),None) or next((s["id"] for s in state["selected_skills"] if state["step_status"][s["id"]]=="pending" and all(r in done for r in s["requires"])),None)
+    status = state["step_status"]
+    ready = [s["id"] for s in state["selected_skills"] if status[s["id"]] in ("failed", "pending") and not _unmet(state, s["id"])]
+    return next((name for name in ready if status[name] == "failed"), ready[0] if ready else None)
 
 
 def summary(task_id,root=None):
