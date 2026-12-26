@@ -75,6 +75,7 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | wstack.paper-writing.concerns | available | available | unsupported | unsupported |
 | wstack.paper-writing.response | available | available | unsupported | unsupported |
 | wstack.paper-writing.response-check | available | available | unsupported | unsupported |
+| wstack.paper-writing.response-rewrite | available | available | unsupported | unsupported |
 | wstack.paper-writing.compare | available | available | unsupported | unsupported |
 | wstack.paper-writing.peer | available | available | unsupported | unsupported |
 | wstack.paper-writing.rubric | available | available | unsupported | unsupported |

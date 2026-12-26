@@ -8,27 +8,45 @@ brief = "Split the reviews and the meta-review into single concerns and find the
 [[steps]]
 id = "revise"
 capability = "manuscript_revision"
+grant = "manuscript"
 requires = ["concerns"]
 stop_before = ["commit", "open_pr", "push", "merge"]
 brief = "Write the changed passages that the concern table calls for. Ask before running a new experiment."
-when = "revise"
+[[steps]]
+id = "figure_design"
+capability = "figure_design"
+grant = "figures"
+requires = ["concerns", "revise"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Design or change the figures or captions that the concern table calls for."
 [[steps]]
 id = "figures"
 capability = "figure_audit"
-requires = ["concerns", "revise"]
+requires = ["concerns", "revise", "figure_design"]
 brief = "Inspect the figures, tables and captions in scope, starting with the teaser."
-when = "figures"
+when = {figures = ["design", "propose", "audit"]}
 [[steps]]
 id = "preflight"
 capability = "latex_preflight"
-requires = ["revise"]
+requires = ["revise", "figure_design"]
 brief = "Look for undefined or duplicate citation keys and labels and leftover notes in the LaTeX source."
-when = "revise"
+when = {manuscript = ["revise", "propose"]}
+# The three replies are three capabilities, so that each has its own owners and its own done criteria.
 [[steps]]
 id = "response"
 capability = "reviewer_response"
-requires = ["concerns", "revise", "figures", "preflight"]
+requires = ["concerns", "revise", "figure_design", "figures", "preflight"]
 brief = "Write the reply to the reviewers as separate text, in the format the venue asks for."
-when = "reply"
-[steps.brief_if]
-reply_exists = "Check the reply that the user already has against the concern table and report what to change. Do not write a new reply."
+when = {reply = ["draft"]}
+[[steps]]
+id = "response_check"
+capability = "reviewer_response_check"
+requires = ["concerns", "revise", "figure_design", "figures", "preflight"]
+brief = "Check the reply that the user already has against the concern table and report what to change. Do not write a new reply."
+when = {reply = ["check"]}
+[[steps]]
+id = "response_rewrite"
+capability = "reviewer_response_rewrite"
+requires = ["concerns", "revise", "figure_design", "figures", "preflight"]
+brief = "Rewrite the reply that the user already has, as the request asks. Report the new text and leave the file of the existing reply unchanged."
+when = {reply = ["rewrite"]}

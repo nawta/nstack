@@ -2694,7 +2694,9 @@
       "writing_comparison",
       "peer_review_session",
       "reviewer_concerns",
-      "reviewer_response"
+      "reviewer_response",
+      "reviewer_response_check",
+      "reviewer_response_rewrite"
     ],
     "side_effects": {
       "edits_files": false,
@@ -2786,7 +2788,11 @@
       "cursor": "unsupported"
     },
     "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested.",
-    "suits": "manuscript"
+    "suits": {
+      "document": [
+        "paper"
+      ]
+    }
   },
   {
     "id": "wstack.paper-writing.claims",
@@ -3146,8 +3152,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode revision, used to draft a reply without manuscript edits, as in a rebuttal.",
-    "suits": "not reply_exists"
+    "notes": "Upstream mode revision, used to draft a reply without manuscript edits, as in a rebuttal."
   },
   {
     "id": "wstack.paper-writing.response-check",
@@ -3156,7 +3161,7 @@
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/revision.md",
     "capabilities": [
-      "reviewer_response"
+      "reviewer_response_check"
     ],
     "side_effects": {
       "edits_files": false,
@@ -3172,6 +3177,7 @@
     "read_only": true,
     "orchestrator": false,
     "inputs": [
+      "existing reply",
       "reviews and meta-review",
       "manuscript versions"
     ],
@@ -3196,8 +3202,58 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode revision, used to check a reply that the user already has.",
-    "suits": "reply_exists"
+    "notes": "Upstream mode revision, used to check a reply that the user already has."
+  },
+  {
+    "id": "wstack.paper-writing.response-rewrite",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/revision.md",
+    "capabilities": [
+      "reviewer_response_rewrite"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "existing reply",
+      "reviews and meta-review",
+      "manuscript versions"
+    ],
+    "outputs": [
+      "rewritten reply text",
+      "list of changes"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The rewritten reply still answers every concern that the existing reply answers."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks. Return the new text in the reply and leave the file of the existing reply and the manuscript unchanged.",
+      "codex": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks. Return the new text in the reply and leave the file of the existing reply and the manuscript unchanged.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode revision, used to change a reply that the user already has, for example to shorten it."
   },
   {
     "id": "wstack.paper-writing.compare",
@@ -3534,9 +3590,13 @@
       "cursor": "degraded"
     },
     "notes": "Saves the final draft as a new file and check records in .yomiyasu/; replaces the source file only when asked to update it. Runs its own check scripts. Upstream lists Cursor and has not tested it there.",
-    "suits": "japanese",
+    "suits": {
+      "language": [
+        "ja"
+      ]
+    },
     "only_if_asked": {
-      "reason": "upstream runs yomiyasu only when the request names it or asks for Japanese polishing with a skill; name yomiyasu to use it"
+      "reason": "upstream runs yomiyasu only when the user asks for it; name yomiyasu to use it"
     }
   },
   {
@@ -3594,7 +3654,14 @@
       "cursor": "unsupported"
     },
     "notes": "Written for medical papers. Rebuild mode, if the user asks for it, can call another model after the author agrees.",
-    "suits": "english and manuscript"
+    "suits": {
+      "document": [
+        "paper"
+      ],
+      "language": [
+        "en"
+      ]
+    }
   },
   {
     "id": "wstack.humanizer",
@@ -3641,6 +3708,10 @@
       "cursor": "available"
     },
     "notes": "General English prose. Without the 'only facts' limit it may add facts it knows.",
-    "suits": "english"
+    "suits": {
+      "language": [
+        "en"
+      ]
+    }
   }
 ]

@@ -30,7 +30,7 @@ id = "compare"
 capability = "writing_comparison"
 requires = ["rubric"]
 brief = "Compare the presentation with papers of the same kind that the user supplies or that can be opened."
-when = "compare"
+when = {compare = ["yes"]}
 [[steps]]
 id = "review"
 capability = "paper_review"
@@ -41,4 +41,4 @@ id = "peer_session"
 capability = "peer_review_session"
 requires = ["review"]
 brief = "Prepare material for a reading session between people."
-when = "peer"
+when = {session = ["yes"]}

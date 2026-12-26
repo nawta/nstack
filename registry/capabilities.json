@@ -449,7 +449,39 @@
     ],
     "owners": [
       "wstack.paper-writing.response",
+      "builtin.paper-check"
+    ]
+  },
+  "reviewer_response_check": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Every ID of the concern table is marked as answered, partly answered or missing in the existing reply, with the place in the reply.",
+      "Every statement of the reply about the manuscript was compared with the manuscript. A statement that the text does not support, and a promise that reads as finished work, is a finding.",
+      "The report lists what to change, with the gaps that could change the conclusion first. It contains no new reply, and the existing reply is unchanged."
+    ],
+    "owners": [
       "wstack.paper-writing.response-check",
+      "builtin.paper-check"
+    ]
+  },
+  "reviewer_response_rewrite": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The report shows the rewritten reply and a list of what changed. The file of the existing reply is unchanged.",
+      "The rewritten reply still answers every ID of the concern table that the existing reply answers. An ID that neither of them answers is listed.",
+      "Every concession, claim, number, citation and locator of the rewritten reply is also in the existing reply or was verified in the manuscript. A promise still reads as a promise.",
+      "The rewritten reply has the length, the tone and the format that the request asks for."
+    ],
+    "owners": [
+      "wstack.paper-writing.response-rewrite",
       "builtin.paper-check"
     ]
   },

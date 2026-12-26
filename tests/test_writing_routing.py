@@ -1,0 +1,234 @@
+"""How a writing plan depends on the host, the settings and the installed skills, and what its steps ask for."""
+import json
+import subprocess
+import unittest
+from unittest.mock import patch
+
+from nstack import policy, registry, router, state
+from nstack.classify import TYPES, WRITING_TYPES
+from tests.writing_fixtures import WRITING, WritingCase, least, put_skill
+
+# A reading for each type that puts as many steps as it can into the plan.
+FULL = {
+    "paper-draft": {"text": "edit", "figures": "design", "language": "ja", "use": ["yomiyasu"]},
+    "paper-review": {"compare": "yes", "session": "yes"},
+    "paper-figures": {"figures": "design"},
+    "paper-revision": {"manuscript": "revise", "figures": "design", "reply": "draft"},
+    "prose-polish": {"text": "edit", "language": "ja", "use": ["yomiyasu"]},
+}
+
+
+class OwnerTests(WritingCase):
+    def test_invariants_for_every_host_profile_and_set_of_installed_skills(self):
+        installed = {"none": (), "paper-writing only": ("paper-writing",), "all": WRITING}
+        for label, names in installed.items():
+            for host in registry.HOSTS:
+                self.install(*names, host=host)
+                found = self.detect(host)
+                for profile in ("minimal", "product", "engineering", "research", "autonomous"):
+                    for kind in WRITING_TYPES:
+                        plan = self.plan(kind, host=host, profile=profile, found=found, **FULL[kind])
+                        for step in plan["steps"]:
+                            with self.subTest(installed=label, host=host, profile=profile, kind=kind, step=step["id"]):
+                                spec = registry.capabilities()[step["capability"]]
+                                self.assertFalse(registry.by_id(step["owner"])["orchestrator"])
+                                self.assertNotEqual(step["status"], "blocked")
+                                self.assertGreaterEqual(len(step["done_when"]), 3)
+                                if step["status"] == "skipped":
+                                    continue
+                                self.assertEqual("edits_files" in step["side_effects"], spec["manuscript"] == "edit")
+                                self.assertEqual("Report only" in step["brief"], spec["manuscript"] == "report")
+                                if profile == "minimal" or not names:
+                                    self.assertEqual(step["provider"], "builtin")
+                        self.assertEqual(policy.check_conflicts(plan), [])
+
+    def test_a_check_names_the_installed_script_and_a_mode_the_call_of_the_host(self):
+        self.install("paper-writing")
+        steps = self.active(self.plan("paper-draft", text="edit"))
+        self.assertIn(f'python3 "{self.home / ".claude/skills/paper-writing/scripts/rubric.py"}"', steps["rubric"]["invoke"])
+        self.assertTrue(steps["draft"]["invoke"].startswith("/paper-writing "))
+        self.install("paper-writing", host="codex")
+        self.assertTrue(self.active(self.plan("paper-review", host="codex"))["review"]["invoke"].startswith("$paper-writing "))
+
+    def test_plugin_name_reaches_the_plan(self):
+        put_skill(self.home / ".claude/plugins/cache/yomiyasu/yomiyasu/3.6.1/skills/yomiyasu", "yomiyasu")
+        self.assertTrue(self.plan("prose-polish", use=["yomiyasu"])["steps"][0]["invoke"].startswith("/yomiyasu:yomiyasu "))
+
+    def test_the_fallback_works_to_the_criteria_of_the_skill_it_replaces(self):
+        before = {kind: self.plan(kind, **FULL[kind]) for kind in WRITING_TYPES}
+        self.install(*WRITING)
+        for kind, plan in before.items():
+            for fallback, skill in zip(plan["steps"], self.plan(kind, **FULL[kind])["steps"], strict=True):
+                with self.subTest(kind=kind, step=skill["id"]):
+                    self.assertEqual(fallback["done_when"], skill["done_when"])
+
+    def test_missing_skill_is_named_with_the_upstream_install_command(self):
+        plan = self.plan("paper-review")
+        missing, = plan["missing_skills"]
+        self.assertEqual((missing["skill"], missing["steps"]), ("paper-writing", ["rubric", "claims", "preflight", "layout", "figures", "review"]))
+        self.assertIn("tools/install.py --target claude", missing["install"])
+        review = self.step(plan, "review")
+        self.assertEqual((review["owner"], review["status"], review["fallback_used"]), ("builtin.review", "degraded", True))
+        self.assertIn("wstack.paper-writing.review not used: not installed", review["reason"])
+
+    def test_a_mode_without_its_reference_file_falls_back_like_a_check_without_its_script(self):
+        for lost, entry, step, kind, changes in (
+            ("references/review.md", "wstack.paper-writing.review", "review", "paper-review", {}),
+            ("references/writing.md", "wstack.paper-writing.write", "draft", "paper-draft", {"text": "edit"}),
+            ("references/figures.md", "wstack.paper-writing.figures", "design", "paper-figures", {"figures": "design"}),
+            ("scripts/preflight.py", "wstack.paper-writing.preflight", "preflight", "paper-review", {}),
+        ):
+            with self.subTest(lost=lost):
+                self.install("paper-writing")
+                (self.home / ".claude/skills/paper-writing" / lost).unlink()
+                plan = self.plan(kind, **changes)
+                found = self.step(plan, step)
+                self.assertEqual((found["provider"], found["status"], found["fallback_used"]), ("builtin", "degraded", True))
+                self.assertIn(f"{entry} not used: the installed copy has no skills/paper-writing/{lost}", found["reason"])
+                self.assertEqual(self.step(plan, "rubric")["owner"], "wstack.paper-writing.rubric")
+                missing, = plan["missing_skills"]
+                self.assertEqual((missing["skill"], missing["missing_files"]), ("paper-writing", [f"skills/paper-writing/{lost}"]))
+                self.assertIn(step, missing["steps"])
+                self.assertIn("tools/install.py", missing["install"])
+
+    def test_disabled_provider_falls_back_without_suggesting_an_install(self):
+        self.install(*WRITING)
+        (self.state / "config.toml").write_text("[providers.wstack]\nenabled = false\n")
+        for kind in WRITING_TYPES:
+            with self.subTest(kind=kind):
+                plan = self.plan(kind, **FULL[kind])
+                self.assertEqual({step["provider"] for step in self.active(plan).values()}, {"builtin"})
+                self.assertNotIn("missing_skills", plan)
+                self.assertIn("providers.wstack is turned off", plan["steps"][0]["reason"])
+
+    def test_layout_step_says_when_pymupdf_is_missing(self):
+        self.install("paper-writing")
+        found = self.detect()
+        self.assertEqual(self.step(self.plan("paper-review", found=found), "layout")["status"], "available")
+        found["wstack"]["python_modules"] = {"pymupdf": False}
+        step = self.step(self.plan("paper-review", found=found), "layout")
+        self.assertEqual((step["owner"], step["status"]), ("wstack.paper-writing.layout", "degraded"))
+        self.assertIn("pip install pymupdf", step["reason"])
+
+
+class ChosenSkillTests(WritingCase):
+    def test_a_refused_skill_owns_no_step_and_is_not_offered_for_install(self):
+        for installed in ((), WRITING):
+            self.install(*installed)
+            for kind in WRITING_TYPES:
+                changes = {**FULL[kind], "use": []}
+                with self.subTest(kind=kind, installed=installed):
+                    refused = self.plan(kind, refuse="all", **changes)
+                    self.assertEqual({step["provider"] for step in refused["steps"]}, {"builtin"})
+                    self.assertNotIn("missing_skills", refused)
+                    without = self.plan(kind, refuse=["paper-writing"], **changes)
+                    self.assertNotIn("paper-writing", json.dumps([without["steps"], without.get("missing_skills", [])]).replace(".paper-writing.json", ""))
+
+    def test_yomiyasu_is_in_no_plan_unless_the_reading_asks_for_it(self):
+        self.install(*WRITING)
+        for kind in WRITING_TYPES:
+            plan = self.plan(kind, **{**FULL[kind], "use": []})
+            self.assertNotIn("wstack.yomiyasu", [step["owner"] for step in self.active(plan).values()], kind)
+        for kind in TYPES:
+            plan = router.build_plan("yomiyasuで日本語の論文を直して", None, self.detect(), "claude", {"type": kind, "state_root": self.state})
+            self.assertNotIn("wstack.yomiyasu", [step["owner"] for step in plan["steps"]], kind)
+
+    def test_a_plan_that_could_use_yomiyasu_says_how_to_ask_and_not_to_install_it(self):
+        for installed in ((), WRITING):
+            self.install(*installed)
+            plan = self.plan("prose-polish", text="edit", language="ja")
+            step, = plan["steps"]
+            with self.subTest(installed=installed):
+                self.assertEqual((step["owner"], step["status"], step["fallback_used"]), ("builtin.write", "available", False))
+                self.assertIn("name yomiyasu to use it", step["reason"])
+                self.assertNotIn("missing_skills", plan)
+
+    def test_a_skill_that_was_asked_for_and_is_missing_is_reported(self):
+        plan = self.plan("prose-polish", host="codex", use=["yomiyasu"], language="ja")
+        self.assertEqual((plan["steps"][0]["owner"], plan["warnings"]), ("builtin.write", []))
+        self.assertEqual([(x["skill"], x["install"]) for x in plan["missing_skills"]], [("yomiyasu", "npx skills add nanaism/yomiyasu")])
+
+    def test_yomiyasu_on_cursor_is_degraded_and_says_why(self):
+        self.install("yomiyasu", host="cursor")
+        plan = self.plan("prose-polish", host="cursor", use=["yomiyasu"], language="ja")
+        step, = plan["steps"]
+        self.assertEqual((step["owner"], step["status"], step["fallback_used"]), ("wstack.yomiyasu", "degraded", False))
+        self.assertIn("has not tested", step["reason"])
+        self.assertNotIn("missing_skills", plan)
+
+    def test_the_brief_of_a_paid_step_says_what_to_do_after_a_no(self):
+        self.install(*WRITING)
+        step, = self.plan("prose-polish", text="edit", document="paper", language="en")["steps"]
+        self.assertIn("If the user says no, plan the request again with `--supersedes` and this task, and put humanizer_academic in `skills.refuse`.", step["brief"])
+
+
+class CriteriaTests(WritingCase):
+    def test_teaser_check_is_in_every_figure_step(self):
+        for kind, name in (("paper-figures", "design"), ("paper-figures", "audit"), ("paper-review", "figures"), ("paper-draft", "figure_design"), ("paper-draft", "figures"), ("paper-revision", "figure_design"), ("paper-revision", "figures")):
+            with self.subTest(kind=kind, step=name):
+                step = self.active(self.plan(kind, **FULL[kind]))[name]
+                check, = [x for x in step["done_when"] if x.startswith("Teaser check")]
+                for part in ("what the work is and how it works", "Why it matters", "unless the motivation is already evident", "not a finding", "which of the three"):
+                    self.assertIn(part, check)
+
+    def test_done_criteria_keep_the_limits_of_each_check(self):
+        needed = {"claim_evidence": ("evidence", "condition", "comparison", "limitation", "gap"),
+                  "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Word hints are suggestions, not defects", "unavailable"),
+                  "layout_comparison": ("confirmed on the page", "PyMuPDF", "unavailable"),
+                  "paper_review": ("P0", "P1", "P2", "The manuscript is unchanged."),
+                  "field_rubric": ("weights", "five axes", "unverified")}
+        for capability, phrases in needed.items():
+            text = " ".join(registry.capabilities()[capability]["done_when"])
+            for phrase in phrases:
+                with self.subTest(capability=capability, phrase=phrase):
+                    self.assertIn(phrase, text)
+
+
+class CommandLineTests(WritingCase):
+    REQUEST = "この論文のイントロを推敲して。主張は変えないで。"
+
+    def reading(self, **changes):
+        return least("paper-draft", text="edit", language="ja", limits=["主張は変えないで"], **changes)
+
+    def test_a_writing_type_without_a_reading_prints_the_form_and_saves_nothing(self):
+        code, out, error = self.cli("plan", self.REQUEST, "--type", "paper-draft", "--json")
+        self.assertEqual((code, out, state.list_tasks()), (1, "", []))
+        for field in self.reading():
+            self.assertIn(f'\n  "{field}": ', error)
+
+    def test_a_reading_gives_a_saved_plan_that_records_it(self):
+        self.install("paper-writing")
+        given = self.root / "reading.json"
+        given.write_text(json.dumps(self.reading(), ensure_ascii=False), encoding="utf-8")
+        for argument in (json.dumps(self.reading()), f"@{given}"):
+            with self.subTest(argument=argument[:1]):
+                code, out, error = self.cli("plan", self.REQUEST, "--type", "paper-draft", "--reading", argument, "--json")
+                self.assertEqual((code, error), (0, ""))
+                plan = json.loads(out)
+                saved = state.get(plan["task_id"])
+                self.assertEqual((plan["reading"], saved["reading"], saved["user_intent"]), (self.reading(), self.reading(), self.REQUEST))
+                self.assertEqual(saved["step_status"]["draft"], "pending")
+                state.close(plan["task_id"], "next case")
+
+    def test_a_bad_reading_is_refused_and_saves_nothing(self):
+        for kind, argument, said in (("paper-draft", "{", "is not JSON"), ("paper-draft", "@/no/such/file", "no/such/file"), ("paper-draft", json.dumps({**self.reading(), "limits": []}), "may restrict the work"),
+                                     ("prose-polish", json.dumps(self.reading()), '"figures" is not a field of prose-polish'), ("bug-fix", json.dumps(self.reading()), "--reading needs --type with one of"),
+                                     ("bug-fix", "null", "--reading must be a JSON object")):
+            with self.subTest(kind=kind, argument=argument[:20]):
+                code, _, error = self.cli("plan", self.REQUEST, "--type", kind, "--reading", argument)
+                self.assertEqual((code, state.list_tasks()), (1, []))
+                self.assertIn(said, error)
+
+    def test_planning_runs_no_upstream_file(self):
+        self.install(*WRITING)
+        before = {p: p.read_bytes() for p in self.home.rglob("*") if p.is_file()}
+        ran = []
+        real = subprocess.run
+        with patch.object(subprocess, "run", side_effect=lambda args, **options: ran.append(args) or real(args, **options)):
+            self.plan("paper-review")
+        self.assertFalse([args for args in ran if str(self.home) in " ".join(map(str, args))])
+        self.assertEqual({p: p.read_bytes() for p in self.home.rglob("*") if p.is_file()}, before)
+
+
+if __name__ == "__main__":
+    unittest.main()

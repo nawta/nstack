@@ -1,4 +1,6 @@
-"""Fake writing-skill installs in a temporary home, shared by the WStack tests."""
+"""Readings, and fake writing-skill installs in a temporary home, shared by the WStack tests."""
+import contextlib
+import io
 import json
 import os
 import tempfile
@@ -6,10 +8,23 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from nstack import registry
+from nstack import cli, registry, router
 
 ROOT = Path(__file__).resolve().parents[1]
 WRITING = ("paper-writing", "yomiyasu", "humanizer", "humanizer_academic")
+# The fields that differ between the types, each with the value that changes the least.
+LEAST = {
+    "paper-draft": {"text": "propose", "figures": "none", "language": "other"},
+    "paper-review": {"compare": "no", "session": "no"},
+    "paper-figures": {"figures": "none"},
+    "paper-revision": {"manuscript": "none", "figures": "none", "reply": "none"},
+    "prose-polish": {"text": "propose", "document": "other", "language": "other"},
+}
+
+
+def least(kind, use=(), refuse=(), **changes):
+    """A complete reading that allows nothing except what `changes` says."""
+    return {"target": "the text", **LEAST[kind], "skills": {"use": list(use), "refuse": refuse if refuse == "all" else list(refuse)}, "limits": [], "not_limits": [], **changes}
 
 
 def put_skill(folder, name):
@@ -26,7 +41,7 @@ def put_skill(folder, name):
         target = Path(folder) / Path(path).relative_to(inside)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("fake\n")
-    (Path(folder) / "SKILL.md").write_text(f"---\nname: {name}\n---\n")
+    (Path(folder) / "SKILL.md").write_text(f"---\nname: {name}\n---\nfake\n")
     return Path(folder)
 
 
@@ -47,4 +62,23 @@ class WritingCase(unittest.TestCase):
             put_skill(self.home / {"claude": ".claude", "codex": ".agents", "cursor": ".cursor"}[host] / "skills" / name, name)
 
     def detect(self, host="claude"):
-        return registry.detect_availability(self.home, self.project, host)
+        found = registry.detect_availability(self.home, self.project, host)
+        # Whether this Python has PyMuPDF must not change what a test sees.
+        found["wstack"]["python_modules"] = {"pymupdf": True}
+        return found
+
+    def plan(self, kind, request="the request", host="claude", profile=None, found=None, **changes):
+        """The plan for a reading with these changes. `found` saves the time to look for the skills again."""
+        return router.build_plan(request, profile, found or self.detect(host), host, {"type": kind, "reading": least(kind, **changes), "state_root": self.state})
+
+    def step(self, plan, name):
+        return next(step for step in plan["steps"] if step["id"] == name)
+
+    def active(self, plan):
+        return {step["id"]: step for step in plan["steps"] if step["status"] != "skipped"}
+
+    def cli(self, *args):
+        """The exit code, the output and the error text of one command."""
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as errors:
+            code = cli.main(list(args))
+        return code, out.getvalue(), errors.getvalue()

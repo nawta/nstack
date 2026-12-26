@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import budget, config, policy, registry, research, router, state
+from . import budget, config, policy, reading, registry, research, router, state
 from .paths import home as default_home
 
 
@@ -18,7 +18,7 @@ def parser():
     p=RedactingArgumentParser(prog="nstack")
     sub=p.add_subparsers(dest="command",required=True)
     def js(x): x.add_argument("--json",action="store_true")
-    q=sub.add_parser("plan");q.add_argument("request");q.add_argument("--type");q.add_argument("--profile");q.add_argument("--host",choices=registry.HOSTS,default="claude");q.add_argument("--child-of");q.add_argument("--step");q.add_argument("--no-save",action="store_true");js(q)
+    q=sub.add_parser("plan");q.add_argument("request");q.add_argument("--type");q.add_argument("--reading",metavar="JSON|@FILE",help="what the user asked for, as a writing type needs it; leave it out to print the form for the type");q.add_argument("--profile");q.add_argument("--host",choices=registry.HOSTS,default="claude");q.add_argument("--child-of");q.add_argument("--step");q.add_argument("--no-save",action="store_true");js(q)
     q=sub.add_parser("classify");q.add_argument("request");js(q)
     for name in ("status","show","resume","checkpoint","close","reopen"):
         q=sub.add_parser(name)
@@ -117,7 +117,7 @@ def run(args):
         if args.child_of:
             parent=state.get(args.child_of)
             policy.check_lineage(parent,args.step,[state.get(x["task_id"]) for x in state.list_tasks() if x["status"] in ("active","blocked")])
-        plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type})
+        plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type,"reading":None if args.reading is None else reading.load(args.reading)})
         if any(isinstance(w,dict) and "policy_conflicts" in w for w in plan["warnings"]):return plan,2
         if args.no_save:return plan,0
         created=state.create_child(plan,args.request,args.child_of,args.step) if args.child_of else state.create(plan,args.request)

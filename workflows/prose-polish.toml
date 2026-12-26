@@ -3,6 +3,7 @@ description = "Polish English or Japanese prose without changing what it says"
 [[steps]]
 id = "polish"
 capability = "prose_polish"
+grant = "text"
 requires = []
 stop_before = ["commit", "open_pr", "push", "merge"]
-brief = "Polish only the text that the request names. If the language of the text is not clear from the request, read the text first."
+brief = "Polish only the text that the request names."

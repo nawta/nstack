@@ -3,7 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import config, registry, policy
+from . import config, registry, policy, reading
 from .adapters import wstack
 from .classify import WRITING_TYPES, classify
 from .paths import repo_root
@@ -11,17 +11,20 @@ from .paths import repo_root
 GUARD = "Run only the named playbook. Do not invoke /nstack, /gstack, /autoplan, or poteto-mode routing to other playbooks inside this step."
 
 REPORT_ONLY = " Report only: leave the manuscript and its files unchanged."
-EDITS_FILES = " This step edits files. Change only what the request covers."
-PROPOSES = " The request does not allow edits. Report the proposed text and leave every file unchanged."
-SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, close this task and plan the request again without {}."
+EDITS_FILES = " This step edits files. Change only {}, and only what the request covers."
+PROPOSES = " The user did not allow this step to edit. Report the proposed text and leave every file unchanged."
+TARGET = " Work on: {}."
+LIMITS = " The user set these limits: {}."
+SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, plan the request again with `--supersedes` and this task, and put {} in `skills.refuse`."
 PROPOSED = "No file was changed. The reply shows the proposed text next to the passage it would replace, and review_findings records it."
 
 
-def _condition(expr, classification, cfg):
+def _condition(expr, classification, cfg, facts=None):
+    """A table is a condition on the host's reading, by field and accepted values. A text is a condition on the request or the settings."""
     if not expr:
         return True
-    if " and " in expr:
-        return all(_condition(part, classification, cfg) for part in expr.split(" and "))
+    if isinstance(expr, dict):
+        return all(facts[field] in values for field, values in expr.items())
     if expr == "independent_review":
         setting = cfg["verification"]["independent_review"]
         return setting == "always" or (setting == "adaptive" and (classification["risk"] == "high" or classification["size"] == "large"))
@@ -42,9 +45,13 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         raise ValueError(f"Unknown host: {host}")
     cfg = config.load(profile, overrides.get("state_root"))
     classification = classify(request, overrides.get("type"))
-    if classification["task_type"] in WRITING_TYPES:
-        raise ValueError(f"A {classification['task_type']} plan needs the host's reading of the request")
-    workflow = tomllib.loads((repo_root() / f"workflows/{classification['task_type']}.toml").read_text())
+    kind, given, facts = classification["task_type"], overrides.get("reading"), None
+    if kind in WRITING_TYPES:
+        facts = reading.facts(reading.check(kind, request, given))
+    elif given is not None:
+        raise ValueError(f"--reading needs --type with one of {', '.join(WRITING_TYPES)}; a {kind} plan cannot keep to a reading")
+    use, refuse = (facts["skills"]["use"], facts["skills"]["refuse"]) if facts else ([], [])
+    workflow = tomllib.loads((repo_root() / f"workflows/{kind}.toml").read_text())
     if availability is None:
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
         project_dir = Path(top.stdout.strip()) if top.returncode == 0 else Path.cwd()
@@ -63,6 +70,12 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if not providers.get(provider, provider in ("builtin", "rstack")) or found.get("skills", {}).get(skill["id"]) is False or playbook_missing:
             return "not installed"
         return None
+    def named(skill):
+        return skill.get("upstream") in use
+    def refused(skill):
+        return "upstream" in skill and (refuse == "all" or skill["upstream"] in refuse)
+    def suits(skill):
+        return _condition(skill.get("suits"), classification, cfg, facts)
     def problem(skill):
         """Why this entry cannot own a step on this host, or None when it can."""
         provider = skill["provider"]
@@ -72,8 +85,10 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             return f"{skill['status'][host]} on {host}"
         if provider != "builtin" and not cfg["providers"][provider]["enabled"]:
             return f"providers.{provider} is turned off"
+        if skill.get("only_if_asked") and not named(skill):
+            return skill["only_if_asked"]["reason"]
         return absent(skill)
-    steps, skipped, warnings, missing = [], [], [], {}
+    steps, skipped, warnings, missing, usable = [], [], [], {}, set()
     for raw in workflow["steps"]:
         owner_id = raw.get("owner")
         if owner_id and registry.by_id(owner_id) is None:
@@ -81,8 +96,11 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if owner_id and registry.by_id(owner_id)["orchestrator"]:
             raise ValueError(f"Orchestrator cannot own a step: {owner_id}")
         reason = ""
-        if not _condition(raw.get("when"), classification, cfg):
-            reason = f"Condition false: {raw['when']}"
+        when = raw.get("when")
+        if not _condition(when, classification, cfg, facts):
+            reason = f"Condition false: {when}"
+            if isinstance(when, dict):
+                reason = "The reading says " + ", ".join(f"{field} = {facts[field]}" for field in when)
         if raw["capability"] in ("memory_read", "memory_write") and (not cfg["memory"]["enabled"] or not providers.get("gbrain", False)):
             reason = "gbrain unavailable (optional)"
         candidates = [owner_id] if owner_id else []
@@ -92,8 +110,20 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         candidates += [s["id"] for s in registry.query(raw["capability"], "builtin")]
         seen = set(); candidates = [x for x in candidates if x and not (x in seen or seen.add(x))]
         candidates = [skill for skill in map(registry.by_id, candidates) if skill]
+        edits = proposes = False
+        if spec.get("manuscript") == "edit":
+            grant = raw["grant"]
+            allows, scope = reading.EDITS[grant]
+            edits, proposes = facts[grant] == allows, facts[grant] == "propose"
+            if not edits and not proposes:
+                reason = f"The reading says {grant} = {facts[grant]}"
         if spec.get("manuscript"):
-            owner_id = owner_id or candidates[0]["id"]
+            # The sort is stable, so skills that tie keep the registry order.
+            candidates = sorted((skill for skill in candidates if not refused(skill) and (named(skill) or suits(skill))), key=lambda skill: (not named(skill), not suits(skill)))
+            # A skill that runs only on request is not the expected owner of a request that did not ask for it.
+            owner_id = owner_id or next(skill for skill in candidates if named(skill) or not skill.get("only_if_asked"))["id"]
+            if not reason:
+                usable.update(skill["upstream"] for skill in candidates if named(skill))
         chosen = next((skill for skill in candidates if not problem(skill)), None)
         original = registry.by_id(owner_id) if owner_id else None
         planned = bool(original and original["status"][host] == "planned")
@@ -105,7 +135,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         owner = original if status == "skipped" and original else chosen or original
         from .adapters.hosts import render_invoke
         invoke = render_invoke(owner, host, paths) if owner else None
-        brief = next((text for flag, text in raw.get("brief_if", {}).items() if _condition(flag, classification, cfg)), raw["brief"])
+        brief = raw["brief"]
         if host == "codex" and original and original["provider"] == "pstack" and chosen and chosen["provider"] == "builtin":
             brief += " Do this step directly. Original playbook done criteria: " + "; ".join(original["done_when"])
         if owner and owner["provider"] == "pstack":
@@ -118,9 +148,12 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             if impl and owner and impl["provider"] == owner["provider"]:
                 status = "skipped"; reason = "Reviewer is not independent of implementation provider"
             brief += " Report-only; do not edit files."
-        proposes = spec.get("manuscript") == "edit" and not classification["flags"].get("edits", False)
         if spec.get("manuscript") and status != "skipped":
-            brief += PROPOSES if proposes else REPORT_ONLY if spec["manuscript"] == "report" else EDITS_FILES
+            brief += EDITS_FILES.format(scope) if edits else PROPOSES if proposes else REPORT_ONLY
+            if facts:
+                brief += TARGET.format(facts["target"])
+                if facts["limits"]:
+                    brief += LIMITS.format("; ".join(f'"{limit}"' for limit in facts["limits"]))
             if proposes and invoke:
                 invoke = invoke.rstrip(".") + ". Return the result in the reply and change no file."
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
@@ -145,13 +178,16 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":gates,"done_when":[*spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
         if spec.get("manuscript"):
             step["evidence"] = ["review_findings"] if proposes else spec["evidence"]
-            step["side_effects"] = [] if status == "skipped" else [effect for effect, present in owner["side_effects"].items() if present and not (proposes and effect == "edits_files")]
+            step["side_effects"] = [] if status == "skipped" else [effect for effect, present in owner["side_effects"].items() if present and (edits or effect != "edits_files")]
             if proposes:
                 step["done_when"].insert(0, PROPOSED)
         steps.append(step)
         if status == "skipped":
             skipped.append({"id":raw["id"],"reason":reason})
-    plan = {"task_type":classification["task_type"],"classification":classification,"profile":cfg["profile"],"host":host,"steps":steps,"skipped_steps":skipped,"warnings":warnings}
+    warnings += [f"{name} was asked for, and no step of this plan can use it" for name in use if name not in usable]
+    plan = {"task_type":kind,"classification":classification,"profile":cfg["profile"],"host":host,"steps":steps,"skipped_steps":skipped,"warnings":warnings}
+    if facts:
+        plan["reading"] = given
     if missing:
         plan["missing_skills"] = [{"skill": name, "steps": step_ids, **wstack.install_hint(name, host, details.get("wstack"))} for name, step_ids in missing.items()]
     conflicts = policy.check_conflicts(plan)

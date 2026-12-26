@@ -6,20 +6,7 @@ from pathlib import Path
 
 from nstack import reading
 from nstack.classify import WRITING_TYPES
-
-# A complete reading for each type, in which every field has the value that changes the least.
-LEAST = {
-    "paper-draft": {"text": "propose", "figures": "none", "language": "other"},
-    "paper-review": {"compare": "no", "session": "no"},
-    "paper-figures": {"figures": "none"},
-    "paper-revision": {"manuscript": "none", "figures": "none", "reply": "none"},
-    "prose-polish": {"text": "propose", "document": "other", "language": "other"},
-}
-
-
-def least(kind, **changes):
-    return {"target": "the text", **LEAST[kind], "skills": {"use": [], "refuse": []}, "limits": [], "not_limits": [], **changes}
-
+from tests.writing_fixtures import LEAST, least
 
 # Sentences that restrict the work, in the wordings that slipped past earlier versions and in common ones.
 RESTRICTING = (
@@ -53,6 +40,15 @@ class ReadingTests(unittest.TestCase):
                     self.assertEqual(len([line for line in lines if line.startswith(f'  "{field}": ')]), 1)
             self.assertEqual(len(lines), len(least(kind)) + 2)
 
+    def test_the_form_names_the_safest_value_last_and_says_to_take_it_in_doubt(self):
+        for kind in WRITING_TYPES:
+            form = self.problem(kind, "x", None)
+            self.assertIn("When the request does not decide a field, ask the user or take the last value.", form)
+            for field, value in LEAST[kind].items():
+                with self.subTest(kind=kind, field=field):
+                    line, = [line for line in form.splitlines() if line.startswith(f'  "{field}": ')]
+                    self.assertTrue(line.split(" | ")[-1].startswith(f'"{value}": '))
+
     def test_every_field_is_required_and_no_other_is_taken(self):
         for kind in WRITING_TYPES:
             for field in least(kind):
@@ -70,9 +66,6 @@ class ReadingTests(unittest.TestCase):
                                    ("paper-draft", "skills", {"use": "all", "refuse": []}), ("paper-draft", "skills", {"use": [], "refuse": "none"}), ("paper-draft", "skills", {"use": [], "refuse": [], "maybe": []})):
             with self.subTest(kind=kind, field=field, value=value):
                 self.assertIn(f'"{field}" must be', self.problem(kind, "do not", least(kind, **{field: value})))
-        for given in ([], "edit", 1):
-            with self.subTest(given=given):
-                self.assertIn("must be a JSON object", self.problem("paper-draft", "x", given))
 
     def test_a_skill_is_known_and_is_not_both_asked_for_and_refused(self):
         def skills(use, refuse):
@@ -131,6 +124,9 @@ class ReadingTests(unittest.TestCase):
             self.assertEqual(reading.load(f"@{path}"), given)
         for text in ("", "text=edit", '{"text": "edit"'):
             with self.subTest(text=text), self.assertRaisesRegex(ValueError, "--reading is not JSON"):
+                reading.load(text)
+        for text in ("[]", '"edit"', "null", "1"):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "must be a JSON object"):
                 reading.load(text)
         with self.assertRaisesRegex(ValueError, "gives text twice"):
             reading.load('{"text": "propose", "text": "edit"}')

@@ -24,7 +24,7 @@ USES = {
 VALUES = {
     "text": {"edit": "the user asked for a change to a file or to a text in place", "propose": "report the new text and change no file"},
     "figures": {"design": "the user asked for a new or changed figure, table or caption in a file", "propose": "report the design and change no file",
-                "audit": "only inspect the figures and the page layout; also for work on a whole paper", "none": "leave the figures out"},
+                "audit": "only inspect the figures, and the page layout of a draft; take it for work on a whole paper too", "none": "leave the figures out"},
     "manuscript": {"revise": "the user asked for changes to the manuscript", "propose": "report the changed passages and change no file", "none": "leave the manuscript out"},
     "reply": {"rewrite": "the user asked for a changed version of a reply that exists", "draft": "the user asked for a new reply to the reviewers",
               "check": "the user asked whether a reply that exists is good", "none": "the user asked for no reply"},
@@ -33,8 +33,8 @@ VALUES = {
     "document": {"paper": "the text is part of a manuscript", "other": "it is any other text"},
     "language": {"en": "the text to work on is English", "ja": "it is Japanese", "other": "both, another language or unknown; the language of the request or of your answer does not count"},
 }
-# The one value of a field that lets a step edit files. A step names its field as `grant` in the workflow file.
-EDITS = {"text": "edit", "figures": "design", "manuscript": "revise"}
+# The one value of a field that lets a step edit files, and what the step may change. A step names its field as `grant` in the workflow file.
+EDITS = {"text": ("edit", "the text"), "figures": ("design", "the figures, tables and captions"), "manuscript": ("revise", "the text of the manuscript")}
 
 # Words that can restrict the work, in English and Japanese. The list is broad on purpose: a sentence that it finds
 # for nothing costs the host one entry of `not_limits`, and nothing else depends on it.
@@ -88,17 +88,18 @@ def load(argument):
     """The object in a --reading argument, which is JSON or @ and the name of a file with JSON."""
     text = Path(argument[1:]).read_text(encoding="utf-8") if argument.startswith("@") else argument
     try:
-        return json.loads(text, object_pairs_hook=_object)
+        given = json.loads(text, object_pairs_hook=_object)
     except json.JSONDecodeError as error:
         raise ValueError(f"--reading is not JSON: {error}") from None
+    if not isinstance(given, dict):
+        raise ValueError("--reading must be a JSON object")
+    return given
 
 
 def check(kind, request, given):
     """Return the reading, or raise a ValueError that names everything wrong with it."""
     if given is None:
         raise ValueError(form(kind))
-    if not isinstance(given, dict):
-        raise ValueError("--reading must be a JSON object")
     problems = [*_shape(kind, given)] or [*_skills(given["skills"]), *_quotes(request, given)]
     if problems:
         raise ValueError("\n  ".join(["This reading cannot be used:", *problems, f"nstack plan with --type {kind} and no --reading prints the form"]))

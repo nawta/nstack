@@ -8,7 +8,7 @@ from unittest.mock import patch
 from nstack import install, registry
 from tests.writing_fixtures import WRITING, WritingCase, put_skill
 
-MODES = {"write", "claims", "figures", "figure-audit", "review", "revision", "concerns", "response", "response-check", "compare", "peer"}
+MODES = {"write", "claims", "figures", "figure-audit", "review", "revision", "concerns", "response", "response-check", "response-rewrite", "compare", "peer"}
 PROFILES = ("cv", "general", "hci", "ml", "nlp", "robotics", "sensing", "speech")
 # The entries that stop working without each script or reference file, from the text and code of the pinned upstreams:
 # the mode table and the commands in SKILL.md, the links between the reference files, and what each script opens.
@@ -18,7 +18,7 @@ USED_BY = {
         "references/upstream.lock.json": MODES, "references/exemplars.json": {"layout"},
         "references/exemplars.md": {"write", "claims", "figures", "figure-audit", "review", "compare"},
         "references/writing.md": {"write", "claims", "review"}, "references/figures.md": {"figures", "figure-audit", "review"}, "references/review.md": {"review"},
-        "references/revision.md": {"revision", "concerns", "response", "response-check"}, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},
+        "references/revision.md": {"revision", "concerns", "response", "response-check", "response-rewrite"}, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},
         **{f"references/profiles/{field}.json": MODES | {"rubric"} for field in PROFILES},
     },
     "yomiyasu": {
@@ -132,6 +132,30 @@ class DetectionTests(WritingCase):
                     self.assertEqual([Path(x).name for x in self.upstream(name)["missing_files"]], [Path(file).name] if users else [])
                     (self.root / "lost").rename(folder / file)
 
+    def test_the_plan_leaves_a_damaged_copy_and_names_the_file(self):
+        self.install("paper-writing")
+        (self.home / ".claude/skills/paper-writing/references/profiles/general.json").unlink()
+        plan = self.plan("paper-review")
+        owners = {s["id"]: (s["provider"], s["reason"]) for s in plan["steps"]}
+        for step in ("rubric", "review"):
+            self.assertEqual(owners[step][0], "builtin")
+            self.assertIn("the installed copy has no skills/paper-writing/references/profiles/general.json", owners[step][1])
+        self.assertEqual(owners["preflight"][0], "wstack")
+
+    def test_a_folder_that_holds_another_skill_owns_nothing(self):
+        for head in ("---\nname: unrelated\n---\n", "---\ndescription: x\n---\nname: humanizer\n", "---\nname: humanizer_academic\n---\n", "name: humanizer\n", ""):
+            with self.subTest(head=head):
+                self.install("humanizer")
+                (self.home / ".claude/skills/humanizer/SKILL.md").write_text(head)
+                self.assertEqual(self.entries("humanizer"), {"humanizer": False})
+                plan = self.plan("prose-polish", language="en", use=["humanizer"])
+                self.assertEqual(plan["steps"][0]["owner"], "builtin.write")
+                self.assertIn("the installed copy has no SKILL.md that is named humanizer", plan["steps"][0]["reason"])
+        for head in ('---\nname: "humanizer"\n---\n', "---\nlicense: MIT\nname:   humanizer  \n---\n"):
+            with self.subTest(head=head):
+                (self.home / ".claude/skills/humanizer/SKILL.md").write_text(head)
+                self.assertEqual(self.entries("humanizer"), {"humanizer": True})
+
     def test_every_listed_location_is_searched(self):
         for name, upstream in registry.load("upstreams").items():
             for host, settings in upstream.get("hosts", {}).items():
@@ -159,6 +183,16 @@ class DetectionTests(WritingCase):
         self.assertNotIn("paper_review", report["degraded_capabilities"]["claude"])
         self.assertIn("prose_polish", report["degraded_capabilities"]["claude"])
         self.assertIn("paper_review", report["degraded_capabilities"]["codex"])
+
+    def test_doctor_and_plan_agree_about_a_missing_python_module(self):
+        self.install("paper-writing")
+        for found in (None, object()):
+            with self.subTest(pymupdf=bool(found)), patch("importlib.util.find_spec", return_value=found):
+                degraded = install.doctor(self.home, self.project)["degraded_capabilities"]["claude"]
+                layout = self.step(self.plan("paper-review", found=registry.detect_availability(self.home, self.project)), "layout")
+                self.assertEqual("layout_comparison" in degraded, found is None)
+                self.assertEqual((layout["owner"], layout["status"]), ("wstack.paper-writing.layout", "degraded" if found is None else "available"))
+                self.assertNotIn("latex_preflight", degraded)
 
     def doctor_copy(self, name, host="claude"):
         copy, = install.doctor(self.home, self.project)["providers"][host]["wstack"]["upstreams"][name]["copies"]
