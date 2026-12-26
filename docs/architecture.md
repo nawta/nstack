@@ -335,7 +335,7 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 | Evidence check on `step done` (changes or test results after `step start`) | implemented; overrides are logged |
 | Conflict detection, recursion guard, approval gates, protected settings | implemented; gates are advisory |
 | Task state, events, checkpoints, resume | implemented |
-| One rule for which task may work, replacement in one step, authority of child tasks | implemented |
+| One rule for which task may work, replacement in one step, authority of the children of writing tasks | implemented; an engineering child of an engineering task is not checked |
 | gstack, pstack and host adapters | implemented |
 | WStack detection, routing and writing workflows | implemented; six runs on two real hosts with the paper-writing skill only |
 | The host's reading of a writing request | form, checks and grants implemented; two hosts filled it in for three requests each, and how often a host misreads a request is not measured |
