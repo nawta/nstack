@@ -267,25 +267,50 @@ class NoTextDecidesTests(PlanCase):
                     quoted = self.build(kind, request, limits=[request], **changes)["steps"]
                     self.assertEqual([{**step, "brief": ""} for step in quoted], [{**step, "brief": ""} for step in plain])
 
-    def test_the_briefs_quote_the_target_and_the_limits_as_they_were_given(self):
+    def test_the_briefs_quote_the_target_the_limits_and_their_paragraph_as_they_were_given(self):
         limits = ["「ＡＩ」という表記は変更しないで", "Don’t touch the title"]
         plan = self.build("paper-draft", "論文の要旨を推敲して。「ＡＩ」という表記は変更しないで。Don’t touch the title.", target="the 要旨 of 原稿.tex", limits=limits, polish="propose", figures="propose", use=["yomiyasu"], language="ja")
         for step in self.active(plan).values():
             with self.subTest(step=step["id"]):
-                self.assertIn('Work on: the 要旨 of 原稿.tex. The user set these limits: "「ＡＩ」という表記は変更しないで"; "Don’t touch the title".', step["brief"])
-        self.assertNotIn("limits", self.active(self.build("paper-draft"))["draft"]["brief"])
+                self.assertIn('Work on: the 要旨 of 原稿.tex. The user set these limits: "「ＡＩ」という表記は変更しないで"; "Don’t touch the title". Around them the user wrote: "論文の要旨を推敲して。「ＡＩ」という表記は変更しないで。Don’t touch the title".', step["brief"])
+        self.assertNotRegex(self.active(self.build("paper-draft"))["draft"]["brief"], "limits|Around")
 
-    def test_a_limit_that_is_a_part_of_a_sentence_is_quoted_with_the_sentence(self):
-        for request, limit, quoted in (
-            ("Polish my abstract. Do not use any skills or edit any files.", "Do not use any skills", '"Do not use any skills" in "Do not use any skills or edit any files".'),
-            ("論文の要旨を推敲して。ファイルの編集もスキルの使用も禁止。", "スキルの使用も禁止", '"スキルの使用も禁止" in "ファイルの編集もスキルの使用も禁止".'),
-            ("主張は変えず、英語を推敲して", "主張は変えず", '"主張は変えず" in "主張は変えず、英語を推敲して".'),
-            ("Shorten it. Do not touch the title. Never add claims.", "Do not touch the title. Never add claims", '"Do not touch the title. Never add claims".'),
-            ("Shorten it. Please don’t edit Fig. 2 or its caption.", "Please don’t edit Fig.", '"Please don’t edit Fig." in "Please don’t edit Fig. 2 or its caption".'),
-            ("Polish. Do not edit\nmain.tex or use humanizer.", "Do not edit", '"Do not edit" in "Do not edit\nmain.tex or use humanizer".'),
+    def said(self, request, *limits):
+        """What the brief says about the limits: the limits, and the text around them."""
+        return self.build("prose-polish", request, limits=list(limits))["steps"][0]["brief"].split(" The user set these limits: ")[1]
+
+    def test_what_stands_next_to_a_limit_is_quoted_with_it(self):
+        for request, limit in (
+            ("Polish my abstract. Do not use any skills or edit any files.", "Do not use any skills"),
+            ("論文の要旨を推敲して。ファイルの編集もスキルの使用も禁止。", "スキルの使用も禁止"),
+            ("主張は変えず、英語を推敲して", "主張は変えず"),
+            ("Polish. Do not edit\nmain.tex or use humanizer.", "Do not edit"),
+            # Lists, also behind a full stop and with empty lines between the items.
+            ("Polish the manuscript. Do not change any of these:\n1. Abstract\n2. Figure captions", "Do not change"),
+            ("Polish it. Do not change the following.\n- Abstract. It is final.\n- Figure captions.", "Do not change the following."),
+            ("推敲して。以下は変更しないで。\n1. 要旨。\n2. 図の説明。", "以下は変更しないで。"),
+            ("Do not touch these files.\n\n1. main.tex\n\n2. refs.bib", "Do not touch these files."),
+            ("Do not touch these files\n\n(a) main.tex\n(b) refs.bib", "Do not touch these files"),
+            ("Do not touch these files:\n\nmain.tex and refs.bib", "Do not touch these files"),
+            # Quotation marks of any kind, and a quotation of more than one sentence.
+            *((f"Polish. Do not change the names in {opens}Methods.{closes} or the labels.", "Do not change") for opens, closes in ("“”", "‘’", "„“", "«»", "»«", "‹›", '""', "''", "``", "()", "[]", "「」", "『』", "〝〟")),
+            ("「本文。要旨。」と書いた文は触らないで。", "と書いた文は触らないで。"),
+            # Abbreviations that no list has.
+            ("Shorten it. Please don’t edit Fig. 2 or its caption.", "Please don’t edit Fig."),
+            ("Do not change Assump. A or the name of Univ. Tokyo.", "Do not change Assump."),
+            ("Do not change the sections Who? What? and How?", "Do not change the sections Who?"),
         ):
-            with self.subTest(limit=limit):
-                self.assertIn(f"The user set these limits: {quoted}", self.build("prose-polish", request, limits=[limit])["steps"][0]["brief"])
+            with self.subTest(request=request, limit=limit):
+                self.assertEqual(self.said(request, limit), f'"{limit}". Around them the user wrote: "{request.rstrip("。.!?")}".')
+
+    def test_only_the_paragraphs_of_the_limits_are_quoted_and_each_of_them_once(self):
+        first, second = "Shorten it. Do not touch the title. Never add claims.", "Keep the names."
+        request = f"{first}\n\nThe paper goes to CHI.\n\n{second}\n\nThanks."
+        self.assertEqual(self.said(request, "Do not touch the title", "Never add claims", second), f'"Do not touch the title"; "Never add claims"; "{second}". Around them the user wrote: "{first.rstrip(".")}".')
+        self.assertEqual(self.said(f"Shorten it.\n\n{second}", "Keep the names"), '"Keep the names".')
+        # The same words twice: the text alone does not say which of the two is meant.
+        twice = self.said("Polish it. Do not edit.\n\nThanks.\n\nThe editor wrote: Do not edit.", "Do not edit.")
+        self.assertEqual(twice, '"Do not edit.". Around them the user wrote: "Polish it. Do not edit"; "The editor wrote: Do not edit".')
 
 
 class ReplyTests(PlanCase):

@@ -502,7 +502,7 @@ class ChildTests(RuleCase):
         self.assertEqual((code, error), (0, ""))
         step = state.get(task)["selected_skills"][0]
         self.assertEqual(step["owner"], "wstack.paper-writing.write")
-        self.assertIn('The user set these limits: "Don’t touch Fig." in "Don’t touch Fig. 2 or its caption"; "No humanizer_academic.".', step["brief"])
+        self.assertIn(f'The user set these limits: "Don’t touch Fig."; "No humanizer_academic.". Around them the user wrote: "{request.rstrip(".")}".', step["brief"])
         state.close(task, "next case")
         code, _, error = self.child(parent, "polish", document="paper", language="en", use=["humanizer_academic"])
         self.assertEqual(code, 1)

@@ -15,6 +15,7 @@ EDITS_FILES = " This step edits files. Change only {}, and only what the request
 PROPOSES = " The user did not allow this step to edit. Report the proposed text and leave every file unchanged."
 TARGET = " Work on: {}."
 LIMITS = " The user set these limits: {}."
+AROUND = " Around them the user wrote: {}."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, plan the request again with `--supersedes` and this task, and put {} in `skills.refuse`."
 PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, and review_findings records it."
 
@@ -160,8 +161,9 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if spec.get("manuscript") and status != "skipped":
             brief += EDITS_FILES.format(reading.SCOPES[raw["grant"]]) if edits else PROPOSES if proposes else REPORT_ONLY
             brief += TARGET.format(facts["target"])
-            if facts["limits"]:
-                brief += LIMITS.format("; ".join(facts["limits"]))
+            for words, texts in ((LIMITS, facts["limits"]), (AROUND, facts["around"])):
+                if texts:
+                    brief += words.format("; ".join(f'"{text}"' for text in texts))
             if proposes and invoke:
                 invoke = invoke.rstrip(".") + ". Return the result in your answer and change no file."
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates

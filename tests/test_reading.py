@@ -172,11 +172,13 @@ class ReadingTests(unittest.TestCase):
             ("Polish it. Do not touch these files:\n\nmain.tex\n\nThanks.", "Do not touch these files:\n\nmain.tex"),
             ("Polish it. Do not touch these files\n\n1. main.tex\n2. refs.bib\n\nThanks.", "Do not touch these files\n\n1. main.tex\n2. refs.bib"),
             ("推敲して。「変更しない。」と書いた文は触らないで。他は直して。", "「変更しない。」と書いた文は触らないで"),
+            ("Polish it. Do not change any of these:\n1. Abstract\n2. Figure captions", "Do not change any of these:\n1. Abstract\n2. Figure captions"),
+            *((f"Polish it. Do not change the names in {opens}Methods.{closes} or the labels.", f"Do not change the names in {opens}Methods.{closes} or the labels") for opens, closes in ("“”", "‘’", "„“", "«»", "»«", '""', "()", "「」", "〝〟")),
         ):
             with self.subTest(request=request):
                 self.assertIn(f"not_limits: {whole}\n", self.problem("prose-polish", request, least("prose-polish")))
         for request, whole in (("Read the PDF. Do not edit it.", "Do not edit it"), ("Stop!編集して", "Stop"), ("推敲して。abstractは編集しないで。100字まで。", "abstractは編集しないで"), ("Polish it.\n\nnever edit the title", "never edit the title"),
-                               ('He wrote "Do not edit." Polish it.', 'He wrote "Do not edit."')):
+                               ('He wrote "Do not edit." Polish it.', 'He wrote "Do not edit."'), ("He wrote “Do not edit.” Polish it.", "He wrote “Do not edit.”")):
             with self.subTest(request=request):
                 self.assertIn(f"not_limits: {whole}\n", self.problem("prose-polish", request, least("prose-polish")))
 

@@ -99,20 +99,25 @@ RESTRICTS = re.compile(r"""
   | [\d一二三四五六七八九十百千半]\ ?(?:字|文字|語|単語|ワード|文(?!献)|行|段落|ページ|頁|枚|割|パーセント)
 """, re.I | re.X)
 APOSTROPHES = str.maketrans(dict.fromkeys("’‘‛ʼ′´`", "'"))
-# Where a sentence ends. Two sentences that are read as one lose nothing, and a sentence that is cut in two can lose a
-# part of a restriction. So ".", "!" and "?" count only where nothing suggests that the sentence goes on: not before a small
-# letter, a digit, a comma or a semicolon, and "." neither after an abbreviation such as "Fig." nor directly before any
-# letter. "。" has none of these limits. No mark counts when a closing quote or bracket and then, without a space, a letter
-# or a digit follow it. A line break does not end a sentence. An empty line does, unless a colon or a comma stands before
-# it or a list after it.
-CLOSING = r""")\]}"'」』）】"""
+# Quotation marks and brackets that can close, by their Unicode category. A mark that opens in one language closes in another.
+CLOSING = re.escape("\"'" + "".join(char for char in map(chr, range(0x3100)) if unicodedata.category(char) in ("Pe", "Pf", "Pi")))
+# A paragraph ends at an empty line, unless a colon or a comma stands before it, or a digit or a sign, as of a list, after it.
+PARAGRAPH = r"(?<! [\s:,、] ) [^\S\n]* \n [^\S\n]* \n \s*+ (?! [^\w\s] | \d )"
+PARAGRAPH_END = re.compile(PARAGRAPH, re.X)
+# Where a sentence ends, for the check that no sentence is passed over. ".", "!" and "?" count only where nothing suggests
+# that the sentence goes on: not before a small letter, a digit, a comma or a semicolon, and "." neither after an
+# abbreviation such as "Fig.", nor after the number of a list item, nor directly before any letter. "。" has none of these
+# limits. No mark counts when a closing quote or bracket and then, without a space, a letter or a digit follow it. A line
+# break does not end a sentence, and the end of a paragraph does. This finds a wrong end now and then, for example after an
+# abbreviation that is not listed. The list need not grow for that, because the briefs quote whole paragraphs.
 GOES_ON = rf"[{CLOSING}]*+ [^\S\n]*+ (?: \n [^\S\n]*+ )?+ [a-z0-9,;]"
 SENTENCE_END = re.compile(rf"""
     (?<![A-Za-z]) (?i: figs? | eqs? | eqns? | secs? | sect | tabs? | refs? | nos? | vols? | chs? | chap | app | appx | suppl? | algs? | thm | def | prop | lem | cor
       | vs | cf | e\.?g | i\.?e | etc | al | approx | ca | resp | incl | excl | esp | max | min | avg | a\.?k\.?a | pp? | eds? | dr | mrs? | ms | prof | st | inc | ltd | co | corp | jr | sr | [a-z] ) \.
+  | ^ [^\S\n]*+ \d+ \.
   | (?P<end> (?: 。++ | [!?]++ (?! {GOES_ON} ) | \.++ (?! \w | {GOES_ON} ) ) (?! [{CLOSING}]+ \w ) [{CLOSING}]*
-    | (?<! [\s:,、] ) [^\S\n]* \n [^\S\n]* \n \s*+ (?! [-*]\s | [・•‣] | \d+[.)]\s ) )
-""", re.X)
+    | {PARAGRAPH} )
+""", re.X | re.M)
 
 
 def grants(kind):
@@ -240,10 +245,10 @@ def _plain(request):
     return "".join(plain if len(plain := unicodedata.normalize("NFKC", char)) == 1 else char for char in request.translate(APOSTROPHES))
 
 
-def _sentences(text):
-    """The place of each sentence, without the spaces around it and the marks that end it."""
+def _parts(text, ends):
+    """The place of each part of a text between these ends, without the spaces around it and the marks that end it."""
     start = 0
-    for end in [*(match.end() for match in SENTENCE_END.finditer(text) if match["end"]), len(text)]:
+    for end in [*ends, len(text)]:
         first = start + len(text[start:end]) - len(text[start:end].lstrip())
         if length := len(text[first:end].rstrip().rstrip("。.!?").rstrip()):
             yield first, first + length
@@ -254,7 +259,7 @@ def _quotes(request, given):
     """Entries that the request does not hold, sentences that both lists claim, and sentences that may restrict the work and that no entry covers."""
     yield from (f"not in the request word for word: {entry}" for entry in (*given["limits"], *given["not_limits"]) if entry not in request)
     limits, passed, text = _places(given["limits"], request), _places(given["not_limits"], request), _plain(request)
-    for sentence in _sentences(text):
+    for sentence in _parts(text, [match.end() for match in SENTENCE_END.finditer(text) if match["end"]]):
         words = [match.span() for match in RESTRICTS.finditer(text, *sentence)]
         if _touches(sentence, limits) and _touches(sentence, passed):
             yield f"in limits and in not_limits; take it out of not_limits if any part of it restricts the work, and quote more of the words around it if they stand in the request twice: {request[slice(*sentence)]}"
@@ -262,11 +267,10 @@ def _quotes(request, given):
             yield f"may restrict the work, so copy it to limits or, if it restricts nothing, to not_limits: {request[slice(*sentence)]}"
 
 
-def _in_context(request, limit):
-    """A limit as the briefs quote it. When it is a part of a sentence, the sentence follows, so that nothing next to it is lost."""
-    places = _places([limit], request)
-    around = [request[slice(*sentence)] for sentence in _sentences(_plain(request)) if _touches(sentence, places) and not _inside(sentence, places)]
-    return " in ".join(f'"{text}"' for text in (limit, *around))
+def _around(request, limits):
+    """The paragraphs that hold a limit and more than that limit. The briefs quote them whole, because where a sentence ends is not certain and what stands next to a limit can restrict the work too."""
+    places, text = _places(limits, request), _plain(request)
+    return [request[slice(*part)] for part in _parts(text, [match.end() for match in PARAGRAPH_END.finditer(text)]) if _touches(part, places) and not _inside(part, places)]
 
 
 def _refuses(task, name):
@@ -275,12 +279,12 @@ def _refuses(task, name):
 
 
 def facts(request, given, parent=None):
-    """What a condition in a workflow file or in the registry can ask about, and the limits as the briefs quote them.
+    """What a condition in a workflow file or in the registry can ask about, and what the briefs quote: the limits and the text around them.
 
     A child also keeps the limits of a writing parent and the skills that it refuses.
     """
-    limits = [_in_context(request, limit) for limit in given["limits"]]
+    limits, around = given["limits"], _around(request, given["limits"])
     if parent and parent.get("reading"):
-        limits += [_in_context(parent["user_intent"], limit) for limit in parent["reading"]["limits"]]
+        limits, around = limits + parent["reading"]["limits"], around + _around(parent["user_intent"], parent["reading"]["limits"])
     refused = [name for name in wstack.upstreams() if _refuses({"reading": given}, name) or _refuses(parent, name)]
-    return {"document": "paper", **given, "limits": list(dict.fromkeys(limits)), "skills": {**given["skills"], "refuse": refused}}
+    return {"document": "paper", **given, "limits": list(dict.fromkeys(limits)), "around": list(dict.fromkeys(around)), "skills": {**given["skills"], "refuse": refused}}
