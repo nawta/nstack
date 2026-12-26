@@ -20,6 +20,22 @@ SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate c
 PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, and review_findings records it."
 
 
+def _bounds(kind, facts, capability, edits):
+    """The sentences that end the invocation of every step of a writing plan, whoever owns the step and on every host.
+
+    The modes of paper-writing do some work that nobody asked them for. Each sentence rules out one piece of it, unless the
+    reading asks for it or the step is the one that does it.
+    """
+    return [sentence for sentence, allowed in (
+        # A plan with the layout comparison has one step for the script.
+        ("Do not run layout.py.", capability == "layout_comparison"),
+        ("Use no measured conventions of award papers, such as those in exemplars.md.", facts.get("layout") == "yes"),
+        ("Do not compare the writing with other papers.", facts.get("compare") == "yes"),
+        ("Write no reply to the reviewers.", kind != "paper-revision" or capability.startswith("reviewer_response")),
+        ("Return the result in your answer and change no file.", edits),
+    ) if not allowed]
+
+
 def _condition(expr, classification, cfg, facts=None):
     """A table is a condition on the host's reading, by field and accepted values. A text is a condition on the request or the settings."""
     if not expr:
@@ -164,8 +180,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             for words, texts in ((LIMITS, facts["limits"]), (AROUND, facts["around"])):
                 if texts:
                     brief += words.format("; ".join(f'"{text}"' for text in texts))
-            if proposes and invoke:
-                invoke = invoke.rstrip(".") + ". Return the result in your answer and change no file."
+            if invoke:
+                invoke = " ".join([invoke.rstrip(".") + ".", *_bounds(kind, facts, raw["capability"], edits)])
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
             notes = [f"{skill['id']} not used: {problem(skill)}" for skill in passed_over]
             for skill in passed_over:

@@ -108,25 +108,34 @@ GRANTED = {
     "prose-polish": {("text", "edit"): "polish", ("text", "rebuild"): "polish"},
 }
 
-# What each invocation of a skill has to leave out in so many words, and what the rest of it may not mention. A test
-# removes the first from the invocation and looks for the second, so that nobody adds work to it unnoticed.
+# The sentences that end the invocation of every step, whoever owns it, and when each of them is there: by the type of the
+# plan, the reading and the step. The modes of paper-writing do the first four things without being asked.
+NO_FILE = "Return the result in your answer and change no file."
+SENTENCES = {
+    "Do not run layout.py.": lambda kind, said, step: step != "layout",
+    "Use no measured conventions of award papers, such as those in exemplars.md.": lambda kind, said, step: said.get("layout") != "yes",
+    "Do not compare the writing with other papers.": lambda kind, said, step: said.get("compare") != "yes",
+    "Write no reply to the reviewers.": lambda kind, said, step: kind == "paper-revision" and step not in ("response", "response_check", "response_rewrite"),
+    NO_FILE: lambda kind, said, step: step not in {granted for (field, value), granted in GRANTED[kind].items() if said[field] == value},
+}
+# What the rest of an invocation of a skill has to say itself, and what it may not mention. A test removes the first and
+# looks for the second, so that nobody adds work to it unnoticed.
 REPLY, FIGURE, OTHER_PAPERS = r"(?i)repl|respon|rebut|answer", r"(?i)figure|caption|teaser|artwork|tables", r"(?i)compar|layout|exemplar|award"
-UNCHANGED = "Leave the manuscript unchanged"
 LEFT_OUT = {
-    "claim_evidence": ((UNCHANGED,), (REPLY, FIGURE, OTHER_PAPERS)),
+    "claim_evidence": ((), (REPLY, FIGURE, OTHER_PAPERS)),
     "manuscript_writing": ((), (REPLY, FIGURE, OTHER_PAPERS)),
     "figure_design": ((), (REPLY, OTHER_PAPERS)),
-    "figure_audit": ((UNCHANGED, "Do not run layout.py"), (REPLY, OTHER_PAPERS)),
-    "manuscript_review": ((UNCHANGED, "Do not run layout.py", "do not measure the manuscript against the exemplars", "compare it with no other paper"), (REPLY, FIGURE, OTHER_PAPERS)),
-    "writing_comparison": ((UNCHANGED,), (REPLY, FIGURE)),
-    "peer_review_session": ((UNCHANGED,), (REPLY, FIGURE, OTHER_PAPERS)),
-    "reviewer_concerns": ((UNCHANGED, "Write no reply text"), (REPLY, FIGURE, OTHER_PAPERS)),
-    "manuscript_revision": (("Write no reply to the reviewers", "change no figure, table or caption"), (REPLY, FIGURE, OTHER_PAPERS)),
-    "reviewer_response": ((UNCHANGED,), (FIGURE, OTHER_PAPERS)),
-    "reviewer_response_check": ((UNCHANGED, "write no new reply"), (FIGURE, OTHER_PAPERS)),
-    "reviewer_response_rewrite": (("leave the file of the existing reply and the manuscript unchanged",), (FIGURE, OTHER_PAPERS)),
+    "figure_audit": ((), (REPLY, OTHER_PAPERS)),
+    "manuscript_review": ((), (REPLY, FIGURE, OTHER_PAPERS)),
+    "writing_comparison": ((), (REPLY, FIGURE)),
+    "peer_review_session": ((), (REPLY, FIGURE, OTHER_PAPERS)),
+    "reviewer_concerns": ((), (REPLY, FIGURE, OTHER_PAPERS)),
+    "manuscript_revision": (("Change no figure, table or caption",), (REPLY, FIGURE, OTHER_PAPERS)),
+    "reviewer_response": ((), (FIGURE, OTHER_PAPERS)),
+    "reviewer_response_check": (("write no new reply",), (FIGURE, OTHER_PAPERS)),
+    "reviewer_response_rewrite": ((), (FIGURE, OTHER_PAPERS)),
     "prose_polish": ((), (REPLY, FIGURE, OTHER_PAPERS)),
-    "prose_feedback": (("Write no replacement text", "leave files untouched"), (REPLY, FIGURE, OTHER_PAPERS)),
+    "prose_feedback": (("Write no replacement text",), (REPLY, FIGURE, OTHER_PAPERS)),
 }
 
 # Requests whose words are easy to misread. Only the reading decides the plan, so none of them may change a step.
@@ -157,7 +166,7 @@ class PlanCase(WritingCase):
         said = {"edit": "This step edits files", "propose": "Report the proposed text and leave every file unchanged", "report": "Report only"}
         mode, = [name for name, text in said.items() if text in step["brief"]]
         self.assertEqual(mode == "propose", step["done_when"][0].startswith("No file was changed"))
-        self.assertEqual(mode == "propose", step["invoke"].endswith("Return the result in your answer and change no file."))
+        self.assertEqual(mode != "edit", step["invoke"].endswith(NO_FILE))
         return step["owner"], mode, step["side_effects"], step["evidence"], step["gates"]
 
 
@@ -216,25 +225,51 @@ class ContractTests(PlanCase):
         self.assertIn("Polish the passages that the request names", steps["polish"]["brief"])
         self.assertIn("Change only the text of the manuscript,", self.active(self.build("paper-revision", manuscript="revise"))["revise"]["brief"])
 
-    def test_an_invocation_says_what_it_leaves_out_and_asks_for_nothing_else_on_every_host(self):
+    def invocations(self, host):
+        """Every invocation of every plan that a reading can give on this host: the type, the values, the step and what it says."""
+        self.install(*WRITING, host=host)
+        found = self.detect(host)
+        for kind, fields in reading.FIELDS.items():
+            for values in itertools.product(*fields.values()):
+                said = dict(zip(fields, values))
+                for use in ((), WRITING) if "rebuild" not in values else (WRITING,):
+                    for name, step in self.active(self.plan(kind, host=host, found=found, use=use, **said)).items():
+                        yield kind, said, name, step
+
+    def test_every_invocation_rules_out_what_the_reading_leaves_out_on_every_host(self):
+        for host in registry.HOSTS:
+            kinds, seen, wrong = set(), {sentence: set() for sentence in SENTENCES}, {}
+            for kind, said, name, step in self.invocations(host):
+                kinds.add(kind)
+                for sentence, applies in SENTENCES.items():
+                    expected = applies(kind, said, name)
+                    seen[sentence].add(expected)
+                    if step["invoke"].count(sentence) != expected:
+                        wrong.setdefault((kind, name, sentence, expected), []).append((said, step["invoke"]))
+            for (kind, name, sentence, expected), readings in wrong.items():  # One failure for each step, and not for each reading.
+                with self.subTest(host=host, kind=kind, step=name, sentence=sentence):
+                    self.fail(f"{'is not' if expected else 'is'} there for {len(readings)} readings, such as {readings[0]}")
+            with self.subTest(host=host):
+                self.assertEqual(kinds, set(WRITING_TYPES))
+                self.assertEqual(seen, dict.fromkeys(SENTENCES, {True, False}))
+
+    def test_the_rest_of_an_invocation_asks_for_nothing_else_on_every_host(self):
         capabilities = set()
         for host in registry.HOSTS:
-            self.install(*WRITING, host=host)
-            found, owners = self.detect(host), set()
-            for kind, changes, _ in CONTRACT:
-                for name, step in self.active(self.plan(kind, host=host, found=found, **changes)).items():
-                    if step["kind"] not in ("skill", "mode"):
-                        continue
+            owners, rests = set(), set()
+            for *_, step in self.invocations(host):
+                if step["kind"] in ("skill", "mode"):
                     owners.add(step["owner"])
-                    capabilities.add(step["capability"])
-                    left_out, not_mentioned = LEFT_OUT[step["capability"]]
-                    rest = step["invoke"].removesuffix("Return the result in your answer and change no file.")
-                    with self.subTest(host=host, kind=kind, reading=changes, step=name, invoke=step["invoke"]):
-                        for phrase in left_out:
-                            self.assertIn(phrase, rest)
-                            rest = rest.replace(phrase, "")
-                        for work in not_mentioned:
-                            self.assertNotRegex(rest, work)
+                    rests.add((step["capability"], functools.reduce(lambda text, sentence: text.replace(sentence, ""), SENTENCES, step["invoke"])))
+            for capability, rest in rests:
+                capabilities.add(capability)
+                left_out, not_mentioned = LEFT_OUT[capability]
+                with self.subTest(host=host, capability=capability, rest=rest):
+                    for phrase in left_out:
+                        self.assertIn(phrase, rest)
+                        rest = rest.replace(phrase, "")
+                    for work in not_mentioned:
+                        self.assertNotRegex(rest, work)
             with self.subTest(host=host):
                 self.assertEqual(owners, {entry["id"] for entry in registry.query(provider="wstack") if entry["kind"] in ("skill", "mode") and entry["status"][host] in ("available", "degraded")})
         self.assertEqual(capabilities, set(LEFT_OUT))
@@ -338,9 +373,6 @@ class ReplyTests(PlanCase):
         entries = [registry.by_id(f"wstack.paper-writing.{name}") for name in ("response", "response-check", "response-rewrite")]
         self.assertEqual(len({tuple(entry["done_when"]) for entry in entries}), 3)
         self.assertEqual(["existing reply" in entry["inputs"] for entry in entries], [False, True, True])
-
-    def test_the_concern_table_writes_no_reply(self):
-        self.assertIn("concern table only. Write no reply text", self.active(self.build("paper-revision"))["concerns"]["invoke"])
 
 
 # The texts that each skill takes when the user names it, as its upstream describes them: (document, language).

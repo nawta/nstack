@@ -2766,9 +2766,9 @@
       "Report the outcome and evidence."
     ],
     "invoke": {
-      "claude": "Do this check directly from the step brief and report. Leave the manuscript unchanged",
-      "codex": "Do this check directly from the step brief and report. Leave the manuscript unchanged",
-      "cursor": "Do this check directly from the step brief and report. Leave the manuscript unchanged"
+      "claude": "Do this check directly from the step brief and report",
+      "codex": "Do this check directly from the step brief and report",
+      "cursor": "Do this check directly from the step brief and report"
     },
     "status": {
       "claude": "available",
@@ -2879,8 +2879,8 @@
       "Each key claim has evidence, a limit or a recorded gap."
     ],
     "invoke": {
-      "claude": "{skill} Build only the claim ledger from the write mode. Leave the manuscript unchanged.",
-      "codex": "{skill} Build only the claim ledger from the write mode. Leave the manuscript unchanged.",
+      "claude": "{skill} Build only the claim ledger from the write mode.",
+      "codex": "{skill} Build only the claim ledger from the write mode.",
       "cursor": null
     },
     "status": {
@@ -2984,8 +2984,8 @@
       "Each figure in scope is inspected or listed as not inspected."
     ],
     "invoke": {
-      "claude": "{skill} Use the figures mode to inspect the existing figures, tables and captions. Do not run layout.py. Leave the manuscript unchanged.",
-      "codex": "{skill} Use the figures mode to inspect the existing figures, tables and captions. Do not run layout.py. Leave the manuscript unchanged.",
+      "claude": "{skill} Use the figures mode to inspect the existing figures, tables and captions.",
+      "codex": "{skill} Use the figures mode to inspect the existing figures, tables and captions.",
       "cursor": null
     },
     "status": {
@@ -3038,8 +3038,8 @@
       "Findings carry a priority, a location, evidence, a fix and a check."
     ],
     "invoke": {
-      "claude": "{skill} Use the review mode. Do not run layout.py, do not measure the manuscript against the exemplars, and compare it with no other paper: separate steps do that when the user wants it. Leave the manuscript unchanged.",
-      "codex": "{skill} Use the review mode. Do not run layout.py, do not measure the manuscript against the exemplars, and compare it with no other paper: separate steps do that when the user wants it. Leave the manuscript unchanged.",
+      "claude": "{skill} Use the review mode.",
+      "codex": "{skill} Use the review mode.",
       "cursor": null
     },
     "status": {
@@ -3089,8 +3089,8 @@
       "Every agreed concern points to a changed passage."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode for the agreed manuscript changes only. Write no reply to the reviewers and change no figure, table or caption.",
-      "codex": "{skill} Use the revision mode for the agreed manuscript changes only. Write no reply to the reviewers and change no figure, table or caption.",
+      "claude": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption.",
+      "codex": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption.",
       "cursor": null
     },
     "status": {
@@ -3138,8 +3138,8 @@
       "Every reviewer concern has an ID, an action and a status."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode for the concern table only. Write no reply text. Leave the manuscript unchanged.",
-      "codex": "{skill} Use the revision mode for the concern table only. Write no reply text. Leave the manuscript unchanged.",
+      "claude": "{skill} Use the revision mode for the concern table only.",
+      "codex": "{skill} Use the revision mode for the concern table only.",
       "cursor": null
     },
     "status": {
@@ -3187,8 +3187,8 @@
       "Every reviewer concern has a reply."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode to write the reply text from the concern table. Leave the manuscript unchanged.",
-      "codex": "{skill} Use the revision mode to write the reply text from the concern table. Leave the manuscript unchanged.",
+      "claude": "{skill} Use the revision mode to write the reply text from the concern table.",
+      "codex": "{skill} Use the revision mode to write the reply text from the concern table.",
       "cursor": null
     },
     "status": {
@@ -3237,8 +3237,8 @@
       "Every reviewer concern is marked as answered, partly answered or missing in the existing reply."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode to check the user's existing reply against the concern table. Report what to change and write no new reply. Leave the manuscript unchanged.",
-      "codex": "{skill} Use the revision mode to check the user's existing reply against the concern table. Report what to change and write no new reply. Leave the manuscript unchanged.",
+      "claude": "{skill} Use the revision mode to check the user's existing reply against the concern table. Report what to change and write no new reply.",
+      "codex": "{skill} Use the revision mode to check the user's existing reply against the concern table. Report what to change and write no new reply.",
       "cursor": null
     },
     "status": {
@@ -3288,8 +3288,8 @@
       "The rewritten reply still answers every concern that the existing reply answers."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks. Return the new text in your answer and leave the file of the existing reply and the manuscript unchanged.",
-      "codex": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks. Return the new text in your answer and leave the file of the existing reply and the manuscript unchanged.",
+      "claude": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks.",
+      "codex": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks.",
       "cursor": null
     },
     "status": {
@@ -3340,8 +3340,8 @@
       "Scores cover only papers that were read."
     ],
     "invoke": {
-      "claude": "{skill} Use the compare mode against papers the user supplies or can open. Leave the manuscript unchanged.",
-      "codex": "{skill} Use the compare mode against papers the user supplies or can open. Leave the manuscript unchanged.",
+      "claude": "{skill} Use the compare mode against papers the user supplies or can open.",
+      "codex": "{skill} Use the compare mode against papers the user supplies or can open.",
       "cursor": null
     },
     "status": {
@@ -3391,8 +3391,8 @@
       "Prompts, agenda and an empty decision record exist."
     ],
     "invoke": {
-      "claude": "{skill} Use the peer mode to prepare the session. Leave the manuscript unchanged.",
-      "codex": "{skill} Use the peer mode to prepare the session. Leave the manuscript unchanged.",
+      "claude": "{skill} Use the peer mode to prepare the session.",
+      "codex": "{skill} Use the peer mode to prepare the session.",
       "cursor": null
     },
     "status": {
@@ -3854,9 +3854,9 @@
       "Each finding names the passage and the reason."
     ],
     "invoke": {
-      "claude": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text and leave files untouched",
-      "codex": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text and leave files untouched",
-      "cursor": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text and leave files untouched"
+      "claude": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text",
+      "codex": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text",
+      "cursor": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text"
     },
     "status": {
       "claude": "available",

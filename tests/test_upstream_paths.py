@@ -15,6 +15,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from nstack import router
+from tests.writing_fixtures import least
+
 ROOT = Path(__file__).resolve().parents[1]
 ENTRIES = json.loads((ROOT / "registry/skills.json").read_text())
 PINS = json.loads((ROOT / "registry/upstreams.json").read_text())
@@ -77,16 +80,20 @@ class UpstreamPathTests(unittest.TestCase):
             with self.subTest(upstream=name):
                 self.assertEqual(problems(name, checkout), [])
 
-    def test_the_review_names_the_comparisons_that_the_pinned_mode_makes_by_itself(self):
+    def test_an_invocation_rules_out_the_work_that_the_pinned_modes_do_by_themselves(self):
         checkout = os.environ.get(variable("paper-writing"))
         if not checkout:
             self.skipTest("Set " + variable("paper-writing"))
         folder = (Path(checkout) / PINS["paper-writing"]["skill_path"]).parent
-        invoke = next(entry["invoke"]["claude"] for entry in ENTRIES if entry["id"] == "wstack.paper-writing.review")
-        for file, orders, named in (("SKILL.md", 'For a draft PDF run `python3 "$SKILL/scripts/layout.py"', "Do not run layout.py"), ("references/review.md", "(exemplars.md)", "do not measure the manuscript against the exemplars")):
+        plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, "claude", {"type": "paper-revision", "reading": least("paper-revision")})
+        for file, orders, ruled_out in (("SKILL.md", 'For a draft PDF run `python3 "$SKILL/scripts/layout.py"', "Do not run layout.py."),
+                                        ("references/writing.md", "read the paper's field in [What award papers look like](exemplars.md) and set a word budget", "Use no measured conventions of award papers, such as those in exemplars.md."),
+                                        ("references/figures.md", "These lines summarize [What award papers look like](exemplars.md)", "Use no measured conventions of award papers"),
+                                        ("references/review.md", "Use the paper's field in [What award papers look like](exemplars.md) to find what to inspect", "Use no measured conventions of award papers"),
+                                        ("references/revision.md", "Draft a courteous response", "Write no reply to the reviewers.")):
             with self.subTest(file=file):
                 self.assertIn(orders, (folder / file).read_text())
-                self.assertIn(named, invoke)
+                self.assertIn(ruled_out, plan["steps"][0]["invoke"])
 
 
 class WritingUpstreamCheckTests(unittest.TestCase):
