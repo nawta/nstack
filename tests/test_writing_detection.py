@@ -184,6 +184,17 @@ class DetectionTests(WritingCase):
         self.assertIn("prose_polish", report["degraded_capabilities"]["claude"])
         self.assertIn("paper_review", report["degraded_capabilities"]["codex"])
 
+    def test_doctor_and_plan_agree_about_a_missing_python_module(self):
+        self.install("paper-writing")
+        for found in (None, object()):
+            with self.subTest(pymupdf=bool(found)), patch("importlib.util.find_spec", return_value=found):
+                degraded = install.doctor(self.home, self.project)["degraded_capabilities"]["claude"]
+                plan = router.build_plan("x", None, self.detect(), "claude", {"type": "paper-review", "state_root": self.state})
+                layout = next(s for s in plan["steps"] if s["id"] == "layout")
+                self.assertEqual("layout_comparison" in degraded, found is None)
+                self.assertEqual((layout["owner"], layout["status"]), ("wstack.paper-writing.layout", "degraded" if found is None else "available"))
+                self.assertNotIn("latex_preflight", degraded)
+
     def doctor_copy(self, name, host="claude"):
         copy, = install.doctor(self.home, self.project)["providers"][host]["wstack"]["upstreams"][name]["copies"]
         return copy

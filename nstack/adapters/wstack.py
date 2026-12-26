@@ -93,6 +93,12 @@ def missing_file(entry, detail):
     return next((file for file in needed(entry, upstreams()[entry["upstream"]]) if file in absent), None)
 
 
+def missing_module(entry, detail):
+    """The Python module that this entry needs and detection could not import, or None."""
+    module = entry.get("python_module")
+    return module if detail.get("python_modules", {}).get(module) is False else None
+
+
 def revision(copy, upstream):
     """Version and commit of an installed copy, and whether they are the pinned ones. None means that it cannot be told."""
     folder, version, commit = Path(copy["path"]).parent, None, None

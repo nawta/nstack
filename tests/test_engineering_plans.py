@@ -1,7 +1,9 @@
+import tempfile
 import unittest
 from pathlib import Path
 
-from tests.engineering_plans import plans, read
+from nstack import router
+from tests.engineering_plans import TYPES, playbooks, plans, read
 
 RECORDED = Path(__file__).parent / "fixtures/engineering_plans.json"
 
@@ -20,6 +22,20 @@ class EngineeringPlanTests(unittest.TestCase):
                         self.assertIn(new["owner"], ("wstack.paper-writing.review", "builtin.review"))
                         old, new = ({key: step[key] for key in ("capability", "requires", "gates", "stop_before")} for step in (old, new))
                     self.assertEqual(new, old)
+
+    def test_the_flat_form_of_an_availability_record_gives_the_same_plan(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = playbooks(folder)
+            providers = {"gstack": False, "pstack": True, "builtin": True}
+            for kind in TYPES:
+                flat, nested = (router.build_plan("Implement a feature", "engineering", found, "claude", {"type": kind, "state_root": folder})["steps"]
+                                for found in ({**providers, "paths": paths}, {"providers": providers, "paths": paths}))
+                with self.subTest(kind=kind):
+                    self.assertEqual(flat, nested)
+                if kind == "feature":
+                    step = next(s for s in flat if s["id"] == "implement")
+                    self.assertEqual((step["owner"], step["status"]), ("pstack.playbook.feature", "available"))
+                    self.assertIn(paths["pstack.playbook.feature"], step["invoke"])
 
 
 if __name__ == "__main__":

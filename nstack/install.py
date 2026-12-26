@@ -241,5 +241,5 @@ def doctor(home, project_dir=None):
     except (ValueError, OSError) as error:
         cfg = None
         validation = {"valid": False, "reason": str(error)}
-    degraded = {h: sorted({cap for x in registry.skills() if x["status"][h] in ("degraded", "unsupported", "planned") or (x["provider"] in providers[h]["providers"] and not providers[h]["providers"][x["provider"]]) or (x["provider"] == "wstack" and not providers[h]["wstack"]["skills"][x["id"]]) for cap in x["capabilities"]}) for h in providers}
+    degraded = {h: sorted({cap for x in registry.skills() if x["status"][h] in ("degraded", "unsupported", "planned") or (x["provider"] in providers[h]["providers"] and not providers[h]["providers"][x["provider"]]) or (x["provider"] == "wstack" and (not providers[h]["wstack"]["skills"][x["id"]] or wstack.missing_module(x, providers[h]["wstack"]))) for cap in x["capabilities"]}) for h in providers}
     return {"python": sys.version.split()[0], "git": shutil.which("git"), "repo_commit": _commit(), "installed_nstack_skills": manifests, "providers": providers, "gbrain": providers["claude"]["gbrain"], "memory_project_isolation": cfg["memory"]["project_isolation"] if cfg else None, "profile": cfg["profile"] if cfg else None, "config_validation": validation, "degraded_capabilities": degraded}

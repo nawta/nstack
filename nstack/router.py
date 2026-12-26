@@ -52,7 +52,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         availability = registry.detect_availability(project_dir=project_dir, host=host)
     providers = availability.get("providers", availability)
     details = availability if "providers" in availability else {}
-    paths = details.get("paths", {})
+    paths = availability.get("paths", {})
     def absent(skill):
         """Why detection did not find this entry, or None when it did."""
         provider = skill["provider"]
@@ -140,8 +140,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             for skill in passed_over:
                 if absent(skill) and problem(skill) == absent(skill):
                     missing.setdefault(skill["upstream"], []).append(raw["id"])
-            module = chosen.get("python_module") if chosen else None
-            if module and details.get("wstack", {}).get("python_modules", {}).get(module) is False:
+            module = wstack.missing_module(chosen, details.get("wstack", {})) if chosen else None
+            if module:
                 status = "degraded"
                 notes.append(f"{chosen['id']} needs {module}, which {sys.executable} cannot import ({chosen['module_install']}); if it stays missing, report the check as unavailable")
             if chosen and "upstream" in chosen and chosen["status"][host] == "degraded":
