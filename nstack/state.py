@@ -16,6 +16,14 @@ def _redact(value):
     return redact(value)
 
 
+# What `state set` and `state append` write. Every other field changes only through its own command, because the plan,
+# the approvals, the step statuses and the records of a task decide what may happen next.
+NOTES = ("requirements", "constraints", "acceptance_criteria", "design_decisions", "remaining_tasks")
+# Evidence is only appended, so that a record that closed a step stays.
+EVIDENCE = ("modified_files", "test_results", "review_findings")
+REPLACED = "This task was replaced by a later plan of the same request and cannot run again"
+
+
 class EvidenceError(ValueError):
     pass
 
@@ -89,7 +97,7 @@ def create(plan, request, parent=None, parent_step=None, root=None):
     task_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     timestamp = now()
     steps = plan["steps"]
-    state = {"task_id":task_id,"task_type":plan["task_type"],"user_intent":request,"requirements":[],"constraints":[],"acceptance_criteria":[],"current_phase":"planned","selected_skills":steps,"reading":plan.get("reading"),"design_decisions":[],"modified_files":[],"test_results":[],"review_findings":[],"experiment_results":[],"known_failures":[],"failures_since_reopen":{},"block_reason":None,"remaining_tasks":[],"unverified_done":[],"resource_budget":{"limits":{},"used":{},"unmeasured":[]},"approvals":{},"orchestrator_depth":parent["orchestrator_depth"]+1 if parent else 0,"parent_task":parent["task_id"] if parent else None,"parent_step":parent_step,"status":"active","created_at":timestamp,"updated_at":timestamp,"profile":plan["profile"],"host":plan["host"],"step_status":{s["id"]:"skipped" if s["status"]=="skipped" else "blocked" if s["status"]=="blocked" else "pending" for s in steps}}
+    state = {"task_id":task_id,"task_type":plan["task_type"],"user_intent":request,"requirements":[],"constraints":[],"acceptance_criteria":[],"current_phase":"planned","selected_skills":steps,"reading":plan.get("reading"),"supersedes":plan.get("supersedes"),"design_decisions":[],"modified_files":[],"test_results":[],"review_findings":[],"experiment_results":[],"known_failures":[],"failures_since_reopen":{},"block_reason":None,"remaining_tasks":[],"unverified_done":[],"resource_budget":{"limits":{},"used":{},"unmeasured":[]},"approvals":{},"orchestrator_depth":parent["orchestrator_depth"]+1 if parent else 0,"parent_task":parent["task_id"] if parent else None,"parent_step":parent_step,"status":"active","created_at":timestamp,"updated_at":timestamp,"profile":plan["profile"],"host":plan["host"],"step_status":{s["id"]:"skipped" if s["status"]=="skipped" else "blocked" if s["status"]=="blocked" else "pending" for s in steps}}
     with locked(task_id, root) as directory:
         (directory / "checkpoints").mkdir(exist_ok=True)
         _write(directory,state)
@@ -114,15 +122,22 @@ def dotted_get(state, path):
     return value
 
 
-def _blank(value):
-    """True for null, an empty string, and a list or object that holds nothing else."""
-    if isinstance(value, (list, dict)): return all(map(_blank, value.values() if isinstance(value, dict) else value))
-    return value is None or isinstance(value, str) and not value.strip()
+def _has_content(value, named=False):
+    """Whether a finding says something. A number, true and false do so only under a key, as in {"issues": 0}."""
+    if isinstance(value, str): return bool(value.strip())
+    if isinstance(value, list): return any(_has_content(item, named) for item in value)
+    if isinstance(value, dict): return any(key.strip() and _has_content(item, True) for key, item in value.items())
+    return named and value is not None
 
 
 def dotted_update(task_id, path, value, append=False, root=None, step=None):
+    if not (path.split(".")[0] in NOTES or append and path in EVIDENCE):
+        raise policy.PolicyConflict(f"state {'append' if append else 'set'} does not write {path}. state set takes {', '.join(NOTES)}, and state append takes these and {', '.join(EVIDENCE)}. The plan, the approvals and the step statuses change only through plan, approve and step")
+    if path == "review_findings" and not _has_content(value):
+        raise EvidenceError("A finding is a text, or an object or list with content. If nothing was found, say what was checked and that no issues were found")
+    if path == "modified_files" and not (isinstance(value, str) and value.strip()):
+        raise EvidenceError("A changed file is a path. Append each file on its own")
     event_data = {"path": path}
-    if append and _blank(value): event_data["blank"] = True
     def change(state):
         if append:
             running = [key for key, status in state["step_status"].items() if status == "running"]
@@ -159,8 +174,11 @@ def checkpoint(task_id, label=None, root=None):
 def step_transition(task_id, action, step, note=None, root=None, no_changes=False, unverified=False, force=False):
     if action not in ("start","done","fail","skip"):
         raise ValueError(f"Unknown step action: {action}")
+    if (force or no_changes or unverified) and not (note or "").strip():
+        raise EvidenceError("--force, --no-changes and --unverified need --note with the reason")
     def change(state):
         if step not in state["step_status"]: raise ValueError(f"Unknown step: {step}")
+        if state.get("superseded"): raise policy.PolicyConflict(REPLACED)
         if state["status"] != "active": raise ValueError("Task is blocked or closed; run nstack reopen TASK --reason R")
         current = state["step_status"][step]
         allowed = {"start": ("pending", "failed"), "done": ("running",), "fail": ("running",), "skip": ("pending", "failed")}
@@ -169,20 +187,15 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         if action in ("start", "done"): policy.require_user(state, selected)
         if action == "start":
             unmet = _unmet(state, step)
-            if unmet and not (force and note): raise StepDependencyError(f"Step {step} requires completed steps: {', '.join(unmet)}; or use --force --note")
+            if unmet and not force: raise StepDependencyError(f"Step {step} requires completed steps: {', '.join(unmet)}; or use --force --note")
         if action == "done":
-            if (no_changes or unverified) and not note:
-                raise EvidenceError("--no-changes and --unverified require --note <why>")
             needed = set(selected.get("evidence", registry.capabilities().get(selected.get("capability"), {}).get("evidence", [])))
             if not unverified and not no_changes:
                 history = events(task_id, root)
                 start = max(i for i, event in enumerate(history) if event["type"] == "step_start" and event["step"] == step)
-                records = [e["data"] for e in history[start + 1:] if e["type"] == "state_append" and e.get("step") == step and e["data"].get("path") in needed]
-                # Only the steps of writing plans carry their own evidence list.
-                counted = [record for record in records if not ("evidence" in selected and record.get("blank"))]
-                if needed and not counted:
-                    hint = "; an empty value is not evidence, so if nothing was found, record what was checked and that no issues were found" if records else ""
-                    raise EvidenceError(f"Step {step} needs evidence after step start: append {' or '.join(sorted(needed))}; or use --unverified --note <why>{hint}")
+                fields = {e["data"].get("path") for e in history[start + 1:] if e["type"] == "state_append" and e.get("step") == step}
+                if needed and not fields.intersection(needed):
+                    raise EvidenceError(f"Step {step} needs evidence after step start: append {' or '.join(sorted(needed))}; or use --unverified --note <why>")
             if no_changes and "modified_files" not in needed:
                 raise EvidenceError("--no-changes applies only to steps that edit files")
             if unverified: state.setdefault("unverified_done", []).append({"step": step, "note": note, "at": now()})
@@ -221,18 +234,21 @@ def events(task_id,root=None):
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
-def prerequisites(steps, skipped, step):
-    """The steps that must be done before this one. A skipped step passes its own requirements on."""
+def prerequisites(steps, step):
+    """Every step that has to be over before this one, also behind a step that was skipped or forced."""
     requires = {s["id"]: s.get("requires", []) for s in steps}
     found = list(requires[step])
-    for name in found:  # The list grows while it is read, which covers a skipped step behind another one.
-        if name in skipped: found.extend(x for x in requires[name] if x not in found)
-    return [name for name in found if name not in skipped]
+    for name in found:  # The list grows while it is read.
+        found.extend(x for x in requires.get(name, []) if x not in found)
+    return found
+
+
+def over(state):
+    return {name for name, status in state["step_status"].items() if status in ("done", "skipped")}
 
 
 def _unmet(state, step):
-    skipped = {name for name, status in state["step_status"].items() if status == "skipped"}
-    return [name for name in prerequisites(state["selected_skills"], skipped, step) if state["step_status"].get(name) != "done"]
+    return [name for name in prerequisites(state["selected_skills"], step) if name not in over(state)]
 
 
 def next_step(state):
@@ -265,9 +281,21 @@ def close(task_id,reason,root=None):
     return mutate(task_id,lambda s:s.update(status="closed",block_reason=None),"closed",data={"reason":reason},root=root)
 
 
+def supersede(task_id, root=None):
+    """Close a task for good, because a corrected plan takes its place."""
+    return mutate(task_id,lambda s:s.update(status="closed",block_reason=None,superseded=True),"superseded",root=root)
+
+
+def planned_before(plan, request, root=None):
+    """Tasks for the same request that can still run, when this plan or theirs is a writing plan."""
+    tasks = [get(x["task_id"], root) for x in list_tasks(root=root) if x["status"] in ("active", "blocked")]
+    return [s["task_id"] for s in tasks if s["user_intent"] == _redact(request) and (plan.get("reading") or s.get("reading")) and set(s["step_status"]) - over(s)]
+
+
 def reopen(task_id, reason, root=None):
     if not reason: raise ValueError("reopen requires --reason")
     def change(s):
+        if s.get("superseded"): raise policy.PolicyConflict(REPLACED)
         if s["status"] not in ("blocked", "closed"): raise ValueError("Task is already active")
         s["status"] = "active"
         s["block_reason"] = None

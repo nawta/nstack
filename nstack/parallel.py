@@ -26,12 +26,11 @@ def _overlap(left, right):
 
 
 def waves(task, files_json=None):
-    steps = state.get(task)["selected_skills"]
+    item = state.get(task); steps = item["selected_skills"]
     mapping = json.loads(Path(files_json).read_text()) if files_json else {}
-    skipped = {s["id"] for s in steps if s["status"] == "skipped"}
-    ids = [s["id"] for s in steps if s["id"] not in skipped]
-    deps = {name: set(state.prerequisites(steps, skipped, name)) & set(ids) for name in ids}
-    if any(x not in ids for x in mapping): raise ValueError("Unknown step in files mapping")
+    ids = [s["id"] for s in steps if s["id"] not in state.over(item)]
+    deps = {name: set(state.prerequisites(steps, name)) for name in ids}
+    if any(x not in item["step_status"] for x in mapping): raise ValueError("Unknown step in files mapping")
     result = []; remaining = set(ids)
     cap = config.load()["execution"]["max_parallel_agents"]
     if cap < 1: raise ValueError("max_parallel_agents must be positive")

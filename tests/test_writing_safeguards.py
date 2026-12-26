@@ -1,9 +1,10 @@
 """Consent, step order and evidence of writing tasks when a host leaves the usual path."""
+import json
 import unittest
 
 from nstack import parallel, router, state
 from nstack.classify import WRITING_TYPES
-from tests.writing_fixtures import WRITING, WritingCase
+from tests.writing_fixtures import WRITING, WritingCase, least
 
 
 class SafeguardCase(WritingCase):
@@ -170,10 +171,80 @@ class OrderTests(SafeguardCase):
                 with self.subTest(kind=kind, skipped=skipped):
                     self.assertEqual(offered, [x for x in order if x != skipped])
 
-    def test_parallel_waves_pass_requirements_on_too(self):
-        plan = {"task_type": "x", "profile": "engineering", "host": "claude", "steps": [
-            {"id": "a", "status": "available", "requires": []}, {"id": "b", "status": "skipped", "requires": ["a"]}, {"id": "c", "status": "available", "requires": ["b"]}]}
-        self.assertEqual(parallel.waves(state.create(plan, "x")["task_id"])["waves"], [["a"], ["c"]])
+    def test_parallel_waves_follow_the_live_statuses(self):
+        task = self.task("paper-draft", text="edit")
+        waves = lambda: parallel.waves(task)["waves"]
+        self.assertEqual(waves(), [["rubric"], ["claims"], ["draft"], ["preflight"]])
+        self.assertEqual(self.cli("step", "skip", task, "claims")[0], 0)
+        self.assertEqual(waves(), [["rubric"], ["draft"], ["preflight"]])
+        state.step_transition(task, "start", "rubric")
+        self.assertEqual(waves(), [["rubric"], ["draft"], ["preflight"]])
+        state.step_transition(task, "done", "rubric", "test", unverified=True)
+        self.assertEqual(waves(), [["draft"], ["preflight"]])
+
+    def test_a_note_has_to_say_something(self):
+        for note in ((), ("--note", ""), ("--note", " \t")):
+            with self.subTest(note=note):
+                task = self.task("prose-polish", text="edit")
+                self.assertEqual(self.cli("step", "start", task, "polish", "--force", *note)[0], 2)
+                self.assertEqual(self.status(task, "polish"), "pending")
+                self.assertEqual(self.cli("step", "start", task, "polish")[0], 0)
+                for option in ("--no-changes", "--unverified"):
+                    self.assertEqual(self.cli("step", "done", task, "polish", option, *note)[0], 2)
+                self.assertEqual(self.status(task, "polish"), "running")
+                self.assertEqual(self.cli("step", "done", task, "polish", "--no-changes", "--note", "text returned in chat")[0], 0)
+
+    def test_forcing_a_step_does_not_waive_its_prerequisites_for_the_steps_after_it(self):
+        task = self.task("paper-draft", text="edit")
+        self.assertEqual(self.cli("step", "start", task, "draft", "--force", "--note", "the user has the claims")[0], 0)
+        self.assertEqual(self.cli("step", "done", task, "draft", "--no-changes", "--note", "text returned in chat")[0], 0)
+        code, error = self.cli("step", "start", task, "preflight")
+        self.assertEqual(code, 2)
+        self.assertIn("requires completed steps: claims, rubric;", error)
+        self.assertEqual(state.summary(task)["next_step"], "rubric")
+        for step in ("rubric", "claims"):
+            self.assertEqual(self.cli("step", "skip", task, step)[0], 0)
+        self.assertEqual(self.cli("step", "start", task, "preflight")[0], 0)
+
+
+class HostFieldTests(SafeguardCase):
+    """`state set` and `state append` reach only what the host is meant to write."""
+
+    def setUp(self):
+        super().setUp()
+        self.install(*WRITING)
+        self.paid = self.task("prose-polish", text="edit", document="paper", language="en")
+
+    def test_the_plan_the_approvals_and_the_statuses_cannot_be_written(self):
+        before = state.get(self.paid)
+        for path, value in (("selected_skills", "[]"), ("selected_skills.0.gates", "[]"), ("selected_skills.0.requires", "[]"), ("selected_skills.0.side_effects", '["edits_files"]'), ("approvals", '{"paid_api": {"by": "user"}}'),
+                            ("approvals.paid_api", '{"by": "user"}'), ("step_status.polish", '"done"'), ("status", '"active"'), ("reading.text", '"edit"'), ("superseded", "false"), ("memory_candidates", "[]"), ("experiment_results", "[]"),
+                            ("resource_budget.limits", "{}"), ("known_failures", "[]"), ("nothing_like_it", "1"), ("", "1")):
+            for action in ("set", "append"):
+                with self.subTest(action=action, path=path):
+                    code, error = self.cli("state", action, self.paid, path, value)
+                    self.assertEqual(code, 2)
+                    self.assertIn("change only through plan, approve and step", error)
+        self.assertEqual(state.get(self.paid), before)
+        self.assertEqual(self.cli("gate", "check", self.paid, "polish")[0], 3)
+        state.mutate(self.paid, lambda s: s.update(status="active", block_reason=None))
+        self.assertEqual(self.cli("step", "start", self.paid, "polish")[0], 3)
+
+    def test_the_notes_of_the_host_can_be_written(self):
+        for field in ("requirements", "constraints", "acceptance_criteria", "design_decisions", "remaining_tasks"):
+            with self.subTest(field=field):
+                self.assertEqual(self.cli("state", "set", self.paid, field, '["one"]')[0], 0)
+                self.assertEqual(self.cli("state", "append", self.paid, field, '"two"')[0], 0)
+                self.assertEqual(self.cli("state", "set", self.paid, f"{field}.0", '"first"')[0], 0)
+                self.assertEqual(state.get(self.paid)[field], ["first", "two"])
+
+    def test_evidence_is_only_appended(self):
+        for field, value in (("review_findings", '"checked"'), ("modified_files", '"main.tex"'), ("test_results", '"3 passed"')):
+            with self.subTest(field=field):
+                self.assertEqual(self.cli("state", "append", self.paid, field, value)[0], 0)
+                for action, path, other in (("set", field, "[]"), ("set", f"{field}.0", '"x"'), ("append", f"{field}.0", '"x"')):
+                    self.assertEqual(self.cli("state", action, self.paid, path, other)[0], 2)
+                self.assertEqual(state.get(self.paid)[field], [json.loads(value)])
 
 
 class EvidenceTests(SafeguardCase):
@@ -182,35 +253,51 @@ class EvidenceTests(SafeguardCase):
         state.step_transition(task, "start", step, "test", force=True)
         return task
 
-    def test_empty_values_do_not_close_a_writing_step(self):
-        for kind, step, field, changes in (("paper-review", "figures", "review_findings", {}),
-                                           ("prose-polish", "polish", "modified_files", {"text": "edit"})):
-            for value in ("null", '""', '"  "', "[]", "{}", "[null]", '{"findings": []}'):
+    def test_a_value_without_content_is_no_evidence(self):
+        for kind, step, field, changes, empty in (
+            ("paper-review", "figures", "review_findings", {}, ("[0]", "[false]", '{"findings": []}', '{"findings": null}', '{"": "x"}')),
+            ("prose-polish", "polish", "modified_files", {"text": "edit"}, ("1", '["main.tex"]', '{"path": "main.tex"}')),
+        ):
+            for value in ("null", "false", "true", "0", '""', '"  "', "[]", "{}", "[null]", *empty):
                 with self.subTest(step=step, value=value):
                     task = self.running(kind, step, **changes)
-                    self.assertEqual(self.cli("state", "append", task, field, value)[0], 0)
-                    code, error = self.cli("step", "done", task, step)
-                    self.assertEqual(code, 2)
-                    self.assertIn("an empty value is not evidence", error)
+                    self.assertEqual(self.cli("state", "append", task, field, value)[0], 2)
+                    self.assertEqual(state.get(task)[field], [])
+                    self.assertEqual(self.cli("step", "done", task, step)[0], 2)
                     self.assertEqual(self.status(task, step), "running")
 
     def test_a_negative_finding_closes_a_report(self):
-        for value in ('"no issues found"', '{"figures_checked": 4, "issues": []}', "0", "false"):
+        for value in ('"no issues found"', '{"figures_checked": 4, "issues": []}', '{"issues": 0}', '["Figure 1: legible"]', '{"legible": false}'):
             with self.subTest(value=value):
                 task = self.running("paper-review", "figures")
-                self.cli("state", "append", task, "review_findings", value)
+                self.assertEqual(self.cli("state", "append", task, "review_findings", value)[0], 0)
                 self.assertEqual(self.cli("step", "done", task, "figures")[0], 0)
 
-    def test_an_empty_value_next_to_a_finding_does_no_harm(self):
-        task = self.running("paper-review", "figures")
-        for value in ("null", '"no issues found"', "{}"):
-            self.cli("state", "append", task, "review_findings", value)
-        self.assertEqual(self.cli("step", "done", task, "figures")[0], 0)
+    def test_evidence_counts_only_for_the_attempt_and_the_step_that_it_was_recorded_in(self):
+        task = self.running("paper-review", "rubric")
+        self.assertEqual(self.cli("state", "append", task, "review_findings", '"field: hci"')[0], 0)
+        self.assertEqual(self.cli("step", "fail", task, "rubric", "--note", "wrong venue")[0], 0)
+        self.assertEqual(self.cli("step", "start", task, "rubric")[0], 0)
+        self.assertEqual(self.cli("step", "done", task, "rubric")[0], 2)
+        self.assertEqual(self.cli("state", "append", task, "review_findings", '"field: nlp"')[0], 0)
+        self.assertEqual(self.cli("step", "done", task, "rubric")[0], 0)
+        self.assertEqual(self.cli("step", "start", task, "claims")[0], 0)
+        self.assertEqual(self.cli("step", "done", task, "claims")[0], 2)
+
+    def test_an_edit_needs_a_file_and_a_proposal_needs_a_finding(self):
+        for changes, wrong, right in (({"text": "edit"}, ("review_findings", '"checked"'), ("modified_files", '"abstract.tex"')), ({}, ("modified_files", '"abstract.tex"'), ("review_findings", '{"proposed": "..."}'))):
+            with self.subTest(reading=changes):
+                task = self.running("prose-polish", "polish", **changes)
+                self.assertEqual(self.cli("state", "append", task, *wrong)[0], 0)
+                self.assertEqual(self.cli("step", "done", task, "polish")[0], 2)
+                # Only a step that may edit can say that it changed nothing.
+                if not changes:
+                    self.assertEqual(self.cli("step", "done", task, "polish", "--no-changes", "--note", "nothing to change")[0], 2)
+                self.assertEqual(self.cli("state", "append", task, *right)[0], 0)
+                self.assertEqual(self.cli("step", "done", task, "polish")[0], 0)
 
     def test_unverified_with_a_note_still_closes_a_report(self):
         task = self.running("paper-review", "figures")
-        self.cli("state", "append", task, "review_findings", "null")
-        self.assertEqual(self.cli("step", "done", task, "figures", "--unverified")[0], 2)
         self.assertEqual(self.cli("step", "done", task, "figures", "--unverified", "--note", "no PDF")[0], 0)
         self.assertEqual(state.summary(task)["unverified_done"][0]["note"], "no PDF")
 
@@ -220,6 +307,71 @@ class EvidenceTests(SafeguardCase):
         self.assertEqual(self.cli("step", "done", task, "verify")[0], 2)
         self.cli("state", "append", task, "test_results", "null")
         self.assertEqual(self.cli("step", "done", task, "verify")[0], 0)
+
+
+class ReplanTests(SafeguardCase):
+    """A corrected plan takes the place of the wrong one."""
+
+    REQUEST = "Polish the letter"
+
+    def save(self, *options, kind="prose-polish", request=REQUEST, **changes):
+        reading = ("--reading", json.dumps(least(kind, **changes))) if kind in WRITING_TYPES else ()
+        code, out, error = WritingCase.cli(self, "plan", request, "--type", kind, *reading, *options, "--json")
+        return code, json.loads(out).get("task_id") if out else None, error
+
+    def test_the_same_request_is_not_saved_twice_while_the_first_task_can_run(self):
+        _, first, _ = self.save(text="edit")
+        code, task, error = self.save()
+        self.assertEqual((code, task), (2, None))
+        self.assertIn(f"Add --supersedes {first} ", error)
+        self.assertEqual([x["task_id"] for x in state.list_tasks()], [first])
+        # A correction can also change the type, in both directions.
+        self.assertEqual(self.save(kind="paper-draft")[0], 2)
+        self.assertEqual(self.save(kind="feature")[0], 2)
+        self.assertEqual(self.save("--no-save")[0], 0)
+        self.assertEqual(self.save(request="Polish the other letter")[0], 0)
+
+    def test_a_superseded_task_cannot_run_again(self):
+        self.install(*WRITING)
+        _, wrong, _ = self.save(text="edit", language="ja", use=["yomiyasu"])
+        code, right, _ = self.save("--supersedes", wrong, language="ja", refuse=["yomiyasu"])
+        self.assertEqual((code, state.get(right)["supersedes"]), (0, wrong))
+        step, = state.get(right)["selected_skills"]
+        self.assertEqual((step["owner"], step["side_effects"]), ("builtin.write", []))
+        self.assertEqual((state.get(wrong)["status"], state.summary(wrong)["next_step"]), ("closed", None))
+        for command in (("step", "start", wrong, "polish"), ("step", "start", wrong, "polish", "--force", "--note", "x"), ("step", "skip", wrong, "polish"), ("reopen", wrong, "--reason", "x")):
+            with self.subTest(command=command[:2]):
+                code, error = self.cli(*command)
+                self.assertEqual(code, 2)
+                self.assertIn("replaced by a later plan", error)
+        self.assertEqual(self.status(wrong, "polish"), "pending")
+        self.assertEqual(self.cli("step", "start", right, "polish")[0], 0)
+
+    def test_a_refused_plan_leaves_the_old_task_alone(self):
+        _, first, _ = self.save()
+        self.assertEqual(self.save("--supersedes", first, text="maybe")[0], 1)
+        self.assertEqual(self.save("--supersedes", "20260101-000000-abcdef")[0], 1)
+        self.assertEqual(self.save("--supersedes", first, "--no-save")[0], 0)
+        self.assertEqual(state.get(first)["status"], "active")
+        self.assertEqual([x["task_id"] for x in state.list_tasks()], [first])
+
+    def test_a_task_that_is_over_is_not_in_the_way(self):
+        for finish in (lambda task: state.close(task, "sent"), lambda task: state.step_transition(task, "skip", "polish")):
+            _, first, _ = self.save()
+            finish(first)
+        self.assertEqual(self.save()[0], 0)
+
+    def test_two_tasks_of_the_older_types_can_share_a_request(self):
+        for _ in range(2):
+            self.assertEqual(self.save(kind="feature")[0], 0)
+
+    def test_a_child_task_is_replaced_under_the_same_parent(self):
+        parent = self.engineering()
+        _, first, _ = self.save("--child-of", parent, "--step", "implement")
+        self.assertEqual(self.save("--child-of", parent, "--step", "implement", "--supersedes", parent)[0], 1)
+        code, second, error = self.save("--child-of", parent, "--step", "implement", "--supersedes", first)
+        self.assertEqual((code, error), (0, ""))
+        self.assertEqual((state.get(first)["status"], state.get(second)["parent_task"]), ("closed", parent))
 
 
 if __name__ == "__main__":
