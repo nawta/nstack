@@ -94,11 +94,13 @@ owner = "rstack.reproducibility-check"
 [[steps]]
 id = "paper_review"
 capability = "paper_review"
+fallback = ["builtin.review"]
 requires = ["reproducibility"]
 stop_before = []
 gates = []
-done_when = ["Every result that the manuscript reports was compared with the results recorded for this task (nstack research summary, trials.jsonl and repro.json). A number that the records do not contain is a P0 finding."]
-brief = "Review the manuscript against the recorded experiments of this task."
+done_when = ["Report outcome with evidence."]
+brief = "Complete paper_review and report evidence."
+owner = "rstack.paper-review"
 when = "paper"
 [[steps]]
 id = "retro"

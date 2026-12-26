@@ -454,3 +454,4 @@ research|Research how to implement customer reviews
 investigation|Explain how GitHub assigns reviewers
 review-only|Review the latest GitHub PR reviews
 autonomous|Monitor customer reviews overnight
+research|Run experiments on the paper. Do not use paper-writing.

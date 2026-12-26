@@ -1,29 +1,29 @@
+import json
 import unittest
 
-from nstack import registry, router
-from tests.writing_fixtures import WritingCase
+from nstack import router
+from tests.writing_fixtures import WRITING, WritingCase
 
 
 class ResearchPaperReviewTests(WritingCase):
-    REQUEST = "この研究アイデアの新規性を確認して、実験計画を立て、実装し、論文にまとめて"
+    """A research plan is the one of the last version without writing skills, whatever is installed."""
 
-    def review(self):
-        plan = router.build_plan(self.REQUEST, "research", self.detect(), "claude", {"state_root": self.state})
-        self.assertEqual(plan["task_type"], "research")
-        return next(s for s in plan["steps"] if s["id"] == "paper_review"), plan
+    REQUESTS = ("この研究アイデアの新規性を確認して、実験計画を立て、実装し、論文にまとめて", "Run experiments on the paper. Do not use paper-writing.")
 
-    def test_uses_paper_writing_when_installed_and_builtin_when_not(self):
-        step, plan = self.review()
-        self.assertEqual((step["owner"], step["status"]), ("builtin.review", "degraded"))
-        self.assertEqual(plan["missing_skills"][0]["steps"], ["paper_review"])
-        self.install("paper-writing")
-        step, plan = self.review()
-        self.assertEqual((step["owner"], step["status"], step["side_effects"]), ("wstack.paper-writing.review", "available", []))
-        self.assertNotIn("missing_skills", plan)
-        self.assertTrue(any("results recorded for this task" in line for line in step["done_when"]))
+    def plans(self):
+        return [router.build_plan(request, "research", self.detect(), "claude", {"state_root": self.state}) for request in self.REQUESTS]
 
-    def test_placeholder_is_gone(self):
-        self.assertIsNone(registry.by_id("rstack.paper-review"))
+    def test_an_installed_writing_skill_changes_nothing_in_a_research_plan(self):
+        before = self.plans()
+        self.install(*WRITING)
+        self.assertEqual(self.plans(), before)
+        for plan in before:
+            with self.subTest(request=plan["classification"]):
+                self.assertEqual(plan["task_type"], "research")
+                review = self.step(plan, "paper_review")
+                self.assertEqual((review["owner"], review["status"]), ("builtin.review", "degraded"))
+                self.assertIn("paper_review: planned skill replaced by builtin.review; result requires manual verification", plan["warnings"])
+                self.assertNotIn("wstack", json.dumps(plan))
 
 
 if __name__ == "__main__":

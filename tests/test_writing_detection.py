@@ -184,9 +184,9 @@ class DetectionTests(WritingCase):
         self.assertTrue(report["providers"]["claude"]["wstack"]["upstreams"]["paper-writing"]["installed"])
         codex = report["providers"]["codex"]["wstack"]["upstreams"]["paper-writing"]
         self.assertIn("tools/install.py --target codex", codex["install"])
-        self.assertNotIn("paper_review", report["degraded_capabilities"]["claude"])
+        self.assertNotIn("manuscript_review", report["degraded_capabilities"]["claude"])
         self.assertIn("prose_polish", report["degraded_capabilities"]["claude"])
-        self.assertIn("paper_review", report["degraded_capabilities"]["codex"])
+        self.assertIn("manuscript_review", report["degraded_capabilities"]["codex"])
 
     def test_doctor_and_plan_agree_about_a_missing_python_module(self):
         self.install("paper-writing")
@@ -266,7 +266,7 @@ class RegistryValidationTests(unittest.TestCase):
         reason = "does not declare this capability"
         self.broken("capabilities", lambda c: c["figure_audit"]["owners"].__setitem__(0, "wstack.paper-writing.peer"), reason)
         self.broken("capabilities", lambda c: c["verification"]["owners"].append("builtin.write"), reason)
-        self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.review")["capabilities"].remove("paper_review"), reason)
+        self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.review")["capabilities"].remove("manuscript_review"), reason)
 
     def test_the_evidence_must_fit_a_report_or_an_edit(self):
         for capability, evidence in (("figure_audit", ["modified_files"]), ("figure_audit", ["review_findings", "modified_files"]), ("figure_audit", []), ("prose_polish", ["review_findings"])):

@@ -3,7 +3,7 @@ import unittest
 
 from nstack import router
 from nstack.classify import classify
-from tests.engineering_plans import FIXTURES, TYPES, playbooks, plans, read, rules, unforced
+from tests.engineering_plans import FIXTURES, SETUPS, TYPES, playbooks, plans, read, rules, unforced
 
 
 class EngineeringPlanTests(unittest.TestCase):
@@ -12,31 +12,23 @@ class EngineeringPlanTests(unittest.TestCase):
     def setUp(self):
         self.rules, self.by_type, self.by_request = read((FIXTURES / "engineering_plans.json").read_text(encoding="utf-8"))
 
-    def compare(self, before, now):
-        for old, new in zip(before, now, strict=True):
-            if old["id"] == "paper_review":
-                # The one intended change: the planned skill rstack.paper-review gave way to the writing skills.
-                self.assertIn(new["owner"], ("wstack.paper-writing.review", "builtin.review"))
-                old, new = ({"skipped": step["status"] == "skipped", **{key: step[key] for key in ("capability", "requires", "gates", "stop_before")}} for step in (old, new))
-            self.assertEqual(new, old)
-
-    def test_each_step_is_the_one_planned_before_the_writing_skills_existed(self):
+    def test_the_plan_of_each_type_is_the_one_of_that_version_in_every_field(self):
         now = plans()
         self.assertEqual(list(self.by_type), list(now))
-        for name, steps in self.by_type.items():
+        for name, plan in self.by_type.items():
             with self.subTest(plan=name):
-                self.compare(steps, now[name])
+                self.assertEqual(now[name], plan)
 
     def test_the_rules_that_choose_a_type_are_those_of_that_version(self):
         self.assertEqual(rules(), self.rules)
 
-    def test_a_request_without_a_type_gets_the_type_the_confidence_and_the_plan_of_that_version(self):
+    def test_the_plan_of_a_request_without_a_type_is_the_one_of_that_version_in_every_field(self):
         now = unforced()
         self.assertEqual(list(self.by_request), list(now), "record the fixture again after adding a request")
-        for request, (kind, confidence, steps) in self.by_request.items():
-            with self.subTest(request=request):
-                self.assertEqual(now[request][:2], (kind, confidence))
-                self.compare(steps, now[request][2])
+        for request, recorded in self.by_request.items():
+            for setup, before, after in zip(SETUPS, recorded, now[request], strict=True):
+                with self.subTest(request=request, setup=setup):
+                    self.assertEqual(after, before)
 
     def test_the_hint_names_the_writing_types(self):
         for request, kinds in {

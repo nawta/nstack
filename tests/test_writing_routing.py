@@ -176,7 +176,7 @@ class CriteriaTests(WritingCase):
         needed = {"claim_evidence": ("evidence", "condition", "comparison", "limitation", "gap"),
                   "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Word hints are suggestions, not defects", "unavailable"),
                   "layout_comparison": ("confirmed on the page", "PyMuPDF", "unavailable"),
-                  "paper_review": ("P0", "P1", "P2", "The manuscript is unchanged."),
+                  "manuscript_review": ("P0", "P1", "P2", "The manuscript is unchanged."),
                   "field_rubric": ("weights", "five axes", "unverified")}
         for capability, phrases in needed.items():
             text = " ".join(registry.capabilities()[capability]["done_when"])

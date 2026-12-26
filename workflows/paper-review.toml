@@ -33,7 +33,7 @@ brief = "Compare the presentation with papers of the same kind that the user sup
 when = {compare = ["yes"]}
 [[steps]]
 id = "review"
-capability = "paper_review"
+capability = "manuscript_review"
 requires = ["claims", "preflight", "layout", "figures", "compare"]
 brief = "Review the manuscript against the field criteria. Merge the findings of the earlier steps, remove duplicates and rank them."
 [[steps]]
