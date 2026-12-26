@@ -77,7 +77,7 @@ def check_child(plan, parent, step):
 def _allows(above, child):
     """Whether a parent step may itself make the edit of this writing step."""
     if "side_effects" in above:
-        return "edits_files" in above["side_effects"] and above["capability"] == child["capability"] and above["grant"] in ("rebuild", child["grant"])
+        return above["capability"] == child["capability"] and above["grant"] in ("rebuild", child["grant"])
     owner = registry.by_id(above.get("owner"))
     return bool(owner and not owner["read_only"])
 

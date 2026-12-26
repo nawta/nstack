@@ -17,8 +17,8 @@ RESTRICTING = (
     "Everything except the abstract may change.", "At most 200 words.",
     # Approval, deferral and amounts.
     "Changes require my approval.", "Edit it once I sign off.", "Show me the diff first.", "Check with my advisor.", "Edit the file later.", "Hold the edits.", "Put it on hold.", "Wait for the camera-ready.",
-    "Max 100 words.", "Between 100 and 150 words.", "Two pages.", "A 200-word abstract.", "Fewer than three figures.", "Show it in chat.",
-    "ファイルの更新は保留。", "更新は後で。", "編集は明日まで待って。", "先に見せて。", "確認が取れてから直して。", "了承を得てから直して。", "100字まで。", "一ページに収めて。", "最大300語。", "五行程度。", "半分に。文字数は守って。",
+    "Subject to my approval.", "Edits need my consent.", "Max 5 edits.", "Up to five edits.", "Between 100 and 150 words.", "Max 100 words.", "Two pages.", "A 200-word abstract.", "Fewer than three figures.", "Show it in chat.",
+    "変更は図1まで。", "変更は上限5件。", "ファイルの更新は保留。", "更新は後で。", "編集は明日まで待って。", "先に見せて。", "確認が取れてから直して。", "了承を得てから直して。", "100字まで。", "一ページに収めて。", "最大300語。", "五行程度。", "半分に。文字数は守って。",
     # English words that stand next to Japanese letters.
     "原稿はread-onlyです。", "変更はonlyイントロ。", "OKが出たら直して。", "図はkeepで。", "maxで100語。",
     "ファイルの編集もスキルの使用も禁止。", "原稿は閲覧専用です。", "私が許可したら描き直して。", "原稿だけ修正して。", "ファイルは編集しないで。", "数値を変えずに直して。", "勝手に直すな。", "編集不要。",
