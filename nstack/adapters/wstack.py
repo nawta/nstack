@@ -11,8 +11,34 @@ def upstreams():
     return {name: item for name, item in registry.load("upstreams").items() if item.get("provider") == "wstack"}
 
 
-def _inside(entry, upstream):
-    return Path(entry["upstream_path"]).relative_to(Path(upstream["skill_path"]).parent)
+def _inside(path, upstream):
+    return Path(path).relative_to(Path(upstream["skill_path"]).parent)
+
+
+def _identity(name, upstream):
+    """How a list of missing files names the SKILL.md of this skill when the folder holds another one."""
+    return f"{upstream['skill_path']} that is named {name}"
+
+
+def needed(entry, upstream):
+    """What an installed copy must hold before this entry can run, by the path of each file in the upstream."""
+    shared = upstream.get("mode_files", []) if entry["kind"] == "mode" else []
+    return [_identity(entry["upstream"], upstream), entry["upstream_path"], *entry.get("needs", []), *shared]
+
+
+def _head(skill_file):
+    """The frontmatter of a SKILL.md, or an empty string when there is none to read."""
+    try:
+        text = skill_file.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    return text.split("\n---", 1)[0] if text.startswith("---") else ""
+
+
+def _holds(folder, file, name, upstream):
+    if file == _identity(name, upstream):
+        return bool(re.search(rf"""^name:\s*(["']?){re.escape(name)}\1\s*$""", _head(folder / "SKILL.md"), re.M))
+    return (folder / _inside(file, upstream)).is_file()
 
 
 def _folder(base, pattern):
@@ -44,16 +70,15 @@ def detect(home, project, host):
         settings = upstream["hosts"][host]
         copies, call = _find(settings, home, project)
         found[name] = {"supported": "locations" in settings, "installed": bool(copies), "copies": copies}
-        absent = set()
+        folder = Path(copies[0]["path"]).parent if copies else None
+        files = {entry["id"]: needed(entry, upstream) for entry in entries if entry["upstream"] == name}
+        absent = {file for file in set().union(*files.values()) if not folder or not _holds(folder, file, name, upstream)}
         for entry in entries:
-            if entry["upstream"] != name:
+            if entry["id"] not in files:
                 continue
-            target = Path(copies[0]["path"]).parent / _inside(entry, upstream) if copies else None
-            skills[entry["id"]] = bool(target and target.is_file())
+            skills[entry["id"]] = absent.isdisjoint(files[entry["id"]])
             if skills[entry["id"]]:
-                paths[entry["id"]] = str(target)
-            else:
-                absent.add(entry["upstream_path"])
+                paths[entry["id"]] = str(folder / _inside(entry["upstream_path"], upstream))
         if copies:
             paths[f"skill:{name}"] = call
             found[name].update(invocation=call, missing_files=sorted(absent))
@@ -64,15 +89,14 @@ def detect(home, project, host):
 
 
 def missing_file(entry, detail):
-    files = detail.get("upstreams", {}).get(entry.get("upstream"), {}).get("missing_files", [])
-    return entry["upstream_path"] if entry["upstream_path"] in files else None
+    absent = detail.get("upstreams", {}).get(entry["upstream"], {}).get("missing_files", [])
+    return next((file for file in needed(entry, upstreams()[entry["upstream"]]) if file in absent), None)
 
 
 def revision(copy, upstream):
     """Version and commit of an installed copy, and whether they are the pinned ones. None means that it cannot be told."""
     folder, version, commit = Path(copy["path"]).parent, None, None
-    head = Path(copy["path"]).read_text(encoding="utf-8", errors="replace").split("\n---", 1)[0]
-    match = head.startswith("---") and re.search(r"""^\s*version:\s*["']?(\d[\w.-]*)""", head, re.M)
+    match = re.search(r"""^\s*version:\s*["']?(\d[\w.-]*)""", _head(Path(copy["path"])), re.M)
     if match:
         version = match[1]
     try:

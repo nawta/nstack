@@ -2737,6 +2737,9 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/writing.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md"
+    ],
     "capabilities": [
       "manuscript_writing",
       "prose_polish"
@@ -2791,6 +2794,9 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/writing.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md"
+    ],
     "capabilities": [
       "claim_evidence"
     ],
@@ -2840,6 +2846,9 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/figures.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md"
+    ],
     "capabilities": [
       "figure_design"
     ],
@@ -2890,6 +2899,9 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/figures.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md"
+    ],
     "capabilities": [
       "figure_audit"
     ],
@@ -2939,6 +2951,11 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/review.md",
+    "needs": [
+      "skills/paper-writing/references/writing.md",
+      "skills/paper-writing/references/figures.md",
+      "skills/paper-writing/references/exemplars.md"
+    ],
     "capabilities": [
       "paper_review"
     ],
@@ -3188,6 +3205,9 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/comparison.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md"
+    ],
     "capabilities": [
       "writing_comparison"
     ],
@@ -3288,6 +3308,16 @@
     "upstream": "paper-writing",
     "kind": "check",
     "upstream_path": "skills/paper-writing/scripts/rubric.py",
+    "needs": [
+      "skills/paper-writing/references/profiles/cv.json",
+      "skills/paper-writing/references/profiles/general.json",
+      "skills/paper-writing/references/profiles/hci.json",
+      "skills/paper-writing/references/profiles/ml.json",
+      "skills/paper-writing/references/profiles/nlp.json",
+      "skills/paper-writing/references/profiles/robotics.json",
+      "skills/paper-writing/references/profiles/sensing.json",
+      "skills/paper-writing/references/profiles/speech.json"
+    ],
     "capabilities": [
       "field_rubric"
     ],
@@ -3380,6 +3410,9 @@
     "upstream": "paper-writing",
     "kind": "check",
     "upstream_path": "skills/paper-writing/scripts/layout.py",
+    "needs": [
+      "skills/paper-writing/references/exemplars.json"
+    ],
     "capabilities": [
       "layout_comparison"
     ],
@@ -3429,6 +3462,37 @@
     "upstream": "yomiyasu",
     "kind": "skill",
     "upstream_path": "skills/yomiyasu/SKILL.md",
+    "needs": [
+      "skills/yomiyasu/scripts/yomiyasu_check.py",
+      "skills/yomiyasu/scripts/yomiyasu_lint.py",
+      "skills/yomiyasu/scripts/yomiyasu_diff.py",
+      "skills/yomiyasu/scripts/markdown_visibility.py",
+      "skills/yomiyasu/references/audience.md",
+      "skills/yomiyasu/references/calques.md",
+      "skills/yomiyasu/references/fact-recovery.md",
+      "skills/yomiyasu/references/fact-recovery-details.md",
+      "skills/yomiyasu/references/gemini-syntax.md",
+      "skills/yomiyasu/references/persona.md",
+      "skills/yomiyasu/references/rephrase-test.md",
+      "skills/yomiyasu/references/review-points.md",
+      "skills/yomiyasu/references/slop-catalog.md",
+      "skills/yomiyasu/references/doc-types/article.md",
+      "skills/yomiyasu/references/doc-types/essay.md",
+      "skills/yomiyasu/references/doc-types/formal.md",
+      "skills/yomiyasu/references/doc-types/incident.md",
+      "skills/yomiyasu/references/doc-types/mail.md",
+      "skills/yomiyasu/references/doc-types/manual.md",
+      "skills/yomiyasu/references/doc-types/minutes.md",
+      "skills/yomiyasu/references/doc-types/paper.md",
+      "skills/yomiyasu/references/doc-types/pr.md",
+      "skills/yomiyasu/references/doc-types/promo.md",
+      "skills/yomiyasu/references/doc-types/proposal.md",
+      "skills/yomiyasu/references/doc-types/script.md",
+      "skills/yomiyasu/references/doc-types/slides.md",
+      "skills/yomiyasu/references/domains/business.md",
+      "skills/yomiyasu/references/domains/essay.md",
+      "skills/yomiyasu/references/domains/tech.md"
+    ],
     "capabilities": [
       "prose_polish"
     ],
@@ -3481,6 +3545,13 @@
     "upstream": "humanizer_academic",
     "kind": "skill",
     "upstream_path": "SKILL.md",
+    "needs": [
+      "references/reader-clarity.md",
+      "references/rebuild-mode.md",
+      "references/writing-rules.md",
+      "scripts/humanizer_check.py",
+      "scripts/build_writer_prompt.py"
+    ],
     "capabilities": [
       "prose_polish"
     ],

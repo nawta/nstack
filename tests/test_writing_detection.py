@@ -2,10 +2,37 @@ import shutil
 import subprocess
 import unittest
 from copy import deepcopy as copy_of
+from pathlib import Path
 from unittest.mock import patch
 
-from nstack import install, registry
+from nstack import install, registry, router
 from tests.writing_fixtures import WRITING, WritingCase, put_skill
+
+MODES = {"write", "claims", "figures", "figure-audit", "review", "revision", "response", "compare", "peer"}
+PROFILES = ("cv", "general", "hci", "ml", "nlp", "robotics", "sensing", "speech")
+# The entries that stop working without each script or reference file, from the text and code of the pinned upstreams:
+# the mode table and the commands in SKILL.md, the links between the reference files, and what each script opens.
+USED_BY = {
+    "paper-writing": {
+        "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight"}, "scripts/layout.py": {"layout"}, "scripts/upstream.py": MODES,
+        "references/upstream.lock.json": MODES, "references/exemplars.json": {"layout"},
+        "references/exemplars.md": {"write", "claims", "figures", "figure-audit", "review", "compare"},
+        "references/writing.md": {"write", "claims", "review"}, "references/figures.md": {"figures", "figure-audit", "review"}, "references/review.md": {"review"},
+        "references/revision.md": {"revision", "response"}, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},
+        **{f"references/profiles/{field}.json": MODES | {"rubric"} for field in PROFILES},
+    },
+    "yomiyasu": {
+        # The check script has its own word lists for when references/lists/ is missing, and the hook is an option that the user sets up.
+        "scripts/yomiyasu_hook.py": set(),
+        **{f"references/lists/{name}.txt": set() for name in ("fact-gaps", "feelings", "hedges", "intensifiers", "katakana-terms", "nominalization", "renyo-nouns", "thin-evaluation")},
+        **{f"scripts/{name}.py": {"yomiyasu"} for name in ("markdown_visibility", "yomiyasu_check", "yomiyasu_diff", "yomiyasu_lint")},
+        **{f"references/{name}.md": {"yomiyasu"} for name in ("audience", "calques", "fact-recovery", "fact-recovery-details", "gemini-syntax", "persona", "rephrase-test", "review-points", "slop-catalog")},
+        **{f"references/doc-types/{name}.md": {"yomiyasu"} for name in ("article", "essay", "formal", "incident", "mail", "manual", "minutes", "paper", "pr", "promo", "proposal", "script", "slides")},
+        **{f"references/domains/{name}.md": {"yomiyasu"} for name in ("business", "essay", "tech")},
+    },
+    "humanizer": {"scripts/validate-package.py": set()},
+    "humanizer_academic": {name: {"humanizer_academic"} for name in ("references/reader-clarity.md", "references/rebuild-mode.md", "references/writing-rules.md", "scripts/build_writer_prompt.py", "scripts/humanizer_check.py")},
+}
 
 
 class DetectionTests(WritingCase):
@@ -86,6 +113,48 @@ class DetectionTests(WritingCase):
         self.assertFalse(any(found["skills"].values()))
         self.assertIn("skills/paper-writing/references/review.md", found["upstreams"]["paper-writing"]["missing_files"])
         self.assertIn("install", found["upstreams"]["paper-writing"])
+
+    def entries(self, name):
+        """The entries of one skill, by the last part of their id, and whether each is available."""
+        return {x["id"].rsplit(".", 1)[-1]: self.detect()["wstack"]["skills"][x["id"]] for x in registry.query(provider="wstack") if x["upstream"] == name}
+
+    def test_an_entry_needs_every_file_that_it_reads_and_no_other(self):
+        for name, used_by in USED_BY.items():
+            self.install(name)
+            folder = self.home / ".claude/skills" / name
+            self.assertTrue(all(self.entries(name).values()), name)
+            self.assertEqual(self.upstream(name)["missing_files"], [])
+            self.assertEqual({str(p.relative_to(folder)) for part in ("scripts", "references") for p in (folder / part).rglob("*") if p.is_file()}, set(used_by))
+            for file, users in used_by.items():
+                with self.subTest(skill=name, lost=file):
+                    (folder / file).rename(self.root / "lost")
+                    self.assertEqual({entry for entry, available in self.entries(name).items() if not available}, users)
+                    self.assertEqual([Path(x).name for x in self.upstream(name)["missing_files"]], [Path(file).name] if users else [])
+                    (self.root / "lost").rename(folder / file)
+
+    def test_the_plan_leaves_a_damaged_copy_and_names_the_file(self):
+        self.install("paper-writing")
+        (self.home / ".claude/skills/paper-writing/references/profiles/general.json").unlink()
+        plan = router.build_plan("x", None, self.detect(), "claude", {"type": "paper-review", "state_root": self.state})
+        owners = {s["id"]: (s["provider"], s["reason"]) for s in plan["steps"]}
+        for step in ("rubric", "review"):
+            self.assertEqual(owners[step][0], "builtin")
+            self.assertIn("the installed copy has no skills/paper-writing/references/profiles/general.json", owners[step][1])
+        self.assertEqual(owners["preflight"][0], "wstack")
+
+    def test_a_folder_that_holds_another_skill_owns_nothing(self):
+        for head in ("---\nname: unrelated\n---\n", "---\ndescription: x\n---\nname: humanizer\n", "---\nname: humanizer_academic\n---\n", "name: humanizer\n", ""):
+            with self.subTest(head=head):
+                self.install("humanizer")
+                (self.home / ".claude/skills/humanizer/SKILL.md").write_text(head)
+                self.assertEqual(self.entries("humanizer"), {"humanizer": False})
+                plan = router.build_plan("Use humanizer on this email", None, self.detect(), "claude", {"type": "prose-polish", "state_root": self.state})
+                self.assertEqual(plan["steps"][0]["owner"], "builtin.write")
+                self.assertIn("the installed copy has no SKILL.md that is named humanizer", plan["steps"][0]["reason"])
+        for head in ('---\nname: "humanizer"\n---\n', "---\nlicense: MIT\nname:   humanizer  \n---\n"):
+            with self.subTest(head=head):
+                (self.home / ".claude/skills/humanizer/SKILL.md").write_text(head)
+                self.assertEqual(self.entries("humanizer"), {"humanizer": True})
 
     def test_every_listed_location_is_searched(self):
         for name, upstream in registry.load("upstreams").items():
@@ -186,6 +255,8 @@ class RegistryValidationTests(unittest.TestCase):
         self.broken("skills", lambda s: self.entry(s, "wstack.yomiyasu").update(upstream="unknown"))
         self.broken("skills", lambda s: self.entry(s, "wstack.yomiyasu").update(upstream_path=None))
         self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.rubric").update(upstream_path="tools/install.py"))
+        self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.rubric")["needs"].append("tools/install.py"))
+        self.broken("upstreams", lambda u: u["paper-writing"]["mode_files"].append("../other/SKILL.md"))
         self.broken("upstreams", lambda u: u["yomiyasu"]["hosts"]["codex"].pop("install"))
         self.broken("upstreams", lambda u: u["yomiyasu"].pop("pinned_commit"))
         for pin in (None, "main", "c39bffb", "C39BFFBCAC7461F8D93C4F7C0C379D691AD947BC"):

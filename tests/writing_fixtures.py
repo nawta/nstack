@@ -12,15 +12,20 @@ ROOT = Path(__file__).resolve().parents[1]
 WRITING = ("paper-writing", "yomiyasu", "humanizer", "humanizer_academic")
 
 
-def put_skill(folder, name, upstream=None):
-    """Write the files the registry points to, as an installer would lay them out under `folder`."""
-    pin = json.loads((ROOT / "registry/upstreams.json").read_text())[upstream or name]
+def put_skill(folder, name):
+    """Write the files that the upstream has at the pin, as an installer would lay them out under `folder`.
+
+    The list was recorded from the pinned checkout, so it does not depend on the paths in the registry. A skill
+    without a recorded list gets the files that its registry entries name.
+    """
+    recorded = json.loads((ROOT / "tests/fixtures/upstream_files.json").read_text()).get(name)
+    pin = registry.load("upstreams")[name]
     inside = Path(pin["skill_path"]).parent
-    for entry in registry.query(provider="wstack"):
-        if entry["upstream"] == (upstream or name):
-            target = Path(folder) / Path(entry["upstream_path"]).relative_to(inside)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text("fake\n")
+    files = recorded or [*pin.get("mode_files", []), *(path for entry in registry.query(provider="wstack") if entry["upstream"] == name for path in (entry["upstream_path"], *entry.get("needs", [])))]
+    for path in files:
+        target = Path(folder) / Path(path).relative_to(inside)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("fake\n")
     (Path(folder) / "SKILL.md").write_text(f"---\nname: {name}\n---\n")
     return Path(folder)
 

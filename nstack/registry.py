@@ -72,6 +72,10 @@ def _relative(path):
     return bool(path) and not PurePosixPath(path).is_absolute() and ".." not in PurePosixPath(path).parts
 
 
+def _in_skill_folder(path, upstream):
+    return _relative(path) and PurePosixPath(path).is_relative_to(PurePosixPath(upstream["skill_path"]).parent)
+
+
 def _validate_writing_upstream(name, upstream):
     if not re.fullmatch(r"[0-9a-f]{40}", upstream.get("pinned_commit") or ""):
         raise ValueError(f"{name}: needs a 40-character pinned_commit")
@@ -79,6 +83,8 @@ def _validate_writing_upstream(name, upstream):
         raise ValueError(f"{name}: needs a repo and a license; license is null when the repository has none")
     if not _relative(upstream.get("skill_path")) or set(upstream["hosts"]) != set(HOSTS):
         raise ValueError(f"{name}: needs a skill_path and an entry for each of {', '.join(HOSTS)}")
+    if not all(_in_skill_folder(path, upstream) for path in upstream.get("mode_files", [])):
+        raise ValueError(f"{name}: mode_files must be files of the skill folder")
     for host, settings in upstream["hosts"].items():
         if "locations" not in settings:
             if settings.get("status") != "unsupported" or not settings.get("notes"):
@@ -95,8 +101,8 @@ def _validate_writing_skill(entry, pins):
     upstream = pins.get(entry.get("upstream"), {})
     if upstream.get("provider") != "wstack":
         raise ValueError(f"{entry['id']}: needs a wstack upstream")
-    if not _relative(entry["upstream_path"]) or not PurePosixPath(entry["upstream_path"]).is_relative_to(PurePosixPath(upstream["skill_path"]).parent):
-        raise ValueError(f"{entry['id']}: upstream_path must be a file of the skill folder")
+    if not all(_in_skill_folder(path, upstream) for path in [entry["upstream_path"], *entry.get("needs", [])]):
+        raise ValueError(f"{entry['id']}: upstream_path and needs must be files of the skill folder")
     for effect in ("edits_files", "calls_paid_api"):
         if entry["side_effects"][effect] != (effect in entry["permissions"]):
             raise ValueError(f"{entry['id']}: side effects and permissions disagree on {effect}")

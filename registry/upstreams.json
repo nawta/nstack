@@ -64,6 +64,19 @@
     "pinned_commit": "de7e5d33b197fcd6084e989d36cb30cb688c9937",
     "license": null,
     "skill_path": "skills/paper-writing/SKILL.md",
+    "mode_files": [
+      "skills/paper-writing/scripts/rubric.py",
+      "skills/paper-writing/scripts/upstream.py",
+      "skills/paper-writing/references/upstream.lock.json",
+      "skills/paper-writing/references/profiles/cv.json",
+      "skills/paper-writing/references/profiles/general.json",
+      "skills/paper-writing/references/profiles/hci.json",
+      "skills/paper-writing/references/profiles/ml.json",
+      "skills/paper-writing/references/profiles/nlp.json",
+      "skills/paper-writing/references/profiles/robotics.json",
+      "skills/paper-writing/references/profiles/sensing.json",
+      "skills/paper-writing/references/profiles/speech.json"
+    ],
     "hosts": {
       "claude": {
         "invocation": "/paper-writing",

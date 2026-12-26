@@ -1,6 +1,7 @@
 """Check registry paths against upstream checkouts named by NSTACK_UPSTREAM_<NAME>.
 
 scripts/check_upstreams.sh uses `--list` for the upstream names and `--variable NAME` for the variable.
+`--record` writes the files of each writing skill in those checkouts to tests/fixtures/upstream_files.json.
 """
 import contextlib
 import io
@@ -12,10 +13,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRIES = json.loads((ROOT / "registry/skills.json").read_text())
 PINS = json.loads((ROOT / "registry/upstreams.json").read_text())
+RECORD = ROOT / "tests/fixtures/upstream_files.json"
+RECORDED = json.loads(RECORD.read_text())
 
 
 def upstream_of(entry):
@@ -29,28 +33,35 @@ def variable(name):
 NAMES = list(dict.fromkeys(upstream_of(x) for x in ENTRIES if x["upstream_path"]))
 
 
+def git(checkout, *args):
+    return subprocess.run(["git", "-C", str(checkout), *args], capture_output=True, text=True).stdout.strip()
+
+
+def skill_files(name, checkout):
+    """Every file that an install of this writing skill copies, read from its repository."""
+    return git(checkout, "ls-files", "--", str(Path(PINS[name]["skill_path"]).parent)).splitlines()
+
+
 def problems(name, checkout):
     checkout, found = Path(checkout), []
-
-    def git(*args):
-        return subprocess.run(["git", "-C", str(checkout), *args], capture_output=True, text=True).stdout.strip()
-
-    top = git("rev-parse", "--show-toplevel")
+    skill = PINS[name].get("skill_path")
+    top = git(checkout, "rev-parse", "--show-toplevel")
     if not top or Path(top).resolve() != checkout.resolve():
         print(f"Skipping HEAD pin check for {name}: directory is not a git repository")
-    elif git("rev-parse", "HEAD") != PINS[name]["pinned_commit"]:
+    elif git(checkout, "rev-parse", "HEAD") != PINS[name]["pinned_commit"]:
         found.append(f"{name}: not at the pinned commit")
+    elif skill and skill_files(name, checkout) != RECORDED.get(name):
+        found.append(f"{name}: tests/fixtures/upstream_files.json lists other files; run python3 -m tests.test_upstream_paths --record")
     for entry in ENTRIES:
         path = entry["upstream_path"]
         if upstream_of(entry) != name or not path:
             continue
-        if not (checkout / path).is_file():
-            found.append(f"{entry['id']}: no {path}")
+        found += [f"{entry['id']}: no {file}" for file in (path, *entry.get("needs", [])) if not (checkout / file).is_file()]
         mirror = Path("harness/pstack/claude-code/skills/poteto-mode/playbooks", Path(path).name)
         if name == "pstack" and entry["kind"] == "playbook" and not (checkout / mirror).is_file():
             found.append(f"{entry['id']}: no {mirror}")
-    skill = PINS[name].get("skill_path")
     if skill:
+        found += [f"{name}: no {file}" for file in PINS[name].get("mode_files", []) if not (checkout / file).is_file()]
         text = (checkout / skill).read_text() if (checkout / skill).is_file() else ""
         if not re.search(rf"^name: {re.escape(name)}$", text, re.M):
             found.append(f"{name}: {skill} does not define a skill with this name")
@@ -75,7 +86,7 @@ class WritingUpstreamCheckTests(unittest.TestCase):
     def checkout(self, name):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        for path in {x["upstream_path"] for x in ENTRIES if upstream_of(x) == name} | {PINS[name]["skill_path"]}:
+        for path in RECORDED[name]:
             target = Path(temp.name, path)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(f"---\nname: {name}\n---\n")
@@ -99,15 +110,36 @@ class WritingUpstreamCheckTests(unittest.TestCase):
                 (root / PINS[name]["skill_path"]).write_text("---\nname: renamed\n---\n")
                 self.assertTrue(any("does not define a skill" in x for x in self.problems(name, root)))
 
+    def test_a_file_list_that_no_longer_matches_the_pin_is_reported(self):
+        root = self.checkout("paper-writing")
+
+        def commit():
+            for args in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x"]):
+                subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+            return patch.dict(PINS["paper-writing"], pinned_commit=git(root, "rev-parse", "HEAD"))
+
+        with commit():
+            self.assertEqual(self.problems("paper-writing", root), [])
+        (root / "skills/paper-writing/references/new.md").write_text("x")
+        with commit():
+            found, = self.problems("paper-writing", root)
+        self.assertIn("lists other files", found)
+
     def test_missing_script_is_reported(self):
         root = self.checkout("paper-writing")
         (root / "skills/paper-writing/scripts/layout.py").unlink()
         self.assertEqual(self.problems("paper-writing", root), ["wstack.paper-writing.layout: no skills/paper-writing/scripts/layout.py"])
+        (root / "skills/paper-writing/references/exemplars.json").unlink()
+        (root / "skills/paper-writing/scripts/upstream.py").unlink()
+        self.assertEqual(len(self.problems("paper-writing", root)), 3)
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--list"]:
         print("\n".join(NAMES))
+    elif sys.argv[1:] == ["--record"]:
+        RECORDED.update({name: skill_files(name, os.environ[variable(name)]) for name in NAMES if "skill_path" in PINS[name] and os.environ.get(variable(name))})
+        RECORD.write_text(json.dumps(RECORDED, indent=2) + "\n")
     elif sys.argv[1:2] == ["--variable"]:
         print(variable(sys.argv[2]))
     else:

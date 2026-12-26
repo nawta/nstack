@@ -26,7 +26,7 @@ Tests run in temporary directories; they set `NSTACK_STATE_ROOT`, pass `--home <
 
 ### Upstream regression test
 
-`tests/test_upstream_paths.py` checks that every `upstream_path` in `registry/skills.json` exists in the pinned checkouts, that pstack playbooks also exist in the generated Claude Code copy (`harness/pstack/claude-code`), that each writing skill still has its registered name, and that each checkout is at the pinned commit. The same check runs on fake checkouts in every test run. The run on real checkouts is skipped unless you give them:
+`tests/test_upstream_paths.py` checks that every `upstream_path` in `registry/skills.json` exists in the pinned checkouts, that pstack playbooks also exist in the generated Claude Code copy (`harness/pstack/claude-code`), that each writing skill still has its registered name and the files that `tests/fixtures/upstream_files.json` lists, and that each checkout is at the pinned commit. The same check runs on fake checkouts in every test run. The run on real checkouts is skipped unless you give them:
 
 ```sh
 scripts/check_upstreams.sh ~/.cache/nstack-upstreams   # clones or fetches the pinned commits, then runs the test
@@ -43,9 +43,10 @@ The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTAC
 
 1. Read the upstream diff, including hooks, install scripts and the skills NStack routes to.
 2. Update `registry/upstreams.json`.
-3. Run the upstream regression test.
-4. Fix renamed or removed paths in `registry/skills.json` and recheck each entry's side effects (commits, pushes, PRs, merges, memory writes) against the new text.
-5. Update `docs/upstream-analysis.md` and `docs/compatibility.md`.
+3. Run `python3 -m tests.test_upstream_paths --record` with the variables of the writing skills set, as shown under [Upstream regression test](#upstream-regression-test). It writes the file list of each new checkout to `tests/fixtures/upstream_files.json`. The tests build their fake installs from that list.
+4. Run the upstream regression test.
+5. Fix renamed or removed paths in `registry/skills.json` and recheck each entry's side effects (commits, pushes, PRs, merges, memory writes) against the new text. For a writing skill, recheck `needs` and `mode_files`, and correct `USED_BY` in `tests/test_writing_detection.py`, which names the entries that need each file.
+6. Update `docs/upstream-analysis.md` and `docs/compatibility.md`.
 
 **Adding a registry entry.** Fill in every field: capabilities, side effects, inputs, outputs, permissions, done criteria, the invocation for each host, and the status on each host. Then run `bin/nstack registry validate` and the full test suite. `tests/test_docs_matrix.py` fails if `docs/compatibility.md` disagrees with the registry.
 
@@ -55,7 +56,7 @@ The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTAC
    - Give each host the upstream's own install command, the `invocation` and the `locations` to search, in the order the host prefers them.
    - A location has a `scope` (`user` or `project`), a `path` and a `source`. Set `source` to `upstream` when the upstream text names the folder, and to `host` when only the host's convention does. A `*` in the path stands for a plugin version. A location can have its own `invocation`.
    - Give a host that the upstream does not document `"status": "unsupported"` and a note that says why.
-2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. Use `suits` for the language or kind of text. Use `only_if_asked` with a `reason` if the upstream runs only when the request names it or asks for polishing with a skill.
+2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. In `needs`, list every other file of the skill that the entry runs or reads. If all modes of a skill share files, list those once in `mode_files` of the upstream. Use `suits` for the language or kind of text. Use `only_if_asked` with a `reason` if the upstream runs only when the request names it or asks for polishing with a skill.
 3. Put each entry in the `owners` list of its capability, in order of preference.
 4. Run `bin/nstack registry validate`, the full test suite and the upstream regression test.
 
