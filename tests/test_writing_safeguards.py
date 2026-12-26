@@ -1,10 +1,16 @@
 """Consent, step order and evidence of writing tasks when a host leaves the usual path."""
 import json
+import os
+import subprocess
+import sys
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 
 from nstack import parallel, router, state
 from nstack.classify import WRITING_TYPES
-from tests.writing_fixtures import WRITING, WritingCase, least
+from tests.writing_fixtures import ROOT, WRITING, WritingCase, least
 
 
 class SafeguardCase(WritingCase):
@@ -378,6 +384,133 @@ class ReplanTests(SafeguardCase):
         code, second, error = self.save("--child-of", parent, "--step", "implement", "--supersedes", first)
         self.assertEqual((code, error), (0, ""))
         self.assertEqual((state.get(first)["status"], state.get(second)["parent_task"]), ("closed", parent))
+
+    def test_a_replacement_that_is_refused_leaves_the_old_task_as_it_was(self):
+        parent = self.engineering()
+        self.assertEqual(self.cli("close", parent, "--reason", "done")[0], 0)
+        _, first, _ = self.save(text="edit")
+        for options in (("--child-of", parent, "--step", "implement"), ("--child-of", first, "--step", "polish"), ("--child-of", "20260101-000000-abcdef", "--step", "polish")):
+            with self.subTest(options=options):
+                code, _, error = self.save("--supersedes", first, *options)
+                self.assertIn(code, (1, 2), error)
+                self.assertEqual((state.get(first)["status"], state.summary(first)["next_step"]), ("active", "polish"))
+        self.assertEqual(self.cli("step", "start", first, "polish")[0], 0)
+
+    def test_a_task_is_replaced_once_and_the_error_names_the_task_that_did_it(self):
+        _, first, _ = self.save()
+        _, second, _ = self.save("--supersedes", first)
+        code, _, error = self.save("--supersedes", first, request="Polish the other letter")
+        self.assertEqual(code, 2)
+        self.assertIn(f"already replaced by {second}. Add --supersedes {second} ", error)
+        code, third, _ = self.save("--supersedes", second)
+        self.assertEqual((code, state.get(third)["supersedes"]), (0, second))
+
+    def test_a_closed_task_is_not_reopened_next_to_another_task_for_the_same_request(self):
+        _, first, _ = self.save(text="edit")
+        self.cli("close", first, "--reason", "correction")
+        _, second, _ = self.save()
+        code, error = self.cli("reopen", first, "--reason", "resume")
+        self.assertEqual(code, 2)
+        self.assertIn(f"Task {second} for the same request can still run", error)
+        self.assertEqual(state.get(first)["status"], "closed")
+        self.cli("close", second, "--reason", "not this one")
+        self.assertEqual(self.cli("reopen", first, "--reason", "resume")[0], 0)
+        self.assertEqual(self.cli("reopen", second, "--reason", "resume")[0], 2)
+
+    def test_the_same_request_is_told_before_redaction_and_without_the_word_that_calls_nstack(self):
+        _, first, _ = self.save(request="Polish the mail for a@example.org")
+        self.assertEqual(self.save(request="Polish the mail for b@example.org")[0], 0)
+        for same in ("Polish the mail for a@example.org", "/nstack Polish the mail for a@example.org", "$nstack Polish the mail for a@example.org", " $NStack  Polish the mail\nfor a@example.org "):
+            with self.subTest(request=same):
+                code, _, error = self.save(request=same)
+                self.assertEqual(code, 2)
+                self.assertIn(first, error)
+        # The word is taken off only where a host puts it.
+        self.assertEqual(self.save(request="Polish the mail for a@example.org about /nstack")[0], 0)
+        self.assertNotIn("example.org", (state.task_dir(first) / "state.json").read_text())
+
+    def test_a_task_of_an_earlier_version_is_compared_by_its_redacted_text(self):
+        _, first, _ = self.save(request="$nstack Polish the mail for a@example.org")
+        state.mutate(first, lambda s: s.pop("request_id") and None)
+        self.assertEqual(self.save(request="Polish the mail for a@example.org")[0], 2)
+
+    def test_the_settings_of_the_user_are_in_the_task_from_the_start(self):
+        (self.state / "config.toml").write_text("[execution]\nauto_push = true\n[budget]\nmax_tokens = 5\n")
+        _, task, _ = self.save()
+        item = state.get(task)
+        self.assertEqual((item["approvals"]["push"]["by"], item["approvals"]["push"]["note"]), ("config", "execution.auto_push=true"))
+        self.assertEqual((item["resource_budget"]["limits"]["max_tokens"], item["resource_budget"]["used"]), (5, {}))
+        self.assertIn("tokens", item["resource_budget"]["unmeasured"])
+        self.assertEqual([event["type"] for event in state.events(task)], ["created", "approval"])
+
+
+class OneStepTests(SafeguardCase):
+    """Replacing a task is one step, whoever else plans at the same time and wherever it stops."""
+
+    REQUEST = "Polish the letter"
+
+    def reading(self, text):
+        return json.dumps(least("prose-polish", text=text))
+
+    def store(self, text="edit", old=None, request=REQUEST):
+        return state.save({**self.plan("prose-polish", text=text), "supersedes": old}, request)["task_id"]
+
+    def runnable(self):
+        return [task for task in state.every() if self.cli("step", "start", task, "polish")[0] == 0]
+
+    def test_one_of_six_plans_started_at_once_can_run(self):
+        env = {**os.environ, "PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1"}
+
+        def plan(text, *options):
+            return subprocess.run([sys.executable, "-m", "nstack.cli", "plan", self.REQUEST, "--type", "prose-polish", "--reading", self.reading(text), *options], cwd=self.project, env=env, capture_output=True, text=True).returncode
+
+        for turn in range(3):
+            for replaces in (False, True):
+                with self.subTest(turn=turn, replaces=replaces):
+                    options = ("--supersedes", self.store()) if replaces else ()
+                    with ThreadPoolExecutor(6) as pool:
+                        codes = list(pool.map(lambda text: plan(text, *options), ["edit", "propose"] * 3))
+                    self.assertEqual(sorted(codes), [0, 2, 2, 2, 2, 2])
+                    running, = self.runnable()
+                    state.close(running, "next turn")
+
+    def test_nothing_else_is_saved_or_reopened_between_the_check_and_the_change(self):
+        closed = self.store()
+        state.close(closed, "wrong")
+        real = state.rivals
+
+        def slow(*args):
+            found = real(*args)
+            time.sleep(0.2)
+            return found
+
+        def attempt(work):
+            try:
+                return bool(work())
+            except ValueError:
+                return False
+
+        with patch.object(state, "rivals", side_effect=slow), ThreadPoolExecutor(4) as pool:
+            done = list(pool.map(attempt, [self.store, lambda: state.reopen(closed, "again"), lambda: self.store("propose"), lambda: state.reopen(closed, "again")]))
+        self.assertEqual(done.count(True), 1)
+        self.assertEqual(len(self.runnable()), 1)
+
+    def test_a_task_that_could_not_be_saved_replaces_nothing(self):
+        old = self.store()
+        with patch.object(state, "_write", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            self.store("propose", old)
+        self.assertEqual((list(state.every()), state.get(old)["status"]), ([old], "active"))
+        self.assertEqual(self.runnable(), [old])
+
+    def test_the_old_task_is_replaced_as_soon_as_the_new_one_is_saved(self):
+        old = self.store()
+        # The process stops after the new task is written and before the old one is closed.
+        with patch.object(state, "mutate", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.store("propose", old)
+        self.assertEqual(state.get(old)["status"], "active")
+        new, = set(state.every()) - {old}
+        self.assertEqual(self.runnable(), [new])
+        self.assertEqual(self.cli("reopen", old, "--reason", "x")[0], 2)
 
 
 if __name__ == "__main__":

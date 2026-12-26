@@ -113,30 +113,18 @@ def run(args):
         return classify(args.request),0
     if cmd=="plan":
         if bool(args.child_of)!=bool(args.step):raise ValueError("--child-of and --step must be used together")
-        parent=None
         if args.supersedes:
             state.get(args.supersedes)
             if args.supersedes==args.child_of:raise ValueError("--supersedes cannot replace the parent of the new task")
-        if args.child_of:
-            parent=state.get(args.child_of)
-            policy.check_lineage(parent,args.step,[state.get(x["task_id"]) for x in state.list_tasks() if x["status"] in ("active","blocked") and x["task_id"]!=args.supersedes])
+        if args.child_of:state.check_parent(args.child_of,args.step,state.every(),[args.supersedes])
         plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type,"reading":None if args.reading is None else reading.load(args.reading)})
         if any(isinstance(w,dict) and "policy_conflicts" in w for w in plan["warnings"]):return plan,2
         if args.no_save:return plan,0
-        others=[x for x in state.planned_before(plan,args.request) if x not in (args.supersedes,args.child_of)]
-        if others:raise policy.PolicyConflict(f"Task {others[0]} for the same request can still run. Add --supersedes {others[0]} to replace it with this plan")
-        if args.supersedes:
-            # The old task closes first. If the new one cannot be saved after that, neither can run, instead of both.
-            state.supersede(args.supersedes);plan["supersedes"]=args.supersedes
-        created=state.create_child(plan,args.request,args.child_of,args.step) if args.child_of else state.create(plan,args.request)
-        created["resource_budget"]["limits"]=config.load(args.profile)["budget"]
-        created["resource_budget"]["unmeasured"]=[key for key,limit_key in budget.KEYS.items() if key in ("gpu_hours","api_usd","tokens") and created["resource_budget"]["limits"].get(limit_key,0)>0]
-        state.mutate(created["task_id"],lambda x:x["resource_budget"].update(created["resource_budget"]),"budget_initialized")
-        settings=config.load(args.profile)
-        for action in ("push","merge","deploy"):
-            if settings["execution"].get("auto_"+action):
-                state.approve(created["task_id"],action,"config",f"execution.auto_{action}=true")
-        plan["task_id"]=created["task_id"]
+        if args.supersedes:plan["supersedes"]=args.supersedes
+        settings=config.load(args.profile);limits=settings["budget"]
+        unmeasured=[key for key in ("gpu_hours","api_usd","tokens") if limits.get(budget.KEYS[key],0)>0]
+        approvals={action:f"execution.auto_{action}=true" for action in ("push","merge","deploy") if settings["execution"].get("auto_"+action)}
+        plan["task_id"]=state.save(plan,args.request,args.child_of,args.step,{"limits":limits,"unmeasured":unmeasured},approvals)["task_id"]
         return plan,0
     if cmd=="status":return state.list_tasks(config.load()["execution"]["stale_task_hours"]),0
     if cmd=="show":return state.get(args.task),0

@@ -1,5 +1,6 @@
 import copy
 import fcntl
+import hashlib
 import json
 import os
 import uuid
@@ -21,7 +22,8 @@ def _redact(value):
 NOTES = ("requirements", "constraints", "acceptance_criteria", "design_decisions", "remaining_tasks")
 # Evidence is only appended, so that a record that closed a step stays.
 EVIDENCE = ("modified_files", "test_results", "review_findings")
-REPLACED = "This task was replaced by a later plan and cannot run again"
+# The words that call NStack on a host. They are not a part of the request.
+CALLS = ("/nstack", "$nstack")
 
 
 class EvidenceError(ValueError):
@@ -43,15 +45,26 @@ def task_dir(task_id, root=None):
 
 
 @contextmanager
-def locked(task_id, root=None):
-    directory = task_dir(task_id, root)
-    directory.mkdir(parents=True, exist_ok=True)
-    with (directory / "lock").open("a+") as handle:
+def _flock(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         try:
-            yield directory
+            yield
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+@contextmanager
+def locked(task_id, root=None):
+    directory = task_dir(task_id, root)
+    with _flock(directory / "lock"):
+        yield directory
+
+
+def saving(root=None):
+    """The one lock for saving, replacing and reopening tasks. What was found about the other tasks holds until it is released. Take it before the lock of a task."""
+    return _flock((Path(root) if root else state_root()) / "tasks.lock")
 
 
 def _write(directory, value):
@@ -81,6 +94,25 @@ def get(task_id, root=None):
     return json.loads(path.read_text())
 
 
+def every(root=None):
+    """The state of every saved task, by task id."""
+    states = [json.loads(path.read_text()) for path in ((Path(root) if root else state_root()) / "tasks").glob("*/state.json")]
+    return {item["task_id"]: item for item in states}
+
+
+def request_id(request):
+    """What tells the same request. It is taken before anything in the request is redacted."""
+    words = request.split()
+    return hashlib.sha256(" ".join(words[1:] if words and words[0].lower() in CALLS else words).encode(errors="surrogatepass")).hexdigest()
+
+
+def _same_request(one, other):
+    if one.get("request_id") and other.get("request_id"):
+        return one["request_id"] == other["request_id"]
+    # A task of an earlier version has only the redacted text.
+    return request_id(_redact(one["user_intent"])) == request_id(_redact(other["user_intent"]))
+
+
 def mutate(task_id, callback, event_type="state_update", step=None, data=None, root=None):
     with locked(task_id, root) as directory:
         if not (directory / "state.json").exists():
@@ -93,26 +125,87 @@ def mutate(task_id, callback, event_type="state_update", step=None, data=None, r
         return result if result is not None else state
 
 
-def create(plan, request, parent=None, parent_step=None, root=None):
+def _new(plan, request, parent=None, parent_step=None):
     task_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     timestamp = now()
     steps = plan["steps"]
-    state = {"task_id":task_id,"task_type":plan["task_type"],"user_intent":request,"requirements":[],"constraints":[],"acceptance_criteria":[],"current_phase":"planned","selected_skills":steps,"reading":plan.get("reading"),"supersedes":plan.get("supersedes"),"design_decisions":[],"modified_files":[],"test_results":[],"review_findings":[],"experiment_results":[],"known_failures":[],"failures_since_reopen":{},"block_reason":None,"remaining_tasks":[],"unverified_done":[],"resource_budget":{"limits":{},"used":{},"unmeasured":[]},"approvals":{},"orchestrator_depth":parent["orchestrator_depth"]+1 if parent else 0,"parent_task":parent["task_id"] if parent else None,"parent_step":parent_step,"status":"active","created_at":timestamp,"updated_at":timestamp,"profile":plan["profile"],"host":plan["host"],"step_status":{s["id"]:"skipped" if s["status"]=="skipped" else "blocked" if s["status"]=="blocked" else "pending" for s in steps}}
-    with locked(task_id, root) as directory:
+    return {"task_id":task_id,"task_type":plan["task_type"],"user_intent":request,"request_id":request_id(request),"requirements":[],"constraints":[],"acceptance_criteria":[],"current_phase":"planned","selected_skills":steps,"reading":plan.get("reading"),"supersedes":plan.get("supersedes"),"design_decisions":[],"modified_files":[],"test_results":[],"review_findings":[],"experiment_results":[],"known_failures":[],"failures_since_reopen":{},"block_reason":None,"remaining_tasks":[],"unverified_done":[],"resource_budget":{"limits":{},"used":{},"unmeasured":[]},"approvals":{},"orchestrator_depth":parent["orchestrator_depth"]+1 if parent else 0,"parent_task":parent["task_id"] if parent else None,"parent_step":parent_step,"status":"active","created_at":timestamp,"updated_at":timestamp,"profile":plan["profile"],"host":plan["host"],"step_status":{s["id"]:"skipped" if s["status"]=="skipped" else "blocked" if s["status"]=="blocked" else "pending" for s in steps}}
+
+
+def _store(item, root):
+    with locked(item["task_id"], root) as directory:
         (directory / "checkpoints").mkdir(exist_ok=True)
-        _write(directory,state)
-        _event(directory,"created",data={"task_type":plan["task_type"]})
-    return state
+        _write(directory, item)
+        _event(directory, "created", data={"task_type": item["task_type"]})
+        for action, given in item["approvals"].items():
+            _event(directory, "approval", data={"action": action, "by": given["by"]})
+    return item
 
 
-def create_child(plan, request, parent_id, parent_step, root=None):
-    with locked(parent_id, root) as directory:
-        parent = json.loads((directory / "state.json").read_text())
-        children = [get(x["task_id"], root) for x in list_tasks(root=root) if x["status"] in ("active", "blocked")]
-        policy.check_lineage(parent, parent_step, children)
-        if parent["status"] != "active":
-            raise policy.PolicyConflict("Parent task is not active")
-        return create(plan, request, parent, parent_step, root)
+def create(plan, request, root=None):
+    """Save a plan next to whatever there is. `save` is the way that looks at the other tasks first."""
+    return _store(_new(plan, request), root)
+
+
+def _family(task_id, tasks):
+    """A task and the children that work for it. They are replaced together."""
+    return [task_id, *(name for name, item in tasks.items() if item["parent_task"] == task_id)]
+
+
+def barred(item, tasks):
+    """Why this task may never work again, or None. A task is replaced as soon as another one names it in `supersedes`."""
+    later = next((name for name, other in tasks.items() if other.get("supersedes") == item["task_id"]), None)
+    if later:
+        return f"Task {item['task_id']} was replaced by a later plan, {later}, and cannot run again"
+    parent = tasks.get(item["parent_task"])
+    return barred(parent, tasks) if parent else None
+
+
+def rivals(item, tasks, leaving=()):
+    """The tasks for the same request that can still run, when this task or the other one is a writing task."""
+    return [name for name, other in tasks.items() if name != item["task_id"] and name not in leaving and other["status"] in ("active", "blocked") and set(other["step_status"]) - over(other)
+            and (item.get("reading") or other.get("reading")) and _same_request(item, other) and not barred(other, tasks)]
+
+
+def check_parent(parent_id, parent_step, tasks, leaving=()):
+    """The parent of a new task. Refuses a parent that cannot take a child for this step."""
+    if parent_id not in tasks:
+        raise ValueError(f"Task not found: {parent_id}")
+    parent = tasks[parent_id]
+    policy.check_lineage(parent, parent_step, [item for name, item in tasks.items() if name not in leaving and item["status"] in ("active", "blocked")])
+    if reason := barred(parent, tasks):
+        raise policy.PolicyConflict(reason)
+    if parent["status"] != "active":
+        raise policy.PolicyConflict("Parent task is not active")
+    return parent
+
+
+def save(plan, request, parent_id=None, parent_step=None, budget=None, approvals=None, root=None):
+    """Save a plan as a new task and replace the task that it supersedes.
+
+    Everything is checked first. Writing the new task is then the one step that replaces the old one, because `barred`
+    reads it there. Closing the old task and its children after that only shows it.
+    """
+    with saving(root):
+        tasks, old = every(root), plan.get("supersedes")
+        leaving = []
+        if old:
+            if old not in tasks:
+                raise ValueError(f"Task not found: {old}")
+            if later := next((name for name, item in tasks.items() if item.get("supersedes") == old), None):
+                raise policy.PolicyConflict(f"Task {old} was already replaced by {later}. Add --supersedes {later} to replace that one")
+            leaving = _family(old, tasks)
+        parent = check_parent(parent_id, parent_step, tasks, leaving) if parent_id else None
+        item = _new(plan, request, parent, parent_step)
+        if others := rivals(item, tasks, leaving):
+            raise policy.PolicyConflict("A child needs a request of its own, for its part of the work" if parent_id in others else
+                                        f"Task {others[0]} for the same request can still run. Add --supersedes {others[0]} to replace it with this plan")
+        item["resource_budget"].update(budget or {})
+        item["approvals"].update({action: {"by": "config", "at": now(), "note": note} for action, note in (approvals or {}).items()})
+        _store(item, root)
+        for name in leaving:
+            mutate(name, lambda s: s.update(status="closed", block_reason=None), "superseded", data={"by": item["task_id"]}, root=root)
+        return item
 
 
 def dotted_get(state, path):
@@ -178,7 +271,7 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         raise EvidenceError("--force, --no-changes and --unverified need --note with the reason")
     def change(state):
         if step not in state["step_status"]: raise ValueError(f"Unknown step: {step}")
-        if state.get("superseded"): raise policy.PolicyConflict(REPLACED)
+        if reason := barred(state, every(root)): raise policy.PolicyConflict(reason)
         if state["status"] != "active": raise ValueError("Task is blocked or closed; run nstack reopen TASK --reason R")
         current = state["step_status"][step]
         allowed = {"start": ("pending", "failed"), "done": ("running",), "fail": ("running",), "skip": ("pending", "failed")}
@@ -281,25 +374,17 @@ def close(task_id,reason,root=None):
     return mutate(task_id,lambda s:s.update(status="closed",block_reason=None),"closed",data={"reason":reason},root=root)
 
 
-def supersede(task_id, root=None):
-    """Close a task for good, because a corrected plan takes its place."""
-    return mutate(task_id,lambda s:s.update(status="closed",block_reason=None,superseded=True),"superseded",root=root)
-
-
-def planned_before(plan, request, root=None):
-    """Tasks for the same request that can still run, when this plan or theirs is a writing plan."""
-    tasks = [get(x["task_id"], root) for x in list_tasks(root=root) if x["status"] in ("active", "blocked")]
-    return [s["task_id"] for s in tasks if s["user_intent"] == _redact(request) and (plan.get("reading") or s.get("reading")) and set(s["step_status"]) - over(s)]
-
-
 def reopen(task_id, reason, root=None):
     if not reason: raise ValueError("reopen requires --reason")
     def change(s):
-        if s.get("superseded"): raise policy.PolicyConflict(REPLACED)
+        if why := barred(s, tasks): raise policy.PolicyConflict(why)
         if s["status"] not in ("blocked", "closed"): raise ValueError("Task is already active")
+        if others := rivals(s, tasks): raise policy.PolicyConflict(f"Task {others[0]} for the same request can still run. Close it first, or plan the request again with --supersedes {others[0]}")
         s["status"] = "active"
         s["block_reason"] = None
         s["failures_since_reopen"] = {}
         for key, value in s["step_status"].items():
             if value == "blocked": s["step_status"][key] = "pending"
-    return mutate(task_id, change, "reopened", data={"reason": reason}, root=root)
+    with saving(root):
+        tasks = every(root)
+        return mutate(task_id, change, "reopened", data={"reason": reason}, root=root)
