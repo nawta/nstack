@@ -13,7 +13,7 @@ Every action below needs a recorded approval (`nstack approve TASK ACTION --by u
 | Deploy to production | `deploy` gate; `auto_deploy = false` | Same as above. |
 | Destructive file deletion | `destructive_delete` gate; the uninstaller deletes only files it created and whose hash is unchanged | NStack installs no filesystem guard. gstack's `careful` hook, if installed, adds one for shell commands. |
 | Reading or sending credentials | memory candidates and search results are scanned for API keys, tokens, private keys, passwords (including JSON form) and e-mail addresses; matches are refused or redacted and never printed | The scan uses patterns, so an unusual secret format can pass. It covers NStack's own output, not other tools the agent runs. |
-| Paid API use | `paid_api` gate; `budget.max_api_usd`; the benchmark runner needs `--i-understand-this-uses-paid-quota` | Hosts do not report token use or cost to a subprocess, so spend counts only when someone records it. |
+| Paid API use | `paid_api` gate, which takes only `--by user`; a step with this gate neither starts nor closes before the approval (exit 3), even with `--force` or `--unverified`; `budget.max_api_usd`; the benchmark runner needs `--i-understand-this-uses-paid-quota` | The CLI cannot tell who typed a command, so the agent must ask the user before it records `--by user`. Hosts do not report token use or cost to a subprocess, so spend counts only when someone records it. |
 | Going over budget | `nstack budget check` exits 4; `research trial` checks the trial limit after each trial | Wall-clock time and trial counts are measured; GPU hours, tokens and cost only when recorded. |
 | Changing protected experiment data | `nstack research freeze` hashes the evaluator files and the experiment spec; `trial` refuses (exit 5) when a hash changed | Hashes detect a change; they do not prevent it. Refreezing is allowed with a logged reason and marks earlier trials as belonging to an older generation. |
 | Optimizing on the final test set | `trial` accepts only non-test splits; the test split is recorded only by `research confirm`, which needs the `final_test_set` approval and runs once per freeze | Evaluation done outside NStack is not seen. |
@@ -33,7 +33,7 @@ Every action below needs a recorded approval (`nstack approve TASK ACTION --by u
 
 - NStack does not run upstream install scripts, hooks or setup commands. `nstack doctor` only reads files and runs `git rev-parse`, `gbrain --version` and a one-result `gbrain call search`.
 - Writing plans name scripts inside the installed paper-writing skill (`rubric.py`, `preflight.py` and `layout.py`). The host agent runs them. NStack only checks that the files exist and that Python can find PyMuPDF.
-- The rebuild mode of humanizer_academic can send a claim list from the manuscript to another model. A step that this skill owns carries the `paid_api` gate, so `nstack gate check` exits 3 until the user approves. The step also tells the agent to edit in place unless the user asks for that mode.
+- The rebuild mode of humanizer_academic can send a claim list from the manuscript to another model. A step that this skill owns carries the `paid_api` gate, so `nstack step start` exits 3 until the user approves. The step also tells the agent to edit in place unless the user asks for that mode.
 - NStack copies no upstream code or text. The registry stores paths and pinned commits.
 - Before moving a pin, read the upstream diff, including any hooks and install scripts, and run `scripts/check_upstreams.sh`.
 

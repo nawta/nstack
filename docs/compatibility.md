@@ -104,6 +104,6 @@ An entry is available only when the file that its `upstream_path` names is in th
 
 `nstack doctor` lists every copy it found under `providers.<host>.wstack.upstreams`, with its `version`, its `commit` and `matches_pin`. The version comes from the `SKILL.md` of the copy. The commit is known only when the copy is a checkout of the skill's repository or a link into one. `matches_pin` is null when neither can be compared with the pin.
 
-NStack CLI planning, state, RStack and retro are host-independent. Host invocation of installed skills still depends on each host. Approval gates are advisory.
+NStack CLI planning, state, RStack and retro are host-independent. Host invocation of installed skills still depends on each host. Approval gates are advisory, except that a step with the `paid_api` gate does not start before the user's approval is recorded.
 
 Installed RStack skill directories and frontmatter names use the `rstack-` prefix (for example, `rstack-experiment-design`); the registry ids in the table retain their `rstack.` namespace.

@@ -38,7 +38,7 @@ def parser():
         z=ss.add_parser(name);z.add_argument("task");z.add_argument("step");z.add_argument("--note");js(z)
         if name=="start":z.add_argument("--force",action="store_true")
         if name=="done":z.add_argument("--no-changes",action="store_true");z.add_argument("--unverified",action="store_true")
-    q=sub.add_parser("approve");q.add_argument("task");q.add_argument("action",choices=policy.ACTIONS);q.add_argument("--by",required=True);q.add_argument("--note");js(q)
+    q=sub.add_parser("approve");q.add_argument("task");q.add_argument("action",choices=policy.ACTIONS);q.add_argument("--by",required=True,help="who said yes; paid_api takes only 'user'");q.add_argument("--note");js(q)
     q=sub.add_parser("gate");ss=q.add_subparsers(dest="action",required=True);z=ss.add_parser("check");z.add_argument("task");z.add_argument("step");js(z)
     q=sub.add_parser("budget");ss=q.add_subparsers(dest="action",required=True)
     z=ss.add_parser("record");z.add_argument("task");z.add_argument("values",nargs="+");js(z)
@@ -236,6 +236,9 @@ def main(argv=None):
     except policy.PolicyConflict as error:
         from .adapters.gbrain import redact
         print(f"Policy refusal: {redact(str(error))}",file=sys.stderr);return 2
+    except policy.ApprovalRequired as error:
+        from .adapters.gbrain import redact
+        print(f"nstack: {redact(str(error))}",file=sys.stderr);return 3
     except research.ResearchError as error:
         from .adapters.gbrain import redact
         print(f"nstack: {redact(str(error))}",file=sys.stderr);return error.code

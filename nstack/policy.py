@@ -4,10 +4,16 @@ from . import registry
 from .paths import repo_root
 
 ACTIONS = ("push", "merge", "deploy", "destructive_delete", "paid_api", "memory_write", "budget_increase", "final_test_set", "open_pr")
+# Only the user can approve these, and a step that has one of them as a gate waits for it.
+USER_ONLY = ("paid_api",)
 EFFECT_CAPS = {"commits": "commit", "opens_pr": "open_pr", "pushes": "push", "merges": "merge", "deploys": "deploy", "writes_memory": "memory_write"}
 
 
 class PolicyConflict(ValueError):
+    pass
+
+
+class ApprovalRequired(ValueError):
     pass
 
 
@@ -60,4 +66,22 @@ def gate_check(state, step):
     selected = next((s for s in state["selected_skills"] if s["id"] == step), None)
     if not selected:
         raise ValueError(f"Unknown step: {step}")
-    return [action for action in selected["gates"] if action not in state["approvals"]]
+    return [action for action in selected["gates"] if not approved(state, action)]
+
+
+def approved(state, action):
+    given = state["approvals"].get(action)
+    if action in USER_ONLY:
+        return isinstance(given, dict) and given.get("by") == "user"
+    return action in state["approvals"]
+
+
+def require_user(state, step):
+    """Refuse to start or close a step before the user approves it. --force and --unverified do not lift this."""
+    missing = [action for action in step.get("gates", []) if action in USER_ONLY and not approved(state, action)]
+    if missing:
+        raise ApprovalRequired(f"Step {step['id']} needs the user's approval for {', '.join(missing)}. {ask_user(state['task_id'], missing[0])}")
+
+
+def ask_user(task_id, action):
+    return f"Ask the user. Only after an explicit yes, run: nstack approve {task_id} {action} --by user"

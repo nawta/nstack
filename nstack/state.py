@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import registry
+from . import policy, registry
 from .paths import state_root
 
 
@@ -98,13 +98,12 @@ def create(plan, request, parent=None, parent_step=None, root=None):
 
 
 def create_child(plan, request, parent_id, parent_step, root=None):
-    from .policy import PolicyConflict, check_lineage
     with locked(parent_id, root) as directory:
         parent = json.loads((directory / "state.json").read_text())
         children = [get(x["task_id"], root) for x in list_tasks(root=root) if x["status"] in ("active", "blocked")]
-        check_lineage(parent, parent_step, children)
+        policy.check_lineage(parent, parent_step, children)
         if parent["status"] != "active":
-            raise PolicyConflict("Parent task is not active")
+            raise policy.PolicyConflict("Parent task is not active")
         return create(plan, request, parent, parent_step, root)
 
 
@@ -159,14 +158,14 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         current = state["step_status"][step]
         allowed = {"start": ("pending", "failed"), "done": ("running",), "fail": ("running",), "skip": ("pending", "failed")}
         if current not in allowed[action]: raise ValueError(f"Cannot {action} step {step} from {current}")
+        selected = next(s for s in state["selected_skills"] if s["id"] == step)
+        if action in ("start", "done"): policy.require_user(state, selected)
         if action == "start":
-            selected = next(s for s in state["selected_skills"] if s["id"] == step)
             unmet = [required for required in selected["requires"] if state["step_status"].get(required) not in ("done", "skipped")]
             if unmet and not (force and note): raise StepDependencyError(f"Step {step} requires completed steps: {', '.join(unmet)}; or use --force --note")
         if action == "done":
             if (no_changes or unverified) and not note:
                 raise EvidenceError("--no-changes and --unverified require --note <why>")
-            selected = next(s for s in state["selected_skills"] if s["id"] == step)
             needed = set(selected.get("evidence", registry.capabilities().get(selected.get("capability"), {}).get("evidence", [])))
             if not unverified and not no_changes:
                 history = events(task_id, root)
@@ -202,8 +201,8 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
 
 
 def approve(task_id,action,by,note=None,root=None):
-    from .policy import ACTIONS
-    if action not in ACTIONS: raise ValueError(f"Unknown approval action: {action}")
+    if action not in policy.ACTIONS: raise ValueError(f"Unknown approval action: {action}")
+    if action in policy.USER_ONLY and by != "user": raise policy.ApprovalRequired(f"{action} takes only the user's own approval, not one by {by}. {policy.ask_user(task_id, action)}")
     return mutate(task_id,lambda s:s["approvals"].update({action:{"by":by,"at":now(),"note":note or ""}}),"approval",data={"action":action,"by":by},root=root)
 
 
