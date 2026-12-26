@@ -124,19 +124,3 @@ def install_hint(name, host, detail=None):
     settings = upstream["hosts"][host]
     files = (detail or {}).get("upstreams", {}).get(name, {}).get("missing_files")
     return {**({"missing_files": files} if files else {}), "repo": upstream["repo"], **{key: settings[key] for key in ("install", "install_project") if key in settings}}
-
-
-def spelled(names):
-    """A pattern that finds one of these names where it stands alone."""
-    names = "|".join(re.escape(name).replace("_", "[_ -]") for name in sorted(names, key=len, reverse=True))
-    return rf"(?<![A-Za-z0-9_-])(?:{names})(?![A-Za-z0-9_-])"
-
-
-def refused(entry, forbids):
-    """True when the request rules out this skill by name, or every skill."""
-    return "upstream" in entry and (forbids["skills"] == "all" or entry["upstream"] in forbids["skills"])
-
-
-def asked_for(entry, reading):
-    """False when the upstream runs only on request and this request neither names it nor asks for polishing with a skill."""
-    return not entry.get("only_if_asked") or entry["upstream"] in reading["names"] or reading["polish_with_skill"]

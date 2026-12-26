@@ -18,7 +18,7 @@ def parser():
     p=RedactingArgumentParser(prog="nstack")
     sub=p.add_subparsers(dest="command",required=True)
     def js(x): x.add_argument("--json",action="store_true")
-    q=sub.add_parser("plan");q.add_argument("request");q.add_argument("--type");q.add_argument("--no-edit",action="store_true",help="let no step of a writing plan edit a file");q.add_argument("--without",metavar="SKILL",action="append",default=[],help="keep this writing skill out of the plan; repeat it for more");q.add_argument("--profile");q.add_argument("--host",choices=registry.HOSTS,default="claude");q.add_argument("--child-of");q.add_argument("--step");q.add_argument("--no-save",action="store_true");js(q)
+    q=sub.add_parser("plan");q.add_argument("request");q.add_argument("--type");q.add_argument("--profile");q.add_argument("--host",choices=registry.HOSTS,default="claude");q.add_argument("--child-of");q.add_argument("--step");q.add_argument("--no-save",action="store_true");js(q)
     q=sub.add_parser("classify");q.add_argument("request");js(q)
     for name in ("status","show","resume","checkpoint","close","reopen"):
         q=sub.add_parser(name)
@@ -117,7 +117,7 @@ def run(args):
         if args.child_of:
             parent=state.get(args.child_of)
             policy.check_lineage(parent,args.step,[state.get(x["task_id"]) for x in state.list_tasks() if x["status"] in ("active","blocked")])
-        plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type,"no_edit":args.no_edit,"without":args.without})
+        plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type})
         if any(isinstance(w,dict) and "policy_conflicts" in w for w in plan["warnings"]):return plan,2
         if args.no_save:return plan,0
         created=state.create_child(plan,args.request,args.child_of,args.step) if args.child_of else state.create(plan,args.request)

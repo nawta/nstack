@@ -443,3 +443,14 @@ feature|Create a test for the preflight script
 bug-fix|preflight.pyを直して
 bug-fix|rubric.pyのバグを直して
 investigation|Write docs for the review API
+review-only|Code review: rewrite the abstract method
+product-development|Implement product reviews from scratch
+feature|Implement GitHub PR reviews
+bug-fix|Fix broken customer reviews
+performance|Speed up loading customer reviews
+autonomous|Import customer reviews overnight
+refactoring|Refactor product reviews
+research|Research how to implement customer reviews
+investigation|Explain how GitHub assigns reviewers
+review-only|Review the latest GitHub PR reviews
+autonomous|Monitor customer reviews overnight

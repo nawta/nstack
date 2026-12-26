@@ -295,3 +295,7 @@ paper-revision|Fix the reviewer comments in the paper
 paper-review|論文のユーザースタディの節をレビューして
 paper-figures|Add an ablation table to my paper
 prose-polish|READMEをyomiyasuで推敲して
+prose-polish|論文の誤植を直して。ファイルは編集しないで。
+paper-draft|Write a short abstract summarizing our paper.
+prose-polish|Fix grammatical errors in the attached paper
+paper-review|Review my manuscript and run the experiments. Do not edit any files.

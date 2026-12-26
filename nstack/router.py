@@ -4,9 +4,8 @@ import sys
 from pathlib import Path
 
 from . import config, registry, policy
-from . import request as requests
 from .adapters import wstack
-from .classify import classify
+from .classify import WRITING_TYPES, classify
 from .paths import repo_root
 
 GUARD = "Run only the named playbook. Do not invoke /nstack, /gstack, /autoplan, or poteto-mode routing to other playbooks inside this step."
@@ -14,7 +13,6 @@ GUARD = "Run only the named playbook. Do not invoke /nstack, /gstack, /autoplan,
 REPORT_ONLY = " Report only: leave the manuscript and its files unchanged."
 EDITS_FILES = " This step edits files. Change only what the request covers."
 PROPOSES = " The request does not allow edits. Report the proposed text and leave every file unchanged."
-LIMITS = " The request sets these limits: {}."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, close this task and plan the request again without {}."
 PROPOSED = "No file was changed. The reply shows the proposed text next to the passage it would replace, and review_findings records it."
 
@@ -43,8 +41,9 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     if host not in registry.HOSTS:
         raise ValueError(f"Unknown host: {host}")
     cfg = config.load(profile, overrides.get("state_root"))
-    reading = requests.restrict(requests.read(request), overrides.get("no_edit", False), overrides.get("without", ()))
-    classification = classify(request, overrides.get("type"), reading)
+    classification = classify(request, overrides.get("type"))
+    if classification["task_type"] in WRITING_TYPES:
+        raise ValueError(f"A {classification['task_type']} plan needs the host's reading of the request")
     workflow = tomllib.loads((repo_root() / f"workflows/{classification['task_type']}.toml").read_text())
     if availability is None:
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
@@ -73,13 +72,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             return f"{skill['status'][host]} on {host}"
         if provider != "builtin" and not cfg["providers"][provider]["enabled"]:
             return f"providers.{provider} is turned off"
-        if not wstack.asked_for(skill, reading):
-            return skill["only_if_asked"]["reason"]
         return absent(skill)
-    def named(skill):
-        return skill.get("upstream") in reading["names"]
-    def suits(skill):
-        return not wstack.refused(skill, reading["forbids"]) and (named(skill) or _condition(skill.get("suits"), classification, cfg))
     steps, skipped, warnings, missing = [], [], [], {}
     for raw in workflow["steps"]:
         owner_id = raw.get("owner")
@@ -100,10 +93,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         seen = set(); candidates = [x for x in candidates if x and not (x in seen or seen.add(x))]
         candidates = [skill for skill in map(registry.by_id, candidates) if skill]
         if spec.get("manuscript"):
-            # The sort is stable, so skills that tie keep the registry order.
-            candidates = sorted(filter(suits, candidates), key=lambda skill: not named(skill))
-            # A skill that runs only on request is not the expected owner of a request that did not ask for it.
-            owner_id = owner_id or next(skill for skill in candidates if wstack.asked_for(skill, reading))["id"]
+            owner_id = owner_id or candidates[0]["id"]
         chosen = next((skill for skill in candidates if not problem(skill)), None)
         original = registry.by_id(owner_id) if owner_id else None
         planned = bool(original and original["status"][host] == "planned")
@@ -131,8 +121,6 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         proposes = spec.get("manuscript") == "edit" and not classification["flags"].get("edits", False)
         if spec.get("manuscript") and status != "skipped":
             brief += PROPOSES if proposes else REPORT_ONLY if spec["manuscript"] == "report" else EDITS_FILES
-            if reading["limits"]:
-                brief += LIMITS.format("; ".join(f'"{limit}"' for limit in reading["limits"]))
             if proposes and invoke:
                 invoke = invoke.rstrip(".") + ". Return the result in the reply and change no file."
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
@@ -166,8 +154,6 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     plan = {"task_type":classification["task_type"],"classification":classification,"profile":cfg["profile"],"host":host,"steps":steps,"skipped_steps":skipped,"warnings":warnings}
     if missing:
         plan["missing_skills"] = [{"skill": name, "steps": step_ids, **wstack.install_hint(name, host, details.get("wstack"))} for name, step_ids in missing.items()]
-    if overrides.get("no_edit") and "edits" not in classification["flags"]:
-        warnings.append(f"--no-edit has no effect on a {classification['task_type']} plan, because only writing plans say which steps edit files")
     conflicts = policy.check_conflicts(plan)
     if conflicts:
         plan["warnings"].append({"policy_conflicts":conflicts})
