@@ -72,21 +72,25 @@ weight = 4
 [terms]
 venue = '\b(?:CHI|UIST|DIS|CSCW|NeurIPS|ICML|ICLR|CVPR|ICCV|ECCV|EMNLP|NAACL|ICRA|IROS|CoRL|Interspeech|ICASSP|IMWUT|UbiComp|SIGGRAPH)\b'
 # Words that turn the noun before them into the name of a piece of software.
-software = '(?:size|spec|submissions|(?:submission|review|reviewer|management|assignment|tracking|matching)\s+(?:system|app|tool|form|portal|site|page|handler|queue|platform|feature|flow|workflow|table|button)|trail|trading|wallet|jam|tray|theme|texture|format|prototype|feed|clip|plane|reader|parser|summari[sz]er|search|database|tracker|loader|editor|service|endpoint|api|pdf|code|repo|implementation)'
-section_en = '(?:\babstract\b(?!\s+(?:field|column|class|method|base|factory|syntax|type|interface|layer|data|algebra|away|over))|(?:(?<!\ban )\bintroduction\b|\bintroduction\b(?!\s+to\b)|\bintro\b(?!\s+to\b))(?!\s+(?:animation|screen|video|page|text|music))|\brelated[- ]work\b|\b(?:methods?|methodology|results?|discussion|evaluation|experiments?|limitations?|conclusions?|background)\s+(?:section\b(?!\s+{{software}}\b)|(?:of|in)\s+(?:my|our|the|this)\s+(?:[\w-]+\s+){0,2}(?:paper|manuscript|thesis)\b))'
-whole_en = '(?:(?<!white )\b(?:paper|manuscript)\b(?![\s-]+{{software}}\b|\x27s\s+(?:results?|accuracy|performance|scores?|model|method|algorithm|code|experiments?|data(?:set)?|figures?|tables?|plots?|captions?)\b(?!\s+section))|\bpreprint\b|\b(?:thesis|dissertation)\b|\bcamera[- ]ready\b|\b(?:my|our|this|the|your)\s+(?:[\w-]+\s+){0,2}draft\b(?=\s*(?:$|[^\w\s]|[^\x00-\x7f]|(?:before|for|and|so|of|in|with|on|at|by|that|to|using|against|into|is|as|paper)\b))|{{venue}}(?:\s+20\d\d)?\s+submission\b)'
+software = '(?:size|spec|submissions|model|card|component|viewer|list|schema|(?:submission|review|reviewer|management|assignment|tracking|matching)\s+(?:system|app|tool|form|portal|site|page|handler|queue|platform|feature|flow|workflow|table|button)|trail|trading|wallet|jam|tray|theme|texture|format|prototype|feed|clip|plane|reader|parser|summari[sz]er|search|database|tracker|loader|editor|service|endpoint|api|pdf|code|repo|implementation)'
+of_paper = '(?:(?:of|in|from)\s+(?:my|our|the|this)\s+(?:[\w-]+\s+){0,3}(?:paper|manuscript|thesis|dissertation|draft)\b(?![\s-]+{{software}}\b))'
+section_en = '(?:\babstract\b(?!\s+(?:field|column|class|method|base|factory|syntax|type|interface|layer|data|algebra|away|over))|(?:(?<!\ban )\bintroduction\b|\bintroduction\b(?!\s+to\b)|\bintro\b(?!\s+to\b))(?!\s+(?:animation|screen|video|page|text|music))|\brelated[- ]work\b|\b(?:methods?|methodology|results?|discussion|evaluation|experiments?|limitations?|conclusions?|background)\s+(?:section\b(?!\s+{{software}}\b)|{{of_paper}})|\b(?:(?:section|chapter|appendix)\b(?:\s+(?:\d[\w.]*|[a-z]))?(?:\s+(?:on|about)\s+[^.,;\n]{1,60}?)?|paragraphs?|title|contributions?)\s+{{of_paper}}|\bcontributions?\s+(?:list|section|statement)\b)'
+whole_en = '(?:(?<!white )\b(?:paper|manuscript)\b(?![\s-]+{{software}}\b|\x27s\s+(?:results?|accuracy|performance|scores?|model|method|algorithm|code|experiments?|data(?:set)?|figures?|tables?|plots?|captions?)\b(?!\s+section))|\bpreprint\b|\b(?:thesis|dissertation)\b|\bcamera[- ]ready\b|\b(?:my|our|this|the|your)\s+(?:[\w-]+\s+){0,2}draft\b(?=\s*(?:$|[^\w\s]|[^\x00-\x7f]|(?:before|for|and|so|of|in|with|on|at|by|that|to|using|against|into|is|as|paper)\b))|{{venue}}(?:\s+20\d\d)?\s+submission\b|\bsubmission\s+(?:to|for)\s+{{venue}})'
 paper_en = '(?:{{section_en}}|{{whole_en}})'
 section_ja = '(?:アブスト(?:ラクト)?|イントロ|序論|関連研究)'
-whole_ja = '(?:論文|修論|卒論|博論|原稿(?!用紙)|草稿|予稿|カメラレディ)'
+whole_ja = '(?:論文(?!一覧|カード|リスト|ビューア)|修論|卒論|博論|(?<!スピーチ)(?<!講演)(?<!発表)(?<!記事)(?<!ブログ)原稿(?!用紙)|草稿|予稿|カメラレディ)'
 paper_ja = '(?:{{section_ja}}|{{whole_ja}})'
 # Up to four words, or thirty characters, that do not change what the verb acts on.
 gap_en = '''(?:(?!(?:that|which|who|to|for|from|in|on|of|with|about|code|script|parser|tool|app|bot|figures?|tables?|captions?)\b)[\w'’-]+\s+){0,4}'''
-gap_ja = '(?:(?!コード|スクリプト|プログラム|実装(?!の?[節章]|セクション)|バグ|エラー|ビルド|コンパイル|(?<![意企地合])図|表[をのに\d]|キャプション|査読|レビュー|アプリ|ツール|機能|要約|について|管理|検索|データセット)[^。\n]){0,30}'
+gap_ja = '(?:(?!コード|スクリプト|プログラム|実装(?!の?[節章]|セクション)|グラフ|ティー?ザー|figure|table|teaser|バグ|エラー|ビルド|コンパイル|(?<![意企地合])図|表[をのに\d]|キャプション|査読|レビュー|アプリ|ツール|機能(?!の説明)|要約|について|管理|検索|データセット)[^。\n]){0,30}'
 figure_en = '(?:\bteaser\b|\bfigures?\b(?!\s+out)(?:\s+\d+)?|\bfig\.?\s*\d+|\btables?\b(?!\s+of contents)(?:\s+\d+)?|\bplots?\b|\bcaptions?\b)'
-figure_ja = '(?:ティーザー|図表|(?:Figure|Fig\.?|図|表)\s*\d+|(?<![意企地合構版])図(?![書鑑工])|(?<![発代公])表(?=[をのにと])|キャプション)'
-figure_edit_en = '(?:design|redesign|draw|sketch|make|create|improve|fix|revise|redo|polish|lay\s*out)'
+figure_ja = '(?:ティー?ザー(?!サイト|ページ|動画|広告)|図表|グラフ(?!理論|構造|データ|ィ|ニューラル)|(?:Figure|Fig\.?|図|表)\s*\d+|(?<![意企地合構版])図(?![書鑑工])|(?<![発代公])表(?=[をのにと])|キャプション)'
+figure_edit_en = '(?:design|redesign|draw|sketch|make|create|add|write|rewrite|improve|fix|revise|redo|polish|lay\s*out)'
 figure_edit_ja = '(?:作|描|デザイン|設計|直|修正|改善|見やす|わかりやす|分かりやす|読みやす|整|書いて|考え)'
-numbered_figure = '(?:\bteaser figure|\b(?:figure|fig\.?)\s*\d|\bfigure captions?|ティーザー図|図\s*\d)'
+numbered_figure = '(?:\bteaser figure|\b(?:figure|fig\.?|table)\s*\d|\bfigure captions?|ティー?ザー図|図\s*\d)'
+prose_en = '(?:text|prose|paragraphs?|sentences?|passage|essay|email|article|(?:blog\s+)?post|statement|(?:cover\s+)?letter|speech)\b(?!\s+(?:{{software}}|fields?|files?|box|area|input|colou?r|template|client|page|list|card|header|editor|layout)\b)'
+# Prose that is not a paper, but not the screen or the function that shows it.
+prose_ja = '(?:ブログ|記事|メール|手紙|報告書|レポート|議事録|エッセイ|作文|スピーチ|プレスリリース|案内文|挨拶文|下書き)(?!の?(?:一覧|ページ|画面|詳細|カード|検索|レイアウト|デザイン|表示|テンプレート|機能|システム|アプリ|フォーム|通知|送信|配信|アドレス))'
 prose_skill_called = '(?:(?<![\w.])[/$]{{prose_skills}}|^\s*{{prose_skills}}\s*(?:$|[:：]|(?:この|以下|次の|the|this|my)\b)|\b(?:with|use|using|run|via|through)\s+(?:the\s+)?{{prose_skills}}|{{prose_skills}}\s*(?:スキル)?\s*(?:で|に(?:かけ|通)|を(?:使|かけ|通)))'
 # Work on software, even when the request also names a paper or a writing skill. Every writing rule excludes it.
 # English: a request whose verb acts on a piece of software ("fix the crash in ..."), a build verb, or one particular pull request.
@@ -131,11 +135,17 @@ japanese = '{{edit_word_ja}}|(?:推敲|校正|添削|改稿|レビュー)(?:は|
 type = "paper-draft"
 patterns = [
   '\b(?:write|rewrite|rework|reword|rephrase|revise|edit|improve|tighten|shorten|condense|trim|cut|restructure|expand|strengthen|fix|finish|outline|(?<!my )(?<!our )(?<!the )(?<!this )(?<!a )draft)\s+(?:up\s+)?{{gap_en}}{{paper_en}}',
-  '\bmake\s+{{gap_en}}{{paper_en}}\s+(?:section\s+)?(?:shorter|clearer|stronger|tighter|more\s)',
+  '\bmake\s+{{gap_en}}{{paper_en}}\s+(?:section\s+)?(?:shorter|longer|clearer|stronger|tighter|simpler|[a-z]+ier|more\s|less\s)',
+  '\bupdate\s+{{gap_en}}{{section_en}}',
+  '\bhelp\s+(?:me\s+)?(?:with\s+)?(?:writing|drafting|revising|rewriting|editing)\s+{{gap_en}}{{paper_en}}',
+  '\b(?:suggest|propose|come\s+up\s+with|write|give\s+me|find)\s+{{gap_en}}titles?\s+(?:for|{{of_paper}})',
   '\bturn\s[^.\n]{0,40}\sinto\s+{{gap_en}}{{paper_en}}',
   '^(?=[\s\S]*(?:{{whole_en}}|{{venue}}))[\s\S]*\badd\s+{{gap_en}}(?:{{section_en}}|paragraphs?\b)',
   '{{whole_ja}}{{gap_ja}}(?:[節章]|考察|議論|段落|セクション|限界)[^。\n]{0,10}(?:追加|足して|加えて)',
-  '{{paper_ja}}{{gap_ja}}(?:書(?:いて(?!あ|い)|く|き|こう)|執筆|推敲|改稿|改訂|リライト|加筆|添削|短く|縮め|圧縮|削って|直して|修正して|整えて|仕上げ|ブラッシュアップ)',
+  '{{paper_ja}}{{gap_ja}}(?:書(?:いて(?!あ|い)|く|き|こう)|執筆|推敲|改稿|改訂|リライト|加筆|添削|短く|縮め|圧縮|削って|(?<!作り)直して|修正して|整えて|仕上げ|ブラッシュアップ)',
+  '{{section_ja}}{{gap_ja}}(?:改善(?!点)|修正案)',
+  '{{whole_ja}}の?(?:構成|構造|流れ|章立て|論旨|論理展開|タイトル|題名)[^。\n]{0,10}(?:整理|見直|組み直|改善|練|考え|提案)',
+  '^(?=[\s\S]*{{whole_ja}})[\s\S]*(?:本文|段落|考察|議論|結論|[節章])[をの][^。\n]{0,10}(?:書いて|書き直|推敲|改善(?!点)|直して|修正して|短く|整えて)',
 ]
 unless = ['{{engineering}}', '{{researching}}', '{{technical_doc}}']
 weight = 40
@@ -154,13 +164,15 @@ type = "paper-review"
 patterns = [
   '\b(?:review|critique|referee|audit|check|proof-?check|(?:look|go)\s+over|read\s+(?:through|over)(?=\s+(?:my|our)\b)|comment\s+on)\s+{{gap_en}}{{paper_en}}',
   '\bfeedback\s+on\s+{{gap_en}}{{paper_en}}',
+  '\b(?:weaknesses|flaws|gaps|problems|issues)\s+(?:of|in|with)\s+(?:my|our)\s+{{gap_en}}{{paper_en}}',
+  '\b(?:review|check|audit)\s+(?:(?!{{figure_en}})[^.,;\n]){0,50}?\s(?:in|of)\s+(?:my|our)\s+(?:[\w-]+\s+){0,2}(?:paper|manuscript|thesis)\b(?![\s-]+{{software}}\b)',
   '\bpre-?submission\s+(?:review|check|audit)\b',
   '{{paper_en}}[\s\S]{0,40}\bready\s+(?:to\s+submit|for\s+submission)\b',
   '\bcompare\s+(?:my|our)\s+(?:[\w-]+\s+){0,3}(?:paper|draft|manuscript|abstract|introduction)\b',
   '\bpeer[- ]review\s+(?:session|meeting)\b',
-  '{{paper_ja}}{{gap_ja}}(?:レビュー|査読(?!コメント|対応|者(?!の(?:目線|視点|立場)|として|になっ)|で|結果|意見|へ|の?回答)|批評|講評|チェック|点検|確認して|読み合わせ|弱点|見て(?:ほしい|もら|くだ|くれ)|読んで(?:コメント|意見|感想)|コメントして|フィードバック)',
+  '{{paper_ja}}{{gap_ja}}(?:レビュー|査読(?!コメント|対応|者(?!の(?:目線|視点|立場)|として|になっ)|で|結果|意見|へ|の?回答)|批評|講評|チェック|点検|確認して|読み合わせ|弱点|見て(?:ほしい|もら|くだ|くれ|(?=\s*(?:$|[。\n])))|読んで(?:コメント|意見|感想)|コメントして|フィードバック)',
   '{{paper_ja}}[^。\n]{0,15}査読者(?:の(?:目線|視点|立場)|として|になっ)',
-  '{{paper_ja}}[^。\n]{0,30}(?:受賞論文|他の論文|同種の論文)[^。\n]{0,10}比較',
+  '{{paper_ja}}[^。\n]{0,30}(?:受賞論文|他の論文|同種の論文)[^。\n]{0,10}(?:比較|比べ)',
   '^(?=[\s\S]*{{paper_ja}})[\s\S]*(?:最終|投稿前の?)(?:チェック|確認|点検)',
   '査読(?:して|を(?:して|お願い))',
   '投稿前の?(?:レビュー|チェック|確認|点検)',
@@ -172,9 +184,10 @@ once = true
 [[rules]]
 type = "paper-figures"
 patterns = [
-  '^(?=[\s\S]*(?:{{paper_en}}|{{venue}}|{{numbered_figure}}))[\s\S]*\b(?:{{figure_edit_en}}|review|check|audit|critique)\s+{{gap_en}}{{figure_en}}',
+  '^(?=[\s\S]*(?:{{paper_en}}|{{venue}}|{{numbered_figure}}|\b(?:paper|manuscript|thesis)\x27s\b))[\s\S]*\b(?:{{figure_edit_en}}|review|check|audit|critique)\s+{{gap_en}}{{figure_en}}',
   '^(?=[\s\S]*(?:{{paper_en}}|{{venue}}|{{numbered_figure}}|\b(?:my|our)\s+figures?))[\s\S]*{{figure_en}}[\s\S]{0,30}\b(?:readable|legible|clear)\b',
-  '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}|{{numbered_figure}}))[\s\S]*{{figure_ja}}(?:(?!{{paper_ja}}[をの]|も?含め)[^。\n]){0,20}(?:{{figure_edit_ja}}|見直|確認|チェック|監査|点検|レビュー)',
+  '^(?=[\s\S]*(?:{{paper_en}}|{{venue}}|{{numbered_figure}}))[\s\S]*(?<!what )(?<!how )(?<!why )\b(?:does|do|whether|if)\s[^.\n]{0,40}{{figure_en}}[^.\n]{0,20}\b(?:explain|show|convey|say|state|tell)\b',
+  '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}|{{numbered_figure}}))[\s\S]*{{figure_ja}}(?:(?!{{paper_ja}}[をの]|も?含め)[^。\n]){0,40}(?:{{figure_edit_ja}}|見直|確認|チェック|監査|点検|レビュー|伝(?:え|わ)[^。\n]{0,6}か)',
 ]
 unless = ['{{engineering}}', '{{researching}}', '{{technical_doc}}']
 weight = 40
@@ -183,16 +196,16 @@ once = true
 [[rules]]
 type = "paper-revision"
 patterns = [
-  '\brebuttals?\b',
+  '\brebuttals?\b|\bresponse\s+letter\b|\bauthor\s+(?:response|reply)\b',
   '\b(?:respond|responses?|reply|replies|answers?)\s+to\s+(?:(?:the|our|my|each|all)\s+)*(?:reviewers?|reviews|meta-?reviews?)\b',
-  '\b(?:answer|address)\s+(?:(?:the|our|my|all)\s+)*reviewers\b',
+  '\b(?:answer|address)\s+(?:(?:the|our|my|all)\s+)*(?:reviewers\b|reviewer\s+\d)',
   '''^(?=[\s\S]*(?:{{paper_en}}|{{venue}}))[\s\S]*(?:\breviewers?\b['’\w\s]{0,12}(?:comments?|concerns?|feedback|points?)\b|\bR\d\b|\bresubmi(?:t|ssion|tting)\b|\bmeta-?review)''',
-  '査読(?:コメント|対応|者(?!の(?:目線|視点|立場)|として|になっ)|で(?:指摘|言われ|求め)|結果|意見|への|の?回答)|リバッタル|反論(?:文|コメント)|メタレビュー',
-  '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}))[\s\S]*再投稿',
+  '査読(?:コメント|対応|者(?!の(?:目線|視点|立場)|として|になっ)|で(?:指摘|言われ|求め|落ち)|結果|意見|への|の?回答)|リバッタル|反論(?:文|コメント)|メタレビュー|(?:メジャー|マイナー)\s*リビジョン',
+  '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}))[\s\S]*(?:再投稿|リジェクト|不採[択録]|条件付き採[択録])',
   '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}))[\s\S]*レビュー(?:コメント|結果)?[にへ][^。\n]{0,10}(?:返答|回答|対応|返事)',
-  '\bARR[^。\n]{0,6}(?:再投稿|resubmission)',
+  '\bARR[^。\n]{0,6}(?:再投稿|resubmission)|\bresubmission\s+(?:to|for|at)\s+(?:ARR|ACL|{{venue}})',
   'レビュ[アワ]ー[^。\n]{0,15}(?:返答|回答|返事|返信)',
-  '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}))[\s\S]*レビュ[アワ]ー\s*\d?の(?:コメント|指摘|意見)',
+  '^(?=[\s\S]*(?:{{paper_ja}}|{{venue}}))[\s\S]*(?:レビュ[アワ]ー|\breviewers?|\bR)\s*\d?\s*の(?:コメント|指摘|意見)',
 ]
 unless = ['{{engineering}}']
 weight = 60
@@ -203,12 +216,17 @@ type = "prose-polish"
 patterns = [
   '{{prose_skill_called}}',
   '\b(?:proofread|copy-?edit)\b',
-  '\bpolish\s+{{gap_en}}(?:{{paper_en}}|(?:text|essay|email|post|statement)\b)',
+  '\bpolish\s+{{gap_en}}(?:{{paper_en}}|{{prose_en}})',
   '\b(?:polish|improve|fix|check|smooth(?:\s+out)?|clean\s+up|correct)\s+{{gap_en}}(?:english|japanese|prose|wording|grammar|phrasing)\b(?!\s+(?:translations?|locale|strings?|messages?|version|parser|file|labels?|checker|rules?))',
-  '\b(?:edit|revise|rewrite|rephrase|reword|shorten)\s+{{gap_en}}(?:text|prose|paragraphs?|sentences?|passage|essay|email)\b(?!\s+(?:{{software}}|fields?|files?|box|area|input|colou?r|template|client)\b)',
-  '\bhumani[sz]e\s+{{gap_en}}(?:{{paper_en}}|(?:text|prose|paragraphs?|draft|writing|essay|email|post|passage|sentences?)\b)',
+  '\b(?:edit|revise|rewrite|rephrase|reword|shorten)\s+{{gap_en}}{{prose_en}}(?!\s+{{of_paper}})',
+  '\bmake\s+{{gap_en}}(?:{{prose_en}}|(?:english|japanese|wording|writing)\b)\s+(?:sound\s+)?(?:(?:more|less)\s+\w+|shorter|clearer|simpler)',
+  '\b(?:fix|correct|check(?:\s+for)?)\s+(?:(?:the|any|all)\s+)*(?:typos?|spelling|punctuation)\s+in\s+{{gap_en}}(?:{{paper_en}}|{{prose_en}})',
+  '\bhumani[sz]e\s+{{gap_en}}(?:{{paper_en}}|{{prose_en}}|(?:draft|writing)\b)',
   '\b(?:sounds?|reads?)\s+(?:(?:more|less|too)\s+)?(?:natural(?:ly)?|native|human|robotic|like\s+(?:an?\s+)?(?:AI|human|native))\b',
   '(?:英語|英文|日本語|和文|文章|文体|文面)(?!論文)(?:(?!コード)[^。\n]){0,12}(?:推敲|校正|添削|校閲|読みやす|自然[にな]|ネイティブ|磨)',
+  '^(?![\s\S]*{{paper_ja}})[\s\S]*(?:推敲|校閲)',
+  '{{prose_ja}}[^。\n]{0,12}(?:校正|添削|読みやす|自然[にな]|リライト|磨)',
+  '^(?![\s\S]*(?:表示|文字化け|入力|フォント|切り替|翻訳))[\s\S]*(?:英語|英文|日本語)(?:を|(?:が|として)(?:変|不自然|おかし|ぎこちな)[^。\n]{0,6})直して',
   '英文校正|英語校正|ネイティブチェック|AIっぽ[^。\n]{0,15}(?:文|直|消|なく|自然)',
 ]
 unless = ['{{engineering}}', '{{researching}}']
@@ -221,7 +239,7 @@ section_only = '^(?![\s\S]*(?:{{figure_en}}|{{figure_ja}}|\b(?:whole|entire|full
 figures = '{{figure_en}}|{{figure_ja}}'
 figure_design = '\b{{figure_edit_en}}\s+{{gap_en}}{{figure_en}}|{{figure_ja}}[^。\n]{0,20}{{figure_edit_ja}}'
 response_only = '^(?![\s\S]*(?:\b(?:revise|revision|update|edit|camera[- ]ready|resubmi\w+)\b|修正|改稿|改訂|再投稿|直して|反映))[\s\S]*(?:\brebuttals?\b|\brespon(?:d|ses?)\s+to\b|\brepl(?:y|ies)\s+to\b|リバッタル|反論|回答|返答|返信|返事)'
-compare = '\bcompare\b|(?:受賞論文|他の論文|同種の論文)[^。\n]{0,10}比較'
+compare = '\bcompare\b|(?:受賞論文|他の論文|同種の論文)[^。\n]{0,10}(?:比較|比べ)'
 peer = '\bpeer[- ]review\s+(?:session|meeting)\b|読み合わせ'
 prose_skill_named = '{{prose_skill_called}}'
 
@@ -239,6 +257,7 @@ report_only = [
   '(?:論文|原稿|本文|ファイル)はそのまま(?=\s*(?:$|[。、\n]|で|に))',
   '(?:提案|指摘|コメント|フィードバック|報告|レビュー|問題点|修正案|改善案)(?:だけ|のみ)(?=\s*(?:$|[。、\n]|で|に(?:して|とど)|して|を?(?:お願い|ください|出して|返して|教えて|挙げて|列挙)))',
 ]
-# The language of the text, which a Japanese request about "the paper" does not settle.
-japanese = '(?<!説明は)(?<!回答は)(?<!解説は)日本語(?!で(?:の)?(?:説明|返|回答|教え|コメント|報告|解説|指摘))|和文|(?<!in )\bjapanese\b|\b(?:written|text|prose|paragraphs?|draft|paper)\s+in\s+japanese\b'
+# The language of the text. A Japanese request about "the paper" does not settle it, because the paper may be in English.
+# A Japanese request about other prose, such as "この文章を推敲して", means Japanese text unless it names English.
+japanese = '^(?![\s\S]*(?:{{paper_ja}}|{{paper_en}}|{{venue}}|英語|英文|\benglish\b))[\s\S]*[ぁ-ん]|(?<!説明は)(?<!回答は)(?<!解説は)日本語(?!で(?:の)?(?:説明|返|回答|教え|コメント|報告|解説|指摘))|和文|(?<!in )\bjapanese\b|\b(?:written|text|prose|paragraphs?|draft|paper)\s+in\s+japanese\b'
 english = '(?<!説明は)(?<!回答は)(?<!解説は)英語(?!で(?:の)?(?:説明|返|回答|教え|コメント|報告|解説|指摘))|英文|\benglish\b|^(?![\s\S]*(?:(?<!in )\bjapanese\b|\b(?:written|text|prose|paragraphs?|draft|paper)\s+in\s+japanese\b))[^ぁ-んァ-ヶ一-龠]*$'

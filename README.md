@@ -173,7 +173,7 @@ Each writing step has done criteria that a reviewer can check, and they are the 
 
 Every figure step includes a teaser check. From the teaser figure, a reader can say what the work is and how it works. Why it matters is there too, unless the motivation is already evident for that kind of work.
 
-**English or Japanese.** NStack uses what the request says about the text, such as "論文の英語" or "this Japanese paragraph". It treats an English request that names no language as a request about English text. A Japanese request that names no language leaves the question open, because the paper may be in English. The step then goes to paper-writing, which handles both languages, or to the built-in agent.
+**English or Japanese.** NStack uses what the request says about the text, such as "論文の英語" or "this Japanese paragraph". It treats an English request that names no language as a request about English text. A Japanese request about a paper leaves the question open when it names no language, because the paper may be in English. The step then goes to paper-writing, which handles both languages, or to the built-in agent. A Japanese request about other prose, such as "ブログ記事を推敲して", means Japanese text.
 
 **Choice of polishing skill.** A skill that the request names goes first. A skill that it refuses is never used, as in "without yomiyasu" or "yomiyasuは使わないで". "Do not use any skills" or "スキルは使わないで" gives every step to the built-in agent. Otherwise, English papers go to humanizer_academic, then to paper-writing, then to humanizer. Other English text goes to humanizer. humanizer_academic is written for medical papers, so the step tells it to keep the terms of the paper's field.
 

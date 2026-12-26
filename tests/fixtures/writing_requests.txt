@@ -120,3 +120,167 @@ prose-polish|英語論文の文章をネイティブらしくして
 prose-polish|この段落の日本語を読みやすくして
 prose-polish|Rewrite this email so it reads less like AI
 prose-polish|humanizerを使ってこの英文を直して
+paper-draft|CHI論文のイントロを300語にまとめて書き直して
+paper-draft|Can you tighten the discussion in my paper?
+paper-draft|Write up the results section from these logs
+paper-draft|I need help writing the introduction to my paper
+paper-draft|Help me write an abstract for CHI
+paper-draft|論文の第3節を読みやすく書き直して
+paper-draft|この原稿を8ページに収まるように短くして
+paper-draft|修論の結論を書いて
+paper-draft|Expand the limitations of our paper
+paper-draft|Make the introduction punchier
+paper-draft|論文の下書きを作って
+paper-draft|論文のタイトルを考えて
+paper-draft|Come up with a better title for my paper
+paper-draft|Rewrite the contributions list in the introduction
+paper-review|What are the weaknesses of my paper?
+paper-review|Check whether every claim in my paper has evidence
+paper-review|この論文、投稿して大丈夫か見て
+paper-review|論文の査読をお願い
+paper-review|論文に誤りがないか確認して
+paper-review|原稿のTODOや未定義の参照が残っていないか確認して
+paper-review|うちの論文を受賞論文と比べて
+paper-review|Act as reviewer 2 and critique my submission to UIST
+paper-figures|論文のFigure 1が何をどうやってなぜを伝えているか見て
+paper-figures|Does the teaser figure explain why the work matters?
+paper-figures|Check that the figures in my paper are readable at column width
+paper-figures|結果の表を論文用に整形して
+paper-figures|Make a figure that explains our method for the UIST paper
+paper-figures|概要図を描いて。CHI論文用
+paper-revision|査読者2の質問に答えて
+paper-revision|Write a response letter to the editor
+paper-revision|メジャーリビジョンの対応を手伝って
+paper-revision|Rebuttal draft please
+paper-revision|レビュアーの指摘に沿って原稿を直して
+prose-polish|Make this email more natural
+prose-polish|この英語メールを添削して
+prose-polish|Clean up the wording of this paragraph
+prose-polish|英語を直して
+prose-polish|日本語が変なので直して
+prose-polish|Fix typos in my essay
+paper-draft|Please rewrite our introduction so that it opens with the finding
+paper-draft|論文のイントロが長いので3段落にして書き直してください
+paper-draft|Write the related work for my CSCW paper
+paper-draft|関連研究を書いて
+paper-draft|Condense the methods section to half a page
+paper-draft|アブストを200語以内で書いて
+paper-draft|Update the results section of my paper with the new numbers
+paper-draft|論文の限界の節を追加して
+paper-review|Can you review our paper before we submit to NeurIPS?
+paper-review|明日が締切なので原稿を最終チェックして
+paper-review|Give me harsh feedback on my draft
+paper-review|Is my abstract clear? Check the abstract
+paper-review|この論文の主張に穴がないかチェックして
+paper-review|Check that the numbers in my paper match the tables
+paper-figures|Make a teaser figure for our CHI paper
+paper-figures|論文の図2の配色を直して
+paper-figures|Critique Figure 3 of my paper
+paper-figures|CHI論文のFigure 1を作って
+paper-figures|Rewrite the caption of Table 1 in my paper
+paper-figures|ティザー図を作り直して。IMWUTの論文
+paper-revision|Draft the author response for our ACL paper
+paper-revision|Help us write the rebuttal, reviewers were harsh
+paper-revision|査読者3のコメントにどう返すか考えて
+paper-revision|再投稿用に論文を改稿して
+paper-revision|Answer reviewer 1's question about the sample size
+prose-polish|Make my English more fluent in this paragraph
+prose-polish|英語の表現を自然に直して
+prose-polish|このスピーチ原稿を推敲して
+prose-polish|日本語としておかしいところを直して
+prose-polish|Proofread the following text
+prose-polish|humanizerでこのメールを直して
+paper-draft|Draft the related work section for my paper
+paper-figures|この論文の図表をチェックして
+paper-review|投稿前に原稿をレビューして
+paper-revision|査読コメントへの回答を書いて
+paper-revision|Respond to the reviewers and revise the paper
+prose-polish|この日本語の文章を yomiyasu で推敲して
+prose-polish|Polish the English in my abstract
+paper-draft|関連研究の節を書いて
+paper-draft|アブストを150語に短くして
+paper-draft|修論の第3章を執筆して
+paper-draft|卒論を添削して
+paper-draft|Write the introduction of our NeurIPS paper from these notes
+paper-draft|Rewrite the abstract so it leads with the result
+paper-draft|Revise section 4 of the manuscript
+paper-draft|Shorten the paper to 8 pages
+paper-figures|Figure 1 を設計して
+paper-figures|図2のキャプションを書き直して
+paper-figures|ティーザー図を見直して
+paper-figures|Audit the figures and tables in my manuscript
+paper-figures|Redesign Table 2 so the best result is easy to find
+paper-figures|Review the figures in my paper
+paper-review|この論文を査読して
+paper-review|Review my paper like a NeurIPS reviewer
+paper-review|Give me a pre-submission review of this manuscript
+paper-review|Give me feedback on my paper
+paper-review|Is my thesis ready to submit? Review it.
+paper-revision|査読対応を進めて
+paper-revision|再投稿に向けて、査読者の指摘と改稿箇所を対応付けて
+paper-revision|Reviewer 2 のコメントに対応して論文を改稿して
+paper-revision|Write the rebuttal for our NeurIPS submission
+paper-revision|Help me prepare the resubmission to ARR
+paper-revision|Address reviewer comments on our manuscript
+paper-revision|rebuttalを書いて
+prose-polish|Proofread this paragraph
+prose-polish|Humanize this paragraph
+prose-polish|Fix the grammar in this email
+prose-polish|Make this text sound less like AI
+prose-polish|この論文の英語を校正して
+prose-polish|英語を自然にして
+prose-polish|AIっぽさを消して
+prose-polish|この文章を読みやすくして
+prose-polish|日本語を yomiyasu で推敲して
+prose-polish|ブログ記事の日本語を添削して
+prose-polish|Polish this Japanese essay
+paper-draft|Write the related work section of my CHI paper
+paper-draft|Revise the abstract so it leads with the result
+paper-draft|Draft the introduction of our paper from these notes
+paper-draft|Shorten the paper to eight pages
+paper-draft|Revise the paper to report the new results
+paper-draft|Help me write my thesis
+paper-draft|Make the abstract shorter
+paper-figures|Design Figure 1 for my CHI paper
+paper-figures|Audit the figures and tables in my paper
+paper-figures|Check the teaser figure
+paper-figures|Add a results table to my paper
+paper-figures|Improve my paper's figures
+paper-figures|Check the figures in my paper and fix the captions
+paper-review|Critique this manuscript as a tough reviewer would
+paper-review|Do a pre-submission review of the manuscript
+paper-review|Prepare a peer review session for our draft paper
+paper-review|Check my paper, including the figures
+paper-revision|Write a rebuttal to the reviewers
+paper-revision|Respond to the reviewers of my ARR submission
+paper-revision|Address the reviewer comments on my paper
+paper-revision|We got rejected; plan the resubmission of the paper
+paper-revision|Draft a reply to Reviewer 2
+prose-polish|Humanize the introduction
+prose-polish|Proofread the README
+prose-polish|Fix the grammar in my paper
+prose-polish|Polish this Japanese text
+prose-polish|Proofread the Japanese abstract
+prose-polish|Revise the Japanese abstract so it reads naturally
+paper-draft|論文を書いて
+paper-draft|アブストラクトを書き直して
+paper-draft|論文の構成を整理して
+paper-draft|卒論の考察を改稿して
+paper-draft|イントロが弱いので直して
+paper-figures|論文の図をチェックして
+paper-figures|図1を設計して
+paper-figures|この論文の図表を点検して
+paper-figures|CHI向けに、音声対話の観点も加えてFigure 1を設計して。
+paper-figures|グラフを論文用に作り直して
+paper-review|投稿前に論文をチェックして
+paper-review|ARR向けの原稿をNLPとHCIの観点で確認して。
+paper-review|論文を受賞論文と比較して
+paper-revision|査読対応を手伝って
+paper-revision|ARRの再投稿に向けて、ACと査読者の指摘を改稿箇所と対応付けて。
+paper-revision|論文のレビュアーコメントに回答して
+prose-polish|この英文を校正して
+prose-polish|ネイティブチェックして
+prose-polish|humanizerでこの段落を直して
+prose-polish|この日本語を yomiyasu で推敲して
+prose-polish|日本語を読みやすくして
+prose-polish|記事を校正して

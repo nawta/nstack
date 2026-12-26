@@ -388,3 +388,53 @@ bug-fix|論文の実験コードを修正して
 feature|論文の手法を実装して
 bug-fix|論文を参考にコードを修正して
 investigation|論文データのパーサーを書いて
+feature|Add a figure upload field to the submission page
+bug-fix|Fix the review page so reviewers can see the paper
+feature|Write an endpoint that returns the abstract of a paper
+investigation|Improve the caption generator
+performance|Make the reviewer dashboard faster
+investigation|Rename the draft field to manuscript in the schema
+feature|Add pagination to the papers list
+bug-fix|Fix the English translation of the settings page
+investigation|Design a schema for reviews and papers
+investigation|Polish the CSS of the paper viewer
+investigation|Write integration tests for the submission flow
+investigation|Review the migration that adds the paper table
+bug-fix|Fix the regression in the PDF exporter for papers
+investigation|Set up CI for the paper repo
+feature|Write a cron job that emails reviewers
+investigation|Review my React component for the paper card
+investigation|Check the types in the reviewer module
+investigation|Update the paper model to include a preprint flag
+feature|Create an issue for the broken figure export
+feature|Write a Dockerfile for the paper compiler
+bug-fix|論文一覧ページの表示を直して
+review-only|論文カードのコンポーネントをレビューして
+review-only|査読画面のレイアウトを直して
+feature|原稿アップロードのAPIを追加して
+bug-fix|図のエクスポートが動かないので直して
+performance|論文検索のクエリを最適化して
+feature|論文のPDFビューアを作って
+feature|キャプション用のカラムをテーブルに追加して
+feature|日本語フォントを追加して
+feature|英語版のページを作って
+bug-fix|レビュー依頼のメールを送る処理を直して
+feature|文章の自動校正機能のテストを書いて
+feature|投稿フォームの確認画面を作って
+feature|論文の引用グラフを可視化するツールを作って
+feature|査読者リストをCSVで出力する機能を作って
+feature|Add a script to compile the paper
+feature|Write a Makefile for the paper
+bug-fix|Fix the LaTeX compile error in my paper
+investigation|Delete the old draft files
+investigation|Convert the figures to PNG
+investigation|Run the notebook that makes Figure 2
+investigation|Explain the related work of this paper
+investigation|Summarize the discussion section of this paper
+investigation|Translate this paper to Japanese
+investigation|この論文を日本語に翻訳して
+investigation|論文の実験を自分のデータで試して
+investigation|Find a venue for my paper
+investigation|Set up a LaTeX template for CHI
+feature|Write a commit message for the paper changes
+investigation|Extract the tables from this paper into CSV

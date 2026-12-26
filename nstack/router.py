@@ -100,7 +100,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if spec.get("manuscript"):
             # A skill named in the request goes first; the sort keeps the registry order otherwise.
             candidates = sorted(filter(suits, candidates), key=lambda skill: not wstack.named(skill, asked))
-            owner_id = owner_id or candidates[0]["id"]
+            # A skill that runs only on request is not the expected owner of a request that did not ask for it.
+            owner_id = owner_id or next(skill for skill in candidates if wstack.asked_for(skill, asked))["id"]
         chosen = next((skill for skill in candidates if not problem(skill)), None)
         original = registry.by_id(owner_id) if owner_id else None
         planned = bool(original and original["status"][host] == "planned")

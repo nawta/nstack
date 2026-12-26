@@ -61,6 +61,18 @@ class ClassificationTests(unittest.TestCase):
             with self.subTest(request=request):
                 self.assertEqual(classify(request)["task_type"], expected)
 
+    def test_requests_that_name_the_part_or_the_check_in_other_words(self):
+        for request, expected in {
+            "ティザー図が What/How/Why を伝えているか確認して": "paper-figures", "ティーザー図が What/How/Why を伝えているか確認して": "paper-figures", "Revise section 4 of the manuscript": "paper-draft",
+            "ブログ記事を読みやすく推敲して": "prose-polish", "論文の実験結果の節を書いて": "paper-draft", "Draft replies to the reviewers": "paper-revision", "Write a methods section": "paper-draft", "Review my rebuttal": "paper-revision",
+        }.items():
+            with self.subTest(request=request):
+                result = classify(request)
+                self.assertEqual((result["task_type"], result["confidence"]), (expected, "high"))
+
+    def test_full_width_letters_and_digits_read_as_ascii(self):
+        self.assertEqual(classify("ＣＨＩ論文の図２のキャプションを直して")["task_type"], "paper-figures")
+
     def test_a_request_for_two_kinds_of_writing_is_reported_as_uncertain(self):
         result = classify("Review my paper and rewrite the introduction")
         self.assertEqual((result["task_type"], result["confidence"]), ("paper-draft", "low"))
@@ -68,7 +80,7 @@ class ClassificationTests(unittest.TestCase):
     def test_language_comes_from_what_the_request_says_about_the_text(self):
         cases = {"この論文のイントロを推敲して": (False, False), "論文の英語を推敲して": (True, False), "この日本語の文章を推敲して": (False, True),
                  "Polish my abstract": (True, False), "Polish this Japanese paragraph": (False, True),
-                 "この英文を自然にして。説明は日本語でして": (True, False), "Polish my abstract and explain the edits in Japanese": (True, False)}
+                 "この文章を推敲して": (False, True), "この英文を自然にして。説明は日本語でして": (True, False), "Polish my abstract and explain the edits in Japanese": (True, False)}
         for request, (english, japanese) in cases.items():
             with self.subTest(request=request):
                 flags = classify(request, "prose-polish")["flags"]
@@ -113,6 +125,14 @@ class PlanTests(WritingCase):
         self.assertEqual(list(self.active(self.plan("review the figures in my paper"))), ["rubric", "audit"])
         self.assertEqual(list(self.active(self.plan("Design the teaser figure for my CHI paper"))), ["rubric", "design", "audit"])
         self.assertIn("layout", self.active(self.plan("Please revise this manuscript for clarity")))
+
+    def test_a_check_of_the_teaser_or_of_a_reply_edits_nothing(self):
+        self.install("paper-writing")
+        for request, steps in {"ティザー図が What/How/Why を伝えているか確認して": ["rubric", "audit"], "ティーザー図が何をどう伝えているか確認して": ["rubric", "audit"], "Review my rebuttal": ["concerns", "response"]}.items():
+            with self.subTest(request=request):
+                plan = self.plan(request)
+                self.assertEqual(list(self.active(plan)), steps)
+                self.assertFalse(any(s["side_effects"] for s in plan["steps"]))
 
     def test_a_rebuttal_does_not_edit_the_manuscript_and_a_resubmission_does(self):
         rebuttal = self.plan("Write a rebuttal for my NeurIPS paper")
@@ -334,10 +354,14 @@ class ProsePolishTests(WritingCase):
                 self.assertNotIn("missing_skills", plan)
 
     def test_an_unasked_request_is_told_how_to_ask_and_not_to_install(self):
-        step, plan = self.polish("この日本語の文章を推敲して")
-        self.assertEqual(step["owner"], "builtin.write")
-        self.assertIn("name yomiyasu to use it", step["reason"])
-        self.assertNotIn("missing_skills", plan)
+        for request in ("この日本語の文章を推敲して", "ブログ記事を読みやすく推敲して"):
+            for installed in ((), WRITING):
+                self.install(*installed)
+                step, plan = self.polish(request)
+                with self.subTest(request=request, installed=installed):
+                    self.assertEqual((step["owner"], step["status"], step["fallback_used"]), ("builtin.write", "available", False))
+                    self.assertIn("name yomiyasu to use it", step["reason"])
+                    self.assertNotIn("missing_skills", plan)
 
     def test_no_other_plan_uses_yomiyasu_unasked(self):
         self.install(*WRITING)
