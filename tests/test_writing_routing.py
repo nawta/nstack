@@ -463,7 +463,6 @@ class EvidenceTests(WritingCase):
         state.step_transition(task, "done", "polish")
 
     def test_a_skipped_step_never_lets_a_later_step_start_early(self):
-        """For every writing workflow and every combination of the flags it reads."""
         checked = 0
         for kind in WRITING_TYPES:
             steps = tomllib.loads((ROOT / f"workflows/{kind}.toml").read_text())["steps"]
@@ -482,7 +481,7 @@ class EvidenceTests(WritingCase):
                 for step in active:
                     for earlier in ancestors(step) & set(active):
                         task = state.create(plan, "x")["task_id"]
-                        # Everything but the earlier step is done, or skipped by the plan.
+                        # Steps that need the earlier one stay open too, because they could not have finished before it.
                         state.mutate(task, lambda s: s["step_status"].update({x: "done" for x in active if x not in (step, earlier) and earlier not in ancestors(x)}))
                         with self.subTest(kind=kind, flags=dict(zip(names, values)), step=step, earlier=earlier), self.assertRaises(state.StepDependencyError):
                             state.step_transition(task, "start", step)

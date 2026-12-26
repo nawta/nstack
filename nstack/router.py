@@ -75,7 +75,6 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             return skill["only_if_asked"]["reason"]
         return absent(skill)
     def suits(skill):
-        """A skill the request names suits it, one it rules out does not, and otherwise the registry condition decides."""
         if wstack.ruled_out(skill, asked, refused):
             return False
         return wstack.named(skill, asked) or _condition(skill.get("suits"), classification, cfg)
@@ -99,7 +98,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         seen = set(); candidates = [x for x in candidates if x and not (x in seen or seen.add(x))]
         candidates = [skill for skill in map(registry.by_id, candidates) if skill]
         if spec.get("manuscript"):
-            # A skill named in the request goes first; the sort keeps the registry order otherwise.
+            # The sort is stable, so skills that tie keep the registry order.
             candidates = sorted(filter(suits, candidates), key=lambda skill: not wstack.named(skill, asked))
             # A skill that runs only on request is not the expected owner of a request that did not ask for it.
             owner_id = owner_id or next(skill for skill in candidates if wstack.asked_for(skill, asked))["id"]
@@ -127,7 +126,6 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             if impl and owner and impl["provider"] == owner["provider"]:
                 status = "skipped"; reason = "Reviewer is not independent of implementation provider"
             brief += " Report-only; do not edit files."
-        # A request that rules out edits turns every editing step into a proposal, in every writing workflow.
         proposes = spec.get("manuscript") == "edit" and classification["flags"].get("report_only", False)
         if spec.get("manuscript") and status != "skipped":
             brief += PROPOSES if proposes else REPORT_ONLY if spec["manuscript"] == "report" else EDITS_FILES

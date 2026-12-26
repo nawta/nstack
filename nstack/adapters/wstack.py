@@ -12,7 +12,6 @@ def upstreams():
 
 
 def _inside(entry, upstream):
-    """Path of an entry's file inside the skill folder."""
     return Path(entry["upstream_path"]).relative_to(Path(upstream["skill_path"]).parent)
 
 
@@ -65,7 +64,6 @@ def detect(home, project, host):
 
 
 def missing_file(entry, detail):
-    """The file of this entry that an installed copy lacks, or None."""
     files = detail.get("upstreams", {}).get(entry.get("upstream"), {}).get("missing_files", [])
     return entry["upstream_path"] if entry["upstream_path"] in files else None
 

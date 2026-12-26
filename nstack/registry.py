@@ -73,7 +73,6 @@ def _relative(path):
 
 
 def _validate_writing_upstream(name, upstream):
-    """A pin, a license entry, and for each host the folders to look in or the reason why there are none."""
     if not re.fullmatch(r"[0-9a-f]{40}", upstream.get("pinned_commit") or ""):
         raise ValueError(f"{name}: needs a 40-character pinned_commit")
     if "license" not in upstream or not upstream.get("repo"):

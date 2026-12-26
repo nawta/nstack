@@ -30,7 +30,6 @@ NAMES = list(dict.fromkeys(upstream_of(x) for x in ENTRIES if x["upstream_path"]
 
 
 def problems(name, checkout):
-    """Return what is wrong with a checkout: its commit, a registry path, or the name of its skill."""
     checkout, found = Path(checkout), []
 
     def git(*args):

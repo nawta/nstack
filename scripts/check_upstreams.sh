@@ -8,7 +8,6 @@ mkdir -p "$1"
 cache="$(cd "$1" && pwd)"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
-# The test module lists every upstream that a registry path points into.
 names="$(python3 -m tests.test_upstream_paths --list)"
 for name in $names; do
   repo="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]]["repo"])' "$root/registry/upstreams.json" "$name")"
