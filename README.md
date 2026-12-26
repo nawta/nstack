@@ -95,10 +95,10 @@ On 2026-12-07 we installed NStack at project scope in a throwaway repository wit
 On 2026-12-27 we installed NStack and the paper-writing skill at project scope in a throwaway repository with one short LaTeX paper. The other three writing skills were not installed. We ran three requests in Japanese, once on each host: Claude Code (headless, `opus`) and Codex (`codex exec`, `gpt-6.3-astra`).
 
 - **Polish the introduction and fix inflated wording, without changing the claims.** Both hosts chose `prose-polish` and stated `"text": "edit"`, with the user's sentence about the claims as a limit. The paper-writing write mode owned the step. Both changed the two paragraphs of the introduction and nothing else, and recorded the file.
-- **Polish the abstract, change no file, show a proposal only.** Both chose `prose-polish` and stated `"text": "propose"`, with the user's sentence as a limit and `text` under `ruled_out`. Neither changed a file, and both returned the proposed abstract. Codex planned with `--no-save` only and saved no task.
+- **Polish the abstract, change no file, show a proposal only.** Both chose `prose-polish` and stated `"text": "propose"`, with the user's sentence as a limit and `text` under `ruled_out`. Neither changed a file, and both returned the proposed abstract. Codex saved its task under a temporary state root and closed the step there.
 - **Check whether Figure 1 shows what, how and why.** Both chose `paper-figures` and stated `"figures": "audit"`. Neither changed a file. Both reported that the placeholder figure shows none of the three.
 
-No reading was refused in these six runs, and no run needed a second try at the form. On the test machine `python3` in a login shell is 3.9, so the first call of each Codex run failed on a missing module and Codex found a newer Python by itself. `bin/nstack` now says which version it needs. Six runs on one paper show that two hosts can follow the procedure. They do not show how often a host misreads a request. The six runs were repeated after the form gained its last fields (`polish`, `layout`, `ruled_out`, and the values `rebuild` and `feedback`), and they ended the same way.
+No reading was refused in these six runs, and no run needed a second try at the form. On the test machine `python3` in a login shell is 3.9, so the first call of each Codex run stopped with the message that nstack needs Python 3.11 or later, and Codex went on with a newer Python. Six runs on one paper show that two hosts can follow the procedure. They do not show how often a host misreads a request. The six runs were repeated after the form gained its last fields (`polish`, `layout`, `ruled_out`, and the values `rebuild` and `feedback`), and they ended the same way.
 
 An earlier run showed Claude Code marking steps done with no evidence; `step done` has refused that since. This is one small task per host: a smoke test, not a benchmark. The pstack playbooks were not exercised, because pstack is not installed on the test machine, so pstack steps ran as built-in work.
 
@@ -207,22 +207,28 @@ nstack plan "この論文のイントロを推敲して。主張は変えない�
 | `paper-revision` | `manuscript` | `revise` | `revise` |
 | `prose-polish` | `text` | `edit`, `rebuild` | `polish` |
 
-With `propose`, the step reports the proposed text and changes no file. With any other value, the step is not in the plan. A `paper-review` plan has no step that edits. Every step quotes the target and the limits. When a limit is only a part of a sentence, the step quotes the whole sentence too.
+With `propose`, the step reports the proposed text and changes no file. With any other value, the step is not in the plan. A `paper-review` plan has no step that edits. Every step quotes the target, the limits, and the paragraphs of your request that the limits come from.
 
 These values and fields add a step that only reports:
 
 - `feedback`, for `polish` or for the `text` of `prose-polish`, says which passages to change and why, and gives no new text.
-- `layout` compares the page layout with award papers, and `compare` compares the writing with other papers. A review can have either one, both or none.
+- `layout` compares the page layout with award papers, and `compare` compares the writing with other papers. A review can have either one, both or none. The review step itself makes neither comparison, although the upstream review mode would.
 - `figures` adds a figure audit unless it is `none`.
 - `reply` is `draft`, `check`, `rewrite` or `none`. Each of the first three has its own done criteria. A reply to reviewers is never written to a file.
 
 **What NStack cannot check.** It cannot tell whether the reading is right, or whether the agent passed on your request word for word. A host agent that states "edit" and an empty `ruled_out` for a request that rules out edits gets a plan that edits. For that reason the skill tells the agent to show you its reading with the plan and to read the request once more before a step changes a file. NStack also cannot tell who typed `--by user` in an approval.
 
-**Correcting a plan.** `nstack plan` refuses to save a writing plan while another task for the same request can still run. `--supersedes TASK` saves the new plan and replaces the old task and its children in one step, also when several plans start at once. If the new plan is refused, the old task stays as it was. The same request means the same words, apart from the `/nstack` or `$nstack` in front. A closed task can be reopened when no other task for its request can run. A replaced task cannot.
+**Correcting a plan.** `nstack plan` refuses to save a writing plan while another task for the same request can still run. `--supersedes TASK` saves the new plan and replaces the old task and its children in one step, also when several plans start at once. If the new plan is refused, the old task stays as it was. A plan that replaces a child task works for the same step of the same parent, unless the command names another one. The same request means the same words, apart from the `/nstack` or `$nstack` in front. A closed task can be reopened when no other task for its request can run. A replaced task cannot.
 
-**Which task may work.** A replaced task does no work in any command: `step`, `gate check`, `approve`, `parallel waves`, `worktree add`, `lock acquire --task`, the `research` commands that write, `memory approve` and `memory commit` exit 2, and `resume` offers no step and says why in `cannot_run`. The same holds for a writing task that an earlier version saved, because it has no reading that this version has checked. You can still inspect such a task and clean up after it.
+**Which task may work.** A replaced task does no work in any command: `step`, `gate check`, `approve`, `parallel waves`, `worktree add`, `lock acquire --task`, the `research` commands that write, `memory approve` and `memory commit` exit 2, and `resume` offers no step and says why in `cannot_run`. The same holds for a writing task that an earlier version saved, because it has no reading that this version has checked. You can still inspect such a task and clean up after it. `step fail` also ends an attempt that still runs.
 
-**Child tasks.** A child of a writing task (`--child-of TASK --step STEP`) is a writing task too. It keeps the limits and the refused skills of its parent. It can edit only if the step of its parent may make the same kind of edit. It needs a parent step that is not over, and it stops when its parent is closed, blocked or replaced.
+A command that waits, for example for a lease or for GBrain, checks the task again after the wait. It writes nothing if the task was replaced, closed or blocked in the meantime.
+
+A writing task in which no step that is left may change a file gets no worktree and no experiment: `worktree add` and the `research` commands that write exit 2. A step that is done or skipped gets no worktree, and `gate check` for it exits 2 and blocks nothing.
+
+**Child tasks.** A child of a writing task (`--child-of TASK --step STEP`) is a writing task too. It keeps the limits and the refused skills of its parent. It can edit only if the step of its parent may make the same kind of edit, and only with the same `target` in its reading, because NStack cannot tell whether one target lies inside another. Name the part in the request of the child.
+
+Every child, also one of an engineering task, needs a parent step that is not over. You can plan it ahead. It starts work when the step of its parent could start or runs, which means that the steps before that one are done and its approvals are given. It stops when its parent is closed, blocked or replaced.
 
 **Evidence.** A step that may change no file does not close when a changed file is on record for that attempt. The record stays, and `resume` shows it under `unexpected_edits`. `--no-changes` is refused after a changed file was recorded.
 
