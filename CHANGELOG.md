@@ -7,9 +7,13 @@
 - Find the writing skills in the folders that `registry/upstreams.json` lists for each host and scope. An entry whose own file is missing from an installed copy is unavailable, and the plan names the file. A plan lists missing skills with the upstream install command. `doctor` reports each copy and whether its version or commit matches the pin.
 - Give each writing capability done criteria that the skill and its built-in fallback share. Every figure step includes the teaser check.
 - Writing steps carry `side_effects` and `evidence`, and `reason` says why a preferred skill was not used.
-- Read what a request rules out, in English and Japanese. If it rules out edits, every editing step of a writing plan reports the proposed text. A skill that the request refuses is never attached.
-- Keep the type of software requests that name a paper, a review or a writing skill, such as "Fix the crash in pre-submission review".
-- Run yomiyasu only when the request names it or asks for Japanese polishing with a skill, as its upstream requires. It is `degraded` on Cursor, where its upstream has not tested it.
+- Read each writing request once, clause by clause, in English and Japanese. The verb and the thing it acts on decide the type, so "Review my paper on error messages" is a paper review and "Fix the paper upload bug" stays a bug fix.
+- Edit files only when a clause asks for a change. A request that rules out edits, only asks a question or asks for ideas gets a report or a proposal. Every step quotes the limits of the request, such as "do not change the numbers".
+- Give the concern table, a new reply and the check of an existing reply their own instructions. Skip the reply when the request asks only for the concerns.
+- Keep a refused skill out of the plan. Run yomiyasu only when the request names it, or when one clause asks both for Japanese polishing and for a skill, as its upstream requires. It is `degraded` on Cursor, where its upstream has not tested it.
+- Pick the editor by the language of the text, not by the language of the answer.
+- Report low confidence when a request has a writing part and a software part.
+- Add `--no-edit` and `--without SKILL` to `nstack plan`. The skill tells the host agent to use them when the plan allows something that the request rules out.
 - Add the `paid_api` gate to every step whose owner can hand text to another model. humanizer_academic is the only such owner.
 - Add `providers.wstack.enabled`. The `minimal` profile turns it off.
 - The research `paper_review` step uses the paper-writing review when that skill is installed. The `rstack-paper-review` placeholder is removed. A copy that 0.1.0 installed stays in place until you run `nstack uninstall`.

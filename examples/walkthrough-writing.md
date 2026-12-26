@@ -23,7 +23,7 @@ $ nstack doctor --project-dir . --json
 
 ## A review before submission
 
-`nstack plan "review my CHI draft before submission" --host claude --json` gives a `paper-review` plan with confidence `high`. No step has a side effect.
+`nstack plan "review my CHI draft before submission" --host claude --json` gives a `paper-review` plan with confidence `high`. The `side_effects` list of every step is empty, so no step edits a file or sends text to a paid model. The owners can still read the network and write their own cache. `nstack registry show wstack.paper-writing.review` lists `network_read`, `writes_cache` and `runs_bundled_script` under `permissions`.
 
 | Step | Owner | Status |
 | --- | --- | --- |
@@ -69,11 +69,21 @@ With "ファイルは変更しないで" (do not change the file) added to the s
   "id": "draft",
   "owner": "wstack.paper-writing.write",
   "invoke": "/paper-writing Use the write mode for the requested scope only. Return the result in the reply and change no file.",
-  "brief": "Write or revise the requested part from the claim table. The request rules out edits. Report the proposed text and leave every file unchanged.",
+  "brief": "Write or revise the requested part from the claim table. The request does not allow edits. Report the proposed text and leave every file unchanged. The request sets these limits: \"ファイルは変更しないで\".",
   "side_effects": [],
   "evidence": ["review_findings"]
 }
 ```
+
+"数式は触らないで" (do not touch the equations) names a part, so it is a limit. The draft step keeps `edits_files`, and its brief ends with `The request sets these limits: "数式は触らないで".`
+
+If the plan allows something that the request rules out, the host agent adds the restriction itself:
+
+```text
+$ nstack plan "Polish the English in my paper" --no-edit --without humanizer_academic
+```
+
+The polish step then goes to `wstack.paper-writing.write`, with empty `side_effects`.
 
 ## Consent before text leaves the agent
 

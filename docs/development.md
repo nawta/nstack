@@ -5,7 +5,7 @@
 | Path | Contents |
 | --- | --- |
 | `bin/nstack` | launcher; finds the repository from its own path and runs `nstack.cli` |
-| `nstack/` | the CLI and its modules: `classify`, `router`, `registry`, `policy`, `state`, `budget`, `config`, `install`, `research`, `parallel`, `retro`, and `adapters/` for gstack, pstack, wstack, gbrain and the hosts |
+| `nstack/` | the CLI and its modules: `request`, `words`, `english` and `japanese` (they read the request), `classify`, `router`, `registry`, `policy`, `state`, `budget`, `config`, `install`, `research`, `parallel`, `retro`, and `adapters/` for gstack, pstack, wstack, gbrain and the hosts |
 | `registry/` | `upstreams.json` (pinned commits), `skills.json` (every routable entry point with side effects and host status), `capabilities.json` (who may own each capability) |
 | `workflows/` | one TOML file per task type |
 | `config/` | `default.toml`, `profiles/`, `routing.toml` (classifier rules), `protected.toml` (settings that proposals may not loosen) |
@@ -55,7 +55,7 @@ The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTAC
    - Give each host the upstream's own install command, the `invocation` and the `locations` to search, in the order the host prefers them.
    - A location has a `scope` (`user` or `project`), a `path` and a `source`. Set `source` to `upstream` when the upstream text names the folder, and to `host` when only the host's convention does. A `*` in the path stands for a plugin version. A location can have its own `invocation`.
    - Give a host that the upstream does not document `"status": "unsupported"` and a note that says why.
-2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. Use `suits` for the language or kind of text. Use `only_if_asked` if the upstream runs only on request.
+2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. Use `suits` for the language or kind of text. Use `only_if_asked` with a `reason` if the upstream runs only when the request names it or asks for polishing with a skill.
 3. Put each entry in the `owners` list of its capability, in order of preference.
 4. Run `bin/nstack registry validate`, the full test suite and the upstream regression test.
 
@@ -65,7 +65,7 @@ The classifier takes the names of polishing skills from the registry.
 
 A skipped step counts as finished, so a step that requires only a skipped step can start at once. In a writing workflow, `requires` therefore names every step whose work the step reads. A test checks this for each writing workflow and each combination of its conditions.
 
-**Changing the classifier.** Add the request to the classifier tests with its expected type. Keep English and Japanese patterns. Writing requests go in `tests/fixtures/writing_requests.txt`, and requests that must keep an engineering or research type go in `tests/fixtures/engineering_requests.txt`. Each line is `type|request`. The comments in `config/routing.toml` explain the keys that the writing rules use, and the tables `[refusals]`, `[writing_flags]` and `[writing_facts]`.
+**Changing the classifier.** Add the request to the classifier tests with its expected type. The engineering types use patterns in English and Japanese, and the writing types use the reading of the request. Writing requests go in `tests/fixtures/writing_requests.txt`, and requests that must keep an engineering or research type go in `tests/fixtures/engineering_requests.txt`. Each line is `type|request`. Requests with the steps, edits and owners that their plans must have go in `tests/fixtures/writing_plans.tsv`, whose format `tests/test_writing_plans.py` explains. If a writing request is misread, first look for a word that is missing from the lists in `config/routing.toml`. Change `nstack/english.py` or `nstack/japanese.py` only for a rule that you can state without the request that led to it.
 
 ## Release checklist
 

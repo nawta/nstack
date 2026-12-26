@@ -80,7 +80,7 @@ Host detection checks real files:
 | WStack skills | `SKILL.md` in each folder that `locations` lists for the skill and host in `upstreams.json`, and the file that each entry's `upstream_path` names; see [compatibility.md](compatibility.md#fallbacks) |
 | gbrain | `gbrain` on `PATH`, answering a `gbrain call search` health probe |
 
-### Classifier and router (`nstack/classify.py`, `nstack/router.py`)
+### Request, classifier and router (`nstack/request.py`, `nstack/classify.py`, `nstack/router.py`)
 
 The classifier assigns one of fourteen task types:
 
@@ -97,15 +97,30 @@ The classifier assigns one of fourteen task types:
 
 It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement`, `unattended`, `has_spec`). It uses keyword and pattern rules in `config/routing.toml`, so a user can edit them. Every classification records the rules that matched, so the agent can see why. `--type` overrides it.
 
-A writing rule matches a writing verb close to a manuscript or prose object, because words such as "draft", "figure" and "paper" are common in engineering requests.
+The nine engineering and research types use pattern rules. The five writing types do not, because words such as "draft", "figure" and "paper" are common in engineering requests. They come from a reading of the request.
 
-Every writing rule excludes one shared pattern for software work, `engineering` in `config/routing.toml`. It matches a verb that acts on a piece of software, as in "Fix the crash in pre-submission review" or "コードをレビューして". It also matches one particular pull request, and the text of an interface. All writing rules except the one for revisions also exclude requests to run experiments, so a request to research, implement and write up stays `research`.
+**The reading.** `request.read` returns one record that the classifier, the flags, the owners and the briefs share:
 
-The tests hold more than 400 software and research requests that must keep the type they had before the writing rules, and requests about papers on software that must get a writing type. The pattern knows only the nouns it lists. A software request that names a paper and none of these nouns can still get a writing type, and `--type` corrects it.
+- `asked`: the text without the clauses that rule something out
+- `limits`: the ruled-out clauses, word for word
+- `forbids`: `edit`, `design` and `reply` as true or false, and `skills` as a list of names or `all`
+- `asks`: for each clause that asks for something, the kind of verb and the kind of thing that it acts on
 
-For the writing types only, the classifier adds flags such as `manuscript`, `english`, `japanese`, `section_only` and `report_only`.
+`nstack/english.py` and `nstack/japanese.py` cut the text into clauses. They know where the object and the negator stand: after the verb in English, before it in Japanese. The vocabulary is in the flat word lists of `config/routing.toml`, and the names of the writing skills come from the registry. Nothing else in NStack looks for a prohibition.
 
-The writing rules read only what a request asks for. `[refusals]` in `config/routing.toml` matches the parts that rule something out, in English and Japanese. "Review my paper. Do not rewrite the introduction." is a `paper-review`, because the second sentence does not count as a request for a rewrite.
+**The type.** The last noun of the object decides. In "Fix the paper upload bug" and "論文の図を描くコードの変更をレビューして" it is software, so the request keeps the type and the confidence of the pattern rules. In "Review my paper on error messages" it is a paper, whatever the paper is about. A request for experiments that ends in a paper stays `research`. The confidence is `low` when a request has both a writing part and a software part, and when the object is a word that the lists do not know.
+
+**Permissions.** Nothing is allowed by default.
+
+- A step edits files when a clause asks for a change and no clause forbids it. The flag is `edits`. Without it, a step of an `edit` capability becomes a proposal: it keeps its owner, reports the proposed text, has no `edits_files` side effect, and needs `review_findings` as evidence.
+- The flags `figure_design`, `revise` and `reply` decide whether the design, the revision and the reply are in the plan. A question about a figure is an audit. Drafting or checking a reply does not revise the manuscript.
+- "Do not change X" rules out every edit when X is the file, the paper or a word that the lists do not know. It is a limit when X is a part or an aspect, such as the title, the numbers or the meaning.
+- Two kinds of request rule out edits without a negator. One says that the result goes somewhere else than a file, as in "print it here" or "チャットに出して". The other makes a statement about the files or the edits that is neither a fact about them (a path, a place, a finished change) nor a permission, as in "The files are frozen" or "反映は私がやります".
+- `nstack plan --no-edit` and `--without SKILL` add to `forbids`. They never remove anything from it.
+
+Other flags describe the request, such as `manuscript`, `english`, `japanese` and `section_only`. `section_only` is true when every object of the request is a section or a paragraph and the request mentions no figure. It drops the figure audit and the layout comparison from a `paper-draft` plan.
+
+**Limits of the reading.** It is a small grammar and a vocabulary, and it can miss an unusual sentence. `tests/fixtures/` holds more than 400 software and research requests that must keep their earlier type, about 300 writing requests, and more than 700 requests with the type, steps, edits and owners that their plans must have. For anything outside them, the skill tells the host agent to compare the plan with the request, and the user can correct it with the flags above.
 
 The router loads `workflows/<type>.toml`, drops steps whose `when` condition is false, and assigns each step to the first installed owner. Missing providers degrade in this order:
 
@@ -113,9 +128,7 @@ The router loads `workflows/<type>.toml`, drops steps whose `when` condition is 
 2. the `builtin` entry, which is the host agent doing the work directly with NStack's done-criteria;
 3. `blocked`, with the reason stated.
 
-The workflow file of a writing step names no owner. The router takes the owners of the capability in registry order and drops those whose `suits` condition is false. It moves a skill that the request names to the front, and drops a skill that the request refuses by name or by a general "no skills". When the router passes over an owner, the `reason` of the step says why. If the skill is not installed, the plan also lists it in `missing_skills` with the upstream install command. Each writing step carries `side_effects` and the `evidence` that `step done` needs.
-
-A request can rule out edits, for example with "Do not edit the paper" or "原稿は変更しないで". The flag `report_only` is then true, and one rule applies to every writing workflow: a step of an `edit` capability becomes a proposal. It keeps its owner, reports the proposed text, has no `edits_files` side effect, and needs `review_findings` as evidence. A limit such as "do not change the numbers" is not a ban on edits, so the step still edits.
+The workflow file of a writing step names no owner. The router takes the owners of the capability in registry order and drops those whose `suits` condition is false and those in `forbids`. It moves a skill that the request names to the front. When the router passes over an owner, the `reason` of the step says why. If the skill is not installed, the plan also lists it in `missing_skills` with the upstream install command. Each writing step carries `side_effects` and the `evidence` that `step done` needs, and its brief quotes the `limits` of the request. A workflow step can have a `brief_if` table, which replaces the brief when a flag is true. The reply step uses it to tell a check of an existing reply from a new reply.
 
 Bug fixes and refactorings never get product-discovery or design-review steps, because those workflow files do not contain them.
 
@@ -304,3 +317,4 @@ In a live test on 2026-12-06, Codex 0.166.0 found project skills in both `.agent
 | D9 | Five writing task types with one workflow file each | One `writing` type with flags | `--type` can correct a wrong guess, and `paper-review.toml` contains no step that edits. | A request that mixes two kinds of writing can be classified with low confidence, and the agent then asks. |
 | D10 | Done criteria of writing steps belong to the capability | Repeat them in each workflow or registry entry | The built-in fallback meets the same criteria as the skill, and the plans share one text. | A reader of a workflow file has to open `capabilities.json` for the criteria. |
 | D11 | `rstack.paper-review` is removed | Keep it as `planned`; implement it | The paper-writing review already compares claims with methods, results and source data. A second owner would overlap. | Without paper-writing, the step is built-in review. |
+| D12 | Read a writing request with a clause grammar and word lists | More patterns; ask a model for the reading | Three rounds of patterns each missed a request one word away from a fixed one, and every miss allowed more than the request did. The grammar allows nothing by default, and the vocabulary can grow without touching it. | About 1,400 lines of code for two languages. The host agent still has to check the plan. |
