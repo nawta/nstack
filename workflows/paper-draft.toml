@@ -1,5 +1,7 @@
 name = "paper-draft"
 description = "Draft or revise a paper or a section"
+# `requires` names every step whose work this step reads, not only the step before it, because any of them can be skipped.
+# The edits come first and the checks read the edited text.
 [[steps]]
 id = "rubric"
 capability = "field_rubric"
@@ -24,26 +26,26 @@ stop_before = ["commit", "open_pr", "push", "merge"]
 brief = "Design or change the figures or captions that the request names."
 when = "figure_design"
 [[steps]]
+id = "polish"
+capability = "prose_polish"
+requires = ["draft", "figure_design"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Polish the text written in the earlier steps with the skill that the request names."
+when = "prose_skill_named"
+[[steps]]
 id = "figures"
 capability = "figure_audit"
-requires = ["figure_design"]
+requires = ["draft", "figure_design", "polish"]
 brief = "Inspect the figures, tables and captions in scope, starting with the teaser."
 when = "not section_only"
 [[steps]]
-id = "polish"
-capability = "prose_polish"
-requires = ["figures"]
-stop_before = ["commit", "open_pr", "push", "merge"]
-brief = "Polish the text written in the draft step with the skill that the request names."
-when = "prose_skill_named"
-[[steps]]
 id = "preflight"
 capability = "latex_preflight"
-requires = ["polish"]
+requires = ["draft", "figure_design", "polish"]
 brief = "Look for undefined or duplicate citation keys and labels and leftover notes in the LaTeX source. Limit the report to the files that changed and what they refer to."
 [[steps]]
 id = "layout"
 capability = "layout_comparison"
-requires = ["polish"]
+requires = ["draft", "figure_design", "polish"]
 brief = "Compare the draft PDF with award papers of the same venue or field to find what to inspect. Never change content to reach a number."
 when = "not section_only"

@@ -15,7 +15,7 @@ when = "not response_only"
 [[steps]]
 id = "figures"
 capability = "figure_audit"
-requires = ["revise"]
+requires = ["concerns", "revise"]
 brief = "Inspect the figures, tables and captions in scope, starting with the teaser."
 when = "figures"
 [[steps]]
@@ -27,5 +27,5 @@ when = "not response_only"
 [[steps]]
 id = "response"
 capability = "reviewer_response"
-requires = ["revise", "figures", "preflight"]
+requires = ["concerns", "revise", "figures", "preflight"]
 brief = "Write the reply to the reviewers as separate text, in the format the venue asks for. If the user already has a reply, check it against the concern table and report what to change."

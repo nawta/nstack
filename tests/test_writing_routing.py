@@ -1,9 +1,11 @@
 import contextlib
 import copy
 import io
+import itertools
 import json
 import re
 import subprocess
+import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -13,7 +15,8 @@ from nstack.classify import TYPES, WRITING_TYPES, classify
 from tests.test_upstream_paths import upstream_of
 from tests.writing_fixtures import WRITING, WritingCase, put_skill
 
-FIXTURES = Path(__file__).parent / "fixtures"
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests/fixtures"
 JAPANESE = re.compile("[ぁ-んァ-ヶ一-龠]")
 
 
@@ -428,6 +431,46 @@ class EvidenceTests(WritingCase):
             state.step_transition(task, "done", "polish", "nothing to change", no_changes=True)
         state.dotted_update(task, "review_findings", {"proposed": "..."}, append=True)
         state.step_transition(task, "done", "polish")
+
+    def test_a_skipped_step_never_lets_a_later_step_start_early(self):
+        """For every writing workflow and every combination of the flags it reads."""
+        checked = 0
+        for kind in WRITING_TYPES:
+            steps = tomllib.loads((ROOT / f"workflows/{kind}.toml").read_text())["steps"]
+            requires = {s["id"]: s["requires"] for s in steps}
+
+            def ancestors(step):
+                return {step for parent in requires[step] for step in {parent} | ancestors(parent)}
+
+            names = sorted({s["when"].removeprefix("not ") for s in steps if "when" in s})
+            for values in itertools.product((False, True), repeat=len(names)):
+                classification = classify("Revise my paper", kind)
+                classification["flags"].update(zip(names, values))
+                with patch.object(router, "classify", return_value=classification):
+                    plan = router.build_plan("Revise my paper", None, self.detect(), "claude", {"state_root": self.state})
+                active = [s["id"] for s in plan["steps"] if s["status"] != "skipped"]
+                for step in active:
+                    for earlier in ancestors(step) & set(active):
+                        task = state.create(plan, "x")["task_id"]
+                        # Everything but the earlier step is done, or skipped by the plan.
+                        state.mutate(task, lambda s: s["step_status"].update({x: "done" for x in active if x not in (step, earlier) and earlier not in ancestors(x)}))
+                        with self.subTest(kind=kind, flags=dict(zip(names, values)), step=step, earlier=earlier), self.assertRaises(state.StepDependencyError):
+                            state.step_transition(task, "start", step)
+                        checked += 1
+        self.assertGreater(checked, 100)
+
+    def test_the_resume_order_of_a_writing_task_is_the_plan_order(self):
+        self.install(*WRITING)
+        for request in ("この論文のイントロを推敲して", "Write the introduction and design Figure 1 for my CHI paper", "論文を書いて、最後にyomiyasuで推敲して", "査読コメントに対応して論文を修正して", "review my CHI draft before submission"):
+            plan = router.build_plan(request, None, self.detect(), "claude", {"state_root": self.state})
+            task = state.create(plan, request)["task_id"]
+            order = []
+            while (step := state.next_step(state.get(task))):
+                order.append(step)
+                state.step_transition(task, "start", step)
+                state.step_transition(task, "done", step, "test", unverified=True)
+            with self.subTest(request=request):
+                self.assertEqual(order, [s["id"] for s in plan["steps"] if s["status"] != "skipped"])
 
     def test_text_delivered_in_chat_closes_an_edit_step_with_a_note(self):
         plan = router.build_plan("Polish my abstract", None, self.detect(), "claude", {"state_root": self.state})

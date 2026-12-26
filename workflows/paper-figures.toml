@@ -15,5 +15,5 @@ when = "figure_design"
 [[steps]]
 id = "audit"
 capability = "figure_audit"
-requires = ["design"]
+requires = ["rubric", "design"]
 brief = "Inspect the figures, tables and captions in scope, starting with the teaser."
