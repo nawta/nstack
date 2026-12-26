@@ -62,7 +62,7 @@ class Run3Tests(unittest.TestCase):
         with self.assertRaises(research.ResearchError) as error: research.trial(self.task, "faster increases score", "exploratory", "dev", 1)
         self.assertEqual(error.exception.code, 5)
         self.assertIn("eval.py", str(error.exception))
-        cli = subprocess.run([str(ROOT / "bin/nstack"), "research", "trial", self.task,
+        cli = subprocess.run([sys.executable, str(ROOT / "bin/nstack"), "research", "trial", self.task,
                               "--hypothesis", "faster increases score", "--phase", "exploratory",
                               "--split", "dev", "--metric", "1"], capture_output=True, text=True)
         self.assertEqual(cli.returncode, 5)

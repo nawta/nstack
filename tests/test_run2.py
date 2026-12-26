@@ -36,7 +36,7 @@ class Run2Tests(unittest.TestCase):
 
     def fake_gbrain(self):
         script = self.root / "gbrain"
-        script.write_text("#!/usr/bin/env python3\nimport json,os,sys\nfrom pathlib import Path\nwith Path(os.environ['FAKE_GBRAIN_LOG']).open('a') as f: f.write(json.dumps(sys.argv[1:])+'\\n')\ntool=sys.argv[2]\nif tool=='search': print(json.dumps({'results':[{'slug':'findings/demo/x','title':'X','snippet':'a'*400}]}))\nelif tool=='get_page':\n if os.environ.get('FAKE_PAGE_EXISTS')=='1': print(json.dumps({'slug':json.loads(sys.argv[3])['slug'],'revision':'rev1'}))\n else:\n  print(json.dumps({'error':{'code':'page_not_found'}})); sys.exit(1)\nelse: print(json.dumps({'revision':'rev2'}))\n")
+        script.write_text(f"#!{sys.executable}\n" "import json,os,sys\nfrom pathlib import Path\nwith Path(os.environ['FAKE_GBRAIN_LOG']).open('a') as f: f.write(json.dumps(sys.argv[1:])+'\\n')\ntool=sys.argv[2]\nif tool=='search': print(json.dumps({'results':[{'slug':'findings/demo/x','title':'X','snippet':'a'*400}]}))\nelif tool=='get_page':\n if os.environ.get('FAKE_PAGE_EXISTS')=='1': print(json.dumps({'slug':json.loads(sys.argv[3])['slug'],'revision':'rev1'}))\n else:\n  print(json.dumps({'error':{'code':'page_not_found'}})); sys.exit(1)\nelse: print(json.dumps({'revision':'rev2'}))\n")
         script.chmod(0o755)
         os.environ["NSTACK_GBRAIN_BIN"] = str(script)
         os.environ["FAKE_GBRAIN_LOG"] = str(self.root / "calls.jsonl")
@@ -116,7 +116,7 @@ class Run2Tests(unittest.TestCase):
 
     def test_missing_gbrain_and_optional_steps(self):
         self.assertFalse(gbrain.health()["available"])
-        process = subprocess.run([str(ROOT / "bin/nstack"), "memory", "status", "--json"], cwd=ROOT, capture_output=True, text=True)
+        process = subprocess.run([sys.executable, str(ROOT / "bin/nstack"), "memory", "status", "--json"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(process.returncode, 0)
         availability = registry.detect_availability(self.home, self.project, "claude")
         plan = router.build_plan("Research this", "research", availability, "claude", {"type": "research", "state_root": self.root / "state"})
@@ -158,7 +158,7 @@ class Run2Tests(unittest.TestCase):
 
     def test_project_install_cli_doctor_uninstall(self):
         env = os.environ.copy(); env["PYTHONDONTWRITEBYTECODE"] = "1"
-        base = [str(ROOT / "bin/nstack")]
+        base = [sys.executable, str(ROOT / "bin/nstack")]
         flags = ["--host", "both", "--scope", "project", "--project-dir", str(self.project), "--home", str(self.home), "--json"]
         installed = subprocess.run(base + ["install"] + flags, cwd=ROOT, env=env, capture_output=True, text=True)
         self.assertEqual(installed.returncode, 0, installed.stderr)
