@@ -382,6 +382,29 @@ class ProsePolishTests(WritingCase):
             with self.subTest(request=request):
                 self.assertEqual(self.polish(request)[0]["owner"], owner)
 
+    def test_a_skill_that_can_send_text_to_another_model_waits_for_consent(self):
+        self.install(*WRITING)
+        with contextlib.redirect_stdout(io.StringIO()):
+            for request in ("Polish the English in my paper", "Polish the English in my paper. Do not edit the file."):
+                step, plan = self.polish(request)
+                self.assertEqual((step["owner"], step["gates"]), ("wstack.humanizer_academic", ["paid_api"]))
+                self.assertIn("without humanizer_academic", step["brief"])
+                task = state.create(plan, request)["task_id"]
+                self.assertEqual(cli.main(["gate", "check", task, "polish"]), 3)
+                self.assertEqual(state.get(task)["block_reason"], {"kind": "gate", "step": "polish"})
+                self.assertEqual(cli.main(["approve", task, "paid_api", "--by", "user"]), 0)
+                self.assertEqual(cli.main(["gate", "check", task, "polish"]), 0)
+                self.assertEqual(cli.main(["step", "start", task, "polish"]), 0)
+
+    def test_only_an_owner_that_can_send_text_out_carries_the_gate(self):
+        self.install(*WRITING)
+        for request in ("Polish my paper without humanizer_academic", "Proofread this email", "yomiyasuで推敲して", "Review my paper", "この論文のイントロを推敲して"):
+            plan = router.build_plan(request, None, self.detect(), "claude", {"state_root": self.state})
+            with self.subTest(request=request):
+                self.assertEqual([s["gates"] for s in plan["steps"]], [[] for _ in plan["steps"]])
+        skipped = router.build_plan("Write the introduction of my paper", None, self.detect(), "claude", {"state_root": self.state})
+        self.assertEqual([s["gates"] for s in skipped["steps"] if s["id"] == "polish"], [[]])
+
     def test_a_named_skill_comes_first(self):
         self.install(*WRITING)
         self.assertEqual(self.polish("Use humanizer on my paper abstract")[0]["owner"], "wstack.humanizer")

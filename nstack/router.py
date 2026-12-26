@@ -13,6 +13,7 @@ GUARD = "Run only the named playbook. Do not invoke /nstack, /gstack, /autoplan,
 REPORT_ONLY = " Report only: leave the manuscript and its files unchanged."
 EDITS_FILES = " This step edits files. Change only what the request covers."
 PROPOSES = " The request rules out edits. Report the proposed text and leave every file unchanged."
+SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, close this task and plan the request again without {}."
 PROPOSED = "No file was changed. The proposed text is in review_findings, next to the passage it would replace."
 
 
@@ -145,7 +146,11 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         stop = list(raw.get("stop_before", []))
         if raw["id"] in ("open_pr", "release") and owner and owner["side_effects"]["commits"]:
             stop.append("commit")
-        step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":raw.get("gates",[]),"done_when":[*spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
+        gates = list(raw.get("gates", []))
+        if status != "skipped" and owner and owner["side_effects"]["calls_paid_api"] and "paid_api" not in gates:
+            gates.append("paid_api")
+            brief += SENDS_TEXT.format(owner.get("upstream", owner["id"]))
+        step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":gates,"done_when":[*spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
         if spec.get("manuscript"):
             step["evidence"] = ["review_findings"] if proposes else spec["evidence"]
             step["side_effects"] = [] if status == "skipped" else [effect for effect, present in owner["side_effects"].items() if present and not (proposes and effect == "edits_files")]

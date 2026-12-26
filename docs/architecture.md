@@ -127,7 +127,7 @@ Bug fixes and refactorings never get product-discovery or design-review steps, b
   - a second child for a step already marked `running` is refused;
   - independent top-level tasks in one project may run in parallel;
   - `nstack status` reports a task as stale when its last event is older than `execution.stale_task_hours`, and `nstack close <task> --reason …` ends it.
-- **Approval gates.** Each step lists the actions that need approval: push, merge, deploy, destructive delete, paid API, memory write, budget increase, or use of the final test set. `auto_push`, `auto_merge` and `auto_deploy` default to false in every profile. `nstack gate check <step>` exits non-zero when an unapproved action is pending. `nstack approve <action>` records the user's approval in the state with a timestamp.
+- **Approval gates.** Each step lists the actions that need approval: push, merge, deploy, destructive delete, paid API, memory write, budget increase, or use of the final test set. `auto_push`, `auto_merge` and `auto_deploy` default to false in every profile. A step whose owner has the side effect `calls_paid_api` always carries the `paid_api` gate, whatever the workflow file says. `nstack gate check <step>` exits non-zero when an unapproved action is pending. `nstack approve <action>` records the user's approval in the state with a timestamp.
 - **Protected settings.** `config/protected.toml` lists keys that self-improvement proposals may not loosen (for example `execution.auto_push`, `verification.require_tests`, `budget.*`, `memory.write_policy`). The proposal writer refuses any change that loosens them.
 
 ### Publication ownership

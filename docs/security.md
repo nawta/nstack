@@ -33,7 +33,7 @@ Every action below needs a recorded approval (`nstack approve TASK ACTION --by u
 
 - NStack does not run upstream install scripts, hooks or setup commands. `nstack doctor` only reads files and runs `git rev-parse`, `gbrain --version` and a one-result `gbrain call search`.
 - Writing plans name scripts inside the installed paper-writing skill (`rubric.py`, `preflight.py` and `layout.py`). The host agent runs them. NStack only checks that the files exist and that Python can find PyMuPDF.
-- The rebuild mode of humanizer_academic can send a claim list from the manuscript to another model. The step tells the agent to edit in place unless the user asks for that mode and the `paid_api` approval is recorded.
+- The rebuild mode of humanizer_academic can send a claim list from the manuscript to another model. A step that this skill owns carries the `paid_api` gate, so `nstack gate check` exits 3 until the user approves. The step also tells the agent to edit in place unless the user asks for that mode.
 - NStack copies no upstream code or text. The registry stores paths and pinned commits.
 - Before moving a pin, read the upstream diff, including any hooks and install scripts, and run `scripts/check_upstreams.sh`.
 
