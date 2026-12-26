@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 from .. import registry
+from ..text import visible
 
 
 def upstreams():
@@ -32,13 +33,21 @@ def _head(skill_file):
         text = skill_file.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return ""
-    complete = re.match(r"---[ \t]*\n(.*?\n)---[ \t]*\n.*\S", text, re.S)
-    return complete[1] if complete else ""
+    first, *lines = [line.rstrip(" \t") for line in text.split("\n")]
+    # The first closing line ends the front matter, also when nothing stands before it.
+    end = lines.index("---") if first == "---" and "---" in lines else None
+    return "\n".join(lines[:end]) if end is not None and visible("".join(lines[end + 1:])) else ""
+
+
+def _named(head):
+    """The value of the one `name` of a front matter, or None when it has none or more than one."""
+    names = re.findall(r"""^["']?name["']?[ \t]*:(.*)$""", head, re.M)
+    return re.sub(r"""^(["'])(.*)\1$""", r"\2", names[0].strip()) if len(names) == 1 else None
 
 
 def _holds(folder, file, name, upstream):
     if file == _identity(name, upstream):
-        return bool(re.search(rf"""^name:\s*(["']?){re.escape(name)}\1\s*$""", _head(folder / "SKILL.md"), re.M))
+        return _named(_head(folder / "SKILL.md")) == name
     return (folder / _inside(file, upstream)).is_file()
 
 

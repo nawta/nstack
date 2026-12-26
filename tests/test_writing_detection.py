@@ -148,7 +148,10 @@ class DetectionTests(WritingCase):
     def test_a_folder_that_holds_another_skill_or_a_part_of_one_owns_nothing(self):
         for text in ("---\nname: unrelated\n---\nWrite well.\n", "---\ndescription: x\n---\nname: humanizer\n", "---\nname: humanizer_academic\n---\nWrite well.\n", "name: humanizer\n", "",
                      # Cut off before the front matter ends, or before the first instruction.
-                     "---\nname: humanizer\n", "---\nname: humanizer\nWrite well.\n", "---\nname: humanizer\n--- not the end\nWrite well.\n", "---\nname: humanizer\n---", "---\nname: humanizer\n---\n", "---\nname: humanizer\n---\n \n\t\n"):
+                     "---\nname: humanizer\n", "---\nname: humanizer\nWrite well.\n", "---\nname: humanizer\n--- not the end\nWrite well.\n", "---\nname: humanizer\n---", "---\nname: humanizer\n---\n", "---\nname: humanizer\n---\n \n\t\n",
+                     # Nothing that a person can see after the front matter, a front matter that ends before the name, and two names.
+                     "---\nname: humanizer\n---\n\u200b\n\u3164\n", "---\n---\nname: humanizer\n---\nDo other work.\n", "---\ndescription: x\n---\nname: humanizer\n---\nDo other work.\n",
+                     "---\nname: humanizer\nname: other\n---\nWrite well.\n", "---\nname: other\nname: humanizer\n---\nWrite well.\n", "---\nname: humanizer\nname: humanizer\n---\nWrite well.\n", '---\nname: humanizer\n"name": other\n---\nWrite well.\n'):
             with self.subTest(text=text):
                 self.install("humanizer")
                 (self.home / ".claude/skills/humanizer/SKILL.md").write_text(text)
@@ -157,7 +160,8 @@ class DetectionTests(WritingCase):
                 plan = self.plan("prose-polish", language="en", use=["humanizer"])
                 self.assertEqual(plan["steps"][0]["owner"], "builtin.write")
                 self.assertIn("the installed copy has no complete SKILL.md that is named humanizer", plan["steps"][0]["reason"])
-        for text in ('---\nname: "humanizer"\n---\nWrite well.\n', "---\nlicense: MIT\nname:   humanizer  \n---\n\nWrite well.", "---\r\nname: humanizer\r\n---\r\nWrite well.\r\n"):
+        for text in ('---\nname: "humanizer"\n---\nWrite well.\n', "---\nlicense: MIT\nname:   humanizer  \n---\n\nWrite well.", "---\r\nname: humanizer\r\n---\r\nWrite well.\r\n",
+                     "---\nname: 'humanizer'\nmetadata:\n  name: inner\n---\nWrite well.\n\n---\n\nname: another\n"):
             with self.subTest(text=text):
                 (self.home / ".claude/skills/humanizer/SKILL.md").write_text(text, newline="")
                 self.assertEqual(self.entries("humanizer"), {"humanizer": True, "feedback": True})
