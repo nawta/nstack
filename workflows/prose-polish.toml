@@ -7,3 +7,9 @@ grant = "text"
 requires = []
 stop_before = ["commit", "open_pr", "push", "merge"]
 brief = "Polish only the text that the request names."
+[[steps]]
+id = "polish_feedback"
+capability = "prose_feedback"
+requires = []
+brief = "Say which passages of the text that the request names are worth changing, and why. Write no replacement text."
+when = {text = ["feedback"]}

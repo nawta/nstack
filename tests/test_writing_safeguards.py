@@ -78,6 +78,7 @@ ORDER = {
         "draft": ("rubric", "claims"),
         "figure_design": ("rubric", "claims", "draft"),
         "polish": ("rubric", "claims", "draft", "figure_design"),
+        "polish_feedback": ("rubric", "claims", "draft", "figure_design"),
         "figures": ("rubric", "claims", "draft", "figure_design", "polish"),
         "preflight": ("rubric", "claims", "draft", "figure_design", "polish"),
         "layout": ("rubric", "claims", "draft", "figure_design", "polish"),
@@ -101,7 +102,7 @@ ORDER = {
         "preflight": ("concerns", "revise", "figure_design"),
         **dict.fromkeys(("response", "response_check", "response_rewrite"), ("concerns", "revise", "figure_design", "figures", "preflight")),
     },
-    "prose-polish": {"polish": ()},
+    "prose-polish": {"polish": (), "polish_feedback": ()},
 }
 
 
@@ -341,7 +342,7 @@ class ReplanTests(SafeguardCase):
         _, wrong, _ = self.save(text="edit", language="ja", use=["yomiyasu"])
         code, right, _ = self.save("--supersedes", wrong, language="ja", refuse=["yomiyasu"])
         self.assertEqual((code, state.get(right)["supersedes"]), (0, wrong))
-        step, = state.get(right)["selected_skills"]
+        step = state.get(right)["selected_skills"][0]
         self.assertEqual((step["owner"], step["side_effects"]), ("builtin.write", []))
         self.assertEqual((state.get(wrong)["status"], state.summary(wrong)["next_step"]), ("closed", None))
         for command in (("step", "start", wrong, "polish"), ("step", "start", wrong, "polish", "--force", "--note", "x"), ("step", "skip", wrong, "polish"), ("reopen", wrong, "--reason", "x")):

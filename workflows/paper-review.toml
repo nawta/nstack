@@ -20,6 +20,7 @@ id = "layout"
 capability = "layout_comparison"
 requires = ["rubric"]
 brief = "Compare the draft PDF with award papers of the same venue or field to find what to inspect. Never change content to reach a number."
+when = {layout = ["yes"]}
 [[steps]]
 id = "figures"
 capability = "figure_audit"

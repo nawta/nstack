@@ -63,6 +63,8 @@ class ReadingTests(unittest.TestCase):
         for kind, field, value in (("paper-draft", "text", "revise"), ("paper-draft", "text", "none"), ("paper-draft", "text", True), ("paper-draft", "figures", "edit"), ("paper-revision", "manuscript", "edit"),
                                    ("paper-revision", "reply", ["draft"]), ("prose-polish", "language", "english"), ("paper-review", "compare", None), ("paper-draft", "target", " "), ("paper-draft", "target", []),
                                    ("paper-draft", "limits", "do not"), ("paper-draft", "limits", [""]), ("paper-draft", "not_limits", None), ("paper-draft", "skills", []), ("paper-draft", "skills", {"use": []}),
+                                   ("paper-draft", "polish", "yes"), ("paper-draft", "text", "rebuild"), ("paper-review", "layout", "maybe"), ("paper-draft", "ruled_out", "text"), ("paper-draft", "ruled_out", ["language"]),
+                                   ("paper-draft", "ruled_out", [1]),
                                    ("paper-draft", "skills", {"use": "all", "refuse": []}), ("paper-draft", "skills", {"use": [], "refuse": "none"}), ("paper-draft", "skills", {"use": [], "refuse": [], "maybe": []})):
             with self.subTest(kind=kind, field=field, value=value):
                 self.assertIn(f'"{field}" must be', self.problem(kind, "do not", least(kind, **{field: value})))
@@ -77,6 +79,32 @@ class ReadingTests(unittest.TestCase):
         self.assertIn("yomiyasu is in both", self.problem("prose-polish", "x", skills(["yomiyasu"], "all")))
         reading.check("prose-polish", "x", skills(["yomiyasu"], ["humanizer"]))
         reading.check("prose-polish", "x", skills([], "all"))
+
+    def test_the_form_says_what_happens_to_a_named_skill_that_does_not_fit(self):
+        for kind in WRITING_TYPES:
+            with self.subTest(kind=kind):
+                self.assertIn("a skill in use that does not take this language or this kind of text is left out, and the plan warns you", self.problem(kind, "x", None))
+
+    def test_an_edit_that_a_limit_rules_out_is_not_also_allowed(self):
+        request = "Do not edit main.tex. Polish it in chat."
+        limits = ["Do not edit main.tex."]
+        for kind, field, value in (("prose-polish", "text", "edit"), ("prose-polish", "text", "rebuild"), ("paper-draft", "text", "edit"), ("paper-draft", "polish", "edit"), ("paper-draft", "figures", "design"),
+                                   ("paper-figures", "figures", "design"), ("paper-revision", "manuscript", "revise"), ("paper-revision", "figures", "design")):
+            use = ["humanizer_academic"] if value == "rebuild" else []
+            with self.subTest(kind=kind, field=field, value=value):
+                self.assertIn(f'"{field}" is "{value}", which edits files, and "ruled_out" says that a limit rules this edit out', self.problem(kind, request, least(kind, use=use, limits=limits, ruled_out=[field], **{field: value})))
+                reading.check(kind, request, least(kind, limits=limits, ruled_out=[field]))
+        # An edit of the text is still open when the limit rules out only the figures.
+        reading.check("paper-draft", request, least("paper-draft", text="edit", limits=limits, ruled_out=["figures"]))
+        self.assertIn('"limits" has no sentence that rules it out', self.problem("prose-polish", "Polish it", least("prose-polish", ruled_out=["text"])))
+
+    def test_the_rebuild_mode_needs_the_skill_that_has_it(self):
+        for kind, field in (("prose-polish", "text"), ("paper-draft", "polish")):
+            with self.subTest(kind=kind):
+                self.assertIn("skills.use has to name it", self.problem(kind, "x", least(kind, **{field: "rebuild"})))
+                reading.check(kind, "x", least(kind, use=["humanizer_academic"], **{field: "rebuild"}))
+        # The word means nothing anywhere else.
+        reading.check("prose-polish", "x", least("prose-polish", target="rebuild"))
 
     def test_a_limit_is_quoted_from_the_request_character_for_character(self):
         request = "論文の要旨を推敲して。「ＡＩ」という表記は変更しないで。Don’t touch the title."

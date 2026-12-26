@@ -1,7 +1,9 @@
 """The contract of a writing plan: for each reading, the steps, and for each step who owns it and what it may do."""
+import functools
 import itertools
 import tomllib
 import unittest
+from unittest.mock import patch
 
 from nstack import reading, registry, router
 from nstack.classify import TYPES, WRITING_TYPES
@@ -23,8 +25,9 @@ def edit(owner):
 
 PAPER = "wstack.paper-writing."
 YOMIYASU, HUMANIZER, ACADEMIC, AGENT = "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic", "builtin.write"
-# The only owner that can hand text to another model, so the only one behind a gate.
+# The only skill that can hand text to another model, so the only one behind a gate.
 ACADEMIC_EDIT = (ACADEMIC, "edit", ["edits_files", "calls_paid_api"], ["modified_files"], ["paid_api"])
+REBUILD = (ACADEMIC + ".rebuild", *ACADEMIC_EDIT[1:])
 ACADEMIC_PROPOSAL = (ACADEMIC, "propose", ["calls_paid_api"], ["review_findings"], ["paid_api"])
 
 RUBRIC, CLAIMS = {"rubric": report(PAPER + "rubric")}, {"claims": report(PAPER + "claims")}
@@ -32,24 +35,32 @@ PREFLIGHT, LAYOUT, FIGURES = {"preflight": report(PAPER + "preflight")}, {"layou
 DRAFT, DRAFT_PROPOSAL = {"draft": edit(PAPER + "write")}, {"draft": propose(PAPER + "write")}
 DESIGN, DESIGN_PROPOSAL = {"figure_design": edit(PAPER + "figures")}, {"figure_design": propose(PAPER + "figures")}
 CONCERNS, REVISE, REVISE_PROPOSAL = {"concerns": report(PAPER + "concerns")}, {"revise": edit(PAPER + "revision")}, {"revise": propose(PAPER + "revision")}
-REVIEW = {**RUBRIC, **CLAIMS, **PREFLIGHT, **LAYOUT, **FIGURES}
+REVIEW = {"review": report(PAPER + "review")}
 
 # (type, what the reading says beyond the least, the active steps in order). Every grant also stands alone once.
 CONTRACT = [
     ("paper-draft", {}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **PREFLIGHT}),
     ("paper-draft", {"text": "edit"}, {**RUBRIC, **CLAIMS, **DRAFT, **PREFLIGHT}),
-    ("paper-draft", {"figures": "design"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **DESIGN, **FIGURES, **PREFLIGHT, **LAYOUT}),
-    ("paper-draft", {"figures": "propose"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **DESIGN_PROPOSAL, **FIGURES, **PREFLIGHT, **LAYOUT}),
-    ("paper-draft", {"figures": "audit"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **FIGURES, **PREFLIGHT, **LAYOUT}),
-    ("paper-draft", {"text": "edit", "figures": "propose"}, {**RUBRIC, **CLAIMS, **DRAFT, **DESIGN_PROPOSAL, **FIGURES, **PREFLIGHT, **LAYOUT}),
-    ("paper-draft", {"text": "edit", "figures": "design"}, {**RUBRIC, **CLAIMS, **DRAFT, **DESIGN, **FIGURES, **PREFLIGHT, **LAYOUT}),
-    ("paper-draft", {"text": "edit", "language": "ja", "use": ["yomiyasu"]}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": edit(YOMIYASU), **PREFLIGHT}),
-    ("paper-draft", {"language": "ja", "use": ["yomiyasu"]}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, "polish": propose(YOMIYASU), **PREFLIGHT}),
-    ("paper-draft", {"text": "edit", "language": "en", "use": ["humanizer_academic"]}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": ACADEMIC_EDIT, **PREFLIGHT}),
+    ("paper-draft", {"figures": "design"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **DESIGN, **FIGURES, **PREFLIGHT}),
+    ("paper-draft", {"figures": "propose"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **DESIGN_PROPOSAL, **FIGURES, **PREFLIGHT}),
+    ("paper-draft", {"figures": "audit"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **FIGURES, **PREFLIGHT}),
+    ("paper-draft", {"layout": "yes"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **PREFLIGHT, **LAYOUT}),
+    ("paper-draft", {"text": "edit", "figures": "propose"}, {**RUBRIC, **CLAIMS, **DRAFT, **DESIGN_PROPOSAL, **FIGURES, **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "figures": "design", "layout": "yes"}, {**RUBRIC, **CLAIMS, **DRAFT, **DESIGN, **FIGURES, **PREFLIGHT, **LAYOUT}),
+    # The draft and the polishing are two grants, in every combination.
+    ("paper-draft", {"text": "edit", "polish": "edit", "language": "ja", "use": ["yomiyasu"]}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": edit(YOMIYASU), **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "propose", "language": "en", "use": ["humanizer"]}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": propose(HUMANIZER), **PREFLIGHT}),
+    ("paper-draft", {"polish": "edit", "language": "en", "use": ["humanizer"]}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, "polish": edit(HUMANIZER), **PREFLIGHT}),
+    ("paper-draft", {"polish": "propose", "language": "ja", "use": ["yomiyasu"]}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, "polish": propose(YOMIYASU), **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "edit", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": ACADEMIC_EDIT, **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "rebuild", "language": "en", "use": ["humanizer_academic"]}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": REBUILD, **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "feedback", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, "polish_feedback": report(HUMANIZER + ".feedback"), **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "use": ["paper-writing"]}, {**RUBRIC, **CLAIMS, **DRAFT, **PREFLIGHT}),
-    ("paper-review", {}, {**REVIEW, "review": report(PAPER + "review")}),
-    ("paper-review", {"compare": "yes"}, {**REVIEW, "compare": report(PAPER + "compare"), "review": report(PAPER + "review")}),
-    ("paper-review", {"session": "yes"}, {**REVIEW, "review": report(PAPER + "review"), "peer_session": report(PAPER + "peer")}),
+    # The two comparisons with other papers are in the plan or out of it each by itself.
+    ("paper-review", {}, {**RUBRIC, **CLAIMS, **PREFLIGHT, **FIGURES, **REVIEW}),
+    ("paper-review", {"layout": "yes"}, {**RUBRIC, **CLAIMS, **PREFLIGHT, **LAYOUT, **FIGURES, **REVIEW}),
+    ("paper-review", {"compare": "yes"}, {**RUBRIC, **CLAIMS, **PREFLIGHT, **FIGURES, "compare": report(PAPER + "compare"), **REVIEW}),
+    ("paper-review", {"layout": "yes", "compare": "yes", "session": "yes"}, {**RUBRIC, **CLAIMS, **PREFLIGHT, **LAYOUT, **FIGURES, "compare": report(PAPER + "compare"), **REVIEW, "peer_session": report(PAPER + "peer")}),
     ("paper-figures", {}, RUBRIC),
     ("paper-figures", {"figures": "design"}, {**RUBRIC, "design": edit(PAPER + "figures"), "audit": report(PAPER + "figure-audit")}),
     ("paper-figures", {"figures": "propose"}, {**RUBRIC, "design": propose(PAPER + "figures"), "audit": report(PAPER + "figure-audit")}),
@@ -79,22 +90,43 @@ CONTRACT = [
         ({"text": "edit", "language": "ja", "use": ["yomiyasu"]}, edit(YOMIYASU)),
         ({"language": "ja", "use": ["yomiyasu"]}, propose(YOMIYASU)),
         ({"text": "edit", "document": "paper", "language": "en", "use": ["humanizer"]}, edit(HUMANIZER)),
-        # Two skills were asked for, and the language of the text decides between them.
-        ({"text": "edit", "language": "en", "use": ["yomiyasu", "humanizer"]}, edit(HUMANIZER)),
-        ({"text": "edit", "language": "ja", "use": ["humanizer", "yomiyasu"]}, edit(YOMIYASU)),
+        ({"text": "rebuild", "document": "paper", "language": "en", "use": ["humanizer_academic"]}, REBUILD),
         ({"text": "edit", "document": "paper", "language": "en", "refuse": ["humanizer_academic"]}, edit(PAPER + "write")),
         ({"text": "edit", "document": "paper", "language": "en", "refuse": ["humanizer_academic", "paper-writing"]}, edit(HUMANIZER)),
         ({"text": "edit", "document": "paper", "language": "en", "refuse": "all"}, edit(AGENT)),
     )),
+    ("prose-polish", {"text": "feedback"}, {"polish_feedback": report("builtin.paper-check")}),
+    ("prose-polish", {"text": "feedback", "language": "en"}, {"polish_feedback": report(HUMANIZER + ".feedback")}),
 ]
 
-# The steps that each grant lets edit, from the meaning of the grant. No other value of a field and no other step edits.
+# The one step that each grant lets edit, from the meaning of the grant. No other value of a field and no other step edits.
 GRANTED = {
-    "paper-draft": {("text", "edit"): {"draft", "polish"}, ("figures", "design"): {"figure_design"}},
+    "paper-draft": {("text", "edit"): "draft", ("polish", "edit"): "polish", ("polish", "rebuild"): "polish", ("figures", "design"): "figure_design"},
     "paper-review": {},
-    "paper-figures": {("figures", "design"): {"design"}},
-    "paper-revision": {("manuscript", "revise"): {"revise"}, ("figures", "design"): {"figure_design"}},
-    "prose-polish": {("text", "edit"): {"polish"}},
+    "paper-figures": {("figures", "design"): "design"},
+    "paper-revision": {("manuscript", "revise"): "revise", ("figures", "design"): "figure_design"},
+    "prose-polish": {("text", "edit"): "polish", ("text", "rebuild"): "polish"},
+}
+
+# What each invocation of a skill has to leave out in so many words, and what the rest of it may not mention. A test
+# removes the first from the invocation and looks for the second, so that nobody adds work to it unnoticed.
+REPLY, FIGURE, OTHER_PAPERS = r"(?i)repl|respon|rebut|answer", r"(?i)figure|caption|teaser|artwork|tables", r"(?i)compar"
+UNCHANGED = "Leave the manuscript unchanged"
+LEFT_OUT = {
+    "claim_evidence": ((UNCHANGED,), (REPLY, FIGURE, OTHER_PAPERS)),
+    "manuscript_writing": ((), (REPLY, FIGURE, OTHER_PAPERS)),
+    "figure_design": ((), (REPLY, OTHER_PAPERS)),
+    "figure_audit": ((UNCHANGED,), (REPLY, OTHER_PAPERS)),
+    "manuscript_review": ((UNCHANGED,), (REPLY, FIGURE, OTHER_PAPERS)),
+    "writing_comparison": ((UNCHANGED,), (REPLY, FIGURE)),
+    "peer_review_session": ((UNCHANGED,), (REPLY, FIGURE, OTHER_PAPERS)),
+    "reviewer_concerns": ((UNCHANGED, "Write no reply text"), (REPLY, FIGURE, OTHER_PAPERS)),
+    "manuscript_revision": (("Write no reply to the reviewers", "change no figure, table or caption"), (REPLY, FIGURE, OTHER_PAPERS)),
+    "reviewer_response": ((UNCHANGED,), (FIGURE, OTHER_PAPERS)),
+    "reviewer_response_check": ((UNCHANGED, "write no new reply"), (FIGURE, OTHER_PAPERS)),
+    "reviewer_response_rewrite": (("leave the file of the existing reply and the manuscript unchanged",), (FIGURE, OTHER_PAPERS)),
+    "prose_polish": ((), (REPLY, FIGURE, OTHER_PAPERS)),
+    "prose_feedback": (("Write no replacement text", "leave files untouched"), (REPLY, FIGURE, OTHER_PAPERS)),
 }
 
 # Requests whose words are easy to misread. Only the reading decides the plan, so none of them may change a step.
@@ -110,6 +142,10 @@ MISREAD = (
 class PlanCase(WritingCase):
     def setUp(self):
         super().setUp()
+        # The registry does not change here, and most of the time of a plan goes into reading it.
+        cached = patch.object(registry, "load", functools.cache(registry.load))
+        cached.start()
+        self.addCleanup(cached.stop)
         self.install(*WRITING)
         self.found = self.detect()
 
@@ -121,7 +157,7 @@ class PlanCase(WritingCase):
         said = {"edit": "This step edits files", "propose": "Report the proposed text and leave every file unchanged", "report": "Report only"}
         mode, = [name for name, text in said.items() if text in step["brief"]]
         self.assertEqual(mode == "propose", step["done_when"][0].startswith("No file was changed"))
-        self.assertEqual(mode == "propose", step["invoke"].endswith("Return the result in the reply and change no file."))
+        self.assertEqual(mode == "propose", step["invoke"].endswith("Return the result in your answer and change no file."))
         return step["owner"], mode, step["side_effects"], step["evidence"], step["gates"]
 
 
@@ -136,44 +172,88 @@ class ContractTests(PlanCase):
 
     def test_the_contract_covers_every_value_of_every_field(self):
         said = {(kind, field, {**LEAST[kind], **changes}[field]) for kind, changes, _ in CONTRACT for field in LEAST[kind]}
-        self.assertEqual(said, {(kind, field, value) for kind in WRITING_TYPES for field in reading.USES[kind] for value in reading.VALUES[field]})
+        self.assertEqual(said, {(kind, field, value) for kind, fields in reading.FIELDS.items() for field, values in fields.items() for value in values})
+
+    def editing(self, plan):
+        """The steps that may edit, by each of the three ways in which a host learns it."""
+        active = self.active(plan)
+        told = [{name for name, step in active.items() if "edits_files" in step["side_effects"]}, {name for name, step in active.items() if "This step edits files" in step["brief"]},
+                {name for name, step in active.items() if step["evidence"] == ["modified_files"]}]
+        self.assertEqual(told, [told[0]] * 3)
+        return told[0]
+
+    def test_a_step_edits_under_its_own_grant_and_no_other(self):
+        for kind in WRITING_TYPES:
+            fields = {**{field: reading.FIELDS[kind][field] for field in reading.grants(kind)}, "language": ("en", "ja")}
+            for values in itertools.product(*fields.values()):
+                said = {field: value for field, value in zip(fields, values) if field in LEAST[kind]}
+                for use in ((), ("yomiyasu",), WRITING):
+                    use = (*use, "humanizer_academic") if "rebuild" in values and use != WRITING else use
+                    expected = {step for (field, value), step in GRANTED[kind].items() if said[field] == value}
+                    with self.subTest(kind=kind, reading=said, use=use):
+                        self.assertEqual(self.editing(self.build(kind, use=use, **said)), expected)
 
     def test_one_grant_never_reaches_a_step_of_another(self):
+        pairs = 0
         for kind in WRITING_TYPES:
-            names = reading.USES[kind]
-            for values in itertools.product(*(reading.VALUES[name] for name in names)):
-                for use in ((), ("yomiyasu",), WRITING):
-                    said = dict(zip(names, values))
-                    active = self.active(self.build(kind, use=use, **said))
-                    expected = set().union(*(steps for (field, value), steps in GRANTED[kind].items() if said[field] == value)) & set(active)
-                    with self.subTest(kind=kind, reading=said, use=use):
-                        self.assertEqual({name for name, step in active.items() if "edits_files" in step["side_effects"]}, expected)
-                        self.assertEqual({name for name, step in active.items() if "This step edits files" in step["brief"]}, expected)
-                        self.assertEqual({name for name, step in active.items() if step["evidence"] == ["modified_files"]}, expected)
+            steps = [step["id"] for step in tomllib.loads((ROOT / f"workflows/{kind}.toml").read_text(encoding="utf-8"))["steps"] if registry.capabilities()[step["capability"]].get("manuscript") == "edit"]
+            self.assertEqual(set(steps), set(GRANTED[kind].values()))
+            for (field, value), granted in GRANTED[kind].items():
+                plan = self.build(kind, use=["humanizer_academic"] if value == "rebuild" else [], **{field: value})
+                for other in steps:
+                    if other != granted:
+                        pairs += 1
+                        with self.subTest(kind=kind, grant=field, value=value, other=other):
+                            self.assertIn(granted, self.editing(plan))
+                            self.assertNotIn(other, self.editing(plan))
+        # Three editing steps of a draft, one of them with two grants, and two of a revision.
+        self.assertEqual(pairs, 4 * 2 + 2 * 1)
 
     def test_an_editing_step_is_told_what_its_grant_covers(self):
-        steps = self.active(self.build("paper-draft", text="edit", figures="design", language="ja", use=["yomiyasu"]))
-        for name, scope in {"draft": "Change only the text,", "polish": "Change only the text,", "figure_design": "Change only the figures, tables and captions,"}.items():
+        steps = self.active(self.build("paper-draft", text="edit", polish="edit", figures="design", language="ja", use=["yomiyasu"]))
+        for name, scope in {"draft": "Change only the text,", "polish": "Change only the wording of the text,", "figure_design": "Change only the figures, tables and captions,"}.items():
             self.assertIn(scope, steps[name]["brief"])
+        self.assertIn("Polish the passages that the request names", steps["polish"]["brief"])
         self.assertIn("Change only the text of the manuscript,", self.active(self.build("paper-revision", manuscript="revise"))["revise"]["brief"])
 
+    def test_an_invocation_says_what_it_leaves_out_and_asks_for_nothing_else(self):
+        seen = set()
+        for kind, changes, _ in CONTRACT:
+            for name, step in self.active(self.build(kind, **changes)).items():
+                if step["kind"] not in ("skill", "mode"):
+                    continue
+                seen.add(step["capability"])
+                left_out, not_mentioned = LEFT_OUT[step["capability"]]
+                rest = step["invoke"].removesuffix("Return the result in your answer and change no file.")
+                with self.subTest(kind=kind, reading=changes, step=name, invoke=step["invoke"]):
+                    for phrase in left_out:
+                        self.assertIn(phrase, rest)
+                        rest = rest.replace(phrase, "")
+                    for work in not_mentioned:
+                        self.assertNotRegex(rest, work)
+        self.assertEqual(seen, set(LEFT_OUT))
+
+    def test_a_revision_leaves_out_the_reply_and_the_figures_whoever_owns_it(self):
+        for found in (self.found, self.detect("cursor")):
+            step = self.active(self.plan("paper-revision", host="claude" if found is self.found else "cursor", found=found, manuscript="revise"))["revise"]
+            with self.subTest(owner=step["owner"]):
+                self.assertIn("Write no reply to the reviewers and change no figure, table or caption.", step["brief"])
+
     def test_every_condition_names_a_field_of_its_type_and_values_that_the_field_has(self):
-        values = {**reading.VALUES, "polish_skill": {"yes": "", "no": ""}}
         for kind in (*TYPES, *WRITING_TYPES):
-            known = {*reading.USES.get(kind, ()), *(["polish_skill"] if kind in WRITING_TYPES else [])}
+            fields = reading.FIELDS.get(kind, {})
             for step in tomllib.loads((ROOT / f"workflows/{kind}.toml").read_text(encoding="utf-8"))["steps"]:
                 with self.subTest(kind=kind, step=step["id"]):
                     when = step.get("when", {}) if kind in WRITING_TYPES else {}
-                    self.assertLessEqual(set(when), known)
-                    self.assertTrue(all(set(accepted) < set(values[field]) for field, accepted in when.items()))
-                    edits = registry.capabilities()[step["capability"]].get("manuscript") == "edit"
-                    self.assertEqual("grant" in step, edits)
-                    if edits:
-                        self.assertIn(step["grant"], known & set(reading.EDITS))
+                    self.assertTrue(all(set(accepted) < set(fields[field]) for field, accepted in when.items()))
+                    self.assertEqual("grant" in step, registry.capabilities()[step["capability"]].get("manuscript") == "edit")
+                    if "grant" in step:
+                        self.assertIn(step["grant"], reading.grants(kind))
+        values = {"document": {"paper", "other"}, "language": {"en", "ja", "other"}, "grant": {*reading.EDITING, "propose"}}
         for entry in registry.skills():
             for field, accepted in entry.get("suits", {}).items():
                 with self.subTest(entry=entry["id"], field=field):
-                    self.assertTrue(set(accepted) < set(values[field]))
+                    self.assertTrue(set(accepted) < values[field])
 
 
 class NoTextDecidesTests(PlanCase):
@@ -189,7 +269,7 @@ class NoTextDecidesTests(PlanCase):
 
     def test_the_briefs_quote_the_target_and_the_limits_as_they_were_given(self):
         limits = ["「ＡＩ」という表記は変更しないで", "Don’t touch the title"]
-        plan = self.build("paper-draft", "論文の要旨を推敲して。「ＡＩ」という表記は変更しないで。Don’t touch the title.", target="the 要旨 of 原稿.tex", limits=limits, figures="propose", use=["yomiyasu"], language="ja")
+        plan = self.build("paper-draft", "論文の要旨を推敲して。「ＡＩ」という表記は変更しないで。Don’t touch the title.", target="the 要旨 of 原稿.tex", limits=limits, polish="propose", figures="propose", use=["yomiyasu"], language="ja")
         for step in self.active(plan).values():
             with self.subTest(step=step["id"]):
                 self.assertIn('Work on: the 要旨 of 原稿.tex. The user set these limits: "「ＡＩ」という表記は変更しないで"; "Don’t touch the title".', step["brief"])
@@ -230,6 +310,75 @@ class ReplyTests(PlanCase):
         self.assertIn("concern table only. Write no reply text", self.active(self.build("paper-revision"))["concerns"]["invoke"])
 
 
+# The texts that each skill takes when the user names it, as its upstream describes them: (document, language).
+TAKES = {
+    "yomiyasu": {("paper", "ja"), ("other", "ja")},
+    "humanizer": {("paper", "en"), ("other", "en")},
+    "humanizer_academic": {("paper", "en")},
+    "paper-writing": {("paper", "en"), ("paper", "ja"), ("paper", "other")},
+}
+
+
+class NamedSkillTests(PlanCase):
+    def test_a_named_skill_is_used_only_for_a_text_that_it_takes_and_the_plan_says_why_not(self):
+        for name, texts in TAKES.items():
+            for document, language in itertools.product(("paper", "other"), ("en", "ja", "other")):
+                plan = self.build("prose-polish", use=[name], document=document, language=language)
+                owner = self.active(plan)["polish"]["owner"]
+                with self.subTest(skill=name, document=document, language=language, owner=owner):
+                    self.assertEqual(owner.startswith(f"wstack.{name}") and owner.removeprefix(f"wstack.{name}")[:1] in ("", "."), (document, language) in texts)
+                    if (document, language) in texts:
+                        self.assertEqual(plan["warnings"], [])
+                    else:
+                        warning, = plan["warnings"]
+                        self.assertTrue(warning.startswith(f"{name} was asked for and is not used: it takes "), warning)
+
+    def test_the_reason_names_what_the_skill_takes_and_what_the_reading_says(self):
+        self.assertEqual(self.build("prose-polish", use=["yomiyasu"], language="en")["warnings"], ["yomiyasu was asked for and is not used: it takes language = ja, and the reading says en"])
+        self.assertEqual(self.build("prose-polish", use=["humanizer_academic"], document="paper", language="ja")["warnings"], ["humanizer_academic was asked for and is not used: it takes language = en, and the reading says ja"])
+
+    def test_the_language_decides_between_two_named_skills(self):
+        for language, chosen, other in (("en", "humanizer", "yomiyasu"), ("ja", "yomiyasu", "humanizer")):
+            plan = self.build("prose-polish", text="edit", language=language, use=[other, chosen])
+            with self.subTest(language=language):
+                self.assertEqual(self.active(plan)["polish"]["owner"], f"wstack.{chosen}")
+                self.assertEqual([warning.split()[0] for warning in plan["warnings"]], [other])
+
+
+class RebuildTests(PlanCase):
+    TEXT = {"document": "paper", "language": "en", "use": ["humanizer_academic"]}
+
+    def test_only_its_own_value_allows_the_rebuild_mode(self):
+        for text in ("edit", "propose"):
+            invoke = self.active(self.build("prose-polish", text=text, **self.TEXT))["polish"]["invoke"]
+            with self.subTest(text=text):
+                self.assertIn("Do not use its rebuild mode", invoke)
+                self.assertNotIn("rebuild", invoke.replace("Do not use its rebuild mode", ""))
+        self.assertIn("Use its rebuild mode for the named section only", self.active(self.build("prose-polish", text="rebuild", **self.TEXT))["polish"]["invoke"])
+
+    def test_a_copy_without_the_files_of_the_mode_edits_in_place_and_says_so(self):
+        (self.home / ".claude/skills/humanizer_academic/references/rebuild-mode.md").unlink()
+        plan = self.plan("prose-polish", text="rebuild", **self.TEXT)
+        step = self.active(plan)["polish"]
+        self.assertEqual((step["owner"], step["status"]), (ACADEMIC, "degraded"))
+        self.assertIn("wstack.humanizer_academic.rebuild not used: the installed copy has no references/rebuild-mode.md", step["reason"])
+        self.assertEqual([(missing["skill"], missing["steps"]) for missing in plan["missing_skills"]], [("humanizer_academic", ["polish"])])
+
+
+class FeedbackTests(PlanCase):
+    def test_feedback_asks_for_no_new_text_whoever_owns_it(self):
+        for kind, field in (("prose-polish", "text"), ("paper-draft", "polish")):
+            for language, owner in (("en", "wstack.humanizer.feedback"), ("ja", "builtin.paper-check")):
+                steps = self.active(self.build(kind, language=language, **{field: "feedback"}))
+                with self.subTest(kind=kind, owner=owner):
+                    self.assertNotIn("polish", steps)
+                    step = steps["polish_feedback"]
+                    self.assertEqual((step["owner"], step["side_effects"]), (owner, []))
+                    self.assertIn("Write no replacement text", step["brief"])
+                    self.assertIn("The report holds no replacement text. It can name a kind of change, such as splitting a sentence.", step["done_when"])
+                    self.assertNotIn("proposed text", " ".join([step["invoke"], step["brief"], *step["done_when"]]))
+
+
 class ReadingInThePlanTests(PlanCase):
     def test_the_plan_carries_the_reading_as_given(self):
         given = least("paper-draft", text="edit", limits=["Don’t touch the title."])
@@ -241,8 +390,10 @@ class ReadingInThePlanTests(PlanCase):
                 router.build_plan("Implement a feature", None, self.found, "claude", {"type": kind, "reading": least("paper-draft"), "state_root": self.state})
 
     def test_a_skill_that_no_step_can_use_is_reported(self):
-        self.assertEqual(self.build("paper-review", use=["yomiyasu", "paper-writing"])["warnings"], ["yomiyasu was asked for, and no step of this plan can use it"])
-        self.assertEqual(self.build("paper-draft", use=["yomiyasu"])["warnings"], [])
+        for kind, changes in (("paper-review", {}), ("paper-draft", {"language": "ja"})):
+            with self.subTest(kind=kind):
+                self.assertEqual(self.build(kind, use=["yomiyasu", "paper-writing"], **changes)["warnings"], ["yomiyasu was asked for and is not used: no step of this plan can use it"])
+        self.assertEqual(self.build("paper-draft", polish="propose", language="ja", use=["yomiyasu"])["warnings"], [])
 
 
 if __name__ == "__main__":

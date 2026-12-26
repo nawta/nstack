@@ -11,8 +11,8 @@ from tests.writing_fixtures import ROOT, WRITING, WritingCase, least, put_skill
 
 # A reading for each type that puts as many steps as it can into the plan.
 FULL = {
-    "paper-draft": {"text": "edit", "figures": "design", "language": "ja", "use": ["yomiyasu"]},
-    "paper-review": {"compare": "yes", "session": "yes"},
+    "paper-draft": {"text": "edit", "polish": "edit", "figures": "design", "layout": "yes", "language": "ja", "use": ["yomiyasu"]},
+    "paper-review": {"layout": "yes", "compare": "yes", "session": "yes"},
     "paper-figures": {"figures": "design"},
     "paper-revision": {"manuscript": "revise", "figures": "design", "reply": "draft"},
     "prose-polish": {"text": "edit", "language": "ja", "use": ["yomiyasu"]},
@@ -53,7 +53,7 @@ class OwnerTests(WritingCase):
 
     def test_plugin_name_reaches_the_plan(self):
         put_skill(self.home / ".claude/plugins/cache/yomiyasu/yomiyasu/3.6.1/skills/yomiyasu", "yomiyasu")
-        self.assertTrue(self.plan("prose-polish", use=["yomiyasu"])["steps"][0]["invoke"].startswith("/yomiyasu:yomiyasu "))
+        self.assertTrue(self.plan("prose-polish", language="ja", use=["yomiyasu"])["steps"][0]["invoke"].startswith("/yomiyasu:yomiyasu "))
 
     def test_the_fallback_works_to_the_criteria_of_the_skill_it_replaces(self):
         before = {kind: self.plan(kind, **FULL[kind]) for kind in WRITING_TYPES}
@@ -64,7 +64,7 @@ class OwnerTests(WritingCase):
                     self.assertEqual(fallback["done_when"], skill["done_when"])
 
     def test_missing_skill_is_named_with_the_upstream_install_command(self):
-        plan = self.plan("paper-review")
+        plan = self.plan("paper-review", layout="yes")
         missing, = plan["missing_skills"]
         self.assertEqual((missing["skill"], missing["steps"]), ("paper-writing", ["rubric", "claims", "preflight", "layout", "figures", "review"]))
         self.assertIn("tools/install.py --target claude", missing["install"])
@@ -105,9 +105,9 @@ class OwnerTests(WritingCase):
     def test_layout_step_says_when_pymupdf_is_missing(self):
         self.install("paper-writing")
         found = self.detect()
-        self.assertEqual(self.step(self.plan("paper-review", found=found), "layout")["status"], "available")
+        self.assertEqual(self.step(self.plan("paper-review", found=found, layout="yes"), "layout")["status"], "available")
         found["wstack"]["python_modules"] = {"pymupdf": False}
-        step = self.step(self.plan("paper-review", found=found), "layout")
+        step = self.step(self.plan("paper-review", found=found, layout="yes"), "layout")
         self.assertEqual((step["owner"], step["status"]), ("wstack.paper-writing.layout", "degraded"))
         self.assertIn("pip install pymupdf", step["reason"])
 
@@ -138,7 +138,7 @@ class ChosenSkillTests(WritingCase):
         for installed in ((), WRITING):
             self.install(*installed)
             plan = self.plan("prose-polish", text="edit", language="ja")
-            step, = plan["steps"]
+            step = self.step(plan, "polish")
             with self.subTest(installed=installed):
                 self.assertEqual((step["owner"], step["status"], step["fallback_used"]), ("builtin.write", "available", False))
                 self.assertIn("name yomiyasu to use it", step["reason"])
@@ -152,14 +152,14 @@ class ChosenSkillTests(WritingCase):
     def test_yomiyasu_on_cursor_is_degraded_and_says_why(self):
         self.install("yomiyasu", host="cursor")
         plan = self.plan("prose-polish", host="cursor", use=["yomiyasu"], language="ja")
-        step, = plan["steps"]
+        step = self.step(plan, "polish")
         self.assertEqual((step["owner"], step["status"], step["fallback_used"]), ("wstack.yomiyasu", "degraded", False))
         self.assertIn("has not tested", step["reason"])
         self.assertNotIn("missing_skills", plan)
 
     def test_the_brief_of_a_paid_step_says_what_to_do_after_a_no(self):
         self.install(*WRITING)
-        step, = self.plan("prose-polish", text="edit", document="paper", language="en")["steps"]
+        step = self.step(self.plan("prose-polish", text="edit", document="paper", language="en"), "polish")
         self.assertIn("If the user says no, plan the request again with `--supersedes` and this task, and put humanizer_academic in `skills.refuse`.", step["brief"])
 
 

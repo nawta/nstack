@@ -9,32 +9,63 @@ import re
 import unicodedata
 from pathlib import Path
 
-from . import registry
 from .adapters import wstack
 
-# The fields besides `target`, `skills`, `limits` and `not_limits`, which every writing type needs.
-USES = {
-    "paper-draft": ("text", "figures", "language"),
-    "paper-review": ("compare", "session"),
-    "paper-figures": ("figures",),
-    "paper-revision": ("manuscript", "figures", "reply"),
-    "prose-polish": ("text", "document", "language"),
+EDIT = {"edit": "the user asked for a change to a file or to a text in place"}
+PROPOSE = {"propose": "report the new text and change no file"}
+POLISH = {
+    **EDIT,
+    "rebuild": "the user asked for the rebuild mode of humanizer_academic, which deletes content, writes the section again and can hand it to another model; it works on files, so it cannot answer in chat only",
+    "feedback": "the user asked what to improve and for no new text",
+    **PROPOSE,
 }
-# The values of a field and what each one says. The last value is the one that changes the least.
-VALUES = {
-    "text": {"edit": "the user asked for a change to a file or to a text in place", "propose": "report the new text and change no file"},
-    "figures": {"design": "the user asked for a new or changed figure, table or caption in a file", "propose": "report the design and change no file",
-                "audit": "only inspect the figures, and the page layout of a draft; take it for work on a whole paper too", "none": "leave the figures out"},
-    "manuscript": {"revise": "the user asked for changes to the manuscript", "propose": "report the changed passages and change no file", "none": "leave the manuscript out"},
-    "reply": {"rewrite": "the user asked for a changed version of a reply that exists", "draft": "the user asked for a new reply to the reviewers",
-              "check": "the user asked whether a reply that exists is good", "none": "the user asked for no reply"},
-    "compare": {"yes": "the user asked for a comparison with other papers", "no": "the user did not"},
-    "session": {"yes": "the user asked to prepare a reading session between people", "no": "the user did not"},
-    "document": {"paper": "the text is part of a manuscript", "other": "it is any other text"},
-    "language": {"en": "the text to work on is English", "ja": "it is Japanese", "other": "both, another language or unknown; the language of the request or of your answer does not count"},
+FIGURES = {
+    "design": "the user asked for a new or changed figure, table or caption in a file",
+    "propose": "report the design and change no file",
+    "audit": "only inspect the figures; take it for work on a whole paper too",
+    "none": "leave the figures out",
 }
-# The one value of a field that lets a step edit files, and what the step may change. A step names its field as `grant` in the workflow file.
-EDITS = {"text": ("edit", "the text"), "figures": ("design", "the figures, tables and captions"), "manuscript": ("revise", "the text of the manuscript")}
+LAYOUT = {
+    "yes": "compare the page layout with award papers; take it for work on a whole paper",
+    "no": "the work is on a part of a paper, or the user ruled out a comparison with other papers",
+}
+LANGUAGE = {
+    "en": "the text to work on is English",
+    "ja": "it is Japanese",
+    "other": "both, another language or unknown; the language of the request or of your answer does not count",
+}
+# The fields of each writing type besides those that every type has, with the values of each field and what a value says.
+# The last value is the one that changes the least.
+FIELDS = {
+    "paper-draft": {
+        "text": {**EDIT, **PROPOSE},
+        "polish": {**POLISH, "edit": "the user asked to polish the text in its file, besides the draft", "propose": "the user asked for polishing besides the draft; report the new text and change no file",
+                   "none": "the user asked for no polishing besides the draft"},
+        "figures": FIGURES,
+        "layout": LAYOUT,
+        "language": LANGUAGE,
+    },
+    "paper-review": {
+        "layout": LAYOUT,
+        "compare": {"yes": "the user asked to compare the writing with other papers", "no": "the user did not"},
+        "session": {"yes": "the user asked to prepare a reading session between people", "no": "the user did not"},
+    },
+    "paper-figures": {"figures": FIGURES},
+    "paper-revision": {
+        "manuscript": {"revise": "the user asked for changes to the manuscript", "propose": "report the changed passages and change no file", "none": "leave the manuscript out"},
+        "figures": FIGURES,
+        "reply": {"rewrite": "the user asked for a changed version of a reply that exists", "draft": "the user asked for a new reply to the reviewers",
+                  "check": "the user asked whether a reply that exists is good", "none": "the user asked for no reply"},
+    },
+    "prose-polish": {
+        "text": POLISH,
+        "document": {"paper": "the text is part of a manuscript", "other": "it is any other text"},
+        "language": LANGUAGE,
+    },
+}
+# The values that let a step edit files, and what the step may then change. A step names its field as `grant` in the workflow file.
+EDITING = ("edit", "rebuild", "design", "revise")
+SCOPES = {"text": "the text", "polish": "the wording of the text", "figures": "the figures, tables and captions", "manuscript": "the text of the manuscript"}
 
 # Words that can restrict the work, in English and Japanese. The list is broad on purpose: a sentence that it finds
 # for nothing costs the host one entry of `not_limits`, and nothing else depends on it.
@@ -56,8 +87,13 @@ APOSTROPHES = str.maketrans(dict.fromkeys("’‘‛ʼ′´`", "'"))
 SENTENCE_END = re.compile(r"[。!?\n]+|\.(?=\W|$)")
 
 
+def grants(kind):
+    """The fields of this type that can let a step edit files."""
+    return [field for field, values in FIELDS[kind].items() if any(value in EDITING for value in values)]
+
+
 def fields(kind):
-    return ("target", *USES[kind], "skills", "limits", "not_limits")
+    return ("target", *FIELDS[kind], "skills", "limits", *(["ruled_out"] if grants(kind) else []), "not_limits")
 
 
 def form(kind):
@@ -65,10 +101,12 @@ def form(kind):
     skills = ", ".join(sorted(wstack.upstreams()))
     lines = {
         "target": '"..." the text, figure or file to work on, such as "the introduction of paper/main.tex"',
-        "skills": f'{{"use": [], "refuse": []}} the writing skills that the user asked for and the ones that the user ruled out, from {skills}; "refuse": "all" if the user wants none',
+        "skills": f'{{"use": [], "refuse": []}} the writing skills that the user asked for and the ones that the user ruled out, from {skills}; "refuse": "all" if the user wants none; '
+                  "a skill in use that does not take this language or this kind of text is left out, and the plan warns you",
         "limits": "[] every sentence or clause of the request that restricts the work, copied word for word",
+        "ruled_out": f"[] the fields whose edit a limit rules out, from {', '.join(grants(kind))}",
         "not_limits": '[] every other sentence of the request with a negation or a word such as "only", "if" or "だけ", copied whole',
-        **{field: " | ".join(f'"{value}": {meaning}' for value, meaning in values.items()) for field, values in VALUES.items()},
+        **{field: " | ".join(f'"{value}": {meaning}' for value, meaning in values.items()) for field, values in FIELDS[kind].items()},
     }
     return "\n".join([
         f"A {kind} plan needs --reading '<json>' or --reading @<file>: a JSON object with what the user asked for. Give every field.",
@@ -100,7 +138,7 @@ def check(kind, request, given):
     """Return the reading, or raise a ValueError that says what is wrong with it."""
     if given is None:
         raise ValueError(form(kind))
-    problems = [*_shape(kind, given)] or [*_skills(given["skills"]), *_quotes(request, given)]
+    problems = [*_shape(kind, given)] or [*_conflicts(given), *_quotes(request, given)]
     if problems:
         raise ValueError("\n  ".join(["This reading cannot be used:", *problems, f"nstack plan with --type {kind} and no --reading prints the form"]))
     return given
@@ -114,27 +152,37 @@ def _shape(kind, given):
     needed = fields(kind)
     yield from (f'"{field}" is missing' for field in needed if field not in given)
     yield from (f'"{field}" is not a field of {kind}' for field in given if field not in needed)
-    for field, values in VALUES.items():
-        if field in needed and field in given and given[field] not in list(values):
+    for field, values in FIELDS[kind].items():
+        if field in given and given[field] not in list(values):
             yield f'"{field}" must be one of {", ".join(values)}'
     if "target" in given and not _texts([given["target"]]):
         yield '"target" must be a text that says what to work on'
     for field in ("limits", "not_limits"):
         if field in given and not _texts(given[field]):
             yield f'"{field}" must be a list of texts'
+    if "ruled_out" in given and not (_texts(given["ruled_out"]) and all(field in grants(kind) for field in given["ruled_out"])):
+        yield f'"ruled_out" must be a list of names from {", ".join(grants(kind))}'
     if "skills" in given:
         skills = given["skills"]
         if not isinstance(skills, dict) or skills.keys() != {"use", "refuse"} or not _texts(skills["use"]) or not (skills["refuse"] == "all" or _texts(skills["refuse"])):
             yield '"skills" must be {"use": [names], "refuse": [names] or "all"}'
 
 
-def _skills(skills):
-    known = sorted(wstack.upstreams())
+def _conflicts(given):
+    """What the fields of a reading say against each other."""
+    skills, known = given["skills"], sorted(wstack.upstreams())
     refused = known if skills["refuse"] == "all" else skills["refuse"]
     if unknown := [name for name in (*skills["use"], *refused) if name not in known]:
         yield f"unknown writing skill: {', '.join(unknown)}; the names are {', '.join(known)}"
     if both := [name for name in skills["use"] if name in refused]:
-        yield f"{', '.join(both)} is in both skills.use and skills.refuse"
+        yield f"{', '.join(both)} is in both skills.use and skills.refuse; a skill that the user declines moves from use to refuse"
+    if "rebuild" in (given.get("text"), given.get("polish")) and "humanizer_academic" not in skills["use"]:
+        yield '"rebuild" is a mode of humanizer_academic, so skills.use has to name it'
+    for field in given.get("ruled_out", []):
+        if given[field] in EDITING:
+            yield f'"{field}" is "{given[field]}", which edits files, and "ruled_out" says that a limit rules this edit out'
+    if given.get("ruled_out") and not given["limits"]:
+        yield '"ruled_out" names an edit, and "limits" has no sentence that rules it out'
 
 
 def _places(entries, request):
@@ -178,6 +226,4 @@ def _in_context(request, limit):
 
 def facts(request, given):
     """What a condition in a workflow file or in the registry can ask about, and the limits as the briefs quote them."""
-    polishing = [entry["upstream"] for entry in registry.query("prose_polish", "wstack") if entry["kind"] == "skill"]
-    return {"document": "paper", **given, "limits": [_in_context(request, limit) for limit in given["limits"]],
-            "polish_skill": "yes" if any(name in polishing for name in given["skills"]["use"]) else "no"}
+    return {"document": "paper", **given, "limits": [_in_context(request, limit) for limit in given["limits"]]}

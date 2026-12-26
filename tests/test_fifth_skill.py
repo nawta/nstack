@@ -28,18 +28,18 @@ def with_a_fifth_skill():
 class FifthSkillTests(WritingCase):
     """Adding a writing skill takes edits to registry/ and a row in docs/compatibility.md."""
 
-    def asked(self, kind="prose-polish"):
-        return self.plan(kind, language="en", use=["example-skill"])
+    def asked(self, kind="prose-polish", **changes):
+        return self.plan(kind, language="en", use=["example-skill"], **changes)
 
     def test_a_registry_edit_is_enough_to_plan_with_it(self):
         with patch.object(registry, "load", side_effect=with_a_fifth_skill().__getitem__):
             self.assertTrue(registry.validate()["valid"])
             self.assertEqual(self.asked()["missing_skills"][0]["skill"], "example-skill")
             self.install("example-skill")
-            step, = self.asked()["steps"]
+            step = self.step(self.asked(), "polish")
             self.assertEqual((step["owner"], step["status"]), ("wstack.example-skill", "available"))
             self.assertTrue(step["invoke"].startswith("/example-skill "))
-            self.assertEqual(self.step(self.asked("paper-draft"), "polish")["owner"], "wstack.example-skill")
+            self.assertEqual(self.step(self.asked("paper-draft", polish="edit"), "polish")["owner"], "wstack.example-skill")
             (self.home / ".claude/skills/example-skill/references/words.md").unlink()
             self.assertEqual(self.asked()["missing_skills"][0]["missing_files"], ["skills/example-skill/references/words.md"])
 

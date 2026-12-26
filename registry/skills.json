@@ -2739,7 +2739,8 @@
       "reviewer_concerns",
       "reviewer_response",
       "reviewer_response_check",
-      "reviewer_response_rewrite"
+      "reviewer_response_rewrite",
+      "prose_feedback"
     ],
     "side_effects": {
       "edits_files": false,
@@ -3088,8 +3089,8 @@
       "Every agreed concern points to a changed passage."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode for the agreed manuscript changes.",
-      "codex": "{skill} Use the revision mode for the agreed manuscript changes.",
+      "claude": "{skill} Use the revision mode for the agreed manuscript changes only. Write no reply to the reviewers and change no figure, table or caption.",
+      "codex": "{skill} Use the revision mode for the agreed manuscript changes only. Write no reply to the reviewers and change no figure, table or caption.",
       "cursor": null
     },
     "status": {
@@ -3287,8 +3288,8 @@
       "The rewritten reply still answers every concern that the existing reply answers."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks. Return the new text in the reply and leave the file of the existing reply and the manuscript unchanged.",
-      "codex": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks. Return the new text in the reply and leave the file of the existing reply and the manuscript unchanged.",
+      "claude": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks. Return the new text in your answer and leave the file of the existing reply and the manuscript unchanged.",
+      "codex": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks. Return the new text in your answer and leave the file of the existing reply and the manuscript unchanged.",
       "cursor": null
     },
     "status": {
@@ -3650,10 +3651,7 @@
     "upstream_path": "SKILL.md",
     "needs": [
       "references/reader-clarity.md",
-      "references/rebuild-mode.md",
-      "references/writing-rules.md",
-      "scripts/humanizer_check.py",
-      "scripts/build_writer_prompt.py"
+      "scripts/humanizer_check.py"
     ],
     "capabilities": [
       "prose_polish"
@@ -3687,7 +3685,7 @@
       "Every number, name and citation in the result is in the input."
     ],
     "invoke": {
-      "claude": "{skill} Use its method for editing in place, on the named passage only. Use only facts in the manuscript and keep the terms of its field, because the skill is written for medical papers. Do not use rebuild mode, which can send text to another model, unless the user asks for it and the paid_api approval is recorded",
+      "claude": "{skill} Use its method for editing in place, on the named passage only. Do not use its rebuild mode, for which this step has no permission. Use only facts in the manuscript and keep the terms of its field, because the skill is written for medical papers",
       "codex": null,
       "cursor": null
     },
@@ -3696,13 +3694,79 @@
       "codex": "unsupported",
       "cursor": "unsupported"
     },
-    "notes": "Written for medical papers. Rebuild mode, if the user asks for it, can call another model after the author agrees.",
+    "notes": "Written for medical papers. Its text chooses rebuild mode by itself for a section that an LLM drafted, and that mode can hand the text to another model, so every use needs the paid_api approval.",
     "suits": {
       "document": [
         "paper"
       ],
       "language": [
         "en"
+      ]
+    }
+  },
+  {
+    "id": "wstack.humanizer_academic.rebuild",
+    "provider": "wstack",
+    "upstream": "humanizer_academic",
+    "kind": "mode",
+    "upstream_path": "references/rebuild-mode.md",
+    "needs": [
+      "references/reader-clarity.md",
+      "references/writing-rules.md",
+      "scripts/humanizer_check.py",
+      "scripts/build_writer_prompt.py"
+    ],
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": true,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "English manuscript text"
+    ],
+    "outputs": [
+      "rebuilt section",
+      "list of every deletion and changed claim"
+    ],
+    "permissions": [
+      "edits_files",
+      "runs_bundled_script",
+      "calls_paid_api"
+    ],
+    "done_when": [
+      "Every deletion and every changed claim is reported to the author."
+    ],
+    "invoke": {
+      "claude": "{skill} Use its rebuild mode for the named section only, and deliver its change report with every deletion. Keep its working files out of the manuscript folder. Use only facts in the manuscript and keep the terms of its field, because the skill is written for medical papers",
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "unsupported"
+    },
+    "notes": "The upstream mode that deletes redundant content and has the section written again from a list of claims. It works on files (a list of what must stay, the claims and the prompt), so a proposal cannot use it. It can hand the claims to another model after the author agrees.",
+    "suits": {
+      "document": [
+        "paper"
+      ],
+      "language": [
+        "en"
+      ],
+      "grant": [
+        "rebuild"
       ]
     }
   },
@@ -3751,6 +3815,55 @@
       "cursor": "available"
     },
     "notes": "General English prose. Without the 'only facts' limit it may add facts it knows.",
+    "suits": {
+      "language": [
+        "en"
+      ]
+    }
+  },
+  {
+    "id": "wstack.humanizer.feedback",
+    "provider": "wstack",
+    "upstream": "humanizer",
+    "kind": "mode",
+    "upstream_path": "SKILL.md",
+    "capabilities": [
+      "prose_feedback"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "English text"
+    ],
+    "outputs": [
+      "passages worth changing, with reasons"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Each finding names the passage and the reason."
+    ],
+    "invoke": {
+      "claude": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text and leave files untouched",
+      "codex": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text and leave files untouched",
+      "cursor": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text and leave files untouched"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": "The upstream request type 'Review only'. The other polishing skills describe no feedback without a rewrite.",
     "suits": {
       "language": [
         "en"

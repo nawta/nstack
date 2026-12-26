@@ -16,7 +16,7 @@ PROPOSES = " The user did not allow this step to edit. Report the proposed text 
 TARGET = " Work on: {}."
 LIMITS = " The user set these limits: {}."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, plan the request again with `--supersedes` and this task, and put {} in `skills.refuse`."
-PROPOSED = "No file was changed. The reply shows the proposed text next to the passage it would replace, and review_findings records it."
+PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, and review_findings records it."
 
 
 def _condition(expr, classification, cfg, facts=None):
@@ -74,8 +74,9 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         return skill.get("upstream") in use
     def refused(skill):
         return "upstream" in skill and (refuse == "all" or skill["upstream"] in refuse)
-    def suits(skill):
-        return _condition(skill.get("suits"), classification, cfg, facts)
+    def misfits(skill, facts):
+        """The conditions of this entry that the reading does not meet."""
+        return [f"{field} = {' or '.join(values)}, and the reading says {facts[field]}" for field, values in skill.get("suits", {}).items() if facts[field] not in values]
     def problem(skill):
         """Why this entry cannot own a step on this host, or None when it can."""
         provider = skill["provider"]
@@ -88,7 +89,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if skill.get("only_if_asked") and not named(skill):
             return skill["only_if_asked"]["reason"]
         return absent(skill)
-    steps, skipped, warnings, missing, usable = [], [], [], {}, set()
+    steps, skipped, warnings, missing, unused = [], [], [], {}, dict.fromkeys(use, "no step of this plan can use it")
     for raw in workflow["steps"]:
         owner_id = raw.get("owner")
         if owner_id and registry.by_id(owner_id) is None:
@@ -111,19 +112,26 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         seen = set(); candidates = [x for x in candidates if x and not (x in seen or seen.add(x))]
         candidates = [skill for skill in map(registry.by_id, candidates) if skill]
         edits = proposes = False
+        said = facts
         if spec.get("manuscript") == "edit":
-            grant = raw["grant"]
-            allows, scope = reading.EDITS[grant]
-            edits, proposes = facts[grant] == allows, facts[grant] == "propose"
+            grant = facts[raw["grant"]]
+            said = {**facts, "grant": grant}
+            edits, proposes = grant in reading.EDITING, grant == "propose"
             if not edits and not proposes:
-                reason = f"The reading says {grant} = {facts[grant]}"
+                reason = f"The reading says {raw['grant']} = {grant}"
         if spec.get("manuscript"):
+            candidates = [skill for skill in candidates if not refused(skill)]
+            if not reason:
+                for name in use:
+                    entries = [misfits(skill, said) for skill in candidates if skill.get("upstream") == name]
+                    if [] in entries:
+                        unused.pop(name, None)
+                    elif entries and name in unused:
+                        unused[name] = "it takes " + "; ".join(min(entries, key=len))
             # The sort is stable, so skills that tie keep the registry order.
-            candidates = sorted((skill for skill in candidates if not refused(skill) and (named(skill) or suits(skill))), key=lambda skill: (not named(skill), not suits(skill)))
+            candidates = sorted((skill for skill in candidates if not misfits(skill, said)), key=lambda skill: not named(skill))
             # A skill that runs only on request is not the expected owner of a request that did not ask for it.
             owner_id = owner_id or next(skill for skill in candidates if named(skill) or not skill.get("only_if_asked"))["id"]
-            if not reason:
-                usable.update(skill["upstream"] for skill in candidates if named(skill))
         chosen = next((skill for skill in candidates if not problem(skill)), None)
         original = registry.by_id(owner_id) if owner_id else None
         planned = bool(original and original["status"][host] == "planned")
@@ -149,18 +157,17 @@ def build_plan(request, profile=None, availability=None, host="claude", override
                 status = "skipped"; reason = "Reviewer is not independent of implementation provider"
             brief += " Report-only; do not edit files."
         if spec.get("manuscript") and status != "skipped":
-            brief += EDITS_FILES.format(scope) if edits else PROPOSES if proposes else REPORT_ONLY
-            if facts:
-                brief += TARGET.format(facts["target"])
-                if facts["limits"]:
-                    brief += LIMITS.format("; ".join(facts["limits"]))
+            brief += EDITS_FILES.format(reading.SCOPES[raw["grant"]]) if edits else PROPOSES if proposes else REPORT_ONLY
+            brief += TARGET.format(facts["target"])
+            if facts["limits"]:
+                brief += LIMITS.format("; ".join(facts["limits"]))
             if proposes and invoke:
-                invoke = invoke.rstrip(".") + ". Return the result in the reply and change no file."
+                invoke = invoke.rstrip(".") + ". Return the result in your answer and change no file."
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
             notes = [f"{skill['id']} not used: {problem(skill)}" for skill in passed_over]
             for skill in passed_over:
-                if absent(skill) and problem(skill) == absent(skill):
-                    missing.setdefault(skill["upstream"], []).append(raw["id"])
+                if absent(skill) and problem(skill) == absent(skill) and raw["id"] not in missing.setdefault(skill["upstream"], []):
+                    missing[skill["upstream"]].append(raw["id"])
             module = wstack.missing_module(chosen, details.get("wstack", {})) if chosen else None
             if module:
                 status = "degraded"
@@ -179,12 +186,14 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if spec.get("manuscript"):
             step["evidence"] = ["review_findings"] if proposes else spec["evidence"]
             step["side_effects"] = [] if status == "skipped" else [effect for effect, present in owner["side_effects"].items() if present and (edits or effect != "edits_files")]
+            if "grant" in raw:
+                step["grant"] = grant
             if proposes:
                 step["done_when"].insert(0, PROPOSED)
         steps.append(step)
         if status == "skipped":
             skipped.append({"id":raw["id"],"reason":reason})
-    warnings += [f"{name} was asked for, and no step of this plan can use it" for name in use if name not in usable]
+    warnings += [f"{name} was asked for and is not used: {why}" for name, why in unused.items()]
     plan = {"task_type":kind,"classification":classification,"profile":cfg["profile"],"host":host,"steps":steps,"skipped_steps":skipped,"warnings":warnings}
     if facts:
         plan["reading"] = given

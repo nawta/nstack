@@ -31,7 +31,10 @@ USED_BY = {
         **{f"references/domains/{name}.md": {"yomiyasu"} for name in ("business", "essay", "tech")},
     },
     "humanizer": {"scripts/validate-package.py": set()},
-    "humanizer_academic": {name: {"humanizer_academic"} for name in ("references/reader-clarity.md", "references/rebuild-mode.md", "references/writing-rules.md", "scripts/build_writer_prompt.py", "scripts/humanizer_check.py")},
+    "humanizer_academic": {
+        **{name: {"humanizer_academic", "rebuild"} for name in ("references/reader-clarity.md", "scripts/humanizer_check.py")},
+        **{name: {"rebuild"} for name in ("references/rebuild-mode.md", "references/writing-rules.md", "scripts/build_writer_prompt.py")},
+    },
 }
 
 
@@ -149,7 +152,7 @@ class DetectionTests(WritingCase):
             with self.subTest(text=text):
                 self.install("humanizer")
                 (self.home / ".claude/skills/humanizer/SKILL.md").write_text(text)
-                self.assertEqual(self.entries("humanizer"), {"humanizer": False})
+                self.assertEqual(self.entries("humanizer"), {"humanizer": False, "feedback": False})
                 self.assertFalse(self.upstream("humanizer")["installed"])
                 plan = self.plan("prose-polish", language="en", use=["humanizer"])
                 self.assertEqual(plan["steps"][0]["owner"], "builtin.write")
@@ -157,7 +160,7 @@ class DetectionTests(WritingCase):
         for text in ('---\nname: "humanizer"\n---\nWrite well.\n', "---\nlicense: MIT\nname:   humanizer  \n---\n\nWrite well.", "---\r\nname: humanizer\r\n---\r\nWrite well.\r\n"):
             with self.subTest(text=text):
                 (self.home / ".claude/skills/humanizer/SKILL.md").write_text(text, newline="")
-                self.assertEqual(self.entries("humanizer"), {"humanizer": True})
+                self.assertEqual(self.entries("humanizer"), {"humanizer": True, "feedback": True})
                 self.assertTrue(self.upstream("humanizer")["installed"])
 
     def test_every_listed_location_is_searched(self):
@@ -193,7 +196,7 @@ class DetectionTests(WritingCase):
         for found in (None, object()):
             with self.subTest(pymupdf=bool(found)), patch("importlib.util.find_spec", return_value=found):
                 degraded = install.doctor(self.home, self.project)["degraded_capabilities"]["claude"]
-                layout = self.step(self.plan("paper-review", found=registry.detect_availability(self.home, self.project)), "layout")
+                layout = self.step(self.plan("paper-review", found=registry.detect_availability(self.home, self.project), layout="yes"), "layout")
                 self.assertEqual("layout_comparison" in degraded, found is None)
                 self.assertEqual((layout["owner"], layout["status"]), ("wstack.paper-writing.layout", "degraded" if found is None else "available"))
                 self.assertNotIn("latex_preflight", degraded)
@@ -321,8 +324,8 @@ class RegistryValidationTests(unittest.TestCase):
         modes = {f"paper-writing.{x}" for x in MODES}
         self.assertEqual(holds["network_read"], modes)
         self.assertEqual(holds["writes_cache"], modes)
-        self.assertEqual(holds["runs_bundled_script"], modes | {"paper-writing.rubric", "paper-writing.preflight", "paper-writing.layout", "yomiyasu", "humanizer_academic"})
-        self.assertEqual(holds["calls_paid_api"], {"humanizer_academic"})
+        self.assertEqual(holds["runs_bundled_script"], modes | {"paper-writing.rubric", "paper-writing.preflight", "paper-writing.layout", "yomiyasu", "humanizer_academic", "humanizer_academic.rebuild"})
+        self.assertEqual(holds["calls_paid_api"], {"humanizer_academic", "humanizer_academic.rebuild"})
 
     def test_permissions_must_agree_with_the_kind_and_the_side_effects(self):
         self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.rubric").update(permissions=[]))
@@ -335,7 +338,7 @@ class RegistryValidationTests(unittest.TestCase):
 
     def test_side_effects_follow_the_upstream_text(self):
         edits = {x["id"] for x in self.KNOWN if x["side_effects"]["edits_files"]}
-        self.assertEqual(edits, {"wstack.paper-writing.write", "wstack.paper-writing.figures", "wstack.paper-writing.revision", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic"})
+        self.assertEqual(edits, {"wstack.paper-writing.write", "wstack.paper-writing.figures", "wstack.paper-writing.revision", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic", "wstack.humanizer_academic.rebuild"})
         for entry in registry.query(provider="wstack"):
             with self.subTest(entry=entry["id"]):
                 self.assertFalse(entry["orchestrator"])

@@ -507,10 +507,28 @@
     ],
     "owners": [
       "wstack.yomiyasu",
+      "wstack.humanizer_academic.rebuild",
       "wstack.humanizer_academic",
       "wstack.paper-writing.write",
       "wstack.humanizer",
       "builtin.write"
+    ]
+  },
+  "prose_feedback": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Every finding quotes the passage and says what is hard to read there and why.",
+      "The report holds no replacement text. It can name a kind of change, such as splitting a sentence.",
+      "The findings that matter most to a reader come first. If nothing needs a change, the report says so.",
+      "The text and its file are unchanged."
+    ],
+    "owners": [
+      "wstack.humanizer.feedback",
+      "builtin.paper-check"
     ]
   }
 }

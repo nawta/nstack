@@ -2,11 +2,11 @@ import re
 import tomllib
 
 from .paths import repo_root
-from .reading import USES
+from .reading import FIELDS
 
 TYPES = ("product-development", "feature", "bug-fix", "performance", "autonomous", "refactoring", "research", "investigation", "review-only")
 # A writing type is never chosen here. Only --type reaches it, together with the host's reading of the request.
-WRITING_TYPES = tuple(USES)
+WRITING_TYPES = tuple(FIELDS)
 FLAGS = {
     "touches_ui": r"\b(ui|frontend|css|ios|page)\b|画面",
     "needs_measurement": r"\b(speed|latency|benchmark|accuracy)\b|速度|高速|精度",

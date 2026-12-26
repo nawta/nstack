@@ -11,7 +11,7 @@ capability = "manuscript_revision"
 grant = "manuscript"
 requires = ["concerns"]
 stop_before = ["commit", "open_pr", "push", "merge"]
-brief = "Write the changed passages that the concern table calls for. Ask before running a new experiment."
+brief = "Write the changed passages that the concern table calls for. Write no reply to the reviewers and change no figure, table or caption. Ask before running a new experiment."
 [[steps]]
 id = "figure_design"
 capability = "figure_design"

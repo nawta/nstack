@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WRITING = ("paper-writing", "yomiyasu", "humanizer", "humanizer_academic")
 # The fields that differ between the types, each with the value that changes the least.
 LEAST = {
-    "paper-draft": {"text": "propose", "figures": "none", "language": "other"},
-    "paper-review": {"compare": "no", "session": "no"},
+    "paper-draft": {"text": "propose", "polish": "none", "figures": "none", "layout": "no", "language": "other"},
+    "paper-review": {"layout": "no", "compare": "no", "session": "no"},
     "paper-figures": {"figures": "none"},
     "paper-revision": {"manuscript": "none", "figures": "none", "reply": "none"},
     "prose-polish": {"text": "propose", "document": "other", "language": "other"},
@@ -24,7 +24,8 @@ LEAST = {
 
 def least(kind, use=(), refuse=(), **changes):
     """A complete reading that allows nothing except what `changes` says."""
-    return {"target": "the text", **LEAST[kind], "skills": {"use": list(use), "refuse": refuse if refuse == "all" else list(refuse)}, "limits": [], "not_limits": [], **changes}
+    ruled_out = {} if kind == "paper-review" else {"ruled_out": []}
+    return {"target": "the text", **LEAST[kind], "skills": {"use": list(use), "refuse": refuse if refuse == "all" else list(refuse)}, "limits": [], **ruled_out, "not_limits": [], **changes}
 
 
 def put_skill(folder, name):
