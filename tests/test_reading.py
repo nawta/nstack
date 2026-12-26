@@ -1,5 +1,6 @@
 """What the CLI refuses in a reading. Whether a reading is right is not something that NStack can check."""
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +15,12 @@ RESTRICTING = (
     "Output only a diff.", "If I approve, redesign it.", "I want only a list of reviewer concerns.", "I will write the reply myself.", "Dont touch the file.", "Ｄｏｎ’ｔ touch the file.",
     "Leave the .tex file alone.", "Keep the numbers.", "The files are frozen.", "main.tex is read-only.", "Polish it without yomiyasu.", "Suggestions only.", "Never change the author names.",
     "Everything except the abstract may change.", "At most 200 words.",
+    # Approval, deferral and amounts.
+    "Changes require my approval.", "Edit it once I sign off.", "Show me the diff first.", "Check with my advisor.", "Edit the file later.", "Hold the edits.", "Put it on hold.", "Wait for the camera-ready.",
+    "Max 100 words.", "Between 100 and 150 words.", "Two pages.", "A 200-word abstract.", "Fewer than three figures.", "Show it in chat.",
+    "ファイルの更新は保留。", "更新は後で。", "編集は明日まで待って。", "先に見せて。", "確認が取れてから直して。", "了承を得てから直して。", "100字まで。", "一ページに収めて。", "最大300語。", "五行程度。", "半分に。文字数は守って。",
+    # English words that stand next to Japanese letters.
+    "原稿はread-onlyです。", "変更はonlyイントロ。", "OKが出たら直して。", "図はkeepで。", "maxで100語。",
     "ファイルの編集もスキルの使用も禁止。", "原稿は閲覧専用です。", "私が許可したら描き直して。", "原稿だけ修正して。", "ファイルは編集しないで。", "数値を変えずに直して。", "勝手に直すな。", "編集不要。",
     "イントロ以外は触らないで。", "yomiyasu抜きで。", "元のまま残して。", "変更はＮＧ。", "提案のみでお願いします。", "200語以内で。",
 )
@@ -86,7 +93,7 @@ class ReadingTests(unittest.TestCase):
                 self.assertIn("a skill in use that does not take this language or this kind of text is left out, and the plan warns you", self.problem(kind, "x", None))
 
     def test_an_edit_that_a_limit_rules_out_is_not_also_allowed(self):
-        request = "Do not edit main.tex. Polish it in chat."
+        request = "Do not edit main.tex. Polish it."
         limits = ["Do not edit main.tex."]
         for kind, field, value in (("prose-polish", "text", "edit"), ("prose-polish", "text", "rebuild"), ("paper-draft", "text", "edit"), ("paper-draft", "polish", "edit"), ("paper-draft", "figures", "design"),
                                    ("paper-figures", "figures", "design"), ("paper-revision", "manuscript", "revise"), ("paper-revision", "figures", "design")):
@@ -117,10 +124,13 @@ class ReadingTests(unittest.TestCase):
 
     def test_a_sentence_that_may_restrict_the_work_is_not_passed_over(self):
         for sentence in RESTRICTING:
-            for request in (f"Polish my abstract. {sentence}", f"{sentence} 論文の要旨を推敲して"):
+            requests = [f"{sentence} 論文の要旨を推敲して"]
+            if not re.match("[a-z0-9]", sentence):  # A small letter or a digit may go on with the sentence before it.
+                requests.append(f"Polish my abstract. {sentence}")
+            for request in requests:
                 with self.subTest(request=request):
                     found = self.problem("prose-polish", request, least("prose-polish"))
-                    quoted = sentence.rstrip(".。")
+                    quoted = sentence.split("。")[-2 if sentence.endswith("。") else -1].rstrip(".")
                     self.assertIn(f"copy it to limits or, if it restricts nothing, to not_limits: {quoted}\n", found)
                     self.assertEqual(found.count("may restrict"), 1)
                     for field in ("limits", "not_limits"):
@@ -128,9 +138,47 @@ class ReadingTests(unittest.TestCase):
                             reading.check("prose-polish", request, least("prose-polish", **{field: [entry]}))
 
     def test_a_plain_request_needs_no_entry(self):
-        for request in ("Polish the English in my paper", "この論文のイントロを推敲して", "Design the teaser figure for my CHI paper", "査読コメントに対応して論文を修正して", "review my CHI draft before submission"):
+        for request in ("Polish the English in my paper", "この論文のイントロを推敲して", "Design the teaser figure for my CHI paper", "査読コメントに対応して論文を修正して", "review my CHI draft before submission",
+                        "ブロック図を描いて", "Describe the threshold and the holder in Section 3", "この図を確認して"):
             with self.subTest(request=request):
                 reading.check("prose-polish", request, least("prose-polish"))
+
+    def test_a_sentence_is_not_both_a_limit_and_none(self):
+        for request, limits, passed in (
+            ("Polish. Do not edit.", ["Do not edit."], ["Do not edit."]),
+            # Another part of the sentence, a longer quotation and one that starts in the sentence before.
+            ("Do not change the numbers, and never touch the title", ["Do not change the numbers"], ["and never touch the title"]),
+            ("Polish. Do not edit main.tex.", ["Do not edit"], ["Do not edit main.tex."]),
+            ("Polish. Do not edit main.tex.", ["Do not edit main.tex."], ["Polish. Do not edit"]),
+            ("推敲して。編集は禁止。", ["禁止"], ["編集は禁止。"]),
+            # The same words twice: the text alone does not say which of the two is meant.
+            ("Do not edit. The editor wrote: Do not edit.", ["Do not edit."], ["The editor wrote: Do not edit."]),
+        ):
+            with self.subTest(request=request, limits=limits, not_limits=passed):
+                self.assertIn("in limits and in not_limits", self.problem("prose-polish", request, least("prose-polish", limits=limits, not_limits=passed)))
+        two = "Do not edit main.tex. I only have one day."
+        reading.check("prose-polish", two, least("prose-polish", limits=["Do not edit main.tex."], not_limits=["I only have one day."]))
+        # With more of the words around it, the first of the two is told from the second.
+        reading.check("prose-polish", "Polish it. Do not edit. The editor wrote: Do not edit.", least("prose-polish", limits=["Polish it. Do not edit."], not_limits=["The editor wrote: Do not edit."]))
+
+    def test_a_sentence_ends_only_where_nothing_suggests_that_it_goes_on(self):
+        for request, whole in (
+            ("Polish it. Please don’t edit Fig. 2 or its caption.", "Please don’t edit Fig. 2 or its caption"),
+            ("Polish it. Do not change Eq. (3), Sec. IV, Fig. S1 vs. Tab. A or Smith et al. (2020).", "Do not change Eq. (3), Sec. IV, Fig. S1 vs. Tab. A or Smith et al. (2020)"),
+            ("Polish it. Do not touch the suppl. material, the approx. values, e.g. the times.", "Do not touch the suppl. material, the approx. values, e.g. the times"),
+            ("Polish it. Do not edit (really!) the title.", "Do not edit (really!) the title"),
+            ("Polish it. Do not edit\nmain.tex or use humanizer.", "Do not edit\nmain.tex or use humanizer"),
+            ("Polish it. Do not touch:\n- main.tex\n- refs.bib\n\nThanks.", "Do not touch:\n- main.tex\n- refs.bib"),
+            ("Polish it. Do not touch these files:\n\nmain.tex\n\nThanks.", "Do not touch these files:\n\nmain.tex"),
+            ("Polish it. Do not touch these files\n\n1. main.tex\n2. refs.bib\n\nThanks.", "Do not touch these files\n\n1. main.tex\n2. refs.bib"),
+            ("推敲して。「変更しない。」と書いた文は触らないで。他は直して。", "「変更しない。」と書いた文は触らないで"),
+        ):
+            with self.subTest(request=request):
+                self.assertIn(f"not_limits: {whole}\n", self.problem("prose-polish", request, least("prose-polish")))
+        for request, whole in (("Read the PDF. Do not edit it.", "Do not edit it"), ("Stop!編集して", "Stop"), ("推敲して。abstractは編集しないで。100字まで。", "abstractは編集しないで"), ("Polish it.\n\nnever edit the title", "never edit the title"),
+                               ('He wrote "Do not edit." Polish it.', 'He wrote "Do not edit."')):
+            with self.subTest(request=request):
+                self.assertIn(f"not_limits: {whole}\n", self.problem("prose-polish", request, least("prose-polish")))
 
     def test_an_entry_has_to_cover_what_was_found(self):
         two = "Do not change the numbers, and never touch the title"
@@ -160,6 +208,20 @@ class ReadingTests(unittest.TestCase):
                 reading.load(text)
         with self.assertRaisesRegex(ValueError, "gives text twice"):
             reading.load('{"text": "propose", "text": "edit"}')
+
+    def test_a_file_that_cannot_be_read_is_named_in_the_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "latin.json").write_bytes(b'{"target": "caf\xe9"}')
+            for name in (folder, f"{folder}/none.json", f"{folder}/latin.json"):
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "--reading cannot read") as caught:
+                    reading.load(f"@{name}")
+                self.assertIn(name, str(caught.exception))
+
+    def test_a_target_and_a_limit_have_text_that_a_person_can_see(self):
+        for blank in ("\u200b", "\u3164", "\u2060\ufe0f", "\x00", "\u00ad"):
+            with self.subTest(blank=blank):
+                self.assertIn('"target" must be', self.problem("prose-polish", "x", least("prose-polish", target=blank)))
+                self.assertIn('"limits" must be', self.problem("prose-polish", f"x{blank}", least("prose-polish", limits=[blank])))
 
 
 if __name__ == "__main__":

@@ -253,7 +253,7 @@ def main(argv=None):
     except (state.EvidenceError, state.StepDependencyError) as error:
         from .adapters.gbrain import redact
         print(f"nstack: {redact(str(error))}",file=sys.stderr);return 2
-    except (ValueError,KeyError,FileNotFoundError,NotImplementedError,json.JSONDecodeError) as error:
+    except (ValueError,KeyError,OSError,NotImplementedError) as error:
         from .adapters.gbrain import redact
         print(f"nstack: {redact(str(error))}",file=sys.stderr);return 1
 

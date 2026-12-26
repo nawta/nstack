@@ -281,6 +281,8 @@ class NoTextDecidesTests(PlanCase):
             ("論文の要旨を推敲して。ファイルの編集もスキルの使用も禁止。", "スキルの使用も禁止", '"スキルの使用も禁止" in "ファイルの編集もスキルの使用も禁止".'),
             ("主張は変えず、英語を推敲して", "主張は変えず", '"主張は変えず" in "主張は変えず、英語を推敲して".'),
             ("Shorten it. Do not touch the title. Never add claims.", "Do not touch the title. Never add claims", '"Do not touch the title. Never add claims".'),
+            ("Shorten it. Please don’t edit Fig. 2 or its caption.", "Please don’t edit Fig.", '"Please don’t edit Fig." in "Please don’t edit Fig. 2 or its caption".'),
+            ("Polish. Do not edit\nmain.tex or use humanizer.", "Do not edit", '"Do not edit" in "Do not edit\nmain.tex or use humanizer".'),
         ):
             with self.subTest(limit=limit):
                 self.assertIn(f"The user set these limits: {quoted}", self.build("prose-polish", request, limits=[limit])["steps"][0]["brief"])

@@ -212,13 +212,18 @@ class CommandLineTests(WritingCase):
                 state.close(plan["task_id"], "next case")
 
     def test_a_bad_reading_is_refused_and_saves_nothing(self):
-        for kind, argument, said in (("paper-draft", "{", "is not JSON"), ("paper-draft", "@/no/such/file", "no/such/file"), ("paper-draft", json.dumps({**self.reading(), "limits": []}), "may restrict the work"),
+        for kind, argument, said in (("paper-draft", "{", "is not JSON"), ("paper-draft", "@/no/such/file", "no/such/file"), ("paper-draft", "@.", "--reading cannot read .: "), ("paper-draft", json.dumps({**self.reading(), "limits": []}), "may restrict the work"),
                                      ("prose-polish", json.dumps(self.reading()), '"figures" is not a field of prose-polish'), ("bug-fix", json.dumps(self.reading()), "--reading needs --type with one of"),
                                      ("bug-fix", "null", "--reading must be a JSON object")):
             with self.subTest(kind=kind, argument=argument[:20]):
                 code, _, error = self.cli("plan", self.REQUEST, "--type", kind, "--reading", argument)
                 self.assertEqual((code, state.list_tasks()), (1, []))
                 self.assertIn(said, error)
+
+    def test_a_folder_in_the_place_of_a_file_is_an_error_message_for_any_command(self):
+        task = state.create(self.plan("prose-polish"), "x")["task_id"]
+        code, _, error = self.cli("memory", "propose", task, "--kind", "lesson", "--title", "x", "--source", "x", "--body-file", str(self.root))
+        self.assertEqual((code, error.startswith("nstack: ")), (1, True))
 
     def test_planning_runs_no_upstream_file(self):
         self.install(*WRITING)

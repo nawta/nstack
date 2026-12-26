@@ -10,6 +10,7 @@ import unicodedata
 from pathlib import Path
 
 from .adapters import wstack
+from .text import visible
 
 EDIT = {"edit": "the user asked for a change to a file or to a text in place"}
 PROPOSE = {"propose": "report the new text and change no file"}
@@ -68,23 +69,48 @@ EDITING = ("edit", "rebuild", "design", "revise")
 SCOPES = {"text": "the text", "polish": "the wording of the text", "figures": "the figures, tables and captions", "manuscript": "the text of the manuscript"}
 
 # Words that can restrict the work, in English and Japanese. The list is broad on purpose: a sentence that it finds
-# for nothing costs the host one entry of `not_limits`, and nothing else depends on it.
+# for nothing costs the host one entry of `not_limits`, and nothing else depends on it. English words end at a letter
+# of the Latin alphabet and not at `\b`, which does not see the end of "read-only" in "read-onlyです".
 RESTRICTS = re.compile(r"""
-    n\s?'\s?t\b
-  | \b(?: (?:do|does|did|is|are|was|were|ca|wo|should|would|could|must|need|has|have|had)nt
+    n\s?'\s?t(?![a-z])
+  | (?<![a-z])(?: (?:do|does|did|is|are|was|were|ca|wo|should|would|could|must|need|has|have|had)nt
     | not | cannot | non | no | never | none | nothing | nobody | neither | nor | without | w/o | zero | only | readonly | just | solely | merely | exactly
-    | except\w* | exclud\w+ | other\ than | apart\ from | aside\ from | but | unless | until | if | instead | rather
-    | avoid\w* | refrain\w* | stop\w* | skip\w* | omit\w* | leav(?:e|es|ing) | keep\w* | kept | preserv\w+ | maintain\w* | retain\w* | remain\w* | stays? | hold\ off | protect\w*
-    | unchanged | untouched | unedited | unmodified | intact | verbatim | as[ -]is | frozen | freez\w+ | locked
-    | forbid\w* | prohibit\w* | bans? | banned | disallow\w* | refus\w+ | limit | limits | limited | off[ -]limits | restrict\w* | hands[ -]off | dry[ -]run
-    | within | at\ most | up\ to | out\ of | maximum | myself | ourselves | anything | alone ) \b
+    | except[a-z]* | exclud[a-z]+ | other\ than | apart\ from | aside\ from | but | unless | until | if | instead | rather
+    | avoid[a-z]* | refrain[a-z]* | stop[a-z]* | skip[a-z]* | omit[a-z]* | leav(?:e|es|ing) | keep[a-z]* | kept | preserv[a-z]+ | maintain[a-z]* | retain[a-z]* | remain[a-z]* | stays? | protect[a-z]*
+    | unchanged | untouched | unedited | unmodified | intact | verbatim | as[ -]is | frozen | freez[a-z]+ | locked
+    | forbid[a-z]* | prohibit[a-z]* | bans? | banned | disallow[a-z]* | refus[a-z]+ | limit | limits | limited | off[ -]limits | restrict[a-z]* | hands[ -]off | dry[ -]run
+    | within | out\ of | myself | ourselves | anything | alone | chat | must | always | strict[a-z]* | requir[a-z]+
+    # Approval
+    | approv[a-z]+ | permission | permit[a-z]* | allow[a-z]* | consent | authori[sz][a-z]+ | sign(?:s|ed)?[ -]?off | go[ -]ahead | green\ light | okay | ok | confirm[a-z]*
+    | ask | consult | check\ with | wait\ for | run\ it\ by | (?:tell|show|let)\ (?:me|us) | when\ (?:i|we)
+    # Deferral
+    | hold | wait[a-z]* | later | pending | postpon[a-z]+ | defer[a-z]* | delay[a-z]* | for\ now | after | once | before\ (?:you|any|chang|edit|touch|sav|writ|overwrit|commit)[a-z]*
+    # Amounts
+    | max | maximum | min | minimum | at\ (?:most|least) | up\ to | (?:more|less|fewer|longer|shorter|greater|smaller|higher|lower)\ than | exceed[a-z]*
+    | (?:under|below|over|above|about|around|roughly|approximately)\ \d+ | half | (?:one|two|three|four|five|six|seven|eight|nine|ten|single)[ -](?:word|character|line|sentence|paragraph|page|column)s? ) (?![a-z])
+  | \d[ -]?(?:words?|char(?:acter)?s?|lines?|sentences?|paragraphs?|pages?|columns?|percent)(?![a-z]) | \d\ ?%
   | な[いくけきし] | ナイ | ません | ませぬ | ず | ぬ | らん[でと] | せんで | [うくぐすつぬぶむる]な(?=[よっと]|\W|$)
-  | 禁 | 違反 | 不可 | 不要 | 無用 | 無し | ナシ | ゼロ | 抜き | だけ | ダケ | のみ | しか | 以外 | 除[いきく外] | 限[りるっ定] | 専用
-  | まま | 維持 | 保[ちつっ] | 現状 | 据え置 | 残[しすせっ] | 固定 | 通り | どおり | やめ | 止め | 控え | 避け | 遠慮 | 断り | 困 | だめ | ダメ | 駄目 | (?<![a-z])ng(?![a-z]) | 嫌
-  | たら | なら | 場合 | る前に | 許可 | 承認 | 代わり | 勝手 | 自分で | 私が | こちらで | 以内 | 以下 | 未満 | 最小限
+  | 禁 | 違反 | 不可 | 不要 | 無用 | 無し | ナシ | ゼロ | 抜き | だけ | ダケ | のみ | オンリー | しか | 以外 | 除[いきく外] | 限[りるっ定] | 専用 | 制[限約] | 必ず | 必須 | 厳守
+  | まま | 維持 | 保[ちつっ] | 現状 | 据え置 | 残[しすせっ] | 固定 | 凍結 | (?<![ァ-ヶ])ロック | 通り | どおり | やめ | 止め | 控え | 避け | 遠慮 | 断り | 困 | だめ | ダメ | 駄目 | (?<![a-z])ng(?![a-z]) | 嫌
+  | たら | なら | 場合 | る前に | 代わり | 勝手 | 自分で | 私が | こちらで | チャット | 見せて
+  | 許可 | 承認 | 承諾 | 了承 | 了解 | 同意 | 合意 | 許諾 | オーケー | 確認(?:後|が取れ|が済|でき)
+  | 保留 | 延期 | 見送 | 待[ちつった] | 後[でほ回] | あとで | 先送 | 先に | まだ | 当面 | 一旦 | いったん | た(?:後|あと) | てから | て以降 | まで
+  | 以[内下上] | 未満 | 超え | 越え | 最[小大低高短長] | 上限 | 下限 | 程度 | 前後 | 多くても | 少なくとも | 長くても | せいぜい | ちょうど | ぴったり | 収[めま] | 抑え | [字語]数 | ページ数
+  | [\d一二三四五六七八九十百千半]\ ?(?:字|文字|語|単語|ワード|文(?!献)|行|段落|ページ|頁|枚|割|パーセント)
 """, re.I | re.X)
 APOSTROPHES = str.maketrans(dict.fromkeys("’‘‛ʼ′´`", "'"))
-SENTENCE_END = re.compile(r"[。!?\n]+|\.(?=\W|$)")
+# Where a sentence ends. Two sentences that are read as one lose nothing, and a sentence that is cut in two can lose a
+# part of a restriction. So a mark counts only where nothing suggests that the sentence goes on: not after an abbreviation
+# such as "Fig.", and not before a small letter, a digit or a comma. A line break does not end a sentence. An empty line
+# does, unless a colon stands before it or a list after it.
+CLOSING = r""")\]}"'」』）】"""
+GOES_ON = rf"[{CLOSING}]* [^\S\n]* \n? [^\S\n]* [a-z0-9,;]"
+SENTENCE_END = re.compile(rf"""
+    (?<![A-Za-z]) (?i: figs? | eqs? | eqns? | secs? | sect | tabs? | refs? | nos? | vols? | chs? | chap | app | appx | suppl? | algs? | thm | def | prop | lem | cor
+      | vs | cf | e\.?g | i\.?e | etc | al | approx | ca | resp | incl | excl | esp | max | min | avg | a\.?k\.?a | pp? | eds? | dr | mrs? | ms | prof | st | inc | ltd | co | corp | jr | sr | [a-z] ) \.
+  | (?P<end> (?: 。++ | [!?]++ (?! {GOES_ON} ) | \.++ (?! \w | {GOES_ON} ) ) (?! [{CLOSING}]+ \w ) [{CLOSING}]*
+    | (?<! [\s:,、] ) [^\S\n]* \n [^\S\n]* \n \s*+ (?! [-*]\s | [・•‣] | \d+[.)]\s ) )
+""", re.X)
 
 
 def grants(kind):
@@ -105,7 +131,7 @@ def form(kind):
                   "a skill in use that does not take this language or this kind of text is left out, and the plan warns you",
         "limits": "[] every sentence or clause of the request that restricts the work, copied word for word",
         "ruled_out": f"[] the fields whose edit a limit rules out, from {', '.join(grants(kind))}",
-        "not_limits": '[] every other sentence of the request with a negation or a word such as "only", "if" or "だけ", copied whole',
+        "not_limits": '[] every other sentence of the request with a negation, a condition, an amount, a delay or a word such as "only" or "だけ", copied whole; a sentence is in limits or here, never in both',
         **{field: " | ".join(f'"{value}": {meaning}' for value, meaning in values.items()) for field, values in FIELDS[kind].items()},
     }
     return "\n".join([
@@ -124,7 +150,10 @@ def _object(pairs):
 
 def load(argument):
     """The object in a --reading argument, which is JSON or @ and the name of a file with JSON."""
-    text = Path(argument[1:]).read_text(encoding="utf-8") if argument.startswith("@") else argument
+    try:
+        text = Path(argument[1:]).read_text(encoding="utf-8") if argument.startswith("@") else argument
+    except (OSError, UnicodeDecodeError) as error:
+        raise ValueError(f"--reading cannot read {argument[1:]}: {error}") from None
     try:
         given = json.loads(text, object_pairs_hook=_object)
     except json.JSONDecodeError as error:
@@ -145,7 +174,7 @@ def check(kind, request, given):
 
 
 def _texts(value):
-    return isinstance(value, list) and all(isinstance(item, str) and item.strip() for item in value)
+    return isinstance(value, list) and all(isinstance(item, str) and visible(item) for item in value)
 
 
 def _shape(kind, given):
@@ -193,6 +222,10 @@ def _inside(span, places):
     return any(start <= span[0] and span[1] <= end for start, end in places)
 
 
+def _touches(span, places):
+    return any(start < span[1] and span[0] < end for start, end in places)
+
+
 def _plain(request):
     """The request with plain apostrophes, letters and marks. Every character keeps its place, so that a place found here can be quoted from the request."""
     return "".join(plain if len(plain := unicodedata.normalize("NFKC", char)) == 1 else char for char in request.translate(APOSTROPHES))
@@ -201,26 +234,29 @@ def _plain(request):
 def _sentences(text):
     """The place of each sentence, without the spaces around it and the marks that end it."""
     start = 0
-    for end in [*(match.end() for match in SENTENCE_END.finditer(text)), len(text)]:
+    for end in [*(match.end() for match in SENTENCE_END.finditer(text) if match["end"]), len(text)]:
         first = start + len(text[start:end]) - len(text[start:end].lstrip())
-        yield first, first + len(text[first:end].rstrip("。.!? \n"))
+        if length := len(text[first:end].rstrip().rstrip("。.!?").rstrip()):
+            yield first, first + length
         start = end
 
 
 def _quotes(request, given):
-    """Entries that the request does not hold, and sentences that may restrict the work and that no entry covers."""
+    """Entries that the request does not hold, sentences that both lists claim, and sentences that may restrict the work and that no entry covers."""
     yield from (f"not in the request word for word: {entry}" for entry in (*given["limits"], *given["not_limits"]) if entry not in request)
     limits, passed, text = _places(given["limits"], request), _places(given["not_limits"], request), _plain(request)
     for sentence in _sentences(text):
         words = [match.span() for match in RESTRICTS.finditer(text, *sentence)]
-        if words and not _inside(sentence, passed) and not all(_inside(word, limits) for word in words):
+        if _touches(sentence, limits) and _touches(sentence, passed):
+            yield f"in limits and in not_limits; take it out of not_limits if any part of it restricts the work, and quote more of the words around it if they stand in the request twice: {request[slice(*sentence)]}"
+        elif words and not _inside(sentence, passed) and not all(_inside(word, limits) for word in words):
             yield f"may restrict the work, so copy it to limits or, if it restricts nothing, to not_limits: {request[slice(*sentence)]}"
 
 
 def _in_context(request, limit):
     """A limit as the briefs quote it. When it is a part of a sentence, the sentence follows, so that nothing next to it is lost."""
     places = _places([limit], request)
-    around = [request[slice(*sentence)] for sentence in _sentences(_plain(request)) if not _inside(sentence, places) and any(start < sentence[1] and sentence[0] < end for start, end in places)]
+    around = [request[slice(*sentence)] for sentence in _sentences(_plain(request)) if _touches(sentence, places) and not _inside(sentence, places)]
     return " in ".join(f'"{text}"' for text in (limit, *around))
 
 
