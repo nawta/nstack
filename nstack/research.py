@@ -74,15 +74,17 @@ def init(task, given=None):
     with state.working(task, writes=state.EXPERIMENT):
         path = Path(given).resolve() if given else directory(task)
         spec = path / "experiment.toml"
-        if spec.exists():
-            raise ResearchError(f"Already exists: {spec}")
         path.mkdir(parents=True, exist_ok=True)
+        try:
+            spec.touch(exist_ok=False)  # This also refuses a link that leads nowhere, which the user made.
+        except FileExistsError:
+            raise ResearchError(f"Already exists: {spec}") from None
         try:
             spec.write_text(TEMPLATE)
             if given:
                 state.mutate(task, lambda s: s.update(research_dir=str(path)), "research_directory")
         except BaseException:
-            spec.unlink(missing_ok=True)  # It was not there before, and it would stop the next try.
+            spec.unlink(missing_ok=True)  # This call made it, and it would stop the next try.
             raise
         return {"path": str(spec)}
 

@@ -364,6 +364,20 @@ class InputTests(LockCase):
                 self.assertEqual(self.call(*command)[0], 1)
                 self.assertTrue((self.folder(task) / "experiment.toml").exists())
 
+    def test_a_link_that_leads_nowhere_is_neither_followed_nor_removed(self):
+        # The folder of the second target exists, so writing through the link would work there.
+        for target in (self.root / "disk that is away/experiment.toml", self.root / "elsewhere.toml"):
+            task = self.ready(("research", "init"))
+            spec = self.folder(task) / "experiment.toml"
+            spec.parent.mkdir(parents=True)
+            spec.symlink_to(target)
+            with self.subTest(target=target.name):
+                code, error = self.call(("research", "init"), (TASK, "--dir", FOLDER), task)
+                self.assertEqual(code, 1)
+                self.assertIn(f"Already exists: {spec}", error)
+                self.assertEqual((os.readlink(spec), target.exists()), (str(target), False))
+                self.assertNotIn("research_dir", state.get(task))
+
     def test_a_trial_that_waited_is_checked_against_the_frozen_files_when_it_is_written(self):
         trial = WORKS["research", "trial"]
         task = self.ready(("research", "trial"))
