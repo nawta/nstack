@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from nstack import router
+from nstack import reading, router
 from tests.writing_fixtures import CALLED, least
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -280,6 +280,15 @@ class UpstreamPathTests(unittest.TestCase):
                 self.assertIn(words, notes[entry])
                 if checkout:
                     self.assertIn(says, (Path(checkout) / "skills/paper-writing" / file).read_text())
+
+    def test_the_pinned_script_needs_a_reviewer_and_knows_the_ones_that_a_reading_can_name(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        # The help text starts no reviewer and sends nothing. A switch outside brackets has to be given.
+        script = Path(checkout) / "skills/paper-writing/scripts/panel.py"
+        usage = " ".join(subprocess.run([sys.executable, "-B", str(script), "run", "--help"], capture_output=True, text=True, env={**os.environ, "NO_COLOR": "1"}).stdout.split())
+        self.assertIn(f" [--send] --reviewer {{{','.join(reading.REVIEWERS)}}} [", usage)
 
     def test_the_pinned_script_of_the_questions_works_as_the_step_says(self):
         checkout = os.environ.get(variable("paper-writing"))
