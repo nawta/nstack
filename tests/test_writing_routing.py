@@ -15,7 +15,8 @@ FULL = {
     "paper-review": {"layout": "yes", "compare": "yes", "session": "yes"},
     "paper-figures": {"figures": "design"},
     "paper-revision": {"manuscript": "revise", "figures": "design", "reply": "draft"},
-    "prose-polish": {"text": "edit", "language": "ja", "use": ["yomiyasu"]},
+    "paper-plan": {"text": "edit"},
+    "prose-polish": {"text": "edit", "document": "paper", "language": "ja", "use": ["yomiyasu"]},
 }
 
 
@@ -53,7 +54,7 @@ class OwnerTests(WritingCase):
 
     def test_plugin_name_reaches_the_plan(self):
         put_skill(self.home / ".claude/plugins/cache/yomiyasu/yomiyasu/3.6.1/skills/yomiyasu", "yomiyasu")
-        self.assertTrue(self.plan("prose-polish", language="ja", use=["yomiyasu"])["steps"][0]["invoke"].startswith("/yomiyasu:yomiyasu "))
+        self.assertTrue(self.step(self.plan("prose-polish", language="ja", use=["yomiyasu"]), "polish")["invoke"].startswith("/yomiyasu:yomiyasu "))
 
     def test_the_fallback_works_to_the_criteria_of_the_skill_it_replaces(self):
         before = {kind: self.plan(kind, **FULL[kind]) for kind in WRITING_TYPES}
@@ -171,7 +172,7 @@ class ChosenSkillTests(WritingCase):
 
     def test_a_skill_that_was_asked_for_and_is_missing_is_reported(self):
         plan = self.plan("prose-polish", host="codex", use=["yomiyasu"], language="ja")
-        self.assertEqual((plan["steps"][0]["owner"], plan["warnings"]), ("builtin.write", []))
+        self.assertEqual((self.step(plan, "polish")["owner"], plan["warnings"]), ("builtin.write", []))
         self.assertEqual([(x["skill"], x["install"]) for x in plan["missing_skills"]], [("yomiyasu", "npx skills add nanaism/yomiyasu")])
 
     def test_yomiyasu_on_cursor_is_degraded_and_says_why(self):

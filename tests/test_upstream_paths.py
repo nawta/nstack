@@ -8,6 +8,7 @@ import io
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -119,9 +120,25 @@ class UpstreamPathTests(unittest.TestCase):
         for entry in ENTRIES:
             if entry.get("upstream") == "paper-writing" and entry["kind"] == "mode":
                 with self.subTest(entry=entry["id"]):
-                    named, = re.findall(r"the (\w+) mode", entry["invoke"]["claude"])
+                    named, = re.findall(r"the (\w+) (?:mode|stage)", entry["invoke"]["claude"])
                     self.assertEqual(str(skill.parent / modes[named]), entry["upstream_path"])
                     self.assertEqual(entry["invoke"]["codex"], entry["invoke"]["claude"])
+
+    def test_the_pinned_rubric_prints_the_checklist_of_each_stage_as_the_step_says(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        script = Path(checkout) / "skills/paper-writing/scripts/rubric.py"
+        found = {"providers": {"wstack": True, "builtin": True}, "paths": {"wstack.paper-writing.rubric": str(script)}}
+        for stage in ("plan", "draft", "submit"):
+            plan = router.build_plan("the request", None, found, "claude", {"type": "paper-draft", "reading": least("paper-draft", stage=stage)})
+            command = re.search(r'Run (python3 .* --venue "<venue>"),', plan["steps"][0]["invoke"])[1]
+            ran = subprocess.run([sys.executable, "-B", *shlex.split(command.replace("<venue>", "CHI"))[1:]], capture_output=True, text=True)
+            with self.subTest(stage=stage):
+                self.assertEqual(ran.returncode, 0, ran.stderr)
+                printed = json.loads(ran.stdout)
+                self.assertEqual((printed["stage"], printed["primary"]), (stage, "hci"))
+                self.assertTrue(printed["checklist"])
 
     def test_the_pinned_script_of_the_questions_works_as_the_step_says(self):
         checkout = os.environ.get(variable("paper-writing"))

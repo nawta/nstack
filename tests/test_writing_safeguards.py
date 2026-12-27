@@ -34,7 +34,8 @@ class ConsentTests(SafeguardCase):
         super().setUp()
         self.install(*WRITING)
         self.paid = self.task("prose-polish", text="edit", document="paper", language="en", use=["humanizer_academic"])
-        self.assertEqual(state.get(self.paid)["selected_skills"][0]["gates"], ["paid_api"])
+        self.assertEqual(self.saved(self.paid, "polish")["gates"], ["paid_api"])
+        state.step_transition(self.paid, "skip", "rubric")
 
     def test_only_the_user_can_approve_a_paid_step(self):
         for by in ("agent", "claude", "config", "User", ""):
@@ -67,7 +68,7 @@ class ConsentTests(SafeguardCase):
         self.assertEqual(self.cli("gate", "check", self.paid, "polish")[0], 3)
 
     def test_the_gate_of_a_paid_step_comes_from_its_owner_and_not_from_the_saved_step(self):
-        state.mutate(self.paid, lambda s: s["selected_skills"][0].update(gates=[]))
+        state.mutate(self.paid, lambda s: [step.update(gates=[]) for step in s["selected_skills"]] and None)
         code, _ = self.cli("step", "start", self.paid, "polish")
         self.assertEqual((code, self.status(self.paid, "polish")), (3, "pending"))
         self.assertEqual(self.cli("gate", "check", self.paid, "polish")[0], 3)
@@ -144,15 +145,17 @@ ORDER = {
     },
     "paper-figures": {"rubric": (), "design": ("rubric",), "draw": ("rubric", "design"), "audit": ("rubric", "design", "draw")},
     "paper-revision": {
-        "concerns": (),
-        "revise": ("concerns",),
-        "figure_design": ("concerns", "revise"),
-        "figure_drawing": ("concerns", "revise", "figure_design"),
-        "figures": ("concerns", "revise", "figure_design", "figure_drawing"),
-        "preflight": ("concerns", "revise", "figure_design", "figure_drawing"),
-        **dict.fromkeys(("response", "response_check", "response_rewrite"), ("concerns", "revise", "figure_design", "figure_drawing", "figures", "preflight")),
+        "rubric": (),
+        "concerns": ("rubric",),
+        "revise": ("rubric", "concerns"),
+        "figure_design": ("rubric", "concerns", "revise"),
+        "figure_drawing": ("rubric", "concerns", "revise", "figure_design"),
+        "figures": ("rubric", "concerns", "revise", "figure_design", "figure_drawing"),
+        "preflight": ("rubric", "concerns", "revise", "figure_design", "figure_drawing"),
+        **dict.fromkeys(("response", "response_check", "response_rewrite"), ("rubric", "concerns", "revise", "figure_design", "figure_drawing", "figures", "preflight")),
     },
-    "prose-polish": {"polish": (), "polish_feedback": ()},
+    "paper-plan": {"rubric": (), "plan": ("rubric",)},
+    "prose-polish": {"rubric": (), "polish": ("rubric",), "polish_feedback": ("rubric",)},
 }
 
 
@@ -198,7 +201,7 @@ class OrderTests(SafeguardCase):
                         self.assertTrue(self.starts(task, step))
 
     def test_a_manual_skip_does_not_let_the_next_step_jump_ahead(self):
-        for kind, skipped, step, waits_for in (("paper-draft", "claims", "draft", "rubric"), ("paper-revision", "revise", "figure_design", "concerns")):
+        for kind, skipped, step, waits_for in (("paper-draft", "claims", "draft", "rubric"), ("paper-revision", "concerns", "revise", "rubric")):
             with self.subTest(step=step):
                 task = self.open_task(kind)
                 self.assertEqual(self.cli("step", "skip", task, skipped)[0], 0)
@@ -445,7 +448,7 @@ class ReplanTests(SafeguardCase):
         _, wrong, _ = self.save(text="edit", language="ja", use=["yomiyasu"])
         code, right, _ = self.save("--supersedes", wrong, language="ja", refuse=["yomiyasu"])
         self.assertEqual((code, state.get(right)["supersedes"]), (0, wrong))
-        step = state.get(right)["selected_skills"][0]
+        step = self.saved(right, "polish")
         self.assertEqual((step["owner"], step["side_effects"]), ("builtin.write", []))
         self.assertEqual((state.get(wrong)["status"], state.summary(wrong)["next_step"]), ("closed", None))
         for command in (("step", "start", wrong, "polish"), ("step", "start", wrong, "polish", "--force", "--note", "x"), ("step", "skip", wrong, "polish"), ("reopen", wrong, "--reason", "x")):

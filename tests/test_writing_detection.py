@@ -9,7 +9,7 @@ from nstack import install, registry
 from tests.writing_fixtures import CALLED, WRITING, WritingCase, put_skill
 
 BRUSH_UP = {"polish", "polish-feedback"}
-MODES = {"write", "claims", *BRUSH_UP, "figures", "figure-drawing", "figure-audit", "review", "revision", "concerns", "response", "response-check", "response-rewrite", "compare", "peer"}
+MODES = {"plan", "write", "claims", *BRUSH_UP, "figures", "figure-drawing", "figure-audit", "review", "revision", "concerns", "response", "response-check", "response-rewrite", "compare", "peer"}
 # The entries that work with the questions that a paper answers.
 ASKS = {"write", "claims", "review", "questions", *BRUSH_UP}
 PROFILES = ("cv", "general", "hci", "ml", "nlp", "robotics", "sensing", "speech")
@@ -169,9 +169,9 @@ class DetectionTests(WritingCase):
                 (self.home / ".claude/skills/humanizer/SKILL.md").write_text(text)
                 self.assertEqual(self.entries("humanizer"), {"humanizer": False, "feedback": False})
                 self.assertFalse(self.upstream("humanizer")["installed"])
-                plan = self.plan("prose-polish", language="en", use=["humanizer"])
-                self.assertEqual(plan["steps"][0]["owner"], "builtin.write")
-                self.assertIn("the installed copy has no complete SKILL.md that is named humanizer", plan["steps"][0]["reason"])
+                step = self.step(self.plan("prose-polish", language="en", use=["humanizer"]), "polish")
+                self.assertEqual(step["owner"], "builtin.write")
+                self.assertIn("the installed copy has no complete SKILL.md that is named humanizer", step["reason"])
         for text in ('---\nname: "humanizer"\n---\nWrite well.\n', "---\nlicense: MIT\nname:   humanizer  \n---\n\nWrite well.", "---\r\nname: humanizer\r\n---\r\nWrite well.\r\n",
                      "---\nname: 'humanizer'\nmetadata:\n  name: inner\n---\nWrite well.\n\n---\n\nname: another\n"):
             with self.subTest(text=text):
@@ -338,10 +338,11 @@ class RegistryValidationTests(unittest.TestCase):
     def test_permissions_follow_the_upstream_text(self):
         holds = {name: {x["id"].removeprefix("wstack.") for x in self.KNOWN if name in x["permissions"]} for name in ("network_read", "writes_cache", "runs_bundled_script", "runs_written_script", "calls_paid_api")}
         modes = {f"paper-writing.{x}" for x in MODES}
-        # The figure skill links to example scripts on GitHub.
-        self.assertEqual(holds["network_read"], modes | {"figures4papers"})
+        # The upstream plans a study from its own checklist, and the figure skill links to example scripts on GitHub.
+        fetches = modes - {"paper-writing.plan"}
+        self.assertEqual(holds["network_read"], fetches | {"figures4papers"})
         self.assertEqual(holds["runs_written_script"], {"figures4papers", "paper-writing.figure-drawing"})
-        self.assertEqual(holds["writes_cache"], modes)
+        self.assertEqual(holds["writes_cache"], fetches)
         self.assertEqual(holds["runs_bundled_script"], modes | {"paper-writing.rubric", "paper-writing.preflight", "paper-writing.questions", "paper-writing.layout", "yomiyasu", "humanizer_academic", "humanizer_academic.rebuild"})
         self.assertEqual(holds["calls_paid_api"], {"humanizer_academic", "humanizer_academic.rebuild"})
 
@@ -356,7 +357,7 @@ class RegistryValidationTests(unittest.TestCase):
 
     def test_side_effects_follow_the_upstream_text(self):
         edits = {x["id"] for x in self.KNOWN if x["side_effects"]["edits_files"]}
-        self.assertEqual(edits, {"wstack.paper-writing.write", "wstack.paper-writing.polish", "wstack.paper-writing.figures", "wstack.paper-writing.figure-drawing", "wstack.paper-writing.revision", "wstack.figures4papers", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic", "wstack.humanizer_academic.rebuild"})
+        self.assertEqual(edits, {"wstack.paper-writing.plan", "wstack.paper-writing.write", "wstack.paper-writing.polish", "wstack.paper-writing.figures", "wstack.paper-writing.figure-drawing", "wstack.paper-writing.revision", "wstack.figures4papers", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic", "wstack.humanizer_academic.rebuild"})
         for entry in registry.query(provider="wstack"):
             with self.subTest(entry=entry["id"]):
                 self.assertFalse(entry["orchestrator"])

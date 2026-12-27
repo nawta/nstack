@@ -1,0 +1,14 @@
+name = "paper-plan"
+description = "Plan a study before its data are collected"
+[[steps]]
+id = "rubric"
+capability = "field_rubric"
+requires = []
+brief = "Pick the primary field from the request, the notes on the study, the venue or the main question, and record its criteria and the checklist of the stage for the next step. The study needs no manuscript."
+[[steps]]
+id = "plan"
+capability = "study_planning"
+grant = "text"
+requires = ["rubric"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Map each research question to the comparison that answers it, its controls, its analysis and what each outcome would mean. Mark what the authors have not decided yet as open."

@@ -1,9 +1,14 @@
 name = "paper-revision"
 description = "Answer reviewers and revise for resubmission"
 [[steps]]
+id = "rubric"
+capability = "field_rubric"
+requires = []
+brief = "Pick the primary field from the request, the paper's .paper-writing.json, the venue or the main claim, and record its criteria and the checklist of the stage for the later steps."
+[[steps]]
 id = "concerns"
 capability = "reviewer_concerns"
-requires = []
+requires = ["rubric"]
 brief = "Split the reviews and the meta-review into single concerns and find the evidence and manuscript location for each."
 [[steps]]
 id = "revise"

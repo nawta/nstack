@@ -34,6 +34,7 @@ class EngineeringPlanTests(unittest.TestCase):
         for request, kinds in {
             "Review my manuscript and run the experiments. Do not edit any files.": {"paper-review"}, "論文の誤植を直して。ファイルは編集しないで。": {"paper-draft"}, "Fix the caption of Figure 2": {"paper-figures"},
             "Write a rebuttal": {"paper-revision"}, "この文章を推敲して": {"prose-polish"}, "この論文をブラッシュアップして": {"prose-polish"}, "Brush up my paper": {"prose-polish"},
+            "Write the analysis plan for my captioning study": {"paper-plan"}, "字幕の実験を設計したい。実験計画を見て。": {"paper-plan"},
         }.items():
             with self.subTest(request=request):
                 self.assertLessEqual(kinds, set(classify(request)["writing_hint"]))

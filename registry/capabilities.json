@@ -264,7 +264,8 @@
       "The primary field, the venue and the track are named. Each is marked as stated by the user, read from the paper's .paper-writing.json, taken from the main claim, or assumed.",
       "The criteria and weights that apply are listed for the five axes: contribution, method, evidence, transparency and presentation.",
       "A second field, if there is one, adds checks only. Its weights are not counted.",
-      "An unrecognised venue, and any venue rule that was not checked at the official source for this year, is marked unverified."
+      "An unrecognised venue, and any venue rule that was not checked at the official source for this year, is marked unverified.",
+      "The stage of the work is named, with the items of its checklist that fit this work. Without the checklist, the step records that it is unavailable, names what is missing and makes up no items in its place."
     ],
     "owners": [
       "wstack.paper-writing.rubric",
@@ -569,6 +570,24 @@
       "wstack.paper-writing.polish-feedback",
       "wstack.humanizer.feedback",
       "builtin.paper-check"
+    ]
+  },
+  "study_planning": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "Every research question in scope has a row with the comparison that answers it, what is held constant or balanced and which other explanation that rules out, the analysis, and what each outcome would let the authors conclude, also the outcome against the hypothesis.",
+      "For a hypothesis test, the row names the unit of analysis, the test or model, what is assessed for normality and how, what happens when an assumption fails, the criterion for the p-value with the comparisons that are corrected together, and a named effect size with its direction. A confidence interval is planned only when the request, the venue or the method calls for it.",
+      "An exploratory question says what will be observed and which explanations that tells apart. A qualitative or theoretical question gets no hypothesis test.",
+      "The decisions that have to be settled before data are collected or a model is trained come first. A decision that the authors have not made is a question to them, and no sample size, threshold, approval or result is made up.",
+      "The plan reads as a plan. Nothing in it is reported as done, and no experiment was run."
+    ],
+    "owners": [
+      "wstack.paper-writing.plan",
+      "builtin.write"
     ]
   }
 }

@@ -35,6 +35,18 @@ LANGUAGE = {
     "ja": "it is Japanese",
     "other": "both, another language or unknown; the language of the request or of your answer does not count",
 }
+STAGES = {
+    "plan": "a study or a new experiment is planned, and its data are not collected yet",
+    "draft": "the text or its figures are written or changed",
+    "submit": "the paper is about to go to its venue",
+}
+
+
+def _stage(usual):
+    """The stages of the work, with the one at which this type usually is in the last place."""
+    return {**{name: says for name, says in STAGES.items() if name != usual}, usual: STAGES[usual]}
+
+
 # The fields of each writing type besides those that every type has, with the values of each field and what a value says.
 # The last value is the one that changes the least.
 FIELDS = {
@@ -45,28 +57,36 @@ FIELDS = {
         "figures": FIGURES,
         "layout": LAYOUT,
         "language": LANGUAGE,
+        "stage": _stage("draft"),
     },
     "paper-review": {
         "layout": LAYOUT,
         "compare": {"yes": "the user asked to compare the writing with other papers", "no": "the user did not"},
         "session": {"yes": "the user asked to prepare a reading session between people", "no": "the user did not"},
+        "stage": _stage("submit"),
     },
-    "paper-figures": {"figures": FIGURES},
+    "paper-figures": {"figures": FIGURES, "stage": _stage("draft")},
     "paper-revision": {
         "manuscript": {"revise": "the user asked for changes to the manuscript", "propose": "report the changed passages and change no file", "none": "leave the manuscript out"},
         "figures": FIGURES,
         "reply": {"rewrite": "the user asked for a changed version of a reply that exists", "draft": "the user asked for a new reply to the reviewers",
                   "check": "the user asked whether a reply that exists is good", "none": "the user asked for no reply"},
+        "stage": _stage("draft"),
+    },
+    "paper-plan": {
+        "text": {"edit": "the user asked for the plan in a file, and the target names that file", "propose": "report the plan in your answer and change no file"},
+        "stage": _stage("plan"),
     },
     "prose-polish": {
         "text": POLISH,
         "document": {"paper": "the text is part of a manuscript", "other": "it is any other text"},
         "language": LANGUAGE,
+        "stage": _stage("draft"),
     },
 }
 # Which values of a child each value of its parent covers, by field: the same work and less of it. A new reply and a
-# changed one are different work. `language` and `document` are not here. They say what a text is and allow nothing, so a
-# child states them for its own part.
+# changed one are different work. `language`, `document` and `stage` are not here. They say what a text is and allow
+# nothing, so a child states them for its own part.
 WORDS = {"rebuild": ("rebuild", "edit", "propose", "feedback", "none"), "edit": ("edit", "propose", "feedback", "none"), "propose": ("propose", "feedback", "none"),
          "feedback": ("feedback", "none"), "none": ("none",)}
 ASKED = {"yes": ("yes", "no"), "no": ("no",)}
@@ -90,7 +110,8 @@ RULES = 3
 # The values that let a step edit files, and what the step may then change. A step names its field as `grant` in the workflow file.
 # A capability stands in SCOPES when its step may change less than the field allows.
 EDITING = ("edit", "rebuild", "design", "revise")
-SCOPES = {"text": "the text", "polish": "the wording of the text", "figures": "the figures, tables and captions", "manuscript": "the text of the manuscript", "figure_drawing": "the plots and the scripts that draw them"}
+SCOPES = {"text": "the text", "polish": "the wording of the text", "figures": "the figures, tables and captions", "manuscript": "the text of the manuscript", "figure_drawing": "the plots and the scripts that draw them",
+          "study_planning": "the file that the target names for the plan"}
 
 # Words that can restrict the work, in English and Japanese. The list is broad on purpose: a sentence that it finds
 # for nothing costs the host one entry of `not_limits`, and nothing else depends on it. English words end at a letter
@@ -158,7 +179,7 @@ def form(kind):
     """What the host has to state for this type, one line per field."""
     skills = ", ".join(sorted(wstack.upstreams()))
     lines = {
-        "target": '"..." the text, figure or file to work on, such as "the introduction of paper/main.tex"',
+        "target": '"..." the study to plan and, if the user named one, the file for the plan, such as "the captioning study, in notes/plan.md"' if kind == "paper-plan" else '"..." the text, figure or file to work on, such as "the introduction of paper/main.tex"',
         "skills": f'{{"use": [], "refuse": []}} the writing skills that the user asked for and the ones that the user ruled out, from {skills}; "refuse": "all" if the user wants none; '
                   "a skill in use that does not take this language or this kind of text is left out, and the plan warns you",
         "limits": "[] every sentence or clause of the request that restricts the work, copied word for word",

@@ -2684,7 +2684,8 @@
       "manuscript_revision",
       "figure_design",
       "figure_drawing",
-      "prose_polish"
+      "prose_polish",
+      "study_planning"
     ],
     "side_effects": {
       "edits_files": true,
@@ -2977,6 +2978,58 @@
       ]
     },
     "gives_way": true
+  },
+  {
+    "id": "wstack.paper-writing.plan",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/plan.md",
+    "needs": [
+      "skills/paper-writing/references/statistics.md"
+    ],
+    "capabilities": [
+      "study_planning"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "research questions or study notes",
+      "venue or field"
+    ],
+    "outputs": [
+      "plan of the study by research question",
+      "open decisions for the authors"
+    ],
+    "permissions": [
+      "edits_files",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Every research question in scope has a comparison, controls, an analysis and the conclusion that each outcome would permit."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the plan stage for the named study, which needs no manuscript. Map each research question to a comparison, its controls, its analysis and what each outcome would mean, by references/plan.md and references/statistics.md of the skill. Run no experiment",
+      "codex": "{skill} Use the plan stage for the named study, which needs no manuscript. Map each research question to a comparison, its controls, its analysis and what each outcome would mean, by references/plan.md and references/statistics.md of the skill. Run no experiment",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "The stage plan of the upstream skill, which is a checklist and no mode of its table. For planning alone the upstream reads its own checklist and the criteria of the field, and fetches nothing."
   },
   {
     "id": "wstack.paper-writing.claims",
@@ -3647,17 +3700,18 @@
       "venue, field or .paper-writing.json"
     ],
     "outputs": [
-      "field, weights and criteria as JSON"
+      "field, weights and criteria as JSON",
+      "checklist of the stage"
     ],
     "permissions": [
       "runs_bundled_script"
     ],
     "done_when": [
-      "The field and its criteria are recorded."
+      "The field, its criteria and the checklist of the stage are recorded."
     ],
     "invoke": {
-      "claude": "Run python3 \"{entry_path}\" --venue \"<venue>\", or --profile <field>, or --config <paper-dir>/.paper-writing.json if that file exists. Use --list to see the fields",
-      "codex": "Run python3 \"{entry_path}\" --venue \"<venue>\", or --profile <field>, or --config <paper-dir>/.paper-writing.json if that file exists. Use --list to see the fields",
+      "claude": "Run python3 \"{entry_path}\" --stage {stage} --venue \"<venue>\", or give --profile <field>, or --config <paper-dir>/.paper-writing.json if that file exists, in place of --venue. It prints the criteria of the field and the checklist of the stage. Use --list alone to see the fields",
+      "codex": "Run python3 \"{entry_path}\" --stage {stage} --venue \"<venue>\", or give --profile <field>, or --config <paper-dir>/.paper-writing.json if that file exists, in place of --venue. It prints the criteria of the field and the checklist of the stage. Use --list alone to see the fields",
       "cursor": null
     },
     "status": {

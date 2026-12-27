@@ -21,8 +21,8 @@ LINES = {
     "compare": ["yes no"],
     "session": ["yes no"],
 }
-# These say what the text is. A child says it for its own part.
-DESCRIBE = {"language", "document"}
+# These say what the text is and where the work stands. A child says it for its own part.
+DESCRIBE = {"language", "document", "stage"}
 
 
 def covers(field, above, below):
@@ -58,7 +58,7 @@ class CoversTests(RuleCase):
                     steps = [step for step in parent["selected_skills"] if step["status"] != "skipped"]
                     step = next((step for step in steps if below in reading.EDITING and step.get("grant") == field), steps[0])["id"]
                     plan = self.plan(kind, found=self.found, **self.said(field, below))
-                    pairs += 1
+                    pairs += field not in DESCRIBE
                     with self.subTest(kind=kind, field=field, parent=above, child=below):
                         if covers(field, above, below):
                             policy.check_child(plan, parent, step)
@@ -118,12 +118,12 @@ class CoversTests(RuleCase):
         self.assertIn("The child says skills.use = yomiyasu, and the reading of its parent says none", error)
         child = self.child(parent, "polish", request="Polish line 1", language="ja", text="edit")[1]
         self.assertEqual(self.replace(child, "Polish line 1", language="ja", text="edit", use=["yomiyasu"])[0], 2)
-        self.assertEqual(state.get(child)["selected_skills"][0]["owner"], "builtin.write")
+        self.assertEqual(self.saved(child, "polish")["owner"], "builtin.write")
         parent = self.task(language="ja", text="edit", use=["yomiyasu", "humanizer"])
         for use, owner in ((["yomiyasu"], "wstack.yomiyasu"), ([], "builtin.write")):
             with self.subTest(use=use):
                 code, child, error = self.child(parent, "polish", language="ja", text="edit", use=use)
-                self.assertEqual((code, error, state.get(child)["selected_skills"][0]["owner"]), (0, "", owner))
+                self.assertEqual((code, error, self.saved(child, "polish")["owner"]), (0, "", owner))
                 state.close(child, "next case")
 
     def test_a_plan_that_replaces_a_child_is_compared_with_the_same_parent(self):

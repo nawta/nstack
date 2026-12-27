@@ -350,6 +350,7 @@ class WaitTests(RuleCase):
         for command, prepare in ((("close", TASK, "--reason", "x"), None), (("reopen", TASK, "--reason", "x"), lambda task: state.close(task, "x")), (("budget", "check", TASK), exceeded),
                                  (("step", "skip", TASK, "polish"), None), (("step", "fail", TASK, "polish"), lambda task: state.step_transition(task, "start", "polish")), (("gate", "check", TASK, "polish"), None)):
             task = self.task(text="edit", document="paper", language="en", **({"use": ["humanizer_academic"]} if command[0] == "gate" else {"refuse": "all"}))
+            state.step_transition(task, "skip", "rubric")
             if prepare:
                 prepare(task)
             before = state.get(task)
@@ -473,6 +474,7 @@ class FileTests(RuleCase):
             # The plan skips the step that polishes, and the owner of that step is the paid skill.
             task = self.task(document="paper", text="feedback", language="en", use=["humanizer_academic"])
             self.assertEqual(next(x for x in state.get(task)["selected_skills"] if x["id"] == "polish")["owner"], "wstack.humanizer_academic")
+            state.step_transition(task, "skip", "rubric")
             return task, "polish", "polish_feedback"
 
         def done():
@@ -500,7 +502,7 @@ class FileTests(RuleCase):
         self.assertIn(f"run nstack reopen {task} --reason R", shown)
         self.assertNotIn("approve", shown)
         self.assertEqual(self.cli("reopen", task, "--reason", "the step is skipped")[0], 0)
-        self.assertEqual(self.cli("step", "start", task, "polish_feedback")[0], 0)
+        self.assertEqual(self.cli("step", "start", task, "rubric")[0], 0)
 
 
 class ChildTests(RuleCase):
@@ -574,7 +576,7 @@ class ChildTests(RuleCase):
         parent = self.task(request=request, text="edit", document="paper", language="en", refuse=["humanizer_academic"], limits=limits)
         code, task, error = self.child(parent, "polish", text="edit", document="paper", language="en")
         self.assertEqual((code, error), (0, ""))
-        step = state.get(task)["selected_skills"][0]
+        step = self.saved(task, "polish")
         self.assertEqual(step["owner"], "wstack.paper-writing.polish")
         self.assertIn(f'The user set these limits: "Don’t touch Fig."; "No humanizer_academic.". Around them the user wrote: "{request.rstrip(".")}".', step["brief"])
         state.close(task, "next case")
@@ -583,7 +585,7 @@ class ChildTests(RuleCase):
         self.assertIn("the parent task rules out humanizer_academic", error)
         nothing = self.task(request="Polish the note", refuse="all")
         self.assertEqual(self.child(nothing, "polish", language="en", use=["humanizer"])[0], 1)
-        self.assertEqual(state.get(self.child(nothing, "polish", language="en")[1])["selected_skills"][0]["owner"], "builtin.write")
+        self.assertEqual(self.saved(self.child(nothing, "polish", language="en")[1], "polish")["owner"], "builtin.write")
 
     def test_a_child_needs_a_step_that_can_still_run(self):
         parent = self.task("paper-draft", text="edit")
@@ -619,8 +621,8 @@ class ChildTests(RuleCase):
         code, second, error = self.replace(child, "Polish line 1", language="en")
         self.assertEqual((code, error), (0, ""))
         item = state.get(second)
-        self.assertEqual((item["parent_task"], item["parent_step"], item["orchestrator_depth"], item["selected_skills"][0]["owner"]), (parent, "polish", 1, "builtin.write"))
-        self.assertIn("Do not edit any files.", item["selected_skills"][0]["brief"])
+        self.assertEqual((item["parent_task"], item["parent_step"], item["orchestrator_depth"], self.saved(second, "polish")["owner"]), (parent, "polish", 1, "builtin.write"))
+        self.assertIn("Do not edit any files.", self.saved(second, "polish")["brief"])
         # The task that replaces the second one keeps them too, and it stops with the parent.
         third = self.replace(second, "Polish line 1")[1]
         self.assertEqual(state.get(third)["parent_task"], parent)
@@ -718,13 +720,14 @@ class ChildTests(RuleCase):
 
     def test_a_child_waits_for_the_approvals_of_the_step_of_its_parent(self):
         parent = self.task(text="edit", document="paper", language="en", use=["humanizer_academic"])
-        self.assertEqual(state.get(parent)["selected_skills"][0]["gates"], ["paid_api"])
+        self.assertEqual(self.saved(parent, "polish")["gates"], ["paid_api"])
+        self.assertEqual(self.cli("step", "skip", parent, "rubric")[0], 0)
         child = self.child(parent, "polish", text="edit", refuse=["humanizer_academic"], document="paper", language="en")[1]
-        code, error = self.cli("step", "start", child, "polish")
+        code, error = self.cli("step", "start", child, "rubric")
         self.assertEqual(code, 3)
         self.assertIn(f"nstack approve {parent} paid_api --by user", error)
         self.assertEqual(self.cli("approve", parent, "paid_api", "--by", "user")[0], 0)
-        self.assertEqual(self.cli("step", "start", child, "polish")[0], 0)
+        self.assertEqual(self.cli("step", "start", child, "rubric")[0], 0)
 
     def test_an_attempt_that_runs_can_be_ended_after_its_task_lost_the_right_to_work(self):
         def parent_step(parent, child): state.step_transition(parent, "skip", "polish")

@@ -36,8 +36,15 @@ PREFLIGHT, LAYOUT, FIGURES ={"preflight": report(PAPER + "preflight")}, {"layout
 DRAFT, DRAFT_PROPOSAL = {"draft": edit(PAPER + "write")}, {"draft": propose(PAPER + "write")}
 BRUSH_UP, PLOTS = PAPER + "polish", "wstack.figures4papers"
 DESIGN, DESIGN_PROPOSAL = {"figure_design": edit(PAPER + "figures"), "figure_drawing": edit(PLOTS)}, {"figure_design": propose(PAPER + "figures")}
-CONCERNS, REVISE, REVISE_PROPOSAL = {"concerns": report(PAPER + "concerns")}, {"revise": edit(PAPER + "revision")}, {"revise": propose(PAPER + "revision")}
+CONCERNS, REVISE, REVISE_PROPOSAL = {**RUBRIC, "concerns": report(PAPER + "concerns")}, {"revise": edit(PAPER + "revision")}, {"revise": propose(PAPER + "revision")}
 REVIEW = {"review": report(PAPER + "review")}
+
+
+def criteria(said):
+    """The rubric step of a polishing plan, which only a paper has."""
+    owner = "builtin.paper-check" if said.get("refuse") else PAPER + "rubric"
+    return {"rubric": report(owner)} if said.get("document") == "paper" else {}
+
 
 # (type, what the reading says beyond the least, the active steps in order). Every grant also stands alone once.
 CONTRACT = [
@@ -85,7 +92,10 @@ CONTRACT = [
     ("paper-revision", {"reply": "rewrite"}, {**CONCERNS, "response_rewrite": report(PAPER + "response-rewrite")}),
     ("paper-revision", {"reply": "check", "use": ["paper-writing"]}, {**CONCERNS, "response_check": report(PAPER + "response-check")}),
     ("paper-revision", {"manuscript": "revise", "figures": "design", "reply": "draft"}, {**CONCERNS, **REVISE, **DESIGN, **FIGURES, **PREFLIGHT, "response": report(PAPER + "response")}),
-    *(("prose-polish", changes, {"polish": step}) for changes, step in (
+    ("paper-plan", {}, {**RUBRIC, "plan": propose(PAPER + "plan")}),
+    ("paper-plan", {"text": "edit"}, {**RUBRIC, "plan": edit(PAPER + "plan")}),
+    ("paper-plan", {"text": "edit", "refuse": "all"}, {"rubric": report("builtin.paper-check"), "plan": edit(AGENT)}),
+    *(("prose-polish", changes, {**criteria(changes), "polish": step}) for changes, step in (
         ({}, propose(AGENT)),
         ({"text": "edit"}, edit(AGENT)),
         # A paper goes to the polish mode in every language, and to a polishing skill only when the user names it, also next to paper-writing.
@@ -107,12 +117,16 @@ CONTRACT = [
         ({"text": "edit", "document": "paper", "language": "en", "refuse": ["paper-writing"]}, edit(HUMANIZER)),
         ({"text": "edit", "document": "paper", "language": "en", "refuse": "all"}, edit(AGENT)),
     )),
-    *(("prose-polish", {"text": "feedback", **changes}, {"polish_feedback": report(owner)}) for changes, owner in (
+    *(("prose-polish", {"text": "feedback", **changes}, {**criteria(changes), "polish_feedback": report(owner)}) for changes, owner in (
         ({}, "builtin.paper-check"), ({"language": "en"}, HUMANIZER + ".feedback"),
         *(({"document": "paper", "language": language}, BRUSH_UP + "-feedback") for language in ("en", "ja", "other")),
         ({"document": "paper", "language": "en", "use": ["paper-writing", "humanizer"]}, HUMANIZER + ".feedback"), ({"document": "paper", "language": "en", "refuse": ["paper-writing"]}, HUMANIZER + ".feedback"),
     )),
 ]
+# The stage of the work picks a checklist and no step.
+CONTRACT += [(kind, {"stage": stage}, expected) for kind, changes, expected in CONTRACT if not changes for stage in reading.STAGES if stage != LEAST[kind]["stage"]]
+# The stage at which each type usually is.
+USUAL = {"paper-draft": "draft", "paper-review": "submit", "paper-figures": "draft", "paper-revision": "draft", "paper-plan": "plan", "prose-polish": "draft"}
 
 # The steps that each grant lets edit, from the meaning of the grant. No other value of a field and no other step edits.
 GRANTED = {
@@ -120,6 +134,7 @@ GRANTED = {
     "paper-review": {},
     "paper-figures": {("figures", "design"): {"design", "draw"}},
     "paper-revision": {("manuscript", "revise"): {"revise"}, ("figures", "design"): {"figure_design", "figure_drawing"}},
+    "paper-plan": {("text", "edit"): {"plan"}},
     "prose-polish": {("text", "edit"): {"polish"}, ("text", "rebuild"): {"polish"}},
 }
 
@@ -139,11 +154,13 @@ SENTENCES = {
     "Do not run panel.py.": lambda kind, said, step: True,
     "Write no reply to the reviewers.": lambda kind, said, step: kind == "paper-revision" and step not in ("response", "response_check", "response_rewrite"),
     NO_FILE: lambda kind, said, step: step not in editing_steps(kind, said),
+    **{f"The work is at the stage {stage}.": lambda kind, said, step, stage=stage: step == "rubric" and said["stage"] == stage for stage in reading.STAGES},
 }
 # What the rest of an invocation of a skill has to say itself, and what it may not mention. A test removes the first and
 # looks for the second, so that nobody adds work to it unnoticed.
 REPLY, FIGURE, OTHER_PAPERS = r"(?i)repl|respon|rebut|answer", r"(?i)figure|caption|teaser|artwork|tables", r"(?i)compar|layout|exemplar|award"
 LEFT_OUT = {
+    "study_planning": (("comparison",), (REPLY, FIGURE, OTHER_PAPERS)),
     "claim_evidence": ((), (REPLY, FIGURE, OTHER_PAPERS)),
     "manuscript_writing": ((), (REPLY, FIGURE, OTHER_PAPERS)),
     "figure_design": ((), (REPLY, OTHER_PAPERS)),
@@ -257,11 +274,13 @@ class ContractTests(PlanCase):
         self.install(*WRITING, host=host)
         found = self.detect(host)
         for kind, fields in reading.FIELDS.items():
-            for values in itertools.product(*fields.values()):
-                said = dict(zip(fields, values))
+            for values in itertools.product(*(values for field, values in fields.items() if field != "stage")):
+                said = dict(zip((field for field in fields if field != "stage"), values))
                 for skills in ({}, {"use": WRITING}, {"refuse": ["figures4papers"]}) if "rebuild" not in values else ({"use": WRITING},):
-                    for name, step in self.active(self.plan(kind, host=host, found=found, **skills, **said)).items():
-                        yield kind, {"refuse": [], **skills, **said}, name, step
+                    # The stage changes one sentence of one step, so one reading of each type goes through the stages.
+                    for stage in fields["stage"] if said.items() <= LEAST[kind].items() else [USUAL[kind]]:
+                        for name, step in self.active(self.plan(kind, host=host, found=found, stage=stage, **skills, **said)).items():
+                            yield kind, {"refuse": [], "stage": stage, **skills, **said}, name, step
 
     def test_every_invocation_rules_out_what_the_reading_leaves_out_on_every_host(self):
         for host in registry.HOSTS:
@@ -324,6 +343,45 @@ class ContractTests(PlanCase):
                     self.assertTrue(set(accepted) < values[field])
 
 
+class StageTests(PlanCase):
+    def test_the_rubric_step_of_each_type_is_at_its_usual_stage_unless_the_reading_says_another(self):
+        self.assertEqual(set(USUAL), set(WRITING_TYPES))
+        paper = {"document": "paper"}
+        for host in ("claude", "codex"):
+            self.install(*WRITING, host=host)
+            found = self.detect(host)
+            for kind, usual in USUAL.items():
+                self.assertEqual(list(reading.FIELDS[kind]["stage"])[-1], usual)
+                for said, stage in (({}, usual), *(({"stage": stage}, stage) for stage in ("plan", "draft", "submit"))):
+                    steps = self.active(self.plan(kind, host=host, found=found, **(paper if kind == "prose-polish" else {}), **said))
+                    with self.subTest(host=host, kind=kind, reading=said):
+                        self.assertEqual(list(steps)[0], "rubric")
+                        self.assertIn(f'/scripts/rubric.py" --stage {stage} --venue "<venue>"', steps["rubric"]["invoke"])
+                        self.assertIn("the checklist of the stage", steps["rubric"]["brief"])
+
+    def test_a_text_that_is_no_paper_has_no_rubric(self):
+        self.assertNotIn("rubric", self.active(self.build("prose-polish")))
+
+    def test_the_built_in_agent_learns_the_stage_and_makes_up_no_checklist(self):
+        step = self.active(self.plan("paper-plan", host="cursor", found=self.detect("cursor")))["rubric"]
+        self.assertEqual(step["owner"], "builtin.paper-check")
+        self.assertIn("The work is at the stage plan.", step["invoke"])
+        self.assertIn("makes up no items in its place", " ".join(step["done_when"]))
+
+    def test_a_study_plan_needs_no_manuscript_and_changes_only_the_file_that_the_user_named_for_it(self):
+        for host, found in (("claude", self.found), ("cursor", self.detect("cursor"))):
+            plans = {text: self.active(self.plan("paper-plan", host=host, found=found, text=text)) for text in ("propose", "edit")}
+            with self.subTest(host=host):
+                self.assertIn("The study needs no manuscript.", plans["propose"]["rubric"]["brief"])
+                self.assertEqual(plans["propose"]["plan"]["side_effects"], [])
+                self.assertIn("Report the proposed text and leave every file unchanged.", plans["propose"]["plan"]["brief"])
+                self.assertIn("This step edits files. Change only the file that the target names for the plan,", plans["edit"]["plan"]["brief"])
+                for part in ("the comparison that answers it, its controls, its analysis and what each outcome would mean", ):
+                    self.assertIn(part, plans["propose"]["plan"]["brief"])
+                self.assertIn("no experiment was run", " ".join(plans["propose"]["plan"]["done_when"]))
+        self.assertIn("by references/plan.md and references/statistics.md of the skill", self.active(self.build("paper-plan"))["plan"]["invoke"])
+
+
 class QuestionTests(PlanCase):
     def test_the_sheet_stays_out_of_the_folder_of_the_paper_whoever_fills_it_in(self):
         for host, found in (("claude", self.found), ("cursor", self.detect("cursor"))):
@@ -364,7 +422,7 @@ class NoTextDecidesTests(PlanCase):
 
     def said(self, request, *limits):
         """What the brief says about the limits: the limits, and the text around them."""
-        return self.build("prose-polish", request, limits=list(limits))["steps"][0]["brief"].split(" The user set these limits: ")[1]
+        return self.build("prose-polish", request, limits=list(limits))["steps"][1]["brief"].split(" The user set these limits: ")[1]
 
     def test_what_stands_next_to_a_limit_is_quoted_with_it(self):
         for request, limit in (

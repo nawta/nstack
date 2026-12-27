@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from nstack import cli, registry, router
+from nstack import cli, registry, router, state
 
 ROOT = Path(__file__).resolve().parents[1]
 WRITING = ("paper-writing", "yomiyasu", "humanizer", "humanizer_academic", "figures4papers")
@@ -16,11 +16,12 @@ WRITING = ("paper-writing", "yomiyasu", "humanizer", "humanizer_academic", "figu
 CALLED = {"figures4papers": "scientific-figure-making"}
 # The fields that differ between the types, each with the value that changes the least.
 LEAST = {
-    "paper-draft": {"text": "propose", "polish": "none", "figures": "none", "layout": "no", "language": "other"},
-    "paper-review": {"layout": "no", "compare": "no", "session": "no"},
-    "paper-figures": {"figures": "none"},
-    "paper-revision": {"manuscript": "none", "figures": "none", "reply": "none"},
-    "prose-polish": {"text": "propose", "document": "other", "language": "other"},
+    "paper-draft": {"text": "propose", "polish": "none", "figures": "none", "layout": "no", "language": "other", "stage": "draft"},
+    "paper-review": {"layout": "no", "compare": "no", "session": "no", "stage": "submit"},
+    "paper-figures": {"figures": "none", "stage": "draft"},
+    "paper-revision": {"manuscript": "none", "figures": "none", "reply": "none", "stage": "draft"},
+    "paper-plan": {"text": "propose", "stage": "plan"},
+    "prose-polish": {"text": "propose", "document": "other", "language": "other", "stage": "draft"},
 }
 
 
@@ -76,6 +77,9 @@ class WritingCase(unittest.TestCase):
 
     def step(self, plan, name):
         return next(step for step in plan["steps"] if step["id"] == name)
+
+    def saved(self, task, name):
+        return next(step for step in state.get(task)["selected_skills"] if step["id"] == name)
 
     def active(self, plan):
         return {step["id"]: step for step in plan["steps"] if step["status"] != "skipped"}

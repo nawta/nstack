@@ -8,7 +8,7 @@ description = "Draft or revise a paper or a section"
 id = "rubric"
 capability = "field_rubric"
 requires = []
-brief = "Pick the primary field from the request, the paper's .paper-writing.json, the venue or the main claim, and record its criteria for the later steps."
+brief = "Pick the primary field from the request, the paper's .paper-writing.json, the venue or the main claim, and record its criteria and the checklist of the stage for the later steps."
 [[steps]]
 id = "claims"
 capability = "claim_evidence"

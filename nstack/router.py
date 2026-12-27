@@ -14,10 +14,11 @@ REPORT_ONLY = " Report only: leave the manuscript and its files unchanged."
 EDITS_FILES = " This step edits files. Change only {}, and only what the request covers."
 PROPOSES = " The user did not allow this step to edit. Report the proposed text and leave every file unchanged."
 TARGET = " Work on: {}."
+STAGE = "The work is at the stage {}."
 LIMITS = " The user set these limits: {}."
 AROUND = " Around them the user wrote: {}."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, plan the request again with `--supersedes` and this task, and put {} in `skills.refuse`."
-PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, and review_findings records it."
+PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, if there is one, and review_findings records it."
 
 
 def _bounds(kind, facts, capability, edits):
@@ -164,7 +165,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             warnings.append(f"{raw['id']}: planned skill replaced by {chosen['id']}; result requires manual verification")
         owner = original if status == "skipped" and original else chosen or original
         from .adapters.hosts import render_invoke
-        invoke = render_invoke(owner, host, paths) if owner else None
+        invoke = render_invoke(owner, host, paths, facts["stage"] if facts else None) if owner else None
         brief = raw["brief"]
         if host == "codex" and original and original["provider"] == "pstack" and chosen and chosen["provider"] == "builtin":
             brief += " Do this step directly. Original playbook done criteria: " + "; ".join(original["done_when"])
@@ -185,7 +186,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
                 if texts:
                     brief += words.format("; ".join(f'"{text}"' for text in texts))
             if invoke:
-                invoke = " ".join([invoke.rstrip(".") + ".", *_bounds(kind, facts, raw["capability"], edits)])
+                stage = [STAGE.format(facts["stage"])] if raw["capability"] == "field_rubric" else []
+                invoke = " ".join([invoke.rstrip(".") + ".", *stage, *_bounds(kind, facts, raw["capability"], edits)])
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
             notes = [f"{skill['id']} not used: {problem(skill)}" for skill in passed_over]
             for skill in passed_over:
