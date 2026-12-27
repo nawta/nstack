@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -35,8 +36,10 @@ class Run2Tests(unittest.TestCase):
         env.start(); self.addCleanup(env.stop)
 
     def fake_gbrain(self):
-        script = self.root / "gbrain"
-        script.write_text(f"#!{sys.executable}\n" "import json,os,sys\nfrom pathlib import Path\nwith Path(os.environ['FAKE_GBRAIN_LOG']).open('a') as f: f.write(json.dumps(sys.argv[1:])+'\\n')\ntool=sys.argv[2]\nif tool=='search': print(json.dumps({'results':[{'slug':'findings/demo/x','title':'X','snippet':'a'*400}]}))\nelif tool=='get_page':\n if os.environ.get('FAKE_PAGE_EXISTS')=='1': print(json.dumps({'slug':json.loads(sys.argv[3])['slug'],'revision':'rev1'}))\n else:\n  print(json.dumps({'error':{'code':'page_not_found'}})); sys.exit(1)\nelse: print(json.dumps({'revision':'rev2'}))\n")
+        script, program = self.root / "gbrain", self.root / "gbrain.py"
+        # A `#!` line cannot hold the path of an interpreter that has a space in it.
+        script.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(program))} "$@"\n')
+        program.write_text("import json,os,sys\nfrom pathlib import Path\nwith Path(os.environ['FAKE_GBRAIN_LOG']).open('a') as f: f.write(json.dumps(sys.argv[1:])+'\\n')\ntool=sys.argv[2]\nif tool=='search': print(json.dumps({'results':[{'slug':'findings/demo/x','title':'X','snippet':'a'*400}]}))\nelif tool=='get_page':\n if os.environ.get('FAKE_PAGE_EXISTS')=='1': print(json.dumps({'slug':json.loads(sys.argv[3])['slug'],'revision':'rev1'}))\n else:\n  print(json.dumps({'error':{'code':'page_not_found'}})); sys.exit(1)\nelse: print(json.dumps({'revision':'rev2'}))\n")
         script.chmod(0o755)
         os.environ["NSTACK_GBRAIN_BIN"] = str(script)
         os.environ["FAKE_GBRAIN_LOG"] = str(self.root / "calls.jsonl")
@@ -94,6 +97,12 @@ class Run2Tests(unittest.TestCase):
                 rejected = gbrain.propose(task, "finding", "Title", secret, "test")
                 self.assertFalse(rejected["accepted"])
                 self.assertNotIn(secret, json.dumps(rejected))
+
+    def test_the_stand_in_starts_with_an_interpreter_whose_path_has_a_space(self):
+        python = self.root / "with a space" / "python"
+        python.parent.mkdir(); python.symlink_to(Path(sys.executable).resolve())
+        with patch.object(sys, "executable", str(python)): self.fake_gbrain()
+        self.assertEqual(gbrain.recall("query", 3, self.task(), config.load(root=self.root / "state"))["results"][0]["title"], "X")
 
     def test_memory_approval_commit_update(self):
         self.fake_gbrain(); task = self.task()
