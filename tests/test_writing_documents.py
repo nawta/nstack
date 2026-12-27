@@ -31,7 +31,8 @@ SAID = {
         (ARCHITECTURE, "`skills.use` and `panel` of a child name only the skills and the reviewers that its parent names there"),
         (ARCHITECTURE, "| D24 | A panel needs its reviewers in the reading, an approval"),
         (ARCHITECTURE, "The panel sends a whole unpublished paper to other services."),
-        (ARCHITECTURE, "| D25 | `panel` is the list of the reviewers that the user named |"),
+        (ARCHITECTURE, "| D25 | `panel` is the list of the reviewers that the user named | A field with the names beside a yes or no; all three without names | The upstream sends to nobody who is not named, and wants the services named when the user is asked. "
+                       "With one list, a reading cannot ask for a panel and leave open who gets the paper. | A host has to ask the user for the names when the request has none. |"),
         (MATRIX, "The panel of paper-writing also needs the command line of each reviewer that the reading names: `claude`, `codex` or `agy` (Gemini)."),
         (SECURITY, "The panel sends a whole paper to the services behind the command lines of the reviewers that the reading names, from Claude, Codex and Gemini. NStack plans it only when the reading of the host names one, and the command in its invocation names the same reviewers."),
         (SECURITY, "exits 2 when the stored reading names no reviewer."),
@@ -61,6 +62,7 @@ SAID = {
         (ARCHITECTURE, "Without PyMuPDF there is no packet of a PDF, and the step looks by hand."),
         (MATRIX, "A packet from a PDF needs PyMuPDF, also for a panel. Without it, the script makes none."),
         (ANALYSIS, "Of a PDF it keeps the words that the pictures of the pages show and pictures of the first 30 pages. Without PyMuPDF it exits 2 for a PDF and makes no packet."),
+        (WALKTHROUGH, "Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call or for a PDF without PyMuPDF."),
         (ANALYSIS, "It checks one copy of the packet again before it sends, and refuses a packet that was changed, a sign of the authors in it or in the prompt, and a folder with a review that no record calls finished."),
     ),
     "the record, the rounds and the statistics": (
@@ -71,6 +73,9 @@ SAID = {
         (ARCHITECTURE, "give `validate.py` the PDF, if it was built from the draft as it then stands."),
         (ARCHITECTURE, "A check that did not read the whole draft, for example because it includes a file which is not there, says nothing about the draft, and nothing of it is compared."),
         (ARCHITECTURE, "`validate.py` puts the table of the panel into the record."),
+        (WALKTHROUGH, "The record then describes the draft before anything is changed, with what came of the panel, and the rounds measure against it:"),
+        (WALKTHROUGH, "With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call."),
+        (ANALYSIS, "`paper-writing:skills/paper-writing/references/panel.md`, `paper-writing:skills/paper-writing/references/reporting.md`,"),
         (ANALYSIS, "It runs a panel that the authors asked for before the first record"),
         (ANALYSIS, "In a plan the panel is a step of its own before the record and runs once."),
         (ANALYSIS, "`validate.py` exits 1 when a draft includes a file which is not there. It compares nothing of a check that did not read the whole draft"),
@@ -84,7 +89,7 @@ class DocumentTests(WritingCase):
         for subject, rows in SAID.items():
             for file, words in rows:
                 with self.subTest(subject=subject, file=file, words=words):
-                    self.assertIn(words, (ROOT / file).read_text(encoding="utf-8"))
+                    self.assertIn(words, " ".join((ROOT / file).read_text(encoding="utf-8").split()))
 
     def test_every_text_about_sending_a_paper_names_the_reviewers(self):
         files = [ROOT / README, ROOT / LOG, ROOT / "TODO.md", ROOT / "skills/nstack/SKILL.md.tmpl", *(path for folder, kind in (("docs", "md"), ("examples", "md"), ("registry", "json"), ("workflows", "toml")) for path in (ROOT / folder).glob(f"*.{kind}"))]
