@@ -985,6 +985,48 @@ class FamilyYesTests(RuleCase):
         self.assertEqual(self.cli("step", "done", child, "polish", "--no-changes", "--note", "test"), (0, ""))
         self.assertEqual(self.cli("step", "done", parent, "polish", "--no-changes", "--note", "test"), (0, ""))
 
+    def test_a_child_that_still_edits_after_the_attempt_failed_holds_the_next_yes_up(self):
+        parent, child = self.polishing()
+        for task in (parent, child):
+            self.assertEqual(self.cli("step", "start", task, "polish"), (0, ""))
+        self.assertEqual(self.cli("step", "fail", parent, "polish"), (0, ""))
+        code, error = self.yes(parent)
+        self.assertEqual(code, 3)
+        self.assertIn(f"end it with nstack step fail {child} polish", error)
+        self.assertEqual(self.cli("step", "fail", child, "polish"), (0, ""))
+        self.assertEqual([self.yes(parent), self.cli("step", "start", parent, "polish"), self.cli("step", "start", child, "polish")], [(0, "")] * 3)
+
+    def test_an_attempt_that_goes_on_after_the_task_was_reopened_takes_a_new_yes_while_it_runs(self):
+        parent, child = self.polishing()
+        for task in (parent, child):
+            self.assertEqual(self.cli("step", "start", task, "polish"), (0, ""))
+        self.assertEqual(self.cli("close", parent, "--reason", "later"), (0, ""))
+        self.assertEqual(self.cli("reopen", parent, "--reason", "go on"), (0, ""))
+        self.assertEqual(self.cli("step", "done", child, "polish", "--no-changes", "--note", "test")[0], 3)
+        self.assertEqual(self.yes(parent), (0, ""))
+        for task in (child, parent):
+            self.assertEqual(self.cli("step", "done", task, "polish", "--no-changes", "--note", "test"), (0, ""))
+
+    def test_no_yes_is_recorded_while_a_step_may_change_the_text(self):
+        def alone():
+            task = self.task("paper-draft", text="edit", polish="edit", **self.PAID)
+            self.over(task, "rubric", "claims")
+            return task, task
+
+        for make, end in itertools.product((alone, self.drafting), (("done", "--no-changes", "--note", "test"), ("fail", "--note", "test"))):
+            parent, editor = make()
+            self.assertEqual(self.cli("step", "start", editor, "draft"), (0, ""))
+            with self.subTest(child=parent != editor, end=end[0]):
+                for command in (("approve", parent, "paid_api", "--by", "user"), ("gate", "check", parent, "polish")):
+                    code, error = self.cli(*command)
+                    self.assertEqual(code, 3)
+                    self.assertIn(f"Step draft of task {editor} runs and may change files, and a yes is for the text as it stands. Ask the user when that step is over", error)
+                # The task does not wait at the gate, or the step could not end.
+                self.assertEqual((state.get(parent)["status"], self.holds(parent)), ("active", False))
+                self.assertEqual(self.cli("approve", parent, "push", "--by", "user"), (0, ""))
+                self.assertEqual(self.cli("step", end[0], editor, "draft", *end[1:]), (0, ""))
+                self.assertEqual(self.yes(parent), (0, ""))
+
     def test_a_child_that_edits_for_another_step_ends_the_yes_of_an_attempt_that_runs(self):
         parent, child = self.drafting()
         self.assertEqual(self.cli("step", "start", parent, "polish", "--force", "--note", "x"), (0, ""))

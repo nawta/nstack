@@ -262,8 +262,18 @@ def _end_yes_around(item, step, tasks, root):
     for name in _family(item["parent_task"] or item["task_id"], tasks):
         other, data = tasks[name], {"by_task": item["task_id"], "by_step": step}
         same_attempt = _covers(other, item["parent_step"], item) or _covers(item, step, other)
-        if name != item["task_id"] and other["status"] != "closed" and set(policy.USER_ONLY) & set(other["approvals"]) and not same_attempt:
+        if name != item["task_id"] and set(policy.USER_ONLY) & set(other["approvals"]) and not same_attempt:
             mutate(name, lambda s: policy.end_yes(s, data), "approval_ended", data=data, root=root)
+
+
+def check_text_stands(item, root=None):
+    """Raise when a step that runs may still change the text that the user would say yes to: a step of this task or of a child, outside an attempt that needs this yes."""
+    tasks = every(root)
+    for name in _family(item["task_id"], tasks):
+        other = tasks[name]
+        for step in _running_edits(other) if other["status"] != "closed" else ():
+            if not _in_attempt(item, step if name == item["task_id"] else other["parent_step"]):
+                raise policy.ApprovalRequired(f"Step {step} of task {name} runs and may change files, and a yes is for the text as it stands. Ask the user when that step is over. If its attempt was given up, end it with nstack step fail {name} {step} --note R")
 
 
 def permit(item, root=None, during=("active",), writes=None):
@@ -494,6 +504,7 @@ def approve(task_id,action,by,note=None,root=None):
     with working(task_id, root, during=("active", "blocked")) as item:
         # Reopening ends the approval, so a yes that is recorded before it would be lost.
         if action in policy.USER_ONLY and item["status"] == "blocked" and (item["block_reason"] or {}).get("kind") != "gate": raise policy.stopped(item)
+        if action in policy.USER_ONLY: check_text_stands(item, root)
         return mutate(task_id,lambda s:s["approvals"].update({action:{"by":by,"at":now(),"note":note or ""}}),"approval",data={"action":action,"by":by,"note":note or ""},root=root)
 
 

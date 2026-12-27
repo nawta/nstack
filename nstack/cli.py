@@ -146,6 +146,7 @@ def run(args):
             missing = policy.gate_check(item,args.step)
             state.permit(item,during=("active","blocked","closed") if missing else ("active","blocked"))
             policy.check_live(item,args.step)
+            if set(missing) & set(policy.USER_ONLY):state.check_text_stands(item)
             if item["status"] == "active" and missing:
                 item.update(status="blocked",block_reason={"kind":"gate","step":args.step})
             elif item["status"] == "blocked" and item.get("block_reason") == {"kind":"gate","step":args.step} and not missing:
