@@ -148,11 +148,17 @@ def mutate(task_id, callback, event_type="state_update", step=None, data=None, r
     with locked(task_id, root) as directory:
         if not (directory / "state.json").exists():
             raise ValueError(f"Task not found: {task_id}")
-        state = json.loads((directory / "state.json").read_text())
+        before = (directory / "state.json").read_text()
+        state = json.loads(before)
         result = callback(state)
         state["updated_at"] = now()
         _write(directory, state)
-        _event(directory, event_type, step or (data.get("step") if isinstance(data, dict) else None), data)
+        try:
+            _event(directory, event_type, step or (data.get("step") if isinstance(data, dict) else None), data)
+        except BaseException:
+            # A command that fails has changed nothing, so its caller can undo the rest and the user can run it again.
+            _write(directory, json.loads(before))
+            raise
         return result if result is not None else state
 
 

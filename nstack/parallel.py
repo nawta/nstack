@@ -105,8 +105,9 @@ def worktree_remove(task, step):
     with state.tasks_lock():
         path = worktree_list(task).get(step)
         if not path: raise ValueError(f"No worktree for step: {step}")
-        if git("status", "--porcelain", cwd=path): raise ValueError("Worktree has uncommitted changes")
-        git("worktree", "remove", path, cwd=state_root().parent)
+        if Path(path).exists():  # A checkout that is gone, for example because this command stopped halfway, leaves only the record to remove.
+            if git("status", "--porcelain", cwd=path): raise ValueError("Worktree has uncommitted changes")
+            git("worktree", "remove", path, cwd=state_root().parent)
         state.mutate(task, lambda s: s["worktrees"].pop(step), "worktree_remove", step)
         return {"removed": path}
 

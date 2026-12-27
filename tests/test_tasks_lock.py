@@ -185,6 +185,9 @@ class InsideTests(LockCase):
         with self.subTest(case="a record that cannot be written"), patch.object(state, "_write", side_effect=OSError("disk full")):
             self.assertEqual(self.cli("worktree", "add", task, "polish")[0], 1)
             self.agree(task, [])
+        with self.subTest(case="an event that cannot be appended"), patch.object(state, "_event", side_effect=OSError("disk full")):
+            self.assertEqual(self.cli("worktree", "add", task, "polish")[0], 1)
+            self.agree(task, [])
         with self.subTest(case="the user stops it"), patch.object(state, "_write", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
             self.cli("worktree", "add", task, "polish")
         self.agree(task, [])
@@ -193,6 +196,17 @@ class InsideTests(LockCase):
         self.assertTrue(started.exists())
         time.sleep(max(0, started.stat().st_mtime + 3.5 - time.time()))
         self.assertFalse(late.exists())
+
+    def test_a_worktree_that_was_removed_without_a_record_of_it_can_be_removed_again(self):
+        for name in ("_write", "_event"):
+            task = self.task(text="edit")
+            self.assertEqual(self.cli("worktree", "add", task, "polish"), (0, ""))
+            with self.subTest(fails=name), patch.object(state, name, side_effect=OSError("disk full")):
+                self.assertEqual(self.cli("worktree", "remove", task, "polish")[0], 1)
+            with self.subTest(fails=name):
+                self.assertEqual(self.cli("worktree", "remove", task, "polish"), (0, ""))
+                self.assertEqual(parallel.worktree_list(task), {})
+                self.assertEqual(len(self.git("worktree", "list").splitlines()), 1)
 
     def test_a_command_that_is_stopped_leaves_no_checkout_and_no_git(self):
         task, started, late = self.task(text="edit"), self.root / "started", self.root / "late"
