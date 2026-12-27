@@ -52,7 +52,7 @@ SAID = {
     ),
     "what a packet holds and what is refused": (
         (README, "or words in the PDF that its pages seem not to show, such as a name under a white patch."),
-        (README, "Of names the script knows only the one that the PDF gives as its author, so the step also looks at the first page and the figures."),
+        (README, "Of names the script knows only those that the PDF gives as its authors, so the step also looks at the first page and the figures."),
         (README, "Without PyMuPDF the script makes no packet from a PDF, and the step looks by hand."),
         (README, "If the script is missing or makes no packet, the step sends nothing and reports that the panel is unavailable."),
         (ARCHITECTURE, "It also reports what the file holds and the packet leaves out, such as words that the pages seem not to show."),
