@@ -2854,7 +2854,9 @@
       "skills/paper-writing/references/reporting.md",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
-      "skills/paper-writing/scripts/preflight.py"
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/layout.py"
     ],
     "capabilities": [
       "prose_polish"
@@ -2891,8 +2893,8 @@
       "Every change is in the list of changes, and a change that needs a new fact is a question for the authors."
     ],
     "invoke": {
-      "claude": "{skill} Use the polish mode for the named text only. Its question sheet is your own working file, so keep it outside the folder of the paper.",
-      "codex": "{skill} Use the polish mode for the named text only. Its question sheet is your own working file, so keep it outside the folder of the paper.",
+      "claude": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
+      "codex": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
       "cursor": null
     },
     "status": {
@@ -2900,7 +2902,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode polish: seven passes from the message of the paper down to its words. The last pass runs a polishing skill only when the user asked for one, and in a plan such a skill owns the step itself. The mode measures the draft with outline.py, preflight.py and questions.py, and also with layout.py, which the invocation rules out.",
+    "notes": "Upstream mode polish: seven passes from the message of the paper down to its words. The last pass runs a polishing skill only when the user asked for one, and in a plan such a skill owns the step itself. The mode measures the draft with outline.py, questions.py and validate.py, which keeps a record of its checks. validate.py also compares the layout when it gets a PDF, and the invocation rules that out.",
     "suits": {
       "document": [
         "paper"
@@ -2922,7 +2924,9 @@
       "skills/paper-writing/references/reporting.md",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
-      "skills/paper-writing/scripts/preflight.py"
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/layout.py"
     ],
     "capabilities": [
       "prose_feedback"
@@ -2957,8 +2961,8 @@
       "Each finding names its pass, the place and the reason, and none holds new text."
     ],
     "invoke": {
-      "claude": "{skill} Use the passes of the polish mode to find what is worth changing in the named text, and give only the findings. Write no replacement text. Its question sheet is your own working file, so keep it outside the folder of the paper.",
-      "codex": "{skill} Use the passes of the polish mode to find what is worth changing in the named text, and give only the findings. Write no replacement text. Its question sheet is your own working file, so keep it outside the folder of the paper.",
+      "claude": "{skill} Use the passes of the polish mode to find what is worth changing in the named text, and give only the findings. Write no replacement text. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
+      "codex": "{skill} Use the passes of the polish mode to find what is worth changing in the named text, and give only the findings. Write no replacement text. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
       "cursor": null
     },
     "status": {
@@ -3611,6 +3615,9 @@
     "kind": "check",
     "upstream_path": "skills/paper-writing/scripts/rubric.py",
     "needs": [
+      "skills/paper-writing/references/plan.md",
+      "skills/paper-writing/references/draft.md",
+      "skills/paper-writing/references/submit.md",
       "skills/paper-writing/references/profiles/cv.json",
       "skills/paper-writing/references/profiles/general.json",
       "skills/paper-writing/references/profiles/hci.json",
@@ -3747,8 +3754,8 @@
       "The script accepts the sheet, and the open questions that the paper needs are listed."
     ],
     "invoke": {
-      "claude": "Run python3 \"{entry_path}\" --sheet for an empty sheet, and fill it in from the draft as references/questions.md of the same skill says. The sheet is your own working file, so keep it where you like outside the folder of the paper. Then run python3 \"{entry_path}\" --check <sheet> --draft <main.tex>, or give a PDF or a text file as the draft. Exit 1 means faults in the sheet, 2 means a wrong call",
-      "codex": "Run python3 \"{entry_path}\" --sheet for an empty sheet, and fill it in from the draft as references/questions.md of the same skill says. The sheet is your own working file, so keep it where you like outside the folder of the paper. Then run python3 \"{entry_path}\" --check <sheet> --draft <main.tex>, or give a PDF or a text file as the draft. Exit 1 means faults in the sheet, 2 means a wrong call",
+      "claude": "Run python3 \"{entry_path}\" --new <sheet> for an empty sheet, or go on with the sheet of an earlier session, and fill it in from the draft as references/questions.md of the same skill says. The sheet is your own working file, so keep it where you like outside the folder of the paper. Then run python3 \"{entry_path}\" --check <sheet> --draft <main.tex>, or give a PDF or a text file as the draft. Exit 1 means faults in the sheet, 2 means a wrong call",
+      "codex": "Run python3 \"{entry_path}\" --new <sheet> for an empty sheet, or go on with the sheet of an earlier session, and fill it in from the draft as references/questions.md of the same skill says. The sheet is your own working file, so keep it where you like outside the folder of the paper. Then run python3 \"{entry_path}\" --check <sheet> --draft <main.tex>, or give a PDF or a text file as the draft. Exit 1 means faults in the sheet, 2 means a wrong call",
       "cursor": null
     },
     "status": {
@@ -3756,7 +3763,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.9+ standard library, and PyMuPDF for a PDF. The script prints and writes nothing. The host writes the sheet. The questions fit a paper that proposes a method and tests it, and the sheet has a status for a question that does not fit."
+    "notes": "Python 3.9+ standard library, and PyMuPDF for a PDF. The script writes the empty sheet that --new names and no other file, and it replaces none. The host fills the sheet in. The questions fit a paper that proposes a method and tests it, and the sheet has a status for a question that does not fit."
   },
   {
     "id": "wstack.paper-writing.layout",

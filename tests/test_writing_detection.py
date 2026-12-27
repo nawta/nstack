@@ -18,8 +18,12 @@ PROFILES = ("cv", "general", "hci", "ml", "nlp", "robotics", "sensing", "speech"
 USED_BY = {
     "paper-writing": {
         # questions.py and outline.py take the text of a LaTeX draft from preflight.py.
-        "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight", *ASKS}, "scripts/layout.py": {"layout"}, "scripts/upstream.py": MODES,
-        "scripts/questions.py": ASKS, "scripts/outline.py": BRUSH_UP,
+        # validate.py, which the polish mode runs, imports the scripts of all its checks.
+        "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight", *ASKS}, "scripts/layout.py": {"layout", *BRUSH_UP}, "scripts/upstream.py": MODES,
+        "scripts/questions.py": ASKS, "scripts/outline.py": BRUSH_UP, "scripts/validate.py": BRUSH_UP, "scripts/panel.py": set(),
+        # rubric.py prints the checklist of the stage, and the text that every mode reads first names the statistics policy.
+        **{f"references/{stage}.md": MODES | {"rubric"} for stage in ("plan", "draft", "submit")}, "references/statistics.md": MODES,
+        "references/improve.md": set(), "references/panel.md": set(),
         "references/upstream.lock.json": MODES, "references/exemplars.json": {"layout"},
         "references/questions.md": ASKS, "references/questions.json": ASKS, "references/reporting.md": {"write", "claims", "review", *BRUSH_UP}, "references/polish.md": BRUSH_UP,
         "references/exemplars.md": {"write", "claims", "figures", "figure-drawing", "figure-audit", "review", "compare"},

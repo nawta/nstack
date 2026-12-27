@@ -28,12 +28,13 @@ def _bounds(kind, facts, capability, edits):
     """
     return [sentence for sentence, allowed in (
         # A plan with the layout comparison has one step for the script.
-        ("Do not run layout.py.", capability == "layout_comparison"),
+        ("Do not run layout.py, and give validate.py no --pdf.", capability == "layout_comparison"),
         ("Use no measured conventions of award papers, such as those in exemplars.md.", facts.get("layout") == "yes"),
         ("Do not compare the writing with other papers.", facts.get("compare") == "yes"),
         # A plan that may change figures has one step that draws.
         ("Draw no plot.", capability == "figure_drawing"),
         ("Do not use the scientific-figure-making skill.", "figures4papers" not in facts["skills"]["refuse"]),
+        ("Do not run panel.py.", False),
         ("Write no reply to the reviewers.", kind != "paper-revision" or capability.startswith("reviewer_response")),
         ("Return the result in your answer and change no file.", edits),
     ) if not allowed]

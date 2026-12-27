@@ -193,6 +193,8 @@ class EveryCommandTests(RuleCase):
             "of an earlier version": (lambda: older(lambda s: s.pop("rules") and None), "was checked by other rules"),
             # Its figure steps could draw with a skill that no reading of its time could refuse, and it could give a paper to humanizer_academic unasked.
             "of the first numbered rules": (lambda: older(lambda s: s.update(rules=1)), "was checked by other rules"),
+            # Its invocations say nothing about panel.py, which the modes of its time did not have.
+            "of the second numbered rules": (lambda: older(lambda s: s.update(rules=2)), "was checked by other rules"),
             "of a later version": (lambda: older(lambda s: s.update(rules=s["rules"] + 1)), "was checked by other rules"),
             "child of an earlier version": (older_with_a_parent, "was checked by other rules"),
             "child of a replaced task": (lambda: child_of(lambda parent: self.task(old=parent)), "was replaced by a later plan"),

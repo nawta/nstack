@@ -61,12 +61,16 @@
   "paper-writing": {
     "provider": "wstack",
     "repo": "https://github.com/nawta/paper-writing-skill",
-    "pinned_commit": "4e4cd8274a5fb529e5d1c3f0fa51432035f98d31",
+    "pinned_commit": "64955d670af14a109e8f473ce119a2a811c3087a",
     "license": null,
     "skill_path": "skills/paper-writing/SKILL.md",
     "mode_files": [
       "skills/paper-writing/scripts/rubric.py",
       "skills/paper-writing/scripts/upstream.py",
+      "skills/paper-writing/references/plan.md",
+      "skills/paper-writing/references/draft.md",
+      "skills/paper-writing/references/submit.md",
+      "skills/paper-writing/references/statistics.md",
       "skills/paper-writing/references/upstream.lock.json",
       "skills/paper-writing/references/profiles/cv.json",
       "skills/paper-writing/references/profiles/general.json",
@@ -127,7 +131,7 @@
         "notes": "The installer has no Cursor target"
       }
     },
-    "notes": "No license file at the pin, so nothing is copied. The installer links the clone into the skill folder, so the clone must stay in place. The modes may fetch public Princeton ZLab guides from GitHub into ~/.cache/paper-writing; manuscript text is not sent."
+    "notes": "No license file at the pin, so nothing is copied. The installer links the clone into the skill folder, so the clone must stay in place. The modes may fetch public Princeton ZLab guides from GitHub into ~/.cache/paper-writing; manuscript text is not sent there. panel.py run --send is the one command that sends a paper to other models."
   },
   "yomiyasu": {
     "provider": "wstack",

@@ -131,11 +131,12 @@ def editing_steps(kind, said):
 # plan, the reading and the step. The modes of paper-writing do all but the last thing without being asked.
 NO_FILE = "Return the result in your answer and change no file."
 SENTENCES = {
-    "Do not run layout.py.": lambda kind, said, step: step != "layout",
+    "Do not run layout.py, and give validate.py no --pdf.": lambda kind, said, step: step != "layout",
     "Use no measured conventions of award papers, such as those in exemplars.md.": lambda kind, said, step: said.get("layout") != "yes",
     "Do not compare the writing with other papers.": lambda kind, said, step: said.get("compare") != "yes",
     "Draw no plot.": lambda kind, said, step: step not in ("draw", "figure_drawing"),
     "Do not use the scientific-figure-making skill.": lambda kind, said, step: said["refuse"] == ["figures4papers"],
+    "Do not run panel.py.": lambda kind, said, step: True,
     "Write no reply to the reviewers.": lambda kind, said, step: kind == "paper-revision" and step not in ("response", "response_check", "response_rewrite"),
     NO_FILE: lambda kind, said, step: step not in editing_steps(kind, said),
 }
@@ -277,7 +278,7 @@ class ContractTests(PlanCase):
                     self.fail(f"{'is not' if expected else 'is'} there for {len(readings)} readings, such as {readings[0]}")
             with self.subTest(host=host):
                 self.assertEqual(kinds, set(WRITING_TYPES))
-                self.assertEqual(seen, dict.fromkeys(SENTENCES, {True, False}))
+                self.assertEqual(seen, {**dict.fromkeys(SENTENCES, {True, False}), "Do not run panel.py.": {True}})
 
     def test_the_rest_of_an_invocation_asks_for_nothing_else_on_every_host(self):
         capabilities = set()
@@ -334,7 +335,7 @@ class QuestionTests(PlanCase):
         self.assertIn("outside the folder of the paper", self.active(self.build("paper-review"))["questions"]["invoke"])
         # The polish mode fills in a sheet too, also when it may change no file.
         for text, step in (("edit", "polish"), ("propose", "polish"), ("feedback", "polish_feedback")):
-            self.assertIn("Its question sheet is your own working file, so keep it outside the folder of the paper.", self.active(self.build("prose-polish", text=text, document="paper"))[step]["invoke"])
+            self.assertIn("Its question sheet and its records are your own working files, so keep them outside the folder of the paper.", self.active(self.build("prose-polish", text=text, document="paper"))[step]["invoke"])
 
     def test_the_steps_after_the_questions_work_from_them(self):
         self.assertIn("Take the open questions from the questions step, and fill in no second sheet", self.active(self.build("paper-review"))["review"]["brief"])

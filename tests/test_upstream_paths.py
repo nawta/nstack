@@ -96,9 +96,10 @@ class UpstreamPathTests(unittest.TestCase):
             self.skipTest("Set " + variable("paper-writing"))
         folder = (Path(checkout) / PINS["paper-writing"]["skill_path"]).parent
         plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, "claude", {"type": "paper-revision", "reading": least("paper-revision")})
-        for file, orders, ruled_out in (("SKILL.md", 'For a draft PDF run `python3 "$SKILL/scripts/layout.py"', "Do not run layout.py."),
+        for file, orders, ruled_out in (("SKILL.md", 'For a draft PDF run `python3 "$SKILL/scripts/layout.py"', "Do not run layout.py, and give validate.py no --pdf."),
+                                        ("SKILL.md", "`panel.py run DIR --send` sends the paper to the services behind the command lines of Claude, Codex and Gemini", "Do not run panel.py."),
                                         ("SKILL.md", "To draw a plot use the `scientific-figure-making` skill of figures4papers when it is installed", "Draw no plot."),
-                                        ("references/polish.md", 'python3 "$SKILL/scripts/layout.py" paper.pdf --venue CHI', "Do not run layout.py."),
+                                        ("references/polish.md", 'python3 "$SKILL/scripts/validate.py" main.tex --pdf paper.pdf --venue CHI', "Do not run layout.py, and give validate.py no --pdf."),
                                         ("references/polish.md", 'To redraw a plot, see "Draw the plot"', "Draw no plot."),
                                         ("references/writing.md", "read the paper's field in [What award papers look like](exemplars.md) and set a word budget", "Use no measured conventions of award papers, such as those in exemplars.md."),
                                         ("references/figures.md", "The shares, positions and lengths come from [What award papers look like](exemplars.md)", "Use no measured conventions of award papers"),
@@ -130,7 +131,7 @@ class UpstreamPathTests(unittest.TestCase):
         found = {"providers": {"wstack": True, "builtin": True}, "paths": {"wstack.paper-writing.questions": str(script)}}
         plan = router.build_plan("the request", None, found, "claude", {"type": "paper-review", "reading": least("paper-review")})
         step = next(step for step in plan["steps"] if step["id"] == "questions")
-        for option in ("--sheet", "--check"):
+        for option in ("--new", "--check"):
             self.assertIn(f'python3 "{script}" {option}', step["invoke"])
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -138,14 +139,15 @@ class UpstreamPathTests(unittest.TestCase):
         draft.parent.mkdir()
         draft.write_text("\\documentclass{article}\n\\begin{document}\nSmall models forget long inputs.\n\\end{document}\n")
         run = lambda *args: subprocess.run([sys.executable, "-B", str(script), *map(str, args)], capture_output=True, text=True)
-        rows = [{**row, "status": "missing"} for row in json.loads(run("--sheet").stdout)]
+        self.assertEqual((run("--new", sheet).returncode, run("--new", sheet).returncode), (0, 2))
+        rows = [{**row, "status": "missing"} for row in json.loads(sheet.read_text())]
         self.assertGreaterEqual(len(rows), 60)
         for quote, code in (("Small models forget long inputs", 0), ("Large models forget nothing at all", 1)):
             rows[0].update(status="answered", where="the first sentence", quote=quote)
             sheet.write_text(json.dumps(rows))
             with self.subTest(quote=quote):
                 self.assertEqual(run("--check", sheet, "--draft", draft).returncode, code)
-        self.assertEqual(run("--check", sheet, "--draft", draft.with_name("other.tex")).returncode, 2)
+        self.assertEqual(run("--check", sheet.with_name("other.json"), "--draft", draft).returncode, 2)
         self.assertEqual([path.name for path in draft.parent.iterdir()], ["main.tex"])
 
 
@@ -197,11 +199,11 @@ class WritingUpstreamCheckTests(unittest.TestCase):
             found, = self.problems("paper-writing", root)
         self.assertIn("lists other files", found)
 
-    def test_missing_script_is_reported(self):
+    def test_a_missing_file_is_reported(self):
         root = self.checkout("paper-writing")
-        (root / "skills/paper-writing/scripts/layout.py").unlink()
-        self.assertEqual(self.problems("paper-writing", root), ["wstack.paper-writing.layout: no skills/paper-writing/scripts/layout.py"])
-        (root / "skills/paper-writing/references/exemplars.json").unlink()
+        (root / "skills/paper-writing/references/comparison.md").unlink()
+        self.assertEqual(self.problems("paper-writing", root), ["wstack.paper-writing.compare: no skills/paper-writing/references/comparison.md"])
+        (root / "skills/paper-writing/references/peer.md").unlink()
         (root / "skills/paper-writing/scripts/upstream.py").unlink()
         self.assertEqual(len(self.problems("paper-writing", root)), 3)
 
