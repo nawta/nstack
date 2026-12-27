@@ -7,6 +7,7 @@ from .text import fingerprint
 ACTIONS = ("push", "merge", "deploy", "destructive_delete", "paid_api", "memory_write", "budget_increase", "final_test_set", "open_pr")
 # Only the user can approve these, and a step that has one of them as a gate waits for it.
 USER_ONLY = ("paid_api",)
+ONE_YES = "A yes is for one attempt, so one for an earlier attempt does not count"
 # The capability of the step that sends a paper to other models. Only a reading that names a reviewer in `panel` puts it into a plan.
 PANEL = "blind_panel"
 # The statuses of a step that has no work left.
@@ -157,7 +158,7 @@ def stopped(state):
     if not missing:
         return ApprovalRequired(f"The approval for step {step} is recorded. To go on, run {check}")
     approve = ", ".join(f"nstack approve {task} {action} --by user" for action in missing)
-    return ApprovalRequired(f"Step {step} waits for the user's approval of {', '.join(missing)}. Ask the user. Only after an explicit yes, run {approve}, and then {check}. After a no, plan the request again with --supersedes {task}, or run {reopen} and go on without this step")
+    return ApprovalRequired(f"Step {step} waits for the user's approval of {', '.join(missing)}. Ask the user. Only after an explicit yes, run {approve}, and then {check}. After a no, plan the request again with --supersedes {task}, or run {reopen} and go on without this step" + (f". {ONE_YES}" if set(missing) & set(USER_ONLY) else ""))
 
 
 def approved(state, action):
@@ -165,6 +166,17 @@ def approved(state, action):
     if action in USER_ONLY:
         return isinstance(given, dict) and given.get("by") == "user"
     return action in state["approvals"]
+
+
+def needs_yes(step):
+    """Whether a step waits for an approval that only the user gives."""
+    return any(action in USER_ONLY for action in gates(step))
+
+
+def end_yes(state, data):
+    """Take the approvals that only the user gives off a task. The history keeps them in the data of the event that ends them."""
+    if ended := {action: state["approvals"].pop(action) for action in USER_ONLY if action in state["approvals"]}:
+        data["ended_approvals"] = ended
 
 
 def require_user(state, step):
@@ -175,4 +187,4 @@ def require_user(state, step):
 
 
 def ask_user(task_id, *actions):
-    return "Ask the user. Only after an explicit yes, run: " + ", ".join(f"nstack approve {task_id} {action} --by user" for action in actions)
+    return "Ask the user. Only after an explicit yes, run: " + ", ".join(f"nstack approve {task_id} {action} --by user" for action in actions) + (f". {ONE_YES}" if set(actions) & set(USER_ONLY) else "")

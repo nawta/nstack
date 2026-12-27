@@ -292,9 +292,12 @@ The panel comes before the record and waits for the user, because it sends the p
 
 ```text
 $ nstack step start TASK panel
-nstack: Step panel needs the user's approval for paid_api. Ask the user. Only after an explicit yes, run: nstack approve TASK paid_api --by user
+nstack: Step panel needs the user's approval for paid_api. Ask the user. Only after an explicit yes, run: nstack approve TASK paid_api --by user. A yes is for one attempt, so one
+for an earlier attempt does not count
 (exit code 3)
 ```
+
+If the attempt fails, or if the task is closed and reopened, the same command gives the same answer again, whatever the user said before.
 
 Its invocation ends with the demands of the upstream:
 

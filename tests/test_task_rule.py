@@ -773,6 +773,29 @@ class ChildTests(RuleCase):
         self.assertEqual(self.cli("approve", parent, "paid_api", "--by", "user")[0], 0)
         self.assertEqual(self.cli("step", "start", child, "rubric")[0], 0)
 
+    def test_a_child_and_its_parent_need_a_yes_each_and_a_new_one_after_a_failure(self):
+        def say_yes(task):
+            self.assertEqual(self.cli("approve", task, "paid_api", "--by", "user"), (0, ""))
+            self.assertEqual(self.cli("gate", "check", task, "panel"), (0, ""))
+
+        parent = self.task("paper-improve", panel=["claude"], target="main.tex")
+        state.step_transition(parent, "skip", "rubric")
+        child = self.child(parent, "panel", "paper-improve", panel=["claude"], target="main.tex")[1]
+        say_yes(parent)
+        state.step_transition(child, "skip", "rubric")
+        self.assertEqual(self.cli("step", "start", child, "panel")[0], 3)
+        say_yes(child)
+        for action in ("start", "fail"):
+            self.assertEqual(self.cli("step", action, child, "panel"), (0, ""))
+        # The child needs another yes, and the one for the attempt of the parent stands.
+        self.assertEqual((self.cli("step", "start", child, "panel")[0], list(state.get(parent)["approvals"])), (3, ["paid_api"]))
+        say_yes(child)
+        for action in ("start", "fail"):
+            self.assertEqual(self.cli("step", action, parent, "panel"), (0, ""))
+        code, error = self.cli("step", "start", child, "panel")
+        self.assertEqual(code, 3)
+        self.assertIn(f"nstack approve {parent} paid_api --by user. A yes is for one attempt, so one for an earlier attempt does not count", error)
+
     def test_an_attempt_that_runs_can_be_ended_after_its_task_lost_the_right_to_work(self):
         def parent_step(parent, child): state.step_transition(parent, "skip", "polish")
         def parent_closed(parent, child): state.close(parent, "later")

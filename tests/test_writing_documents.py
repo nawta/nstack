@@ -6,8 +6,8 @@ import unittest
 from nstack import reading
 from tests.writing_fixtures import ROOT, WritingCase
 
-README, LOG, ARCHITECTURE, MATRIX, SECURITY, ANALYSIS, WALKTHROUGH = (
-    "README.md", "CHANGELOG.md", "docs/architecture.md", "docs/compatibility.md", "docs/security.md", "docs/upstream-analysis.md", "examples/walkthrough-writing.md")
+README, LOG, ARCHITECTURE, MATRIX, SECURITY, ANALYSIS, WALKTHROUGH, SKILL = (
+    "README.md", "CHANGELOG.md", "docs/architecture.md", "docs/compatibility.md", "docs/security.md", "docs/upstream-analysis.md", "examples/walkthrough-writing.md", "skills/nstack/SKILL.md.tmpl")
 PIN = json.loads((ROOT / "registry/upstreams.json").read_text())["paper-writing"]["pinned_commit"]
 # What each document has to say, by the subject.
 SAID = {
@@ -38,15 +38,23 @@ SAID = {
         (ANALYSIS, "`panel.py probe` sends no paper and starts the command lines that `--reviewer` names, or all three."),
     ),
     "what a yes covers": (
+        (README, "Your yes is for one sending of one version, and NStack keeps it for one attempt of the step. After an attempt that failed, after the task was reopened, and when a step started that may change your files, the agent has to ask you again."),
+        (LOG, "- Keep an approval of `paid_api` for one attempt. It ends when the step fails, when the task is reopened, and when another step starts that may change files."),
+        (ARCHITECTURE, "This approval is for one attempt. It ends when the step fails, when the task is reopened, and when another step starts that may change files. The event that ends it keeps it under `ended_approvals`."),
+        (ARCHITECTURE, "Only `approve TASK paid_api` exits 1 for it, because reopening would end that approval at once."),
+        (ARCHITECTURE, "A task of number 6 also keeps an approval that an earlier attempt has used, so it could send the paper again without asking."),
+        (SECURITY, "An approval is for one attempt of the step. It ends when the step fails, when the task is reopened, and when another step starts that may change files. `step start` and `gate check` then exit 3 again, and the event that ended the approval keeps it."),
+        (SECURITY, "NStack looks at no file of the paper, so it cannot tell whether the paper changed between the approval and the start, and it does not see a second sending within one attempt."),
+        (SKILL, "- **A yes to `paid_api` is for one attempt.** It ends when the step fails, when the task is reopened, and when another step starts that may change files. Ask the user again then, say how the earlier attempt ended and who may have the text already, and never record the earlier yes a second time."),
+        (WALKTHROUGH, "nstack approve TASK paid_api --by user. A yes is for one attempt, so one for an earlier attempt does not count (exit code 3)"),
+        (README, 'After a no, the agent plans again with `"panel": []` or with the reviewers that you agree to.'),
         (README, "The agent names the services when it asks you. It also has to ask whether every co-author agrees that this version goes to them"),
-        (README, 'Your yes is for one sending of one version. After a no, the agent plans again with `"panel": []` or with the reviewers that you agree to.'),
         (README, "to ask again before any other sending"),
         (README, "A panel on the changed draft sends a new version, so it needs a plan and an approval of its own."),
         (LOG, "a yes is for one sending of one version."),
         (ARCHITECTURE, "The upstream asks the authors before each sending of each version, so also before a panel on the changed draft."),
         (ARCHITECTURE, "rules out `panel.py`, because the approval was for one sending."),
         (ARCHITECTURE, "ask the user again before any other sending"),
-        (SECURITY, "An approval is meant for one sending of one version. NStack records it for the task, so it cannot tell a second sending from the first."),
         (ANALYSIS, "only after a question before each sending of each version"),
         (ANALYSIS, "asks them again before a panel on the changed draft"),
     ),
@@ -126,7 +134,7 @@ class DocumentTests(WritingCase):
                     self.assertIn(words, " ".join((ROOT / file).read_text(encoding="utf-8").split()))
 
     def test_every_text_about_sending_a_paper_names_the_reviewers(self):
-        files = [ROOT / README, ROOT / LOG, ROOT / "TODO.md", ROOT / "skills/nstack/SKILL.md.tmpl", *(path for folder, kind in (("docs", "md"), ("examples", "md"), ("registry", "json"), ("workflows", "toml")) for path in (ROOT / folder).glob(f"*.{kind}"))]
+        files = [ROOT / README, ROOT / LOG, ROOT / "TODO.md", ROOT / SKILL, *(path for folder, kind in (("docs", "md"), ("examples", "md"), ("registry", "json"), ("workflows", "toml")) for path in (ROOT / folder).glob(f"*.{kind}"))]
         sends = 0
         for path in files:
             # A paragraph, a list item, a row of a table or a line of a data file.
@@ -144,7 +152,7 @@ class DocumentTests(WritingCase):
         self.assertIn(f'"commit": "{PIN[:12]}..."', (ROOT / WALKTHROUGH).read_text(encoding="utf-8"))
         rules = (ROOT / ARCHITECTURE).read_text(encoding="utf-8")
         self.assertIn(f"The number is {reading.RULES} since a plan for a user who refuses paper-writing has the host look for signs of the authors by hand. The plans of number {reading.RULES - 1} tell it to run `panel.py packet` there, which is a script of the refused skill, "
-                      "and a panel step that they skip still says how to send the paper. The plans of number 5 ask for a print of a PDF with comments, highlights or drawn marks, and for no look at the pictures of the packet. A mark that does not print shows what it covered, so such a plan could send what the authors had covered. The plans of number 4 ask for a copy without the marks, and a mark that is taken off shows what it covered too. "
+                      "and a panel step that they skip still says how to send the paper. A task of number 6 also keeps an approval that an earlier attempt has used, so it could send the paper again without asking. The plans of number 5 ask for a print of a PDF with comments, highlights or drawn marks, and for no look at the pictures of the packet. A mark that does not print shows what it covered, so such a plan could send what the authors had covered. The plans of number 4 ask for a copy without the marks, and a mark that is taken off shows what it covered too. "
                       "The plans of number 3 were made for a command that needed no names.", rules)
         self.assertIn("Their step sends with a command that the present script refuses, so an agent would have to choose the reviewers itself, and it asked the user about three services at once, whoever the user had named.", rules)
 

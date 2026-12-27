@@ -178,6 +178,111 @@ class PanelConsentTests(SafeguardCase):
                     self.assertLessEqual(sum(bool(step["gates"]) for step in self.active(self.plan(kind, **given)).values()), 1)
 
 
+class OneYesTests(SafeguardCase):
+    """A yes to a text that leaves the agent is for one attempt."""
+
+    def setUp(self):
+        super().setUp()
+        self.install(*WRITING)
+
+    def ready(self):
+        """A task of each kind that sends a text, with the step that sends it, which can start as soon as the user says yes."""
+        for kind, step, changes in (("paper-review", "panel", {"panel": ["gemini"]}), ("paper-improve", "panel", {"panel": ["gemini"]}), ("prose-polish", "polish", {"text": "edit", "document": "paper", "language": "en", "use": ["humanizer_academic"]})):
+            request = f"Look at paper {len(state.every())}"
+            task = state.create(self.plan(kind, request, **changes), request)["task_id"]
+            for name in ORDER[kind][step]:
+                if self.status(task, name) == "pending":
+                    state.step_transition(task, "skip", name)
+            yield task, step
+
+    def say_yes(self, task, step):
+        self.assertEqual(self.cli("approve", task, "paid_api", "--by", "user", "--note", "Gemini, and every co-author agrees"), (0, ""))
+        self.assertEqual(self.cli("gate", "check", task, step)[0], 0)
+
+    def refused_until_a_new_yes(self, task, step, action="start"):
+        """No option gets a step past the missing yes, and the error says that the earlier one does not count."""
+        self.assertNotIn("paid_api", state.get(task)["approvals"])
+        for options in ((), ("--force", "--note", "again") if action == "start" else ("--unverified", "--note", "again")):
+            code, error = self.cli("step", action, task, step, *options)
+            self.assertEqual(code, 3, error)
+            self.assertIn("A yes is for one attempt, so one for an earlier attempt does not count", error)
+        self.assertEqual(self.cli("gate", "check", task, step)[0], 3)
+        self.assertIn("A yes is for one attempt, so one for an earlier attempt does not count", state.summary(task)["cannot_run"])
+        self.say_yes(task, step)
+        self.assertEqual(self.cli("step", action, task, step, *(("--unverified", "--note", "again") if action == "done" else ())), (0, ""))
+
+    def test_an_attempt_that_failed_used_up_its_yes_and_the_history_keeps_it(self):
+        for task, step in self.ready():
+            with self.subTest(step=step, task=state.get(task)["task_type"]):
+                self.say_yes(task, step)
+                self.assertEqual(self.cli("step", "start", task, step), (0, ""))
+                self.assertEqual(self.cli("step", "fail", task, step, "--note", "interrupted"), (0, ""))
+                self.assertEqual((state.summary(task)["next_step"], state.summary(task)["next_action"]), (step, "retry"))
+                self.refused_until_a_new_yes(task, step)
+                # The second failure blocks the task. Reopening ends a yes, so none is taken before it.
+                self.assertEqual(self.cli("step", "fail", task, step, "--note", "interrupted again"), (0, ""))
+                code, error = self.cli("approve", task, "paid_api", "--by", "user")
+                self.assertEqual(code, 1)
+                self.assertIn(f"run nstack reopen {task} --reason R", error)
+                self.assertEqual(self.cli("reopen", task, "--reason", "retry"), (0, ""))
+                self.refused_until_a_new_yes(task, step)
+                self.assertEqual(self.cli("step", "done", task, step, "--unverified", "--note", "test"), (0, ""))
+                history = state.events(task)
+                self.assertEqual(sum(event["type"] == "approval" for event in history), 3)
+                ended = [(event["type"], event["data"]["ended_approvals"]["paid_api"]) for event in history if "ended_approvals" in event["data"]]
+                self.assertEqual([(kind, yes["by"], yes["note"]) for kind, yes in ended], [("step_fail", "user", "Gemini, and every co-author agrees")] * 2)
+                self.assertEqual(state.get(task)["approvals"]["paid_api"]["by"], "user")
+
+    def test_a_task_that_was_reopened_asks_again_for_a_step_that_waits_and_for_one_that_runs(self):
+        def close(task): state.close(task, "later")
+        def budget(task): state.mutate(task, lambda s: s.update(status="blocked", block_reason={"kind": "budget", "step": "panel"}))
+        for stop in (close, budget):
+            for runs in (False, True):
+                for task, step in self.ready():
+                    with self.subTest(stop=stop.__name__, runs=runs, step=step):
+                        self.say_yes(task, step)
+                        if runs:
+                            self.assertEqual(self.cli("step", "start", task, step), (0, ""))
+                        stop(task)
+                        self.assertEqual(self.cli("reopen", task, "--reason", "go on"), (0, ""))
+                        self.assertEqual(state.events(task)[-1]["data"]["ended_approvals"]["paid_api"]["by"], "user")
+                        self.refused_until_a_new_yes(task, step, "done" if runs else "start")
+
+    def test_a_yes_that_was_given_before_the_text_changed_does_not_count_after_it(self):
+        task = self.task("paper-draft", text="edit", polish="edit", language="en", use=["humanizer_academic"])
+        self.say_yes(task, "polish")
+        for step in ("rubric", "claims"):
+            state.step_transition(task, "start", step)
+            state.step_transition(task, "done", step, "test", unverified=True)
+        # A step that only reads leaves the text as the user knew it.
+        self.assertEqual(self.cli("gate", "check", task, "polish")[0], 0)
+        self.assertEqual(self.cli("step", "start", task, "draft"), (0, ""))
+        self.assertEqual(state.events(task)[-1]["data"]["ended_approvals"]["paid_api"]["by"], "user")
+        self.assertEqual(self.cli("step", "done", task, "draft", "--no-changes", "--note", "test"), (0, ""))
+        self.assertEqual(self.cli("step", "skip", task, "questions"), (0, ""))
+        self.refused_until_a_new_yes(task, "polish")
+
+    def test_nothing_else_ends_a_yes_and_no_other_approval_ends_like_this(self):
+        for task, step in self.ready():
+            self.say_yes(task, step)
+            others = [name for name in state.get(task)["step_status"] if self.status(task, name) == "pending" and name != step and "edits_files" not in self.saved(task, name)["side_effects"]]
+            for name in others:
+                for action in ("start", "fail"):
+                    state.step_transition(task, action, name, "test", force=action == "start")
+            with self.subTest(step=step, others=others):
+                self.assertEqual(state.get(task)["approvals"]["paid_api"]["by"], "user")
+                self.assertEqual(self.cli("step", "start", task, step, "--force", "--note", "test"), (0, ""))
+                self.assertEqual(self.cli("step", "done", task, step, "--unverified", "--note", "test"), (0, ""))
+        task = self.engineering()
+        for action in ("push", "open_pr"):
+            state.approve(task, action, "user")
+        for action in ("start", "fail", "start", "fail"):
+            state.step_transition(task, action, "implement", "test", force=action == "start")
+        self.assertEqual(self.cli("reopen", task, "--reason", "again"), (0, ""))
+        self.assertEqual(set(state.get(task)["approvals"]), {"push", "open_pr"})
+        self.assertFalse([event for event in state.events(task) if "ended_approvals" in event["data"]])
+
+
 # Every step that has to be done before a step starts, from what each step reads. The edits come first and the checks read
 # the edited text, except that the polishing works from the open questions. This table is written by hand, so that a requirement removed from a workflow file fails a test here.
 ORDER = {

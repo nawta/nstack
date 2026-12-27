@@ -388,6 +388,7 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         raise ValueError(f"Unknown step action: {action}")
     if (force or no_changes or unverified) and not visible(note or ""):
         raise EvidenceError("--force, --no-changes and --unverified need --note with the reason")
+    data = {"note":note,"no_changes":no_changes,"force":force}
     def change(state):
         if step not in state["step_status"]: raise ValueError(f"Unknown step: {step}")
         current = state["step_status"][step]
@@ -421,6 +422,9 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         value={"start":"running","done":"done","fail":"failed","skip":"skipped"}[action]
         state["step_status"][step]=value
         state["current_phase"]=step
+        # A yes is for one attempt on the text as it stands. It ends with an attempt that failed, and when another step starts that may change the text.
+        ends_yes = action == "fail" if policy.needs_yes(selected) else action == "start" and "edits_files" in selected.get("side_effects", [])
+        if ends_yes: policy.end_yes(state, data)
         if action=="fail":
             state["known_failures"].append({"step":step,"note":note,"at":now()})
             if "failures_since_reopen" not in state:
@@ -438,7 +442,7 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
                 state["status"]="blocked"
                 state["block_reason"]={"kind":"failures","step":step}
     with tasks_lock(root):
-        result=mutate(task_id,change,"unverified_done" if action == "done" and unverified else "step_"+action,step,{"note":note,"no_changes":no_changes,"force":force},root)
+        result=mutate(task_id,change,"unverified_done" if action == "done" and unverified else "step_"+action,step,data,root)
     if action=="fail" and result.get("block_reason")=={"kind":"failures","step":step}: checkpoint(task_id,"second failure",root)
     return result
 
@@ -446,8 +450,10 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
 def approve(task_id,action,by,note=None,root=None):
     if action not in policy.ACTIONS: raise ValueError(f"Unknown approval action: {action}")
     if action in policy.USER_ONLY and by != "user": raise policy.ApprovalRequired(f"{action} takes only the user's own approval, not one by {by}. {policy.ask_user(task_id, action)}")
-    with working(task_id, root, during=("active", "blocked")):
-        return mutate(task_id,lambda s:s["approvals"].update({action:{"by":by,"at":now(),"note":note or ""}}),"approval",data={"action":action,"by":by},root=root)
+    with working(task_id, root, during=("active", "blocked")) as item:
+        # Reopening ends the approval, so a yes that is recorded before it would be lost.
+        if action in policy.USER_ONLY and item["status"] == "blocked" and (item["block_reason"] or {}).get("kind") != "gate": raise policy.stopped(item)
+        return mutate(task_id,lambda s:s["approvals"].update({action:{"by":by,"at":now(),"note":note or ""}}),"approval",data={"action":action,"by":by,"note":note or ""},root=root)
 
 
 def events(task_id,root=None):
@@ -506,6 +512,7 @@ def close(task_id,reason,root=None):
 
 def reopen(task_id, reason, root=None):
     if not visible(reason or ""): raise ValueError("reopen requires --reason")
+    data = {"reason": reason}
     def change(s):
         if why := barred(s, tasks): raise policy.PolicyConflict(why)
         if s["status"] not in ("blocked", "closed"): raise ValueError("Task is already active")
@@ -516,6 +523,8 @@ def reopen(task_id, reason, root=None):
         s["failures_since_reopen"] = {}
         for key, value in s["step_status"].items():
             if value == "blocked": s["step_status"][key] = "pending"
+        # Nobody knows what happened to the text while the task did not run.
+        policy.end_yes(s, data)
     with tasks_lock(root):
         tasks = every(root)
-        return mutate(task_id, change, "reopened", data={"reason": reason}, root=root)
+        return mutate(task_id, change, "reopened", data=data, root=root)
