@@ -227,7 +227,7 @@ class UpstreamPathTests(unittest.TestCase):
         draft.write_text("# Short memory\n<!-- ask Jane Doe -->\nSmall models forget long inputs. Our code is at https://github.com/jane/code.\n")
         before = source.read_bytes(), draft.read_bytes()
         pack = lambda paper, folder: run(command, paper_pdf=paper, new_folder=outside / folder, venue="CHI")
-        self.assertIn("or give a Markdown (.md) or text (.txt) draft that has no PDF yet in place of the PDF.", invoke)
+        self.assertIn("or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF.", invoke)
         first = pack(draft, "packet-1")
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertIn("Nothing was sent.", first.stdout)
@@ -243,7 +243,9 @@ class UpstreamPathTests(unittest.TestCase):
             with self.subTest(refused=name):
                 self.assertEqual((refused.returncode, (outside / "packet-3").exists()), (2, False))
                 self.assertIn("Compile a LaTeX source and give the PDF", refused.stderr)
-        # A text file goes in as it is.
+        # A Markdown file can have the longer ending, and a text file goes in as it is.
+        (outside / "draft.markdown").write_text("<!-- ask Jane Doe -->Small models forget long inputs.\n")
+        self.assertEqual((pack(outside / "draft.markdown", "packet-7").returncode, (outside / "packet-7/packet/paper.md").read_text()), (0, "Small models forget long inputs.\n"))
         (outside / "draft.txt").write_text("Small models forget long inputs.\n")
         self.assertEqual((pack(outside / "draft.txt", "packet-6").returncode, (outside / "packet-6/packet/paper.txt").read_text()), (0, "Small models forget long inputs.\n"))
         self.assertEqual((sorted(path.name for path in draft.parent.iterdir()), (source.read_bytes(), draft.read_bytes())), (["draft.md", "main.tex"], before))
@@ -354,14 +356,14 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "A mark that is taken off, or that does not print, shows what it covered.", "paper-improve", "panel", "print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered."),
             ("references/submit.md", "注釈や書き込みが残っているPDFでは、作成者名を示して止まる", "paper-review", "packet", "Report them with the names that the script gives"),
             ("references/panel.md", "`packet` reads every word that a program finds on the pages of the PDF, shown or hidden, to look for signs of the authors.", "paper-review", "packet", "report what in the paper could give the authors away."),
-            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-review", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md) or text (.txt) draft that has no PDF."),
+            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-review", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "panel", "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
             ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-review", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
             ("references/panel.md", "A run that is interrupted stops its reviewers, keeps the reviews that were finished, and ends with exit 130.", "paper-review", "panel", "If a run is killed or interrupted, report that its reviewers may have the paper."),
             ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. The table calls it `unsettled`. It may have the paper", "paper-review", "panel", "The table of `panel.py collect DIR` calls a reviewer `unsettled` when the run left no record of how it ended."),
             ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-review", "panel", "The script does not ask that one again on the same packet, and a new packet is a new sending."),
-            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-improve", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md) or text (.txt) draft that has no PDF."),
+            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-improve", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-improve", "panel", "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
             ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-improve", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-improve", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
@@ -402,10 +404,10 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "Its shell and every tool that opens a file, so the pictures of the pages are attached to its prompt", "panel", "Codex gets no shell and no tool that opens a file, so the pictures of the pages are attached to its prompt."),
             ("references/panel.md", "Ask before each sending, and name the services.", "panel", "has the user asked before each sending of each version"),
             ("references/panel.md", "Of a PDF the packet holds pictures of the first 30 pages, and `--pages` changes that number. Nothing else of the file goes in", "packet", "Of a PDF the packet holds pictures of the first 30 pages, or of as many as --pages says, and nothing else of the file."),
-            ("references/panel.md", "A Markdown file (`.md` or `.markdown`) goes in as its text without its comments, and a text file (`.txt`) as it is, for a draft that has no PDF yet.", "packet", "or a Markdown (.md) or text (.txt) draft that has no PDF yet; "),
-            ("references/panel.md", "A Markdown file (`.md` or `.markdown`) goes in as its text", "packet", "A Markdown (.md) or text (.txt) draft goes in as its text,"),
+            ("references/panel.md", "A Markdown file (`.md` or `.markdown`) goes in as its text without its comments, and a text file (`.txt`) as it is, for a draft that has no PDF yet.", "packet", "or a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet; "),
+            ("references/panel.md", "A Markdown file (`.md` or `.markdown`) goes in as its text", "packet", "A Markdown (.md or .markdown) or text (.txt) draft goes in as its text,"),
             ("references/panel.md", "No file of another kind is taken, because an RTF or HTML file holds an author field that its reader does not see.", "packet", "and no file of another kind is taken."),
-            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "panel", "the PDF that the reviewers of the venue will get, or a Markdown (.md) or text (.txt) draft that has no PDF yet"),
+            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "panel", "the PDF that the reviewers of the venue will get, or a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet"),
             ("references/panel.md", "The words stay in `DIR/words.txt`, are not sent, and are looked through again before a sending.", "packet", "It keeps the words of the pages in words.txt beside the packet, which is not sent."),
             ("references/panel.md", "`packet` reads every word that a program finds on the pages of the PDF, shown or hidden, to look for signs of the authors.", "packet", "and in every word that a program finds on the pages of the PDF, shown or hidden."),
             ("references/panel.md", "| `IDENTITY` | A sign of the authors in the words of the paper, shown or hidden, or in the prompt:", "packet", "The script looks for signs of the authors in the prompt and in every word"),
