@@ -1,0 +1,143 @@
+"""What README, the documents and the walkthrough say about the panel, the packet, the record and the rounds of paper-writing."""
+import json
+import re
+import unittest
+
+from nstack import reading
+from tests.writing_fixtures import ROOT, WritingCase
+
+README, LOG, ARCHITECTURE, MATRIX, SECURITY, ANALYSIS, WALKTHROUGH = (
+    "README.md", "CHANGELOG.md", "docs/architecture.md", "docs/compatibility.md", "docs/security.md", "docs/upstream-analysis.md", "examples/walkthrough-writing.md")
+PIN = json.loads((ROOT / "registry/upstreams.json").read_text())["paper-writing"]["pinned_commit"]
+# What each document has to say, by the subject.
+SAID = {
+    "who gets the paper": (
+        (README, "`panel` lists the reviewers that get the whole paper, from `claude`, `codex` and `gemini`. `[]` names nobody, and nothing is sent."),
+        (README, "to the command lines of the reviewers that you name, from Claude, Codex and Gemini. They send it to their services."),
+        (README, 'only when the reading names a reviewer, as in `"panel": ["claude", "codex"]`. The agent may name one only if you are an author of the paper, asked for these reviews and named this reviewer. If you asked for reviews and named nobody, the agent asks you who gets the paper.'),
+        (README, "to send only with `panel.py run DIR --send` and a `--reviewer` for each reviewer in the reading"),
+        (README, "it names no skill and no reviewer that its parent does not name"),
+        (LOG, "Ask the reviewers that the user names, from Claude, Codex and Gemini, for reviews of the authors' own paper"),
+        (LOG, "The reading lists them in `panel`, and nothing is sent to anybody else or when the list is empty."),
+        (LOG, "only the paper of its parent and only to reviewers that its parent names."),
+        (ARCHITECTURE, "- `panel` names a reviewer, and the reading refuses paper-writing"),
+        (ARCHITECTURE, "**Panel.** `panel` lists the reviewers that the user named, from `claude`, `codex` and `gemini`. The command that sends a paper needs each of them by name, so the names come from the user and not from the host."),
+        (ARCHITECTURE, "`[]` is the default: nobody is named, the plan has no panel, and nothing is sent. One field holds the wish and the names, so no reading can ask for a panel without saying who gets the paper. If the user asked for such reviews and named nobody, the form tells the host to ask who."),
+        (ARCHITECTURE, "`blind_panel` sends the paper to the services behind the command lines of the reviewers that `panel` names. It is in a `paper-review` or `paper-improve` only when `panel` names one"),
+        (ARCHITECTURE, "Its brief names the services, and its invocation has the command with a `--reviewer` for each of them."),
+        (ARCHITECTURE, "refuses it (exit 2) when the stored reading names no reviewer."),
+        (ARCHITECTURE, "send it only with `panel.py run DIR --send` and a `--reviewer` for each reviewer that the reading names"),
+        (ARCHITECTURE, "A list in the reading, such as `panel`, meets it when one of its names is accepted."),
+        (ARCHITECTURE, "`skills.use` and `panel` of a child name only the skills and the reviewers that its parent names there"),
+        (ARCHITECTURE, "| D24 | A panel needs its reviewers in the reading, an approval"),
+        (ARCHITECTURE, "The panel sends a whole unpublished paper to other services."),
+        (ARCHITECTURE, "| D25 | `panel` is the list of the reviewers that the user named |"),
+        (MATRIX, "The panel of paper-writing also needs the command line of each reviewer that the reading names: `claude`, `codex` or `agy` (Gemini)."),
+        (SECURITY, "The panel sends a whole paper to the services behind the command lines of the reviewers that the reading names, from Claude, Codex and Gemini. NStack plans it only when the reading of the host names one, and the command in its invocation names the same reviewers."),
+        (SECURITY, "exits 2 when the stored reading names no reviewer."),
+        (ANALYSIS, "`panel.py run --send` sends the paper to the services behind the command lines that `--reviewer` names, of `claude`, `codex` and `agy` |"),
+        (ANALYSIS, "`panel.py run DIR --send` needs a `--reviewer` for each model that gets the paper, and takes no switch that is cut short."),
+        (ANALYSIS, "`panel.py probe` sends no paper and starts the command lines that `--reviewer` names, or all three."),
+        (WALKTHROUGH, "because it sends the whole paper to the three services that the user named"),
+    ),
+    "what a yes covers": (
+        (README, "The agent names the services when it asks you. It also has to ask whether every co-author agrees that this version goes to them"),
+        (README, 'Your yes is for one sending of one version. After a no, the agent plans again with `"panel": []` or with the reviewers that you agree to.'),
+        (README, "to ask again before any other sending"),
+        (README, "A panel on the changed draft sends a new version, so it needs a plan and an approval of its own."),
+        (LOG, "a yes is for one sending of one version."),
+        (ARCHITECTURE, "The upstream asks the authors before each sending of each version, so also before a panel on the changed draft."),
+        (ARCHITECTURE, "rules out `panel.py`, because the approval was for one sending."),
+        (ARCHITECTURE, "ask the user again before any other sending"),
+        (SECURITY, "An approval is meant for one sending of one version. NStack records it for the task, so it cannot tell a second sending from the first."),
+        (ANALYSIS, "only after a question before each sending of each version"),
+        (ANALYSIS, "asks them again before a panel on the changed draft"),
+    ),
+    "what a packet holds and what is refused": (
+        (README, "or words in the PDF that no page shows, such as a name under a white patch. Of a PDF the packet holds only the words that the pictures of its pages show, and pictures of the first 30 pages."),
+        (README, "Without PyMuPDF the script makes no packet from a PDF, and the step looks by hand."),
+        (README, "If the script is missing or makes no packet, the step sends nothing and reports that the panel is unavailable."),
+        (ARCHITECTURE, "It also reports what the file holds and the packet leaves out, such as words that no page shows."),
+        (ARCHITECTURE, "Without PyMuPDF there is no packet of a PDF, and the step looks by hand."),
+        (MATRIX, "A packet from a PDF needs PyMuPDF, also for a panel. Without it, the script makes none."),
+        (ANALYSIS, "Of a PDF it keeps the words that the pictures of the pages show and pictures of the first 30 pages. Without PyMuPDF it exits 2 for a PDF and makes no packet."),
+        (ANALYSIS, "It checks one copy of the packet again before it sends, and refuses a packet that was changed, a sign of the authors in it or in the prompt, and a folder with a review that no record calls finished."),
+    ),
+    "the record, the rounds and the statistics": (
+        (README, "If the reading names reviewers, they read the draft before that, and the record holds their status and their scores."),
+        (README, "A check that could not read the whole draft, for example because an included file is missing, says nothing about it and is not compared."),
+        (LOG, "after the panel if the reading names reviewers."),
+        (ARCHITECTURE, "It comes after a panel and takes its folder, so the record holds the status and the score of each reviewer."),
+        (ARCHITECTURE, "give `validate.py` the PDF, if it was built from the draft as it then stands."),
+        (ARCHITECTURE, "A check that did not read the whole draft, for example because it includes a file which is not there, says nothing about the draft, and nothing of it is compared."),
+        (ARCHITECTURE, "`validate.py` puts the table of the panel into the record."),
+        (ANALYSIS, "It runs a panel that the authors asked for before the first record"),
+        (ANALYSIS, "In a plan the panel is a step of its own before the record and runs once."),
+        (ANALYSIS, "`validate.py` exits 1 when a draft includes a file which is not there. It compares nothing of a check that did not read the whole draft"),
+        (ANALYSIS, "with a confidence interval only where the authors, the venue, the plan or the method ask for one. A reporter adds no adjusted value of their own"),
+    ),
+}
+
+
+class DocumentTests(WritingCase):
+    def test_the_documents_say_what_the_plans_and_the_pinned_skill_do(self):
+        for subject, rows in SAID.items():
+            for file, words in rows:
+                with self.subTest(subject=subject, file=file, words=words):
+                    self.assertIn(words, (ROOT / file).read_text(encoding="utf-8"))
+
+    def test_every_text_about_sending_a_paper_names_the_reviewers(self):
+        files = [ROOT / README, ROOT / LOG, ROOT / "TODO.md", ROOT / "skills/nstack/SKILL.md.tmpl", *(path for folder, kind in (("docs", "md"), ("examples", "md"), ("registry", "json"), ("workflows", "toml")) for path in (ROOT / folder).glob(f"*.{kind}"))]
+        sends = 0
+        for path in files:
+            # A paragraph, a list item, a row of a table or a line of a data file.
+            for block in re.split(r"\n\s*\n|\n(?=\s*(?:[-*|\"]|\w+ = ))", path.read_text(encoding="utf-8")):
+                if "--send" in block:
+                    sends += 1
+                    with self.subTest(file=path.name, block=block[:200]):
+                        self.assertIn("--reviewer", block)
+                with self.subTest(file=path.name, block=block[:200]):
+                    self.assertNotRegex(block, r'panel"?`? *(?:[:=]|is|says) *`?"?(?:yes|no)\b')
+        self.assertGreater(sends, 5)
+
+    def test_the_documents_name_the_pin_and_the_number_of_the_rules(self):
+        self.assertIn(f"| [paper-writing](https://github.com/nawta/paper-writing-skill) | `{PIN[:7]}` |", (ROOT / README).read_text(encoding="utf-8"))
+        self.assertIn(f'"commit": "{PIN[:12]}..."', (ROOT / WALKTHROUGH).read_text(encoding="utf-8"))
+        rules = (ROOT / ARCHITECTURE).read_text(encoding="utf-8")
+        self.assertIn(f"The number is {reading.RULES} since the reading names the reviewers of a panel. The plans of number {reading.RULES - 1} were made for a command that needed no names.", rules)
+        self.assertIn("Their step sends with a command that the present script refuses, so an agent would have to choose the reviewers itself, and it asked the user about three services at once, whoever the user had named.", rules)
+
+    def test_the_walkthrough_quotes_what_the_command_line_prints(self):
+        self.install("paper-writing")
+        text = (ROOT / WALKTHROUGH).read_text(encoding="utf-8")
+        review, rounds = text.split("\n## A review before submission\n")[1].split("\n## ")[0], text.split("\n## Improving a paper in rounds, with a panel\n")[1].split("\n## ")[0]
+        everybody = {"panel": ["claude", "codex", "gemini"]}
+        for section, kind, given, quoted in ((review, "paper-review", {"layout": "yes", "stage": "submit"}, ("packet",)), (rounds, "paper-improve", {"text": "edit", "stage": "draft", **everybody}, ("panel", "record"))):
+            plan = self.plan(kind, target="main.tex", **given)
+            for field, value in {**{"panel": []}, **given}.items():
+                with self.subTest(kind=kind, field=field):
+                    self.assertIn(f'`"{field}": {json.dumps(value)}`', section)
+            rows = dict(re.findall(r"^\| (\w+) \| (wstack\.[\w.-]+) \|", section, re.M))
+            steps = {step["id"]: step["owner"] for step in plan["steps"]}
+            with self.subTest(kind=kind):
+                self.assertEqual(list(rows.items()), list(steps.items()))
+                for step in plan["steps"]:
+                    if step["status"] == "skipped" and kind == "paper-review":
+                        self.assertIn(f"skipped (`{step['reason']}`)", section)
+            blocks = [" ".join(block.split()) for block in re.findall(r"```text\n(.*?)\n```", section, re.S)]
+            for name in quoted:
+                invoke = self.step(plan, name)["invoke"]
+                block, = [block for block in blocks if block.startswith(("Run python3", "/paper-writing")) and {"packet": '/panel.py" packet', "panel": "the panel mode", "record": "/validate.py"}[name] in block]
+                # The places that the walkthrough leaves out are marked with three dots, and the path before the skill folder is one of them.
+                for part in filter(None, re.split(r"\s*\.\.\.\s*", block.replace('".../.claude', '"... .claude'))):
+                    with self.subTest(kind=kind, step=name, part=part):
+                        self.assertIn(part, invoke)
+
+    def test_the_walkthrough_quotes_the_refusal_of_a_panel_in_another_type(self):
+        text = " ".join((ROOT / WALKTHROUGH).read_text(encoding="utf-8").split())
+        self.assertIn(f'"panel" is not a field of paper-revision. {reading.no_panel()}', text)
+        self.assertEqual(set(reading.PANELS), {kind for kind in reading.FIELDS if any(step["capability"] == "blind_panel" for step in self.plan(kind)["steps"])})
+
+
+if __name__ == "__main__":
+    unittest.main()

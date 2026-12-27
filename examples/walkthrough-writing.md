@@ -188,7 +188,7 @@ next_step: None
 
 ## A review before submission
 
-For "review my CHI draft before submission", the type is `paper-review`, and the reading has `"layout": "yes"`, `"compare": "no"`, `"session": "no"`, `"panel": "no"` and `"stage": "submit"`. The `side_effects` list of every step is empty, so no step edits a file or sends text to a paid model. The owners can still read the network and write their own cache. `nstack registry show wstack.paper-writing.review` lists `network_read`, `writes_cache` and `runs_bundled_script` under `permissions`.
+For "review my CHI draft before submission", the type is `paper-review`, and the reading has `"layout": "yes"`, `"compare": "no"`, `"session": "no"`, `"stage": "submit"` and `"panel": []`. The `side_effects` list of every step is empty, so no step edits a file or sends text to a paid model. The owners can still read the network and write their own cache. `nstack registry show wstack.paper-writing.review` lists `network_read`, `writes_cache` and `runs_bundled_script` under `permissions`.
 
 | Step | Owner | Status |
 | --- | --- | --- |
@@ -200,7 +200,7 @@ For "review my CHI draft before submission", the type is `paper-review`, and the
 | figures | wstack.paper-writing.figure-audit | available |
 | compare | wstack.paper-writing.compare | skipped (`The reading says compare = no`) |
 | packet | wstack.paper-writing.packet | available |
-| panel | wstack.paper-writing.panel | skipped (`The reading says panel = no`) |
+| panel | wstack.paper-writing.panel | skipped (`The reading says panel = []`) |
 | review | wstack.paper-writing.review | available |
 | peer_session | wstack.paper-writing.peer | skipped (`The reading says session = no`) |
 
@@ -217,7 +217,8 @@ The packet step is there because the stage is `submit`. It builds what the assis
 
 ```text
 Run python3 ".../.claude/skills/paper-writing/scripts/panel.py" packet <paper.pdf> --out <new folder> --venue "<venue>", or give the
-LaTeX entry file in place of the PDF, ... Run only the packet command of panel.py, which sends nothing. ...
+LaTeX entry file in place of the PDF, ... Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call or
+for a PDF without PyMuPDF. ... Run only the packet command of panel.py, which sends nothing. ...
 ```
 
 The layout step is degraded because PyMuPDF was not installed. Its `reason` says so:
@@ -275,25 +276,17 @@ papers, such as those in exemplars.md. Do not compare the writing with other pap
 
 ## Improving a paper in rounds, with a panel
 
-For "Validate my draft in main.tex and improve it. Have Claude, Codex and Gemini review it first.", the type is `paper-improve`, and the reading has `"text": "edit"`, `"layout": "no"`, `"panel": "yes"` and `"stage": "draft"`:
+For "Validate my draft in main.tex and improve it. Have Claude, Codex and Gemini review it first.", the type is `paper-improve`, and the reading has `"text": "edit"`, `"layout": "no"`, `"stage": "draft"` and `"panel": ["claude", "codex", "gemini"]`:
 
 | Step | Owner | Side effects | Gates |
 | --- | --- | --- | --- |
 | rubric | wstack.paper-writing.rubric | none | none |
 | questions | wstack.paper-writing.questions | none | none |
-| record | wstack.paper-writing.record | none | none |
 | panel | wstack.paper-writing.panel | `calls_paid_api` | `paid_api` |
+| record | wstack.paper-writing.record | none | none |
 | improve | wstack.paper-writing.improve | `edits_files` | none |
 
-The record describes the draft before anything is changed, and the rounds measure against it:
-
-```text
-Run python3 ".../.claude/skills/paper-writing/scripts/validate.py" <main.tex> --sheet <sheet of the questions step> --json <record>, ...
-The record is your own working file, so keep it where you like outside the folder of the paper. With --baseline <earlier record> it
-also prints what differs. Exit 1 means that a check could not run on the input that it got, 2 means a wrong call. ...
-```
-
-The panel waits for the user, because it sends the whole paper to three services:
+The panel comes before the record and waits for the user, because it sends the whole paper to the three services that the user named:
 
 ```text
 $ nstack step start TASK panel
@@ -306,19 +299,30 @@ Its invocation ends with the demands of the upstream:
 ```text
 /paper-writing Use the panel mode for the user's own paper, in a new folder for this panel. ... Send nothing if someone gave the user
 this paper to review. Build the packet first, and read what it prints before anything is sent. Send it only with `panel.py run DIR
---send`, and without panel.py send nothing. Add nothing to the packet, and add no text for models to the paper. Keep the folder of the
-panel outside the folder of the paper. Report a score as one model's answer, and never as a forecast. Return the result in your answer
-and change no file.
+--send --reviewer claude --reviewer codex --reviewer gemini`, to no reviewer that this command does not name, and without panel.py send
+nothing. The user's yes is for one sending of this version of the paper to these reviewers, so ask again before any other. Add nothing
+to the packet, and add no text for models to the paper. Keep the folder of the panel outside the folder of the paper. Report a score as
+one model's answer, and never as a forecast. Return the result in your answer and change no file.
+```
+
+The record then describes the draft before anything is changed, with what came of the panel, and the rounds measure against it:
+
+```text
+Run python3 ".../.claude/skills/paper-writing/scripts/validate.py" <main.tex> --sheet <sheet of the questions step> --json <record>, with
+--root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel read the paper. Leave out the
+input that you do not have, and a PDF that is older than the source. ... With --baseline <earlier record> it also prints what differs.
+Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing
+of that check is compared. Exit 2 means a wrong call. ...
 ```
 
 A type without a panel refuses the same wish:
 
 ```text
-$ nstack plan "Answer my reviewers" --type paper-revision --reading '{... "panel": "yes" ...}'
+$ nstack plan "Answer my reviewers" --type paper-revision --reading '{... "panel": ["claude"] ...}'
 nstack: This reading cannot be used:
-  "panel" is not a field of paper-revision. The panel sends the whole paper to the services behind Claude, Codex and Gemini. That is only
-  for the authors' own paper before its submission, when they asked for it, and never for a paper that someone was given to review, so
-  only paper-improve and paper-review have a step for it
+  "panel" is not a field of paper-revision. The panel sends the whole paper to the service behind each reviewer that it names. That is
+  only for the authors' own paper before its submission, when they asked for it and named the reviewers, and never for a paper that
+  someone was given to review, so only paper-improve and paper-review have a step for it
 (exit code 1)
 ```
 
