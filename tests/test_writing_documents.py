@@ -62,7 +62,7 @@ SAID = {
         (ARCHITECTURE, "Without PyMuPDF there is no packet of a PDF, and the step looks by hand."),
         (MATRIX, "A packet from a PDF needs PyMuPDF, also for a panel. Without it, the script makes none."),
         (ANALYSIS, "Of a PDF it keeps the words that the pictures of the pages show and pictures of the first 30 pages. Without PyMuPDF it exits 2 for a PDF and makes no packet."),
-        (WALKTHROUGH, "Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call or for a PDF without PyMuPDF."),
+        (WALKTHROUGH, "It takes no LaTeX source. ... Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF."),
         (ANALYSIS, "It checks one copy of the packet again before it sends, and refuses a packet that was changed, a sign of the authors in it or in the prompt, and a folder with a review that no record calls finished."),
     ),
     "the record, the rounds and the statistics": (

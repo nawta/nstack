@@ -11,7 +11,7 @@ $ nstack doctor --project-dir . --json
 "paper-writing": {
   "supported": true, "installed": true,
   "copies": [{"scope": "user", "path": ".../.claude/skills/paper-writing/SKILL.md",
-              "version": null, "commit": "baf54b9d81df...", "matches_pin": true}],
+              "version": null, "commit": "43ecc8d5e403...", "matches_pin": true}],
   "invocation": "/paper-writing", "missing_files": []
 },
 "humanizer": {
@@ -216,9 +216,10 @@ file, so keep it where you like outside the folder of the paper. Then run python
 The packet step is there because the stage is `submit`. It builds what the assistant of a reviewer would get and sends nothing:
 
 ```text
-Run python3 ".../.claude/skills/paper-writing/scripts/panel.py" packet <paper.pdf> --out <new folder> --venue "<venue>", or give the
-LaTeX entry file in place of the PDF, ... Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call or
-for a PDF without PyMuPDF. ... Run only the packet command of panel.py, which sends nothing. ...
+Run python3 ".../.claude/skills/paper-writing/scripts/panel.py" packet <paper.pdf> --out <new folder> --venue "<venue>", or give a
+Markdown or text draft that has no PDF yet in place of the PDF. It takes no LaTeX source. ... Exit 1 means a sign of the authors. Exit 2
+means that there is no packet, after a wrong call, for a LaTeX source, for a PDF with comments, highlights or drawn marks, or for a PDF
+without PyMuPDF. ... Run only the packet command of panel.py, which sends nothing. ...
 ```
 
 The layout step is degraded because PyMuPDF was not installed. Its `reason` says so:

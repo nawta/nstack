@@ -3757,7 +3757,7 @@
     "read_only": true,
     "orchestrator": false,
     "inputs": [
-      "the PDF or the LaTeX entry file that the reviewers of the venue will get",
+      "the PDF that the reviewers of the venue will get, or a Markdown or text draft that has no PDF yet",
       "venue"
     ],
     "outputs": [
@@ -3783,12 +3783,10 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode panel. panel.py run --send hands the paper to the command line of each reviewer that --reviewer names, of Claude, Codex or Gemini, in a temporary folder that holds the packet alone, so every use needs the paid_api approval. Without a reviewer it sends nothing, and it takes no switch that is cut short. Before it sends, it checks one copy of the packet again. It refuses a packet that was changed, one with a sign of the authors in it or in its prompt that was not made with --as-is, and a folder with a review that no record calls finished. The upstream allows a panel only for the authors' own paper, and has the user asked before each sending of each version. A command line that is missing is listed as unavailable, and the others still run.",
+    "notes": "Upstream mode panel. panel.py run --send hands the paper to the command line of each reviewer that --reviewer names, of Claude, Codex or Gemini, in a temporary folder that holds the packet alone, so every use needs the paid_api approval. Without a reviewer it sends nothing, and it takes no switch that is cut short. Before it sends, it checks one copy of the packet again. It refuses a packet that was changed, and one with a sign of the authors in its text, in the words of its pages or in its prompt, unless --as-is was given for that sign when the packet was made. It does not ask a reviewer again that wrote a review of this packet, or whose earlier run ended without a record, because that one may have the paper. A new packet is the way to another review. The upstream allows a panel only for the authors' own paper, and has the user asked before each sending of each version. A command line that is missing is listed as unavailable, and the others still run.",
     "needs": [
       "skills/paper-writing/references/reporting.md",
       "skills/paper-writing/scripts/panel.py",
-      "skills/paper-writing/scripts/outline.py",
-      "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/layout.py"
     ]
   },
@@ -4084,7 +4082,7 @@
     "read_only": true,
     "orchestrator": false,
     "inputs": [
-      "the PDF or the LaTeX entry file that the reviewers of the venue will get"
+      "the PDF that the reviewers of the venue will get, or a Markdown or text draft that has no PDF yet"
     ],
     "outputs": [
       "packet as the assistant of a reviewer would get it",
@@ -4097,8 +4095,8 @@
       "Each line that the script printed is judged, and nothing was sent."
     ],
     "invoke": {
-      "claude": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give the LaTeX entry file in place of the PDF, with --root <dir> if LaTeX is compiled from another folder. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call or for a PDF without PyMuPDF",
-      "codex": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give the LaTeX entry file in place of the PDF, with --root <dir> if LaTeX is compiled from another folder. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call or for a PDF without PyMuPDF",
+      "claude": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown or text draft that has no PDF yet in place of the PDF. It takes no LaTeX source. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF",
+      "codex": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown or text draft that has no PDF yet in place of the PDF. It takes no LaTeX source. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF",
       "cursor": null
     },
     "status": {
@@ -4106,10 +4104,8 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.9+ standard library, and PyMuPDF for a PDF. Without PyMuPDF it makes no packet from a PDF. The command packet writes the packet into the folder that --out names and sends nothing. Of a PDF the packet holds the words that the pictures of its pages show, and pictures of the first 30 pages. It holds no PDF. Lines with NOTE name what it leaves out. The script knows signs such as an e-mail address and a heading of acknowledgements, and no names.",
+    "notes": "Python 3.9+ standard library, and PyMuPDF for a PDF. Without PyMuPDF it makes no packet from a PDF. The command packet writes the packet into the folder that --out names and sends nothing. Of a PDF the packet holds pictures of the first 30 pages, or of as many as --pages says, and nothing else of the file. A Markdown or text draft goes in as its text. The script looks for signs of the authors in every word of the PDF, shown or hidden, and keeps these words in words.txt beside the packet, which is not sent. Lines with NOTE name what the file holds and its pictures do not. The script knows signs such as an e-mail address and a heading of acknowledgements, and no names.",
     "needs": [
-      "skills/paper-writing/scripts/outline.py",
-      "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/layout.py",
       "skills/paper-writing/references/panel.md"
     ]
