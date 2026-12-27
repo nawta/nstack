@@ -178,7 +178,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
                 status = "skipped"; reason = "Reviewer is not independent of implementation provider"
             brief += " Report-only; do not edit files."
         if spec.get("manuscript") and status != "skipped":
-            brief += EDITS_FILES.format(reading.SCOPES[raw["grant"]]) if edits else PROPOSES if proposes else REPORT_ONLY
+            brief += EDITS_FILES.format(reading.SCOPES.get(raw["capability"]) or reading.SCOPES[raw["grant"]]) if edits else PROPOSES if proposes else REPORT_ONLY
             brief += TARGET.format(facts["target"])
             for words, texts in ((LIMITS, facts["limits"]), (AROUND, facts["around"])):
                 if texts:

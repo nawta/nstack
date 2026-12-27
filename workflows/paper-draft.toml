@@ -34,7 +34,7 @@ capability = "figure_drawing"
 grant = "figures"
 requires = ["figure_design"]
 stop_before = ["commit", "open_pr", "push", "merge"]
-brief = "Draw the plots that the design step decided on. Run only the scripts that you wrote or changed for them. Leave the tables and captions as they are."
+brief = "Draw the plots that the design step decided on. Run only the scripts that you wrote or changed for them."
 when = {figures = ["design"]}
 [[steps]]
 id = "questions"

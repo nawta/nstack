@@ -88,8 +88,9 @@ COVERS_TOO = {"figure_design": ("figure_drawing",)}
 # after which a new plan allows less than a saved one. A task with another number does no work.
 RULES = 2
 # The values that let a step edit files, and what the step may then change. A step names its field as `grant` in the workflow file.
+# A capability stands in SCOPES when its step may change less than the field allows.
 EDITING = ("edit", "rebuild", "design", "revise")
-SCOPES = {"text": "the text", "polish": "the wording of the text", "figures": "the figures with their scripts, the tables and the captions", "manuscript": "the text of the manuscript"}
+SCOPES = {"text": "the text", "polish": "the wording of the text", "figures": "the figures, tables and captions", "manuscript": "the text of the manuscript", "figure_drawing": "the plots and the scripts that draw them"}
 
 # Words that can restrict the work, in English and Japanese. The list is broad on purpose: a sentence that it finds
 # for nothing costs the host one entry of `not_limits`, and nothing else depends on it. English words end at a letter

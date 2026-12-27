@@ -240,8 +240,11 @@ class ContractTests(PlanCase):
 
     def test_an_editing_step_is_told_what_its_grant_covers(self):
         steps = self.active(self.build("paper-draft", text="edit", polish="edit", figures="design", language="ja", use=["yomiyasu"]))
-        for name, scope in {"draft": "Change only the text,", "polish": "Change only the wording of the text,", **dict.fromkeys(("figure_design", "figure_drawing"), "Change only the figures with their scripts, the tables and the captions,")}.items():
+        for name, scope in {"draft": "Change only the text,", "polish": "Change only the wording of the text,", "figure_design": "Change only the figures, tables and captions,", "figure_drawing": "Change only the plots and the scripts that draw them,"}.items():
             self.assertIn(scope, steps[name]["brief"])
+        # The design leaves the drawing to the next step, which runs nothing but its own scripts.
+        self.assertIn("and do not draw it in this step", steps["figure_design"]["brief"])
+        self.assertIn("Run only the scripts that you wrote or changed for them", steps["figure_drawing"]["brief"])
         self.assertIn("Polish the passages that the request names", steps["polish"]["brief"])
         self.assertIn("Change only the text of the manuscript,", self.active(self.build("paper-revision", manuscript="revise"))["revise"]["brief"])
 
