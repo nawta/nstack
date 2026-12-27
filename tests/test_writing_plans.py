@@ -512,7 +512,7 @@ class PanelTests(PlanCase):
 
     def test_a_reading_with_a_panel_is_refused_for_a_type_without_a_reading_and_the_error_says_why(self):
         for kind in TYPES:
-            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "cannot keep to a reading. The panel sends the whole paper .* never for a paper that someone was given to review"):
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "cannot keep to a reading. The panel sends the paper .* never for a paper that someone was given to review"):
                 router.build_plan("Review the paper that I was given", None, self.found, "claude", {"type": kind, "reading": least("paper-review", panel=["claude"]), "state_root": self.state})
 
     def test_the_built_in_agent_sends_nothing_and_puts_no_review_of_its_own_in_the_place_of_a_panel(self):
@@ -523,7 +523,7 @@ class PanelTests(PlanCase):
                 with self.subTest(kind=kind, why=label):
                     # It could still find the script, for example in a damaged copy of the skill, so it waits for the same approval.
                     self.assertEqual((step["owner"], step["status"], self.sends(plan)), ("builtin.paper-check", "degraded", {"panel"}))
-                    self.assertIn("sends the whole paper to the services behind the command lines of Claude.", step["brief"])
+                    self.assertIn("sends the paper to the services behind the command lines of Claude, as pictures of its pages, or as text if the draft has no PDF.", step["brief"])
                     self.assertIn("If panel.py is missing or makes no packet, send nothing and report that the panel is unavailable.", step["brief"])
                     self.assertIn("without panel.py send nothing", step["invoke"])
                     self.assertIn("Without the script or a packet, nothing was sent, the step records that the panel is unavailable and names what is missing, and no other review stands in its place.", step["done_when"])
@@ -568,7 +568,7 @@ class PanelTests(PlanCase):
                 step = self.active(self.build(kind, panel=named))["panel"]
                 with self.subTest(kind=kind, named=named):
                     self.assertIn(f"`panel.py run DIR --send {command}`", step["invoke"])
-                    self.assertIn(f"to the services behind the command lines of {services}.", step["brief"])
+                    self.assertIn(f"to the services behind the command lines of {services}, as pictures of its pages,", step["brief"])
                     self.assertIn("Give the paper, and nothing else, to the reviewers that the invocation names.", step["brief"])
                     # A model that the user did not name is not in the step at all.
                     self.assertEqual([model for model in ("Claude", "Codex", "Gemini") if model in step["brief"]], [model for model in ("Claude", "Codex", "Gemini") if model.lower() in named])

@@ -164,7 +164,7 @@ class PanelConsentTests(SafeguardCase):
     def test_the_brief_says_what_to_ask_the_user_and_what_to_do_after_a_no(self):
         for kind in ("paper-review", "paper-improve"):
             brief = self.step(self.plan(kind, panel=["claude", "codex"]), "panel")["brief"]
-            for words in ("sends the whole paper to the services behind the command lines of Claude and Codex", "name these services", "whether every co-author agrees that this version of the paper goes to them", "an employer, a sponsor, a data agreement or the venue forbids it", "with `--supersedes` and this task, and with `panel` = `[]` or the reviewers that the user agrees to"):
+            for words in ("sends the paper to the services behind the command lines of Claude and Codex, as pictures of its pages, or as text if the draft has no PDF.", "name these services", "whether every co-author agrees that this version of the paper goes to them", "an employer, a sponsor, a data agreement or the venue forbids it", "with `--supersedes` and this task, and with `panel` = `[]` or the reviewers that the user agrees to"):
                 with self.subTest(kind=kind, words=words):
                     self.assertIn(words, brief)
             self.assertNotIn("skills.refuse", brief)

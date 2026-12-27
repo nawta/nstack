@@ -308,7 +308,7 @@ class HostProcedureTests(unittest.TestCase):
 
     def test_the_procedure_says_what_asks_for_a_panel_and_what_does_not(self):
         planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
-        for words in ("Name a reviewer in `panel` only if the user is an author of the paper, asked for reviews by other models and named this one, because that sends the whole paper to its service",
+        for words in ("Name a reviewer in `panel` only if the user is an author of the paper, asked for reviews by other models and named this one, because that sends the paper to its service",
                       "If the user asked for such reviews and named no reviewer, ask which of `claude`, `codex` and `gemini` get the paper", "Naming paper-writing does not ask for it", "a paper that someone gave the user to review is never sent"):
             with self.subTest(words=words):
                 self.assertIn(words, planning)

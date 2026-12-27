@@ -18,7 +18,7 @@ STAGE = "The work is at the stage {}."
 LIMITS = " The user set these limits: {}."
 AROUND = " Around them the user wrote: {}."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, plan the request again with `--supersedes` and this task, and put {} in `skills.refuse`."
-SENDS_PAPER = (" This step sends the whole paper to the services behind the command lines of {}. Run `nstack gate check` for this step first. "
+SENDS_PAPER = (" This step sends the paper to the services behind the command lines of {}, as pictures of its pages, or as text if the draft has no PDF. Run `nstack gate check` for this step first. "
                "When you ask the user, name these services, and ask too whether every co-author agrees that this version of the paper goes to them, and whether an employer, a sponsor, a data agreement or the venue forbids it. "
                "If the user says no, plan the request again with `--supersedes` and this task, and with `panel` = `[]` or the reviewers that the user agrees to.")
 # The effort of a reviewer that has none of its own. Codex starts without the settings of the user, and then it runs without reasoning effort, so the upstream says to give it one.

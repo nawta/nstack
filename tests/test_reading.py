@@ -123,14 +123,14 @@ class ReadingTests(unittest.TestCase):
                         reading.check(kind, "x", least(kind, panel=said))
                         continue
                     found = self.problem(kind, "x", least(kind, panel=said))
-                    self.assertIn(f'"panel" is not a field of {kind}. The panel sends the whole paper to the service behind each reviewer that it names.', found)
+                    self.assertIn(f'"panel" is not a field of {kind}. The panel sends the paper to the service behind each reviewer that it names.', found)
                     self.assertIn("when they asked for it and named the reviewers", found)
                     self.assertIn("never for a paper that someone was given to review, so only paper-improve and paper-review have a step for it", found)
 
     def test_the_form_asks_for_the_reviewers_by_name_and_takes_none_when_the_user_named_none(self):
         for kind in PANELS:
             line, = [line for line in self.problem(kind, "x", None).splitlines() if line.startswith('  "panel": ')]
-            for words in ("[] the reviewers that the user, an author of this paper, named for it, from claude, codex, gemini;", "after the user's approval a step sends the whole paper to the service behind each one",
+            for words in ("[] the reviewers that the user, an author of this paper, named for it, from claude, codex, gemini;", "after the user's approval a step sends the paper to the service behind each one",
                           "if the user asked for such reviews and named nobody, ask who", "naming a skill names no reviewer", "a paper that someone gave the user to review goes to nobody", "[] sends nothing"):
                 with self.subTest(kind=kind, words=words):
                     self.assertIn(words, line)

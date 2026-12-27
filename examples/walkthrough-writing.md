@@ -322,8 +322,8 @@ A type without a panel refuses the same wish:
 ```text
 $ nstack plan "Answer my reviewers" --type paper-revision --reading '{... "panel": ["claude"] ...}'
 nstack: This reading cannot be used:
-  "panel" is not a field of paper-revision. The panel sends the whole paper to the service behind each reviewer that it names. That is
-  only for the authors' own paper before its submission, when they asked for it and named the reviewers, and never for a paper that
+  "panel" is not a field of paper-revision. The panel sends the paper to the service behind each reviewer that it names. That is only
+  for the authors' own paper before its submission, when they asked for it and named the reviewers, and never for a paper that
   someone was given to review, so only paper-improve and paper-review have a step for it
 (exit code 1)
 ```
