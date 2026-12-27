@@ -177,6 +177,20 @@ class UpstreamPathTests(unittest.TestCase):
                          {"preflight": "ran", "outline": "ran", "questions": "ran", "layout": "left out", "panel": "left out"})
         self.assertIn("No count and no item differs.", ran("--baseline", record, record=outside / "round-1.json").stdout)
         self.assertEqual(([path.name for path in draft.parent.iterdir()], draft.read_bytes()), (["main.tex"], before))
+        # The folder of a panel goes in as the step says, and the record holds how each reviewer ended.
+        self.assertIn("with --panel <folder of the panel> if a panel read the paper", invoke)
+        (outside / "panel").mkdir()
+        (outside / "panel/panel.json").write_text(json.dumps({"reviews": [{"reviewer": "claude", "model": None, "status": "ok", "score": 6, "file": "claude/review.md"}, {"reviewer": "codex", "model": None, "status": "unavailable", "score": None, "file": None}]}))
+        self.assertEqual(ran("--panel", outside / "panel", record=outside / "with-panel.json").returncode, 0)
+        self.assertEqual(json.loads((outside / "with-panel.json").read_text())["validators"]["panel"]["counts"], {"reviewers": 2, "ok": 1, "failed": 0, "timeout": 0, "unavailable": 1})
+        # A draft that includes a file which is not there was not read whole, so nothing of it is compared.
+        self.assertIn("such as a draft that includes a file which is not there, and nothing of that check is compared", invoke)
+        draft.write_text(before.decode().replace("\\end{document}", "\\input{results}\n\\end{document}"))
+        broken = ran("--baseline", record, record=outside / "round-2.json")
+        self.assertEqual(broken.returncode, 1)
+        self.assertEqual({name: check["outcome"] for name, check in json.loads((outside / "round-2.json").read_text())["validators"].items() if name in ("preflight", "outline")}, {"preflight": "could not run", "outline": "could not run"})
+        for check in ("preflight", "outline"):
+            self.assertIn(f"{check} ran only in the earlier run, so nothing of it is compared.", broken.stdout)
 
     def test_the_pinned_script_builds_a_packet_as_the_step_says_and_leaves_the_folder_of_the_paper_alone(self):
         invoke, run = self.commands("paper-review", "packet", "panel.py")
@@ -216,6 +230,26 @@ class UpstreamPathTests(unittest.TestCase):
             with self.subTest(demands=demands):
                 self.assertIn(says, page)
                 self.assertIn(demands, invoke)
+
+    def test_a_plan_says_the_same_as_the_pinned_pages(self):
+        """What the skill says at the pin, and the words of a plan that rest on it. The plan is checked without a checkout too."""
+        checkout = os.environ.get(variable("paper-writing"))
+        found = {"providers": {"wstack": True, "builtin": True}}
+        for file, says, kind, step, words in (
+            ("references/improve.md", "If the authors asked for a panel, build and run it first, by [Panel](panel.md), so that the record holds it.", "paper-improve", "record", "if a panel read the paper, the folder of the panel step"),
+            ("references/improve.md", "with `--pdf` only for a PDF that was built from the draft as it stands", "paper-improve", "record", "give the script the PDF that was built from the draft as it stands"),
+            ("SKILL.md", "Leave out the input you do not have, and a PDF that is older than the source.", "paper-improve", "record", "Leave out the input that you do not have, and a PDF that is older than the source."),
+            ("SKILL.md", "Exit 1 means that a check could not run on what it got, such as a draft that includes a file which is not there", "paper-improve", "record", "a check could not run on the input that it got, such as a draft that includes a file which is not there"),
+            ("scripts/validate.py", "read the whole draft says nothing about it, so nothing of it is compared", "paper-improve", "record", "A check that could not run says nothing about the draft."),
+            ("references/improve.md", "| The sentences that state the main results, whether a hint marks them or not |", "paper-improve", "improve", "choose what to work on from the sentences that state the main results,"),
+            ("references/improve.md", "Build the PDF again from the changed source, or leave `--pdf` out", "paper-improve", "improve", "Give the script a PDF only if it was built from the changed text."),
+            ("references/improve.md", "A panel on the changed draft is a new sending of a new version. Ask the authors before it", "paper-improve", "improve", "One on the changed draft would be a new sending that the user has not approved, so start none here."),
+        ):
+            step = next(item for item in router.build_plan("the request", None, found, "claude", {"type": kind, "reading": least(kind, panel=["claude"])})["steps"] if item["id"] == step)
+            with self.subTest(file=file, words=words):
+                self.assertIn(words, " ".join([step["invoke"], step["brief"], *step["done_when"]]))
+                if checkout:
+                    self.assertIn(says, (Path(checkout) / "skills/paper-writing" / file).read_text())
 
     def test_the_pinned_script_of_the_questions_works_as_the_step_says(self):
         checkout = os.environ.get(variable("paper-writing"))
