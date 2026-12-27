@@ -33,7 +33,7 @@ class EngineeringPlanTests(unittest.TestCase):
     def test_the_hint_names_the_writing_types(self):
         for request, kinds in {
             "Review my manuscript and run the experiments. Do not edit any files.": {"paper-review"}, "論文の誤植を直して。ファイルは編集しないで。": {"paper-draft"}, "Fix the caption of Figure 2": {"paper-figures"},
-            "Write a rebuttal": {"paper-revision"}, "この文章を推敲して": {"prose-polish"},
+            "Write a rebuttal": {"paper-revision"}, "この文章を推敲して": {"prose-polish"}, "この論文をブラッシュアップして": {"prose-polish"}, "Brush up my paper": {"prose-polish"},
         }.items():
             with self.subTest(request=request):
                 self.assertLessEqual(kinds, set(classify(request)["writing_hint"]))

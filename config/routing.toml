@@ -56,4 +56,4 @@ paper-draft = '\b(papers?|manuscript|thesis|abstract|introduction|related work)\
 paper-review = '\b(papers?|manuscript|thesis|submission)\b|論文|原稿|修論'
 paper-figures = '\b(figures?|captions?|teaser)\b|図|キャプション|ティザー'
 paper-revision = '\b(reviewers?|rebuttal|resubmi\w+|meta-?review)\b|査読|再投稿|リバッタル'
-prose-polish = '\b(polish|proofread|copy-?edit|grammar|prose|humanizer\w*|yomiyasu)\b|推敲|校正|校閲|添削|文章|英文'
+prose-polish = '\b(polish|brush(ing)? up|proofread|copy-?edit|grammar|prose|humanizer\w*|yomiyasu)\b|推敲|ブラッシュアップ|校正|校閲|添削|文章|英文'
