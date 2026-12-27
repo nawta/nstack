@@ -146,11 +146,13 @@ NStack does not copy upstream code. It refers to upstream files by path at a pin
 | gstack | 1.109.0.0 (`5a0f2a3`) | product discovery, plan reviews, code review, QA, release |
 | pstack (cursor/plugins) | 0.15.51 (`ab87fbc`) | feature, bug-fix, refactoring, perf, hillclimb, autopilot playbooks |
 | GBrain | tested 0.60.806.0 and 0.60.809.0 | recall and approved memory writes |
-| [paper-writing](https://github.com/nawta/paper-writing-skill) | `de7e5d3` | paper drafting, figures, review, revision and paper checks (no license file, nothing copied) |
+| [paper-writing](https://github.com/nawta/paper-writing-skill) | `4e4cd82` | paper drafting, figures, review, revision and paper checks (no license file, nothing copied) |
 | [yomiyasu](https://github.com/nanaism/yomiyasu) | 3.6.1 (`c39bffb`) | Japanese prose polishing |
 | [humanizer](https://github.com/blader/humanizer) | 5.0.2 (`772ddef`) | English prose polishing |
 | [humanizer_academic](https://github.com/matsuikentaro1/humanizer_academic) | 3.2.0 (`f912c18`) | English prose polishing for papers |
 | karpathy/autoresearch | `228791f` | design reference for the research loop only (no license file, nothing copied) |
+
+The pinned commit of paper-writing is on a branch that is not merged yet. The pin moves to the merge commit when the branch lands. Until then, a clone of the default branch lacks files that some steps need, and a plan lists them as missing. Check out the pinned commit in the clone that the installer linked.
 
 `scripts/check_upstreams.sh` checks out the pinned commits and verifies that every path in the registry still exists. Run it before moving a pin.
 

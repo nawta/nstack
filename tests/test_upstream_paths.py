@@ -88,7 +88,7 @@ class UpstreamPathTests(unittest.TestCase):
         plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, "claude", {"type": "paper-revision", "reading": least("paper-revision")})
         for file, orders, ruled_out in (("SKILL.md", 'For a draft PDF run `python3 "$SKILL/scripts/layout.py"', "Do not run layout.py."),
                                         ("references/writing.md", "read the paper's field in [What award papers look like](exemplars.md) and set a word budget", "Use no measured conventions of award papers, such as those in exemplars.md."),
-                                        ("references/figures.md", "These lines summarize [What award papers look like](exemplars.md)", "Use no measured conventions of award papers"),
+                                        ("references/figures.md", "The shares, positions and lengths come from [What award papers look like](exemplars.md)", "Use no measured conventions of award papers"),
                                         ("references/review.md", "Use the paper's field in [What award papers look like](exemplars.md) to find what to inspect", "Use no measured conventions of award papers"),
                                         ("references/revision.md", "Draft a courteous response", "Write no reply to the reviewers.")):
             with self.subTest(file=file):

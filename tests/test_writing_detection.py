@@ -9,13 +9,18 @@ from nstack import install, registry
 from tests.writing_fixtures import WRITING, WritingCase, put_skill
 
 MODES = {"write", "claims", "figures", "figure-audit", "review", "revision", "concerns", "response", "response-check", "response-rewrite", "compare", "peer"}
+# The entries that work with the questions that a paper answers.
+ASKS = {"write", "claims", "review"}
 PROFILES = ("cv", "general", "hci", "ml", "nlp", "robotics", "sensing", "speech")
 # The entries that stop working without each script or reference file, from the text and code of the pinned upstreams:
 # the mode table and the commands in SKILL.md, the links between the reference files, and what each script opens.
 USED_BY = {
     "paper-writing": {
-        "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight"}, "scripts/layout.py": {"layout"}, "scripts/upstream.py": MODES,
+        # The script of the questions takes the text of a LaTeX draft from preflight.py.
+        "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight", *ASKS}, "scripts/layout.py": {"layout"}, "scripts/upstream.py": MODES,
+        "scripts/questions.py": ASKS, "scripts/outline.py": set(),
         "references/upstream.lock.json": MODES, "references/exemplars.json": {"layout"},
+        "references/questions.md": ASKS, "references/questions.json": ASKS, "references/reporting.md": {"write", "claims", "review"}, "references/polish.md": set(),
         "references/exemplars.md": {"write", "claims", "figures", "figure-audit", "review", "compare"},
         "references/writing.md": {"write", "claims", "review"}, "references/figures.md": {"figures", "figure-audit", "review"}, "references/review.md": {"review"},
         "references/revision.md": {"revision", "concerns", "response", "response-check", "response-rewrite"}, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},

@@ -2784,7 +2784,12 @@
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/writing.md",
     "needs": [
-      "skills/paper-writing/references/exemplars.md"
+      "skills/paper-writing/references/exemplars.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/preflight.py"
     ],
     "capabilities": [
       "manuscript_writing",
@@ -2845,7 +2850,12 @@
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/writing.md",
     "needs": [
-      "skills/paper-writing/references/exemplars.md"
+      "skills/paper-writing/references/exemplars.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/preflight.py"
     ],
     "capabilities": [
       "claim_evidence"
@@ -3004,7 +3014,12 @@
     "needs": [
       "skills/paper-writing/references/writing.md",
       "skills/paper-writing/references/figures.md",
-      "skills/paper-writing/references/exemplars.md"
+      "skills/paper-writing/references/exemplars.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/preflight.py"
     ],
     "capabilities": [
       "manuscript_review"
