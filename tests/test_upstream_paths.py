@@ -414,6 +414,7 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "a heading of acknowledgements, a line that starts with `author:`, or the name that the PDF gives as its author, when a page holds that name.", "packet", "The script knows signs such as an e-mail address and a heading of acknowledgements."),
             ("references/panel.md", "The one name it knows is the author field of the PDF. It reads no other name,", "packet", "Of names it knows only the one that the PDF gives as its author."),
             ("references/improve.md", "main.tex --pdf paper.pdf --venue CHI --sheet sheet.json --panel DIR --json round-0.json", "record", "folder of a panel that read the paper"),
+            ("references/panel.md", "puts each reviewer's status and score into the record of a round.", "record", "the layout comparison and a look at a panel, each when it has its input."),
             ("scripts/validate.py", "Its rows come from the\nrecord of the run and from the reviews themselves, and not from the table that panel.py wrote.", "record",
              "It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel."),
             ("scripts/validate.py", 'note = "of the PDF that --pdf names" if made_from == panel.mark_of(args.pdf.read_bytes()) else "of another file than the one that --pdf names"', "record", "With --pdf it also says whether the panel read that very file."),
