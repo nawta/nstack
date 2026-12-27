@@ -186,7 +186,7 @@ def create(plan, request, root=None):
 
 
 def _family(task_id, tasks):
-    """A task and the children that work for it. They are replaced together."""
+    """A task and the children that work for it, which have none of their own. They are replaced together."""
     return [task_id, *(name for name, item in tasks.items() if item["parent_task"] == task_id)]
 
 
@@ -234,6 +234,36 @@ def refusal(item, tasks, during=("active",)):
         return policy.stopped(item)
     parent = tasks.get(item["parent_task"])
     return (refusal(parent, tasks) or _not_ready(parent, item["parent_step"])) if parent else None
+
+
+def _edits(item, step):
+    return "edits_files" in _step(item, step).get("side_effects", [])
+
+
+def _running_edits(item):
+    return [step for step, status in item["step_status"].items() if status == "running" and _edits(item, step)]
+
+
+def _in_attempt(item, step):
+    """Whether this step waited for the user's yes and its attempt runs."""
+    return item["step_status"][step] == "running" and policy.needs_yes(_step(item, step))
+
+
+def _covers(parent, step, child):
+    """Whether this child works within the attempt of this parent step, so that one yes covers what either of them changes."""
+    return (child["parent_task"], child["parent_step"]) == (parent["task_id"], step) and _in_attempt(parent, step)
+
+
+def _end_yes_around(item, step, tasks, root):
+    """End the user's yes in the parent of a task, in its children and in the other children of its parent, because this running step may change their text.
+
+    This is written before the state of the task is, so that after a crash in between the user is asked again.
+    """
+    for name in _family(item["parent_task"] or item["task_id"], tasks):
+        other, data = tasks[name], {"by_task": item["task_id"], "by_step": step}
+        same_attempt = _covers(other, item["parent_step"], item) or _covers(item, step, other)
+        if name != item["task_id"] and other["status"] != "closed" and set(policy.USER_ONLY) & set(other["approvals"]) and not same_attempt:
+            mutate(name, lambda s: policy.end_yes(s, data), "approval_ended", data=data, root=root)
 
 
 def permit(item, root=None, during=("active",), writes=None):
@@ -402,15 +432,18 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         if (action, current) != ("fail", "running"): permit(state, root)
         allowed = {"start": ("pending", "failed"), "done": ("running",), "fail": ("running",), "skip": ("pending", "failed")}
         if current not in allowed[action]: raise ValueError(f"Cannot {action} step {step} from {current}")
-        selected = _step(state, step)
+        selected, edits = _step(state, step), _edits(state, step)
         if action == "start" and selected.get("capability") == policy.PANEL and not (state.get("reading") or {}).get("panel"):
             raise policy.PolicyConflict(f"Step {step} would send the paper to other models, and the reading of the task does not ask for it. Plan the request again with --supersedes {task_id}")
         if action in ("start", "done"): policy.require_user(state, selected)
         if action == "start":
-            if "edits_files" in selected.get("side_effects", []) and not _may_edit(state, step):
+            if edits and not _may_edit(state, step):
                 raise policy.PolicyConflict(f"Step {step} would edit files, and the reading of the task does not allow it. Plan the request again with --supersedes {task_id}")
             unmet = _unmet(state, step)
             if unmet and not force: raise StepDependencyError(f"Step {step} requires completed steps: {', '.join(unmet)}; or use --force --note")
+            parent, above = tasks.get(state["parent_task"]), state["parent_step"]
+            if edits and parent and policy.needs_yes(_step(parent, above)) and not _in_attempt(parent, above):
+                raise StepDependencyError(f"Step {above} of the parent task {parent['task_id']} waits with the user's yes for one attempt on the text as it stands. Its child can change files only within that attempt. Run nstack step start {parent['task_id']} {above} first")
         if action == "done":
             needed = set(selected.get("evidence", registry.capabilities().get(selected.get("capability"), {}).get("evidence", [])))
             history = events(task_id, root)
@@ -429,8 +462,9 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         state["step_status"][step]=value
         state["current_phase"]=step
         # A yes is for one attempt on the text as it stands. It ends with an attempt that failed, and when another step starts that may change the text.
-        ends_yes = action == "fail" if policy.needs_yes(selected) else action == "start" and "edits_files" in selected.get("side_effects", [])
+        ends_yes = action == "fail" if policy.needs_yes(selected) else action == "start" and edits
         if ends_yes: policy.end_yes(state, data)
+        if action == "start" and edits: _end_yes_around(state, step, tasks, root)
         if action=="fail":
             state["known_failures"].append({"step":step,"note":note,"at":now()})
             if "failures_since_reopen" not in state:
@@ -448,6 +482,7 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
                 state["status"]="blocked"
                 state["block_reason"]={"kind":"failures","step":step}
     with tasks_lock(root):
+        tasks=every(root)
         result=mutate(task_id,change,"unverified_done" if action == "done" and unverified else "step_"+action,step,data,root)
     if action=="fail" and result.get("block_reason")=={"kind":"failures","step":step}: checkpoint(task_id,"second failure",root)
     return result
@@ -524,6 +559,8 @@ def reopen(task_id, reason, root=None):
         if s["status"] not in ("blocked", "closed"): raise ValueError("Task is already active")
         if s["parent_task"]: policy.check_lineage(tasks[s["parent_task"]], s["parent_step"], [x for x in tasks.values() if x["task_id"] != task_id and x["status"] in ("active", "blocked")])
         if others := rivals(s, tasks): raise policy.PolicyConflict(f"Task {others[0]} for the same request can still run. Close it first, or plan the request again with --supersedes {others[0]}")
+        # A task that was closed in the middle of an edit goes on with it from here, without another start.
+        if edits := _running_edits(s): _end_yes_around(s, edits[0], tasks, root)
         s["status"] = "active"
         s["block_reason"] = None
         s["failures_since_reopen"] = {}

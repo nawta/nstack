@@ -842,5 +842,170 @@ class ChildTests(RuleCase):
         self.assertIn("already has an active or blocked child", error)
 
 
+class FamilyYesTests(RuleCase):
+    """The user's yes to a step that hands a text to another model, when the parent or a child of the task may change the text."""
+
+    PAID = {"language": "en", "use": ["humanizer_academic"]}
+
+    def yes(self, task):
+        return self.cli("approve", task, "paid_api", "--by", "user", "--note", "the text as it stands")
+
+    def holds(self, task):
+        return "paid_api" in state.get(task)["approvals"]
+
+    def files(self, task):
+        return {path.name: path.read_bytes() for path in state.task_dir(task).iterdir() if path.is_file()}
+
+    def over(self, task, *steps):
+        for step in steps:
+            self.assertEqual(self.cli("step", "skip", task, step), (0, ""))
+
+    def drafting(self):
+        """A parent with a yes for its polish, and a child that can start to edit for the draft step before it."""
+        parent = self.task("paper-draft", text="edit", polish="edit", **self.PAID)
+        self.over(parent, "rubric", "claims")
+        self.assertEqual(self.yes(parent), (0, ""))
+        child = self.child(parent, "draft", "paper-draft", text="edit", language="en")[1]
+        self.over(child, "rubric", "claims")
+        return parent, child
+
+    def polishing(self):
+        """A parent whose polish has its yes, and a child that polishes for this step with another skill."""
+        parent = self.task(text="edit", document="paper", **self.PAID)
+        self.over(parent, "rubric")
+        self.assertEqual(self.yes(parent), (0, ""))
+        child = self.child(parent, "polish", text="edit", document="paper", language="en")[1]
+        self.over(child, "rubric")
+        return parent, child
+
+    def test_a_child_that_starts_to_edit_ends_the_yes_of_its_parent(self):
+        parent = self.task("paper-draft", text="edit", polish="edit", **self.PAID)
+        self.over(parent, "rubric", "claims")
+        self.assertEqual(self.yes(parent), (0, ""))
+        child = self.child(parent, "draft", "paper-draft", text="edit", language="en")[1]
+        for step in ("rubric", "claims"):
+            # A step that only reads leaves the text as the user knew it.
+            self.assertEqual(self.cli("step", "start", child, step), (0, ""))
+            self.assertEqual(self.cli("step", "done", child, step, "--unverified", "--note", "test"), (0, ""))
+        self.assertTrue(self.holds(parent))
+        self.assertEqual(self.cli("step", "start", child, "draft"), (0, ""))
+        event = state.events(parent)[-1]
+        self.assertEqual((event["type"], event["data"]["by_task"], event["data"]["by_step"]), ("approval_ended", child, "draft"))
+        self.assertEqual({key: event["data"]["ended_approvals"]["paid_api"][key] for key in ("by", "note")}, {"by": "user", "note": "the text as it stands"})
+        self.assertEqual(self.child(child, "draft", "paper-draft", text="edit", language="en")[0], 2)  # There is no child of a child.
+        self.assertEqual(self.cli("step", "done", child, "draft", "--no-changes", "--note", "test"), (0, ""))
+        self.assertEqual(self.cli("close", child, "--reason", "done"), (0, ""))
+        self.over(parent, "draft", "questions")
+        for command in (("step", "start", parent, "polish"), ("step", "start", parent, "polish", "--force", "--note", "x"), ("gate", "check", parent, "polish")):
+            with self.subTest(command=command):
+                self.assertEqual(self.cli(*command)[0], 3)
+        self.assertEqual([self.yes(parent), self.cli("gate", "check", parent, "polish"), self.cli("step", "start", parent, "polish")], [(0, "")] * 3)
+
+    def test_a_parent_or_another_child_that_starts_to_edit_ends_the_yes_of_a_child(self):
+        parent = self.task("paper-draft", text="edit", polish="edit", figures="design", **self.PAID)
+        self.over(parent, "rubric", "claims")
+        child = self.child(parent, "draft", "paper-draft", text="edit", polish="propose", **self.PAID)[1]
+        self.over(child, "rubric", "claims", "draft", "questions")
+        polish = ("step", "start", child, "polish")
+        self.assertEqual(self.yes(child), (0, ""))
+        self.assertEqual(self.cli("step", "start", parent, "draft"), (0, ""))
+        self.assertEqual((self.cli(*polish)[0], state.events(child)[-1]["data"]["by_task"]), (3, parent))
+        # The parent runs its step, and the child works for it.
+        self.assertEqual(self.yes(child), (0, ""))
+        self.assertEqual(self.cli("step", "start", parent, "figure_design", "--force", "--note", "x"), (0, ""))
+        other = self.child(parent, "figure_design", "paper-figures", figures="design")[1]
+        self.over(other, "rubric")
+        self.assertEqual(self.yes(child), (0, ""))
+        self.assertEqual(self.cli("step", "start", other, "design"), (0, ""))
+        self.assertEqual((self.cli(*polish)[0], state.events(child)[-1]["data"]["by_task"]), (3, other))
+        self.assertEqual([self.yes(child), self.cli(*polish)], [(0, "")] * 2)
+
+    def test_a_parent_and_its_child_keep_a_yes_each_in_one_attempt(self):
+        parent = self.task(text="edit", document="paper", **self.PAID)
+        self.over(parent, "rubric")
+        self.assertEqual(self.yes(parent), (0, ""))
+        child = self.child(parent, "polish", text="edit", document="paper", **self.PAID)[1]
+        self.over(child, "rubric")
+        self.assertEqual(self.yes(child), (0, ""))
+        for task in (parent, child):
+            self.assertEqual(self.cli("step", "start", task, "polish"), (0, ""))
+        for task in (child, parent):
+            self.assertEqual(self.cli("step", "done", task, "polish", "--no-changes", "--note", "test"), (0, ""))
+        # Under a step that needs no yes, nothing covers what the parent changes.
+        parent = self.task("paper-improve", text="edit", use=["humanizer_academic"])
+        self.over(parent, "rubric", "questions", "record")
+        child = self.child(parent, "improve", text="edit", document="paper", **self.PAID)[1]
+        self.over(child, "rubric")
+        self.assertEqual(self.yes(child), (0, ""))
+        self.assertEqual(self.cli("step", "start", parent, "improve"), (0, ""))
+        self.assertEqual(self.cli("step", "start", child, "polish")[0], 3)
+
+    def test_a_start_that_is_refused_leaves_the_parent_as_it_was(self):
+        parent = self.task("paper-draft", text="edit", polish="edit", **self.PAID)
+        self.over(parent, "rubric", "claims")
+        self.assertEqual(self.yes(parent), (0, ""))
+        child = self.child(parent, "draft", "paper-draft", text="edit", language="en")[1]
+        before = self.files(parent)
+        for label, prepare, code in (("too early", lambda: None, 2), ("not allowed by its reading", lambda: self.over(child, "rubric", "claims") or state.mutate(child, lambda s: s["reading"].update(text="propose")), 2), ("closed", lambda: state.close(child, "x"), 1)):
+            prepare()
+            with self.subTest(case=label):
+                self.assertEqual(self.cli("step", "start", child, "draft")[0], code)
+                self.assertEqual(self.files(parent), before)
+
+    def test_after_a_crash_between_the_two_writes_the_user_is_asked_again(self):
+        write = state._write
+        for broken, holds in (("child", False), ("parent", True)):
+            parent, child = self.drafting()
+
+            def fail(directory, value):
+                if value["task_id"] == {"child": child, "parent": parent}[broken]:
+                    raise OSError("disk full")
+                write(directory, value)
+
+            with self.subTest(broken=broken):
+                with patch.object(state, "_write", fail):
+                    self.assertEqual(self.cli("step", "start", child, "draft")[0], 1)
+                self.assertEqual((state.get(child)["step_status"]["draft"], self.holds(parent)), ("pending", holds))
+                self.assertEqual(self.cli("step", "start", child, "draft"), (0, ""))
+                self.assertFalse(self.holds(parent))
+                self.assertEqual(sum("ended_approvals" in event["data"] for event in state.events(parent)), 1)
+
+    def test_a_child_changes_files_for_a_step_with_a_yes_only_within_its_attempt(self):
+        parent, child = self.polishing()
+        before = self.files(parent)
+        for options in ((), ("--force", "--note", "x")):
+            code, error = self.cli("step", "start", child, "polish", *options)
+            self.assertEqual(code, 2)
+            self.assertIn(f"Run nstack step start {parent} polish first", error)
+        self.assertEqual(self.files(parent), before)
+        self.assertEqual(self.cli("step", "start", parent, "polish"), (0, ""))
+        # One yes covers the attempt, with what the child changes in it.
+        self.assertEqual(self.cli("step", "start", child, "polish"), (0, ""))
+        self.assertTrue(self.holds(parent))
+        self.assertEqual(self.cli("step", "done", child, "polish", "--no-changes", "--note", "test"), (0, ""))
+        self.assertEqual(self.cli("step", "done", parent, "polish", "--no-changes", "--note", "test"), (0, ""))
+
+    def test_a_child_that_edits_for_another_step_ends_the_yes_of_an_attempt_that_runs(self):
+        parent, child = self.drafting()
+        self.assertEqual(self.cli("step", "start", parent, "polish", "--force", "--note", "x"), (0, ""))
+        self.assertEqual(self.cli("step", "start", child, "draft"), (0, ""))
+        done = ("step", "done", parent, "polish", "--no-changes", "--note", "test")
+        self.assertEqual(self.cli(*done)[0], 3)
+        self.assertEqual(self.cli("step", "done", child, "draft", "--no-changes", "--note", "test"), (0, ""))
+        self.assertEqual([self.yes(parent), self.cli(*done)], [(0, "")] * 2)
+
+    def test_a_child_that_is_reopened_in_the_middle_of_an_edit_ends_a_yes_from_before(self):
+        for edits in (False, True):
+            parent, child = self.drafting()
+            if edits:
+                self.assertEqual(self.cli("step", "start", child, "draft"), (0, ""))
+            self.assertEqual(self.cli("close", child, "--reason", "later"), (0, ""))
+            self.assertEqual(self.yes(parent), (0, ""))
+            for command, holds in ((("resume", child), True), (("reopen", child, "--reason", "go on"), not edits), (("resume", child), not edits)):
+                with self.subTest(edits=edits, command=command[0]):
+                    self.assertEqual(self.cli(*command), (0, ""))
+                    self.assertEqual(self.holds(parent), holds)
+
+
 if __name__ == "__main__":
     unittest.main()
