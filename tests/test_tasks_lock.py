@@ -354,6 +354,23 @@ class InputTests(LockCase):
         self.assertEqual(answer.result(20), (0, ""))
         self.assertEqual([json.loads(line)["freeze_generation"] for line in journal.read_text().splitlines()], [2])
 
+    def test_a_result_is_not_recorded_when_a_frozen_file_changes_while_git_runs(self):
+        for command in (("research", "trial"), ("research", "confirm")):
+            task, git = self.ready(command), parallel.git
+
+            def slow(*args, **options):
+                (self.folder(task) / "eval.py").write_text("SCORE = 2\n")
+                return git(*args, **options)
+
+            with self.subTest(command=command):
+                with patch.object(parallel, "git", slow):
+                    code, error = self.call(command, WORKS[command], task)
+                self.assertEqual(code, 5)
+                self.assertIn("Frozen files changed", error)
+                self.assertEqual(((self.folder(task) / "trials.jsonl").exists(), state.get(task)["experiment_results"]), (False, []))
+                (self.folder(task) / "eval.py").write_text("SCORE = 1\n")
+                self.assertEqual(self.call(command, WORKS[command], task), (0, ""))
+
 
 if __name__ == "__main__":
     import unittest

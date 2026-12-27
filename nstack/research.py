@@ -191,11 +191,13 @@ def trial(task, hypothesis, phase, split, metric, seed=None, status="keep", comm
     if phase not in ("exploratory", "confirmatory"): raise ResearchError("Invalid phase")
     if status not in ("keep", "discard", "crash"): raise ResearchError("Invalid status")
     with state.working(task, writes=state.EXPERIMENT), state.locked(task) as task_folder:
+        # Git takes a while, and an editor does not ask for the lock. So Git comes first, and nothing slow comes between the hashes and the record.
+        commit = commit or _git("rev-parse", "HEAD")
         generation = verify_frozen(task)["generation"]
         _, data = spec(task)
         if hypothesis not in data["hypotheses"]: raise ResearchError(f"Unknown hypothesis: {hypothesis}")
         record = {"timestamp": state.now(), "hypothesis": hypothesis, "phase": phase, "split": split,
-                  "metric": float(metric), "seed": seed, "status": status, "commit": commit or _git("rev-parse", "HEAD"),
+                  "metric": float(metric), "seed": seed, "status": status, "commit": commit,
                   "note": note, "freeze_generation": generation}
         count = sum(x["split"] == "dev" for x in _append_locked(task_folder, directory(task), record))
     limit = data["budget"]["max_trials"]
@@ -209,6 +211,7 @@ def confirm(task, metric, seeds=None):
 
 
 def _confirm_locked(task, task_folder, metric, seeds):
+    commit = _git("rev-parse", "HEAD")  # Before the hashes, as in a trial.
     frozen = verify_frozen(task)
     item = json.loads((task_folder / "state.json").read_text())
     approval = item["approvals"].get("final_test_set")
@@ -227,7 +230,7 @@ def _confirm_locked(task, task_folder, metric, seeds):
     if any(x.get("split") == "test" and x.get("freeze_generation") == frozen["generation"]
            for x in item["experiment_results"]): raise ResearchError("Test result already recorded for this freeze")
     record = {"timestamp": state.now(), "hypothesis": None, "phase": "confirmatory", "split": "test",
-              "metric": float(metric), "seeds": seeds or [], "status": "keep", "commit": _git("rev-parse", "HEAD"),
+              "metric": float(metric), "seeds": seeds or [], "status": "keep", "commit": commit,
               "freeze_generation": frozen["generation"]}
     _append_locked(task_folder, folder, record)
     return record
