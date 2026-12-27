@@ -4,6 +4,7 @@ scripts/check_upstreams.sh uses `--list` for the upstream names and `--variable 
 `--record` writes the files of each writing skill in those checkouts to tests/fixtures/upstream_files.json.
 """
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -186,17 +187,25 @@ class UpstreamPathTests(unittest.TestCase):
         self.assertEqual(([path.name for path in draft.parent.iterdir()], draft.read_bytes()), (["main.tex"], before))
         # The folder of a panel goes in as the step says, and the record holds how each reviewer ended.
         self.assertIn("with --panel <folder of the panel> if a panel read the paper", invoke)
-        (outside / "panel").mkdir()
-        (outside / "panel/panel.json").write_text(json.dumps({"reviews": [{"reviewer": "claude", "model": None, "effort": None, "status": "ok", "score": 6, "words": 400, "file": "claude/review.md"},
-                                                                          {"reviewer": "codex", "model": None, "effort": "high", "status": "unavailable", "score": None, "words": 0, "file": None}]}))
-        # A table beside no run of a panel, or beside a probe, is none of reviews.
+        panel, paper = outside / "panel", outside / "main.pdf"
+        (panel / "claude").mkdir(parents=True)
+        (panel / "claude/review.md").write_text("A clear paper.\nScore: 6/10, confidence: 4/5\n")
+        paper.write_bytes(b"%PDF-1.7\nthe paper")
+        (panel / "packet.json").write_text(json.dumps({"source_mark": hashlib.sha256(paper.read_bytes()).hexdigest()}))
+        # The table beside the reviews is an old one, and nothing reads it. The answers of a probe, or no run at all, are no panel.
+        (panel / "panel.json").write_text(json.dumps({"reviews": [{"reviewer": "gemini", "model": None, "effort": None, "status": "ok", "score": 9, "confidence": 5, "words": 400, "file": "gemini/review.md"}]}))
         for kind in (None, "probe", "panel"):
             if kind:
-                (outside / "panel/run.json").write_text(json.dumps({"kind": kind}))
-            code, table = ran("--panel", outside / "panel", record=outside / "maybe.json").returncode, json.loads((outside / "maybe.json").read_text())["validators"]["panel"]["outcome"]
-            self.assertEqual((code, table), (0, "ran") if kind == "panel" else (1, "could not run"))
-        self.assertEqual(ran("--panel", outside / "panel", record=outside / "with-panel.json").returncode, 0)
-        self.assertEqual(json.loads((outside / "with-panel.json").read_text())["validators"]["panel"]["counts"], {"reviewers": 2, "ok": 1, "failed": 0, "timeout": 0, "unavailable": 1})
+                (panel / "run.json").write_text(json.dumps({"kind": kind, "outcome": {"claude": "ok", "codex": "unavailable"}, "models": {}, "efforts": {"codex": "high"}}))
+            code, seen = ran("--panel", panel, record=outside / "with-panel.json").returncode, json.loads((outside / "with-panel.json").read_text())["validators"]["panel"]
+            self.assertEqual((code, seen["outcome"]), (0, "ran") if kind == "panel" else (1, "could not run"))
+        self.assertEqual({item["place"]: (item["kind"], item["value"]) for item in seen["items"]}, {"claude score": ("ok", 6), "codex (effort high) score": ("unavailable", "none")})
+        # Another PDF than the one that the panel read is named as that.
+        for read, note in ((True, "of the PDF that --pdf names"), (False, "of another file than the one that --pdf names")):
+            if not read:
+                paper.write_bytes(b"%PDF-1.7\na later version")
+            ran("--panel", panel, "--pdf", paper, record=outside / "with-panel.json")
+            self.assertEqual(json.loads((outside / "with-panel.json").read_text())["validators"]["panel"]["note"], note)
         # A draft that includes a file which is not there was not read whole, so nothing of it is compared.
         self.assertIn("such as a draft that includes a file which is not there, and nothing of that check is compared", invoke)
         draft.write_text(before.decode().replace("\\end{document}", "\\input{results}\n\\end{document}"))
@@ -230,7 +239,7 @@ class UpstreamPathTests(unittest.TestCase):
         self.assertIn("It takes no LaTeX source.", invoke)
         refused = pack(source, "packet-3")
         self.assertEqual((refused.returncode, (outside / "packet-3").exists()), (2, False))
-        self.assertIn("Compile it and give the PDF", refused.stderr)
+        self.assertIn("Compile a LaTeX source and give the PDF", refused.stderr)
         self.assertEqual((sorted(path.name for path in draft.parent.iterdir()), (source.read_bytes(), draft.read_bytes())), (["draft.md", "main.tex"], before))
         draft.write_text("Write to jane@example.org.\n")
         named = pack(draft, "packet-4")
@@ -312,27 +321,26 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/improve.md", "| The sentences that state the main results, whether a hint marks them or not |", "paper-improve", "improve", "choose what to work on from the sentences that state the main results,"),
             ("references/improve.md", "Build the PDF again from the changed source, or leave `--pdf` out", "paper-improve", "improve", "Give the script a PDF only if it was built from the changed text."),
             ("references/improve.md", "A panel on the changed draft is a new sending of a new version. Ask the authors before it", "paper-improve", "improve", "One on the changed draft would be a new sending that the user has not approved, so start none here."),
-            ("references/panel.md", "| `NOTE` | What the file holds and its pictures do not: the author of the file, attached files, pages beyond the ones in the packet, and words that a program reads and no page shows |", "paper-review", "packet", "A line with NOTE names what that file holds and the packet leaves out, such as words that no page shows, so report it too."),
+            ("references/panel.md", "| `NOTE` | What the file holds and its pictures do not: the author field of the file, attached files, pages beyond the ones in the packet, and words that a program reads and the pages seem not to show |", "paper-review", "packet", "A line with NOTE names what that file holds and the packet leaves out, such as words that no page shows, so report it too."),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "packet", "or for a PDF without PyMuPDF."),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "packet", "Without a packet, addresses, acknowledgements, links to code and the metadata and comments of the PDF were looked up by hand"),
             ("references/panel.md", "A LaTeX source makes no packet.", "paper-review", "packet", "1 means a sign, 2 means that there is no packet, after a wrong call, for a LaTeX source, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "packet", "Take the PDF that the reviewers of the venue will get. A LaTeX source makes no packet. If the paper has no PDF of the source as it stands, build one outside the folder of the paper"),
             ("SKILL.md", "If building is appropriate, inspect the project's build procedure first. Do not enable shell escape", "paper-review", "packet", "as the project builds it and without shell escape."),
             ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "packet", "A PDF with comments, highlights or drawn marks makes no packet either."),
-            ("references/panel.md", "Take them out, or print the PDF to a new PDF.", "paper-review", "packet", "build the packet from a copy without them, also outside that folder."),
             ("references/submit.md", "注釈や書き込みが残っているPDFでは、作成者名を示して止まる", "paper-review", "packet", "Report them with the names that the script gives"),
-            ("references/panel.md", "`packet` reads every word of the PDF, shown or hidden, to look for signs of the authors.", "paper-review", "packet", "report what in the paper could give the authors away."),
+            ("references/panel.md", "`packet` reads every word that a program finds on the pages of the PDF, shown or hidden, to look for signs of the authors.", "paper-review", "packet", "report what in the paper could give the authors away."),
             ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-review", "panel", "from the PDF of the paper as it stands, or from a Markdown or text draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "panel", "A LaTeX source makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
             ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, use a copy without them, also outside that folder."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-review", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
-            ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. It may have the paper", "paper-review", "panel", "If a run is killed, report that its reviewers may have the paper."),
+            ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for.", "paper-review", "panel", "If a run is killed, report that its reviewers may have the paper."),
             ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-review", "panel", "The script asks none of them again on the same packet, and a new packet is a new sending."),
             ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-improve", "panel", "from the PDF of the paper as it stands, or from a Markdown or text draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-improve", "panel", "A LaTeX source makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
             ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-improve", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, use a copy without them, also outside that folder."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-improve", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
-            ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. It may have the paper", "paper-improve", "panel", "If a run is killed, report that its reviewers may have the paper."),
+            ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for.", "paper-improve", "panel", "If a run is killed, report that its reviewers may have the paper."),
             ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-improve", "panel", "The script asks none of them again on the same packet, and a new packet is a new sending."),
             ("references/panel.md", "Look at the page first.", "paper-review", "panel", "it rests on a misreading, with what caused it (a misread picture, a fact that the packet lacked or a named sentence),"),
             ("references/panel.md", "It may have the paper and may still be at work", "paper-review", "panel", "One whose run was killed may have the paper, and the report says so."),
@@ -359,7 +367,7 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "`--send` without a reviewer sends nothing, and every switch has to be written out in full.", "panel", "Without a reviewer it sends nothing, and it takes no switch that is cut short."),
             ("references/panel.md", "`run` takes one copy of the packet, compares it with the marks of `packet`, and looks again for signs of the authors in it, in the words of its pages and in the prompt.", "panel",
              "it checks one copy of the packet again. It refuses a packet that was changed, and one with a sign of the authors in its text, in the words of its pages or in its prompt,"),
-            ("references/panel.md", "It lets through the signs that `packet` listed, and no sign that turns up later", "panel", "unless --as-is was given for that sign when the packet was made."),
+            ("references/panel.md", "It lets through the lines that `packet` printed, and no sign that turns up later", "panel", "unless --as-is was given for that sign when the packet was made."),
             ("references/panel.md", "One that wrote a review reads a packet once, so another review needs a new packet.", "panel", "It does not ask a reviewer again that wrote a review of this packet,"),
             ("references/panel.md", "It may have the paper and may still be at work, so `run` does not ask it again, and a new packet is the way to a new review.", "panel",
              "or whose earlier run ended without a record, because that one may have the paper. A new packet is the way to another review."),
@@ -368,15 +376,17 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "Its shell and every tool that opens a file, so the pictures of the pages are attached to its prompt", "panel", "Codex gets no shell and no tool that opens a file, so the pictures of the pages are attached to its prompt."),
             ("references/panel.md", "Ask before each sending, and name the services.", "panel", "has the user asked before each sending of each version"),
             ("references/panel.md", "Of a PDF the packet holds pictures of the first 30 pages, and `--pages` changes that number. Nothing else of the file goes in", "packet", "Of a PDF the packet holds pictures of the first 30 pages, or of as many as --pages says, and nothing else of the file."),
-            ("references/panel.md", "A Markdown file goes in as its text without its comments, and any other text as it is, for a draft that has no PDF yet.", "packet", "or a Markdown or text draft that has no PDF yet; "),
-            ("references/panel.md", "A Markdown file goes in as its text", "packet", "A Markdown or text draft goes in as its text."),
+            ("references/panel.md", "A Markdown file (`.md`) goes in as its text without its comments, and a text file (`.txt`) as it is, for a draft that has no PDF yet.", "packet", "or a Markdown or text draft that has no PDF yet; "),
+            ("references/panel.md", "A Markdown file (`.md`) goes in as its text", "packet", "A Markdown or text draft goes in as its text."),
             ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "panel", "the PDF that the reviewers of the venue will get, or a Markdown or text draft that has no PDF yet"),
             ("references/panel.md", "The words stay in `DIR/words.txt`, are not sent, and are looked through again before a sending.", "packet", "The script looks for signs of the authors in every word of the PDF, shown or hidden, and keeps these words in words.txt beside the packet, which is not sent."),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "packet", "Without PyMuPDF it makes no packet from a PDF."),
             ("references/panel.md", "| `NOTE` | What the file holds and its pictures do not:", "packet", "Lines with NOTE name what the file holds and its pictures do not."),
             ("references/panel.md", "The check knows signs and no names, so look at the first page yourself.", "packet", "The script knows signs such as an e-mail address and a heading of acknowledgements, and no names."),
             ("references/improve.md", "main.tex --pdf paper.pdf --venue CHI --sheet sheet.json --panel DIR --json round-0.json", "record", "folder of a panel that read the paper"),
-            ("scripts/validate.py", "holds no run of a panel, so its table is none of reviews", "record", "The table counts only beside the record of its run, so the answers of a probe count as no panel."),
+            ("scripts/validate.py", "Its rows come from the\nrecord of the run and from the reviews themselves, and not from the table that panel.py wrote.", "record",
+             "It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel."),
+            ("scripts/validate.py", 'note = "of the PDF that --pdf names" if made_from == panel.mark_of(args.pdf.read_bytes()) else "of another file than the one that --pdf names"', "record", "With --pdf it also says whether the panel read that very file."),
             ("references/panel.md", "`packet` sends nothing. `run --send` sends the paper", "upstream", "panel.py run --send, with a --reviewer for each model, is the one command that sends a paper to other models."),
         ):
             with self.subTest(entry=entry, words=words):

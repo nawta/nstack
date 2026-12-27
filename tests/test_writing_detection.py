@@ -23,7 +23,7 @@ USED_BY = {
     "paper-writing": {
         # questions.py and outline.py take the text of a LaTeX draft from preflight.py.
         "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight", *ASKS, *MEASURES}, "scripts/layout.py": {"layout", *MEASURES, *PACKS}, "scripts/upstream.py": MODES,
-        "scripts/questions.py": {*ASKS, *MEASURES}, "scripts/outline.py": MEASURES, "scripts/validate.py": MEASURES, "scripts/panel.py": PACKS,
+        "scripts/questions.py": {*ASKS, *MEASURES}, "scripts/outline.py": MEASURES, "scripts/validate.py": MEASURES, "scripts/panel.py": {*PACKS, *MEASURES},
         # rubric.py prints the checklist of the stage, and the text that every mode reads first names the statistics policy.
         **{f"references/{stage}.md": MODES | {"rubric"} for stage in ("plan", "draft", "submit")}, "references/statistics.md": MODES,
         "references/improve.md": {"improve"}, "references/panel.md": {"improve", *PACKS},

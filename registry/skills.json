@@ -2861,6 +2861,7 @@
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/layout.py"
     ],
     "capabilities": [
@@ -2931,6 +2932,7 @@
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/layout.py"
     ],
     "capabilities": [
@@ -2999,6 +3001,7 @@
       "skills/paper-writing/references/figures.md",
       "skills/paper-writing/references/exemplars.json",
       "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
@@ -3955,6 +3958,7 @@
     "kind": "check",
     "upstream_path": "skills/paper-writing/scripts/validate.py",
     "needs": [
+      "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/questions.py",
@@ -4005,7 +4009,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the check of the question sheet, the layout comparison and the table of a panel, each when it has its input. The table counts only beside the record of its run, so the answers of a probe count as no panel. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing."
+    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the check of the question sheet, the layout comparison and a look at a panel, each when it has its input. It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel. With --pdf it also says whether the panel read that very file. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing."
   },
   {
     "id": "wstack.paper-writing.layout",
