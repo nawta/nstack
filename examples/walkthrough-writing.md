@@ -218,9 +218,9 @@ The packet step is there because the stage is `submit`. It builds what the assis
 ```text
 Run python3 ".../.claude/skills/paper-writing/scripts/panel.py" packet <paper.pdf> --out <new folder> --venue "<venue>", or give a
 Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of
-another kind. ... Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a
-file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF. ... Run only the packet
-command of panel.py, which sends nothing. ...
+another kind. ... Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means
+that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn
+marks, or for a PDF without PyMuPDF. ... Run only the packet command of panel.py, which sends nothing. ...
 ```
 
 The layout step is degraded because PyMuPDF was not installed. Its `reason` says so:

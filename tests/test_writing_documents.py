@@ -70,7 +70,7 @@ SAID = {
         (ARCHITECTURE, "It also reports what the file holds and the packet leaves out, such as words that the pages seem not to show."),
         (ARCHITECTURE, "Without PyMuPDF there is no packet of a PDF, and the step looks by hand."),
         (MATRIX, "A packet from a PDF needs PyMuPDF, also for a panel. Without it, the script makes none."),
-        (WALKTHROUGH, "It takes no LaTeX source and no file of another kind. ... Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF."),
+        (WALKTHROUGH, "It takes no LaTeX source and no file of another kind. ... Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF."),
     ),
     "what the sixth review of the panel changed": (
         (README, "Of a PDF they get pictures of its pages."),
@@ -155,7 +155,9 @@ class DocumentTests(WritingCase):
         self.assertIn(f"| [paper-writing](https://github.com/nawta/paper-writing-skill) | `{PIN[:7]}` |", (ROOT / README).read_text(encoding="utf-8"))
         self.assertIn(f'"commit": "{PIN[:12]}..."', (ROOT / WALKTHROUGH).read_text(encoding="utf-8"))
         rules = (ROOT / ARCHITECTURE).read_text(encoding="utf-8")
-        self.assertIn(f"The number is {reading.RULES} since a plan for a user who refuses paper-writing has the host look for signs of the authors by hand. The plans of number {reading.RULES - 1} tell it to run `panel.py packet` there, which is a script of the refused skill, "
+        self.assertIn(f"The number is {reading.RULES} since the reviewers read the comments of a Markdown draft. The plans of number {reading.RULES - 1} were made for a script that took them out. They say that a draft without a PDF goes out as text, "
+                      "and that a sign is no finding if the reviewers of the venue may know the authors. The script now names a comment as a sign, so under such a plan a private note could go out without a word to the user. "
+                      "The plans of number 6 tell the host to run `panel.py packet` for a user who refuses paper-writing, which is a script of the refused skill, "
                       "and a panel step that they skip still says how to send the paper. A task of number 6 also keeps an approval that an earlier attempt has used, so it could send the paper again without asking. The plans of number 5 ask for a print of a PDF with comments, highlights or drawn marks, and for no look at the pictures of the packet. A mark that does not print shows what it covered, so such a plan could send what the authors had covered. The plans of number 4 ask for a copy without the marks, and a mark that is taken off shows what it covered too. "
                       "The plans of number 3 were made for a command that needed no names.", rules)
         self.assertIn("Their step sends with a command that the present script refuses, so an agent would have to choose the reviewers itself, and it asked the user about three services at once, whoever the user had named.", rules)

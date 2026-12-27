@@ -225,7 +225,7 @@ class CriteriaTests(WritingCase):
                   "question_check": ("0 means that the script found no fault in the sheet", "1 means faults in the sheet", "2 means a wrong call", "a question to the authors","makes up no questions", "unavailable"),
                   "draft_record": ("0 means that every check with its input ran", "1 means", "2 means a wrong call", "before anything is changed", "no count is called a score", "unavailable"),
                   "draft_improvement": ("At most three rounds", "a question to the authors", "calls no count a score", "to please a model"),
-                  "review_packet": ("0 means no sign of the authors", "1 means a sign", "2 means that there is no packet", "labelled manual", "of names the script knows only those that the PDF gives as its authors", "Nothing was sent"),
+                  "review_packet": ("0 means no sign of the authors", "1 means a sign or a comment in a Markdown draft", "2 means that there is no packet", "labelled manual", "of names the script knows only those that the PDF gives as its authors", "Nothing was sent"),
                   "blind_panel": ("The paper is the user's own", "every co-author agrees", "was not sent", "The packet was built first", "no text for models", "one model's answer", "no forecast", "unavailable", "no other review stands in its place"),
                   "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Word hints are suggestions, not defects", "unavailable"),
                   "layout_comparison": ("confirmed on the page", "PyMuPDF", "unavailable"),

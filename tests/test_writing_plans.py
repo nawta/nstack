@@ -543,7 +543,7 @@ class PanelTests(PlanCase):
                 with self.subTest(kind=kind, why=label):
                     # It could still find the script, for example in a damaged copy of the skill, so it waits for the same approval.
                     self.assertEqual((step["owner"], step["status"], self.sends(plan)), ("builtin.paper-check", "degraded", {"panel"}))
-                    self.assertIn("sends the paper to the services behind the command lines of Claude, as pictures of its pages, or as text if the draft has no PDF.", step["brief"])
+                    self.assertIn("sends the paper to the services behind the command lines of Claude, as pictures of its pages, or as the whole text file with its comments if the draft has no PDF.", step["brief"])
                     self.assertIn("If panel.py is missing or makes no packet, send nothing and report that the panel is unavailable.", step["brief"])
                     self.assertIn("without panel.py send nothing", step["invoke"])
                     self.assertIn("Without the script or a packet, nothing was sent, the step records that the panel is unavailable and names what is missing, and no other review stands in its place.", step["done_when"])

@@ -638,8 +638,8 @@
     ],
     "done_when": [
       "The report names the file that was looked at and says whether it is the one that will be submitted.",
-      "If the script ran, its exit code is recorded: 0 means no sign of the authors, 1 means a sign, 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF. Without a packet, addresses, acknowledgements, links to code and the metadata and comments of the PDF were looked up by hand and the result is labelled manual.",
-      "Every line with IDENTITY, LOOK or NOTE is listed and marked as a sign of the authors, harmless or not inspected. If the reviewers of the venue may know the authors, the report says so, and a sign is no finding.",
+      "If the script ran, its exit code is recorded: 0 means no sign of the authors, 1 means a sign or a comment in a Markdown draft, 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF. Without a packet, addresses, acknowledgements, links to code and the metadata and comments of the PDF were looked up by hand and the result is labelled manual.",
+      "Every line with IDENTITY, LOOK or NOTE is listed and marked as a sign of the authors, a comment that is not meant for a reviewer, harmless or not inspected. If the reviewers of the venue may know the authors, the report says so, and a sign is no finding, but such a comment still is one.",
       "The first page and the figures were looked at for names, because of names the script knows only those that the PDF gives as its authors.",
       "Nothing was sent to a model or to a service.",
       "The manuscript and its folder are unchanged, and the packet is not in that folder."
