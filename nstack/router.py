@@ -243,6 +243,9 @@ def build_plan(request, profile=None, availability=None, host="claude", override
                 step["grant"] = raw["grant"]
             if proposes:
                 step["done_when"].insert(0, PROPOSED)
+            if status == "skipped":
+                # A host reads the whole plan, so a step that is not in it says why and nothing that could be followed.
+                step.update(invoke=None, brief="", done_when=[])
         steps.append(step)
         if status == "skipped":
             skipped.append({"id":raw["id"],"reason":reason})

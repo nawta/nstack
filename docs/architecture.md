@@ -152,7 +152,7 @@ The last check finds too much on purpose, and it decides nothing. It makes the h
 | `figures` | `design` | the figures, tables and captions, and in the drawing step only the plots and the scripts that draw them |
 | `manuscript` | `revise` | the text of the manuscript |
 
-With `propose`, the step keeps its owner, reports the proposed text, has no `edits_files` side effect, and needs `review_findings` as evidence. With any other value, the step is skipped. The step that draws is in the plan only with `"figures": "design"`, because a proposal has no image. No step of a `paper-review` plan edits. A reply to reviewers is reported and never written to a file.
+With `propose`, the step keeps its owner, reports the proposed text, has no `edits_files` side effect, and needs `review_findings` as evidence. With any other value, the step is skipped. A skipped step of a writing plan keeps its reason, and has no invocation, no brief and no done criteria, so a host that reads the plan finds nothing to follow in it. The step that draws is in the plan only with `"figures": "design"`, because a proposal has no image. No step of a `paper-review` plan edits. A reply to reviewers is reported and never written to a file.
 
 `rebuild` is an edit with the rebuild mode of humanizer_academic. The mode deletes content, has the section written again from a list of claims, and can hand that list to another model. Its upstream procedure saves the claims, the list of what must stay and the prompt as files, and it describes no way without files. So `rebuild` is a value that edits, and a proposal cannot use the mode.
 

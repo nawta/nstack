@@ -36,9 +36,9 @@ class OwnerTests(WritingCase):
                                 spec = registry.capabilities()[step["capability"]]
                                 self.assertFalse(registry.by_id(step["owner"])["orchestrator"])
                                 self.assertNotEqual(step["status"], "blocked")
-                                self.assertGreaterEqual(len(step["done_when"]), 3)
                                 if step["status"] == "skipped":
                                     continue
+                                self.assertGreaterEqual(len(step["done_when"]), 3)
                                 self.assertEqual("edits_files" in step["side_effects"], spec["manuscript"] == "edit")
                                 self.assertEqual("Report only" in step["brief"], spec["manuscript"] == "report")
                                 if profile == "minimal" or not names:

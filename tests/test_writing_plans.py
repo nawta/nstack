@@ -248,6 +248,23 @@ class ContractTests(PlanCase):
                 self.assertEqual((plan["task_type"], plan["warnings"], plan["classification"]["confidence"]), (kind, [], "override"))
                 self.assertEqual({step["status"] for step in self.active(plan).values()}, {"available"})
 
+    def test_a_step_that_is_not_in_the_plan_says_why_and_nothing_to_do_on_every_host(self):
+        for host in registry.HOSTS:
+            self.install(*WRITING, host=host)
+            found, skipped = self.detect(host), set()
+            for kind, changes, expected in CONTRACT:
+                plan = self.plan(kind, host=host, found=found, **changes)
+                for step in plan["steps"]:
+                    if step["id"] in expected:
+                        continue
+                    skipped.add((kind, step["id"]))
+                    with self.subTest(host=host, kind=kind, reading=changes, step=step["id"]):
+                        self.assertEqual((step["status"], step["invoke"], step["brief"], step["done_when"], step["gates"], step["side_effects"]), ("skipped", None, "", [], [], []))
+                        self.assertTrue(step["reason"].startswith("The reading says "), step["reason"])
+                        self.assertIn({"id": step["id"], "reason": step["reason"]}, plan["skipped_steps"])
+            with self.subTest(host=host):
+                self.assertLessEqual({("paper-review", "panel"), ("paper-review", "packet"), ("paper-improve", "panel"), ("prose-polish", "polish")}, skipped)
+
     def test_the_contract_covers_every_value_of_every_field(self):
         said = {(kind, field, {**LEAST[kind], **changes}[field]) for kind, changes, _ in CONTRACT for field in LEAST[kind]}
         self.assertEqual(said, {(kind, field, value) for kind, fields in reading.FIELDS.items() for field, values in fields.items() for value in values})
