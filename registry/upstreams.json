@@ -61,7 +61,7 @@
   "paper-writing": {
     "provider": "wstack",
     "repo": "https://github.com/nawta/paper-writing-skill",
-    "pinned_commit": "64955d670af14a109e8f473ce119a2a811c3087a",
+    "pinned_commit": "baf54b9d81df5c6777ce9ab00863c50611ac0301",
     "license": null,
     "skill_path": "skills/paper-writing/SKILL.md",
     "mode_files": [

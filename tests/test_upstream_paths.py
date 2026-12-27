@@ -98,7 +98,7 @@ class UpstreamPathTests(unittest.TestCase):
         folder = (Path(checkout) / PINS["paper-writing"]["skill_path"]).parent
         plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, "claude", {"type": "paper-revision", "reading": least("paper-revision")})
         for file, orders, ruled_out in (("SKILL.md", 'For a draft PDF run `python3 "$SKILL/scripts/layout.py"', "Do not run layout.py, and give validate.py no --pdf."),
-                                        ("SKILL.md", "`panel.py run DIR --send` sends the paper to the services behind the command lines of Claude, Codex and Gemini", "Do not run panel.py."),
+                                        ("SKILL.md", "`panel.py run DIR --send --reviewer claude --reviewer codex` sends the paper to the services behind the command lines it names, of Claude, Codex or Gemini", "Do not run panel.py."),
                                         ("SKILL.md", "To draw a plot use the `scientific-figure-making` skill of figures4papers when it is installed", "Draw no plot."),
                                         ("references/polish.md", 'python3 "$SKILL/scripts/validate.py" main.tex --pdf paper.pdf --venue CHI', "Do not run layout.py, and give validate.py no --pdf."),
                                         ("references/polish.md", 'To redraw a plot, see "Draw the plot"', "Draw no plot."),
@@ -205,7 +205,7 @@ class UpstreamPathTests(unittest.TestCase):
         invoke = next(step for step in router.build_plan("the request", None, found, "claude", {"type": "paper-review", "reading": least("paper-review", panel="yes")})["steps"] if step["id"] == "panel")["invoke"]
         for says, demands in (("Never run it on a paper that you or the user were given to review.", "Send nothing if someone gave the user this paper to review."),
                               ("2. Read what `packet` prints.", "Build the packet first, and read what it prints before anything is sent."),
-                              ("Run it only when the authors asked for exactly that.", "Send it only with `panel.py run DIR --send`"),
+                              ("Run it only when the authors asked for exactly that sending.", "Send it only with `panel.py run DIR --send`"),
                               ("Add no notes, no earlier reviews and no names.", "Add nothing to the packet,"),
                               ("Add no text for models to the paper.", "add no text for models to the paper."),
                               ("`DIR` is a new or empty folder outside the paper's folder.", "Keep the folder of the panel outside the folder of the paper."),
