@@ -14,11 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 WRITING = ("paper-writing", "yomiyasu", "humanizer", "humanizer_academic", "figures4papers")
 # The skill whose folder and SKILL.md have another name than its repository.
 CALLED = {"figures4papers": "scientific-figure-making"}
-# The fields that differ between the types, each with the value that changes the least.
+# The fields that differ between the types and take one value, each with the value that changes the least.
 LEAST = {
     "paper-draft": {"text": "propose", "polish": "none", "figures": "none", "layout": "no", "language": "other", "stage": "draft"},
-    "paper-improve": {"text": "propose", "layout": "no", "panel": "no", "stage": "draft"},
-    "paper-review": {"layout": "no", "compare": "no", "session": "no", "panel": "no", "stage": "submit"},
+    "paper-improve": {"text": "propose", "layout": "no", "stage": "draft"},
+    "paper-review": {"layout": "no", "compare": "no", "session": "no", "stage": "submit"},
     "paper-figures": {"figures": "none", "stage": "draft"},
     "paper-revision": {"manuscript": "none", "figures": "none", "reply": "none", "stage": "draft"},
     "paper-plan": {"text": "propose", "stage": "plan"},
@@ -26,10 +26,15 @@ LEAST = {
 }
 
 
+# The types whose reading names the reviewers of a panel.
+PANELS = ("paper-improve", "paper-review")
+
+
 def least(kind, use=(), refuse=(), **changes):
     """A complete reading that allows nothing except what `changes` says."""
+    panel = {"panel": []} if kind in PANELS else {}
     ruled_out = {} if kind == "paper-review" else {"ruled_out": []}
-    return {"target": "the text", **LEAST[kind], "skills": {"use": list(use), "refuse": refuse if refuse == "all" else list(refuse)}, "limits": [], **ruled_out, "not_limits": [], **changes}
+    return {"target": "the text", **LEAST[kind], **panel, "skills": {"use": list(use), "refuse": refuse if refuse == "all" else list(refuse)}, "limits": [], **ruled_out, "not_limits": [], **changes}
 
 
 def put_skill(folder, name):

@@ -3783,7 +3783,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode panel. panel.py run --send hands the paper to the command lines of Claude, Codex and Gemini, each in a temporary folder that holds the packet alone, so every use needs the paid_api approval. The upstream allows it only for the authors' own paper and only when they asked. A command line that is missing is listed as unavailable, and the others still run.",
+    "notes": "Upstream mode panel. panel.py run --send hands the paper to the command line of each reviewer that --reviewer names, of Claude, Codex or Gemini, in a temporary folder that holds the packet alone, so every use needs the paid_api approval. Without a reviewer it sends nothing, and it takes no switch that is cut short. Before it sends, it checks one copy of the packet again. It refuses a packet that was changed, one with a sign of the authors in it or in its prompt that was not made with --as-is, and a folder with a review that no record calls finished. The upstream allows a panel only for the authors' own paper, and has the user asked before each sending of each version. A command line that is missing is listed as unavailable, and the others still run.",
     "needs": [
       "skills/paper-writing/references/reporting.md",
       "skills/paper-writing/scripts/panel.py",

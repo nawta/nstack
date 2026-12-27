@@ -131,7 +131,7 @@
         "notes": "The installer has no Cursor target"
       }
     },
-    "notes": "No license file at the pin, so nothing is copied. The installer links the clone into the skill folder, so the clone must stay in place. The modes may fetch public Princeton ZLab guides from GitHub into ~/.cache/paper-writing; manuscript text is not sent there. panel.py run --send is the one command that sends a paper to other models."
+    "notes": "No license file at the pin, so nothing is copied. The installer links the clone into the skill folder, so the clone must stay in place. The modes may fetch public Princeton ZLab guides from GitHub into ~/.cache/paper-writing; manuscript text is not sent there. panel.py run --send, with a --reviewer for each model, is the one command that sends a paper to other models."
   },
   "yomiyasu": {
     "provider": "wstack",

@@ -35,10 +35,10 @@ LANGUAGE = {
     "ja": "it is Japanese",
     "other": "both, another language or unknown; the language of the request or of your answer does not count",
 }
-PANEL = {
-    "yes": "the user is an author of this paper and asked for reviews by models that get the paper and nothing else; after the user's approval, a step sends the whole paper to the services behind the command lines of Claude, Codex and Gemini",
-    "no": "the user did not ask for exactly that, or someone gave the user this paper to review; naming a skill does not ask for it, and nothing is sent",
-}
+# The reviewers that panel.py of paper-writing knows, each with the name of the model whose service then gets the paper.
+REVIEWERS = {"claude": "Claude", "codex": "Codex", "gemini": "Gemini"}
+# The types with a step for the reviewers that the reading names in `panel`.
+PANELS = ("paper-improve", "paper-review")
 STAGES = {
     "plan": "a study or a new experiment is planned, and its data are not collected yet",
     "draft": "the text or its figures are written or changed",
@@ -51,7 +51,7 @@ def _stage(usual):
     return {**{name: says for name, says in STAGES.items() if name != usual}, usual: STAGES[usual]}
 
 
-# The fields of each writing type besides those that every type has, with the values of each field and what a value says.
+# The fields of each writing type that take one value, with the values of each field and what a value says.
 # The last value is the one that changes the least.
 FIELDS = {
     "paper-draft": {
@@ -66,14 +66,12 @@ FIELDS = {
     "paper-improve": {
         "text": {**EDIT, **PROPOSE},
         "layout": LAYOUT,
-        "panel": PANEL,
         "stage": _stage("draft"),
     },
     "paper-review": {
         "layout": LAYOUT,
         "compare": {"yes": "the user asked to compare the writing with other papers", "no": "the user did not"},
         "session": {"yes": "the user asked to prepare a reading session between people", "no": "the user did not"},
-        "panel": PANEL,
         "stage": _stage("submit"),
     },
     "paper-figures": {"figures": FIGURES, "stage": _stage("draft")},
@@ -110,7 +108,6 @@ COVERS = {
     "layout": ASKED,
     "compare": ASKED,
     "session": ASKED,
-    "panel": ASKED,
 }
 # The kinds of edit that a parent step covers besides its own, by capability. The step that designs a figure answers for all
 # of it, so its child may draw. The step that draws decides nothing about a figure, so its child may not design one. A round
@@ -119,7 +116,7 @@ COVERS_TOO = {"figure_design": ("figure_drawing",), "draft_improvement": ("prose
 # The number of the rules that a writing plan is checked against: the fields and the tables above, the checks here and in
 # `policy.check_child`, and what the workflows, the registry and the router put into its steps. Raise it with every change
 # after which a new plan allows less than a saved one. A task with another number does no work.
-RULES = 3
+RULES = 4
 # The values that let a step edit files, and what the step may then change. A step names its field as `grant` in the workflow file.
 # A capability stands in SCOPES when its step may change less than the field allows.
 EDITING = ("edit", "rebuild", "design", "revise")
@@ -187,14 +184,13 @@ def grants(kind):
 
 
 def fields(kind):
-    return ("target", *FIELDS[kind], "skills", "limits", *(["ruled_out"] if grants(kind) else []), "not_limits")
+    return ("target", *FIELDS[kind], *(["panel"] if kind in PANELS else []), "skills", "limits", *(["ruled_out"] if grants(kind) else []), "not_limits")
 
 
 def no_panel():
     """Why a type has no panel."""
-    kinds = " and ".join(kind for kind, fields in FIELDS.items() if "panel" in fields)
-    return ("The panel sends the whole paper to the services behind Claude, Codex and Gemini. That is only for the authors' own paper before its submission, when they asked for it, "
-            f"and never for a paper that someone was given to review, so only {kinds} have a step for it")
+    return ("The panel sends the whole paper to the service behind each reviewer that it names. That is only for the authors' own paper before its submission, when they asked for it and named the reviewers, "
+            f"and never for a paper that someone was given to review, so only {' and '.join(PANELS)} have a step for it")
 
 
 def form(kind):
@@ -202,6 +198,9 @@ def form(kind):
     skills = ", ".join(sorted(wstack.upstreams()))
     lines = {
         "target": '"..." the study to plan and, if the user named one, the file for the plan, such as "the captioning study, in notes/plan.md"' if kind == "paper-plan" else '"..." the text, figure or file to work on, such as "the introduction of paper/main.tex"',
+        "panel": f"[] the reviewers that the user, an author of this paper, named for it, from {', '.join(REVIEWERS)}; each is a model that gets the paper and nothing else, so after the user's approval "
+                 "a step sends the whole paper to the service behind each one; if the user asked for such reviews and named nobody, ask who; naming a skill names no reviewer, "
+                 "a paper that someone gave the user to review goes to nobody, and [] sends nothing",
         "skills": f'{{"use": [], "refuse": []}} the writing skills that the user asked for and the ones that the user ruled out, from {skills}; "refuse": "all" if the user wants none; '
                   "a skill in use that does not take this language or this kind of text is left out, and the plan warns you",
         "limits": "[] every sentence or clause of the request that restricts the work, copied word for word",
@@ -268,6 +267,8 @@ def _shape(kind, given):
             yield f'"{field}" must be a list of texts'
     if "ruled_out" in given and not (_texts(given["ruled_out"]) and all(field in grants(kind) for field in given["ruled_out"])):
         yield f'"ruled_out" must be a list of names from {", ".join(grants(kind))}'
+    if "panel" in needed and "panel" in given and not (_texts(given["panel"]) and set(given["panel"]) <= set(REVIEWERS)):
+        yield f'"panel" must be a list of the reviewers that the user named, from {", ".join(REVIEWERS)}, and [] when the user named none'
     if "skills" in given:
         skills = given["skills"]
         if not isinstance(skills, dict) or skills.keys() != {"use", "refuse"} or not _texts(skills["use"]) or not (skills["refuse"] == "all" or _texts(skills["refuse"])):
@@ -284,7 +285,7 @@ def _conflicts(given):
         yield f"{', '.join(both)} is in both skills.use and skills.refuse; a skill that the user declines moves from use to refuse"
     if "rebuild" in (given.get("text"), given.get("polish")) and "humanizer_academic" not in skills["use"]:
         yield '"rebuild" is a mode of humanizer_academic, so skills.use has to name it'
-    if given.get("panel") == "yes" and "paper-writing" in refused:
+    if given.get("panel") and "paper-writing" in refused:
         yield '"panel" is a mode of paper-writing, and skills.refuse rules that skill out'
     for field in given.get("ruled_out", []):
         if given[field] in EDITING:
@@ -358,7 +359,7 @@ def facts(request, given, parent=None):
     quoted = [restrictions(task) for task in (own, parent) if task and task.get("reading")]
     limits, around = (list(dict.fromkeys(text for part in parts for text in part)) for parts in zip(*quoted))
     refused = [name for name in wstack.upstreams() if refuses(own, name) or refuses(parent, name)]
-    return {"document": "paper", **given, "limits": limits, "around": around, "skills": {**given["skills"], "refuse": refused}}
+    return {"document": "paper", **given, "panel": [name for name in REVIEWERS if name in given.get("panel", [])], "limits": limits, "around": around, "skills": {**given["skills"], "refuse": refused}}
 
 
 def _said(parent, kind, field):
@@ -385,7 +386,7 @@ def beyond(kind, given, parent, step):
             says = f"the reading of its parent says {name} = {above[name]}, which does not cover it" if name else f"a {parent['task_type']} reading has no field for this work"
             instead = " or ".join(f'"{value}"' for value in values if value in covered)
             yield f"The child says {field} = {given[field]}, and {says}. " + (f"Give {instead} for {field}." if instead else f"No {kind} plan can work for this step.")
-    # The host writes the request of a child, so only the reading of its parent can say which skills the user asked for.
-    asked = parent["reading"]["skills"]["use"]
-    if more := [name for name in given["skills"]["use"] if name not in asked]:
-        yield f"The child says skills.use = {', '.join(more)}, and the reading of its parent says {', '.join(asked) or 'none'}. Take it out of skills.use."
+    # The host writes the request of a child, so only the reading of its parent can say which skills and which reviewers the user named.
+    for field, names, asked in (("skills.use", given["skills"]["use"], parent["reading"]["skills"]["use"]), ("panel", given.get("panel", []), parent["reading"].get("panel", []))):
+        if more := [name for name in names if name not in asked]:
+            yield f"The child says {field} = {', '.join(more)}, and the reading of its parent says {', '.join(asked) or 'none'}. Take it out of {field}."

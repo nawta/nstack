@@ -394,7 +394,7 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         allowed = {"start": ("pending", "failed"), "done": ("running",), "fail": ("running",), "skip": ("pending", "failed")}
         if current not in allowed[action]: raise ValueError(f"Cannot {action} step {step} from {current}")
         selected = _step(state, step)
-        if action == "start" and selected.get("capability") == policy.PANEL and (state.get("reading") or {}).get("panel") != "yes":
+        if action == "start" and selected.get("capability") == policy.PANEL and not (state.get("reading") or {}).get("panel"):
             raise policy.PolicyConflict(f"Step {step} would send the paper to other models, and the reading of the task does not ask for it. Plan the request again with --supersedes {task_id}")
         if action in ("start", "done"): policy.require_user(state, selected)
         if action == "start":

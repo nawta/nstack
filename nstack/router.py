@@ -18,14 +18,15 @@ STAGE = "The work is at the stage {}."
 LIMITS = " The user set these limits: {}."
 AROUND = " Around them the user wrote: {}."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, plan the request again with `--supersedes` and this task, and put {} in `skills.refuse`."
-SENDS_PAPER = (" This step sends the whole paper to the services behind the command lines of Claude, Codex and Gemini. Run `nstack gate check` for this step first. "
-               "When you ask the user, ask too whether every co-author agrees, and whether an employer, a sponsor, a data agreement or the venue forbids it. "
-               "If the user says no, plan the request again with `--supersedes` and this task, and with `panel` = `no`.")
-# What the upstream demands of a panel. These sentences stand in the invocation of its step, whoever owns the step.
+SENDS_PAPER = (" This step sends the whole paper to the services behind the command lines of {}. Run `nstack gate check` for this step first. "
+               "When you ask the user, name these services, and ask too whether every co-author agrees that this version of the paper goes to them, and whether an employer, a sponsor, a data agreement or the venue forbids it. "
+               "If the user says no, plan the request again with `--supersedes` and this task, and with `panel` = `[]` or the reviewers that the user agrees to.")
+# What the upstream demands of a panel. These sentences stand in the invocation of its step, whoever owns the step. The braces take the switches for the reviewers that the reading names.
 PANEL_DEMANDS = (
     "Send nothing if someone gave the user this paper to review.",
     "Build the packet first, and read what it prints before anything is sent.",
-    "Send it only with `panel.py run DIR --send`, and without panel.py send nothing.",
+    "Send it only with `panel.py run DIR --send {}`, to no reviewer that this command does not name, and without panel.py send nothing.",
+    "The user's yes is for one sending of this version of the paper to these reviewers, so ask again before any other.",
     "Add nothing to the packet, and add no text for models to the paper.",
     "Keep the folder of the panel outside the folder of the paper.",
     "Report a score as one model's answer, and never as a forecast.",
@@ -50,18 +51,25 @@ def _bounds(kind, facts, capability, edits):
         ("Do not use the scientific-figure-making skill.", "figures4papers" not in facts["skills"]["refuse"]),
         ("Do not run panel.py.", capability in ("review_packet", policy.PANEL)),
         ("Run only the packet command of panel.py, which sends nothing.", capability != "review_packet"),
-        *((sentence, capability != policy.PANEL) for sentence in PANEL_DEMANDS),
+        *((sentence.format(" ".join(f"--reviewer {name}" for name in facts["panel"])), capability != policy.PANEL) for sentence in PANEL_DEMANDS),
         ("Write no reply to the reviewers.", kind != "paper-revision" or capability.startswith("reviewer_response")),
         ("Return the result in your answer and change no file.", edits),
     ) if not allowed]
 
 
+def _services(names):
+    """The services behind these reviewers, as the end of a sentence."""
+    *first, last = (reading.REVIEWERS[name] for name in names)
+    return f"{', '.join(first)} and {last}" if first else last
+
+
 def _condition(expr, classification, cfg, facts=None):
-    """A table is a condition on the host's reading, by field and accepted values. A text is a condition on the request or the settings."""
+    """A table is a condition on the host's reading, by field and accepted values. A list of names meets it when one of them is accepted. A text is a condition on the request or the settings."""
     if not expr:
         return True
     if isinstance(expr, dict):
-        return all(facts[field] in values for field, values in expr.items())
+        said = {field: facts[field] if isinstance(facts[field], list) else [facts[field]] for field in expr}
+        return all(set(said[field]).intersection(values) for field, values in expr.items())
     if expr == "independent_review":
         setting = cfg["verification"]["independent_review"]
         return setting == "always" or (setting == "adaptive" and (classification["risk"] == "high" or classification["size"] == "large"))
@@ -222,7 +230,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         sends = status != "skipped" and policy.paid(raw["capability"], owner)
         if sends and "paid_api" not in gates:
             gates.append("paid_api")
-            brief += SENDS_PAPER if raw["capability"] == policy.PANEL else SENDS_TEXT.format(owner.get("upstream", owner["id"]))
+            brief += SENDS_PAPER.format(_services(facts["panel"])) if raw["capability"] == policy.PANEL else SENDS_TEXT.format(owner.get("upstream", owner["id"]))
         step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":gates,"done_when":[*spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
         if spec.get("manuscript"):
             step["evidence"] = ["review_findings"] if proposes else spec["evidence"]

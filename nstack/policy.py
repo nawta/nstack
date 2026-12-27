@@ -7,7 +7,7 @@ from .text import fingerprint
 ACTIONS = ("push", "merge", "deploy", "destructive_delete", "paid_api", "memory_write", "budget_increase", "final_test_set", "open_pr")
 # Only the user can approve these, and a step that has one of them as a gate waits for it.
 USER_ONLY = ("paid_api",)
-# The capability of the step that sends a paper to other models. Only a reading that says panel = yes puts it into a plan.
+# The capability of the step that sends a paper to other models. Only a reading that names a reviewer in `panel` puts it into a plan.
 PANEL = "blind_panel"
 # The statuses of a step that has no work left.
 OVER = ("done", "skipped")
@@ -89,7 +89,7 @@ def check_child(plan, parent, step):
     if writing and (more := [*reading.beyond(plan["task_type"], plan["reading"], parent, above)]):
         raise PolicyConflict(" ".join([*more, f"If the user asked for this work, plan the request of the parent again with --supersedes {parent['task_id']}"]))
     if panel and above["capability"] != PANEL:
-        raise PolicyConflict(f"Step {panel['id']} of the child would send the paper to other models, and step {step} of its parent does not. Say panel = no in the reading of the child, or plan the panel as a task without a parent")
+        raise PolicyConflict(f"Step {panel['id']} of the child would send the paper to other models, and step {step} of its parent does not. Give \"panel\": [] in the reading of the child, or plan the panel as a task without a parent")
     if not writing:
         return
     quoted = [f'"{text}"' for texts in reading.restrictions(parent) for text in texts]

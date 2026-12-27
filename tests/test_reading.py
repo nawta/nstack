@@ -7,7 +7,7 @@ from pathlib import Path
 
 from nstack import reading
 from nstack.classify import WRITING_TYPES
-from tests.writing_fixtures import LEAST, least
+from tests.writing_fixtures import LEAST, PANELS, least
 
 # Sentences that restrict the work, in common wordings and in ones that are easy to miss.
 RESTRICTING = (
@@ -73,7 +73,7 @@ class ReadingTests(unittest.TestCase):
                                    ("paper-revision", "reply", ["draft"]), ("prose-polish", "language", "english"), ("paper-review", "compare", None), ("paper-draft", "target", " "), ("paper-draft", "target", []),
                                    ("paper-draft", "limits", "do not"), ("paper-draft", "limits", [""]), ("paper-draft", "not_limits", None), ("paper-draft", "skills", []), ("paper-draft", "skills", {"use": []}),
                                    ("paper-draft", "polish", "yes"), ("paper-draft", "text", "rebuild"), ("paper-review", "layout", "maybe"), ("paper-draft", "ruled_out", "text"), ("paper-draft", "ruled_out", ["language"]),
-                                   ("paper-draft", "ruled_out", [1]),
+                                   ("paper-draft", "ruled_out", [1]), ("paper-review", "panel", "claude"), ("paper-review", "panel", "yes"), ("paper-improve", "panel", ["Claude"]), ("paper-improve", "panel", ["claude", "gpt"]), ("paper-improve", "panel", [1]),
                                    ("paper-draft", "skills", {"use": "all", "refuse": []}), ("paper-draft", "skills", {"use": [], "refuse": "none"}), ("paper-draft", "skills", {"use": [], "refuse": [], "maybe": []})):
             with self.subTest(kind=kind, field=field, value=value):
                 self.assertIn(f'"{field}" must be', self.problem(kind, "do not", least(kind, **{field: value})))
@@ -108,23 +108,34 @@ class ReadingTests(unittest.TestCase):
         self.assertIn('"limits" has no sentence that rules it out', self.problem("prose-polish", "Polish it", least("prose-polish", ruled_out=["text"])))
 
     def test_a_panel_needs_the_skill_that_has_it(self):
-        for kind in ("paper-improve", "paper-review"):
+        for kind in PANELS:
             for refuse in (["paper-writing"], "all"):
                 with self.subTest(kind=kind, refuse=refuse):
-                    self.assertIn('"panel" is a mode of paper-writing, and skills.refuse rules that skill out', self.problem(kind, "x", least(kind, panel="yes", refuse=refuse)))
+                    self.assertIn('"panel" is a mode of paper-writing, and skills.refuse rules that skill out', self.problem(kind, "x", least(kind, panel=["codex"], refuse=refuse)))
                     reading.check(kind, "x", least(kind, refuse=refuse))
-            reading.check(kind, "x", least(kind, panel="yes", refuse=["humanizer"]))
+            reading.check(kind, "x", least(kind, panel=["codex"], refuse=["humanizer"]))
 
     def test_a_type_without_a_panel_refuses_it_and_says_why(self):
         for kind in WRITING_TYPES:
-            for said in ("yes", "no"):
+            for said in (["claude", "codex", "gemini"], ["gemini"], []):
                 with self.subTest(kind=kind, panel=said):
-                    if kind in ("paper-improve", "paper-review"):
+                    if kind in PANELS:
                         reading.check(kind, "x", least(kind, panel=said))
                         continue
                     found = self.problem(kind, "x", least(kind, panel=said))
-                    self.assertIn(f'"panel" is not a field of {kind}. The panel sends the whole paper to the services behind Claude, Codex and Gemini.', found)
+                    self.assertIn(f'"panel" is not a field of {kind}. The panel sends the whole paper to the service behind each reviewer that it names.', found)
+                    self.assertIn("when they asked for it and named the reviewers", found)
                     self.assertIn("never for a paper that someone was given to review, so only paper-improve and paper-review have a step for it", found)
+
+    def test_the_form_asks_for_the_reviewers_by_name_and_takes_none_when_the_user_named_none(self):
+        for kind in PANELS:
+            line, = [line for line in self.problem(kind, "x", None).splitlines() if line.startswith('  "panel": ')]
+            for words in ("[] the reviewers that the user, an author of this paper, named for it, from claude, codex, gemini;", "after the user's approval a step sends the whole paper to the service behind each one",
+                          "if the user asked for such reviews and named nobody, ask who", "naming a skill names no reviewer", "a paper that someone gave the user to review goes to nobody", "[] sends nothing"):
+                with self.subTest(kind=kind, words=words):
+                    self.assertIn(words, line)
+            with self.subTest(kind=kind, said="yes"):
+                self.assertIn('"panel" must be a list of the reviewers that the user named, from claude, codex, gemini, and [] when the user named none', self.problem(kind, "x", least(kind, panel="yes")))
 
     def test_the_rebuild_mode_needs_the_skill_that_has_it(self):
         for kind, field in (("prose-polish", "text"), ("paper-draft", "polish")):

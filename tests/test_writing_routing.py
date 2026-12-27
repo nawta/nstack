@@ -12,8 +12,8 @@ from tests.writing_fixtures import ROOT, WRITING, WritingCase, least, put_skill
 # A reading for each type that puts as many steps as it can into the plan.
 FULL = {
     "paper-draft": {"text": "edit", "polish": "edit", "figures": "design", "layout": "yes", "language": "ja", "use": ["yomiyasu"]},
-    "paper-improve": {"text": "edit", "layout": "yes", "panel": "yes"},
-    "paper-review": {"layout": "yes", "compare": "yes", "session": "yes", "panel": "yes"},
+    "paper-improve": {"text": "edit", "layout": "yes", "panel": ["claude", "codex", "gemini"]},
+    "paper-review": {"layout": "yes", "compare": "yes", "session": "yes", "panel": ["claude", "codex", "gemini"]},
     "paper-figures": {"figures": "design"},
     "paper-revision": {"manuscript": "revise", "figures": "design", "reply": "draft"},
     "paper-plan": {"text": "edit"},
@@ -145,7 +145,7 @@ class ChosenSkillTests(WritingCase):
             self.install(*installed)
             for kind in WRITING_TYPES:
                 # Without paper-writing there is no panel to ask for.
-                changes = {**FULL[kind], "use": [], **({"panel": "no"} if "panel" in FULL[kind] else {})}
+                changes = {**FULL[kind], "use": [], **({"panel": []} if "panel" in FULL[kind] else {})}
                 with self.subTest(kind=kind, installed=installed):
                     refused = self.plan(kind, refuse="all", **changes)
                     self.assertEqual({step["provider"] for step in refused["steps"]}, {"builtin"})
@@ -304,11 +304,12 @@ class HostProcedureTests(unittest.TestCase):
         order = [yes.index(words) for words in ("`approve TASK ACTION --by user`", "then `gate check TASK STEP` again", "then start the step")]
         self.assertEqual(order, sorted(order))
         self.assertIn("move the skill from `skills.use` to `skills.refuse`", gate)
-        self.assertIn('**After a no to the panel,** plan again with `--supersedes TASK` and `"panel": "no"`', gate)
+        self.assertIn('**After a no to the panel,** plan again with `--supersedes TASK` and `"panel": []`, or with the reviewers that the user agrees to.', gate)
 
     def test_the_procedure_says_what_asks_for_a_panel_and_what_does_not(self):
         planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
-        for words in ('Say `"panel": "yes"` only if the user is an author of the paper and asked for reviews by other models', "Naming paper-writing does not ask for it", "a paper that someone gave the user to review is never sent"):
+        for words in ("Name a reviewer in `panel` only if the user is an author of the paper, asked for reviews by other models and named this one, because that sends the whole paper to its service",
+                      "If the user asked for such reviews and named no reviewer, ask which of `claude`, `codex` and `gemini` get the paper", "Naming paper-writing does not ask for it", "a paper that someone gave the user to review is never sent"):
             with self.subTest(words=words):
                 self.assertIn(words, planning)
 

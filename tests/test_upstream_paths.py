@@ -202,10 +202,13 @@ class UpstreamPathTests(unittest.TestCase):
             self.skipTest("Set " + variable("paper-writing"))
         page = (Path(checkout) / "skills/paper-writing/references/panel.md").read_text()
         found = {"providers": {"wstack": True, "builtin": True}}
-        invoke = next(step for step in router.build_plan("the request", None, found, "claude", {"type": "paper-review", "reading": least("paper-review", panel="yes")})["steps"] if step["id"] == "panel")["invoke"]
+        invoke = next(step for step in router.build_plan("the request", None, found, "claude", {"type": "paper-review", "reading": least("paper-review", panel=["claude", "codex"])})["steps"] if step["id"] == "panel")["invoke"]
         for says, demands in (("Never run it on a paper that you or the user were given to review.", "Send nothing if someone gave the user this paper to review."),
                               ("2. Read what `packet` prints.", "Build the packet first, and read what it prints before anything is sent."),
-                              ("Run it only when the authors asked for exactly that sending.", "Send it only with `panel.py run DIR --send`"),
+                              ("Run it only when the authors asked for exactly that sending.", "The user's yes is for one sending"),
+                              ('python3 "$SKILL/scripts/panel.py" run DIR --send --reviewer claude --reviewer codex', "Send it only with `panel.py run DIR --send --reviewer claude --reviewer codex`,"),
+                              ("`--send` without a reviewer sends nothing", "to no reviewer that this command does not name"),
+                              ("A later version of the paper is a new sending and a new question.", "of this version of the paper to these reviewers, so ask again before any other."),
                               ("Add no notes, no earlier reviews and no names.", "Add nothing to the packet,"),
                               ("Add no text for models to the paper.", "add no text for models to the paper."),
                               ("`DIR` is a new or empty folder outside the paper's folder.", "Keep the folder of the panel outside the folder of the paper."),

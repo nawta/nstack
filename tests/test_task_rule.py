@@ -195,6 +195,8 @@ class EveryCommandTests(RuleCase):
             "of the first numbered rules": (lambda: older(lambda s: s.update(rules=1)), "was checked by other rules"),
             # Its invocations say nothing about panel.py, which the modes of its time did not have.
             "of the second numbered rules": (lambda: older(lambda s: s.update(rules=2)), "was checked by other rules"),
+            # It sends a paper with a command that named no reviewer, and its approval named three services.
+            "of the third numbered rules": (lambda: older(lambda s: s.update(rules=3)), "was checked by other rules"),
             "of a later version": (lambda: older(lambda s: s.update(rules=s["rules"] + 1)), "was checked by other rules"),
             "child of an earlier version": (older_with_a_parent, "was checked by other rules"),
             "child of a replaced task": (lambda: child_of(lambda parent: self.task(old=parent)), "was replaced by a later plan"),
@@ -559,8 +561,8 @@ class ChildTests(RuleCase):
                                            ("paper-improve", "record", "paper-review", False), ("paper-improve", "improve", "paper-improve", False), ("paper-review", "review", "paper-review", False), ("paper-review", "packet", "paper-review", False)):
             for target, same in (("main.tex", True), ("the paper that I review", False)):
                 with self.subTest(parent=above, step=step, child=kind, target=target):
-                    parent = self.task(above, panel="yes", target="main.tex")
-                    code, task, error = self.child(parent, step, kind, panel="yes", target=target)
+                    parent = self.task(above, panel=["claude", "codex"], target="main.tex")
+                    code, task, error = self.child(parent, step, kind, panel=["codex"], target=target)
                     self.assertEqual(code, 0 if allowed and same else 2, error)
                     if not same:
                         self.assertIn('or that sends the paper to other models, works on the target of its parent', error)
@@ -571,15 +573,15 @@ class ChildTests(RuleCase):
                         self.assertEqual(self.saved(task, "panel")["gates"], ["paid_api"])
                     state.close(parent, "next case")
         parent = self.task("paper-review", target="main.tex")
-        code, _, error = self.child(parent, "review", "paper-review", panel="yes", target="main.tex")
+        code, _, error = self.child(parent, "review", "paper-review", panel=["claude"], target="main.tex")
         self.assertEqual(code, 2)
-        self.assertIn("The child says panel = yes, and the reading of its parent says panel = no", error)
+        self.assertIn("The child says panel = claude, and the reading of its parent says none", error)
         # An engineering task has no reading, so nobody asked for a panel there.
         for kind, step in (("feature", "implement"), ("review-only", "review")):
-            code, _, error = self.child(self.engineering(kind), step, "paper-review", panel="yes")
+            code, _, error = self.child(self.engineering(kind), step, "paper-review", panel=["claude"])
             with self.subTest(parent=kind):
                 self.assertEqual(code, 2)
-                self.assertIn(f"Step panel of the child would send the paper to other models, and step {step} of its parent does not", error)
+                self.assertIn(f"Step panel of the child would send the paper to other models, and step {step} of its parent does not. Give \"panel\": [] in the reading of the child", error)
 
     def test_an_engineering_parent_allows_no_edit_in_a_step_that_is_read_only(self):
         def parent(kind):

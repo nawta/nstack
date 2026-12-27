@@ -20,7 +20,6 @@ LINES = {
     "layout": ["yes no"],
     "compare": ["yes no"],
     "session": ["yes no"],
-    "panel": ["yes no"],
 }
 # These say what the text is and where the work stands. A child says it for its own part.
 DESCRIBE = {"language", "document", "stage"}
@@ -55,9 +54,9 @@ class CoversTests(RuleCase):
             for field, values in reading.FIELDS[kind].items():
                 for above, below in itertools.product(values, values):
                     parent = state.create(self.plan(kind, found=self.found, **self.said(field, above)), "the paper")
-                    # An edit needs the step that makes it, and a panel the step of a panel. Any other step stands for the reading of its task.
+                    # An edit needs the step that makes it. Any other step stands for the reading of its task.
                     steps = [step for step in parent["selected_skills"] if step["status"] != "skipped"]
-                    step = next((step for step in steps if below in reading.EDITING and step.get("grant") == field or field == step["id"] == "panel"), steps[0])["id"]
+                    step = next((step for step in steps if below in reading.EDITING and step.get("grant") == field), steps[0])["id"]
                     plan = self.plan(kind, found=self.found, **self.said(field, below))
                     pairs += field not in DESCRIBE
                     with self.subTest(kind=kind, field=field, parent=above, child=below):
@@ -137,6 +136,18 @@ class CoversTests(RuleCase):
                 code, child, error = self.child(parent, "polish", language="ja", text="edit", use=use)
                 self.assertEqual((code, error, self.saved(child, "polish")["owner"]), (0, "", owner))
                 state.close(child, "next case")
+
+    def test_a_child_names_only_the_reviewers_that_its_parent_names(self):
+        names = ("claude", "codex", "gemini")
+        for above, below in itertools.product([list(some) for count in range(1, 4) for some in itertools.combinations(names, count)], repeat=2):
+            with self.subTest(parent=above, child=below):
+                parent = self.task("paper-improve", panel=above)
+                code, task, error = self.child(parent, "panel", "paper-review", panel=below)
+                self.assertEqual(code, 0 if set(below) <= set(above) else 2, error)
+                if code:
+                    more = ", ".join(name for name in below if name not in above)
+                    self.assertIn(f"The child says panel = {more}, and the reading of its parent says {', '.join(above)}. Take it out of panel.", error)
+                state.close(parent, "next case")
 
     def test_a_plan_that_replaces_a_child_is_compared_with_the_same_parent(self):
         parent = self.task("paper-review", request="Review draft. Do not compare with other papers.", limits=["Do not compare with other papers."])

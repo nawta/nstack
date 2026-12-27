@@ -123,7 +123,7 @@ class PanelConsentTests(SafeguardCase):
 
     def ready(self, kind, **changes):
         """A task with a panel in which every step before the panel is over."""
-        task = self.task(kind, panel="yes", **changes)
+        task = self.task(kind, panel=["claude", "codex"], **changes)
         for step in ORDER[kind]["panel"]:
             if self.status(task, step) == "pending":
                 state.step_transition(task, "skip", step)
@@ -153,18 +153,18 @@ class PanelConsentTests(SafeguardCase):
     def test_a_panel_that_the_stored_reading_does_not_ask_for_does_not_start(self):
         task = self.ready("paper-review")
         self.assertEqual(self.cli("approve", task, "paid_api", "--by", "user")[0], 0)
-        for change in (lambda s: s["reading"].update(panel="no"), lambda s: s["reading"].pop("panel") and None):
+        for change in (lambda s: s["reading"].update(panel=[]), lambda s: s["reading"].pop("panel") and None):
             state.mutate(task, change)
             code, error = self.cli("step", "start", task, "panel", "--force", "--note", "x")
             self.assertEqual((code, self.status(task, "panel")), (2, "pending"))
             self.assertIn("the reading of the task does not ask for it", error)
-        state.mutate(task, lambda s: s["reading"].update(panel="yes"))
+        state.mutate(task, lambda s: s["reading"].update(panel=["claude", "codex"]))
         self.assertEqual(self.cli("step", "start", task, "panel")[0], 0)
 
     def test_the_brief_says_what_to_ask_the_user_and_what_to_do_after_a_no(self):
         for kind in ("paper-review", "paper-improve"):
-            brief = self.step(self.plan(kind, panel="yes"), "panel")["brief"]
-            for words in ("sends the whole paper to the services behind the command lines of Claude, Codex and Gemini", "whether every co-author agrees", "an employer, a sponsor, a data agreement or the venue forbids it", "with `--supersedes` and this task, and with `panel` = `no`"):
+            brief = self.step(self.plan(kind, panel=["claude", "codex"]), "panel")["brief"]
+            for words in ("sends the whole paper to the services behind the command lines of Claude and Codex", "name these services", "whether every co-author agrees that this version of the paper goes to them", "an employer, a sponsor, a data agreement or the venue forbids it", "with `--supersedes` and this task, and with `panel` = `[]` or the reviewers that the user agrees to"):
                 with self.subTest(kind=kind, words=words):
                     self.assertIn(words, brief)
             self.assertNotIn("skills.refuse", brief)
@@ -173,7 +173,7 @@ class PanelConsentTests(SafeguardCase):
         # An approval is recorded for the task, so a type with two such steps would take one yes for both.
         for kind in WRITING_TYPES:
             for changes in ({}, {"use": ["humanizer_academic"], "language": "en", "document": "paper", "text": "edit", "polish": "edit"}):
-                given = {field: value for field, value in {**changes, "panel": "yes"}.items() if field == "use" or field in least(kind)}
+                given = {field: value for field, value in {**changes, "panel": ["claude", "codex"]}.items() if field == "use" or field in least(kind)}
                 with self.subTest(kind=kind, reading=given):
                     self.assertLessEqual(sum(bool(step["gates"]) for step in self.active(self.plan(kind, **given)).values()), 1)
 
@@ -227,7 +227,7 @@ ORDER = {
 class OrderTests(SafeguardCase):
     def open_task(self, kind):
         """A task in which every step is still to do, whatever the reading would have left out, with the approval that one of them needs."""
-        task = self.task(kind, **({"panel": "yes"} if "panel" in ORDER[kind] else {}))
+        task = self.task(kind, **({"panel": ["claude"]} if "panel" in ORDER[kind] else {}))
         state.approve(task, "paid_api", "user")
         self.set(task, **dict.fromkeys(ORDER[kind], "pending"))
         return task
