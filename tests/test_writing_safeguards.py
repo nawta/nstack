@@ -33,7 +33,7 @@ class ConsentTests(SafeguardCase):
     def setUp(self):
         super().setUp()
         self.install(*WRITING)
-        self.paid = self.task("prose-polish", text="edit", document="paper", language="en")
+        self.paid = self.task("prose-polish", text="edit", document="paper", language="en", use=["humanizer_academic"])
         self.assertEqual(state.get(self.paid)["selected_skills"][0]["gates"], ["paid_api"])
 
     def test_only_the_user_can_approve_a_paid_step(self):
@@ -263,7 +263,7 @@ class HostFieldTests(SafeguardCase):
     def setUp(self):
         super().setUp()
         self.install(*WRITING)
-        self.paid = self.task("prose-polish", text="edit", document="paper", language="en")
+        self.paid = self.task("prose-polish", text="edit", document="paper", language="en", use=["humanizer_academic"])
 
     def test_the_plan_the_approvals_and_the_statuses_cannot_be_written(self):
         before = state.get(self.paid)

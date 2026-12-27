@@ -98,6 +98,8 @@ class UpstreamPathTests(unittest.TestCase):
         plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, "claude", {"type": "paper-revision", "reading": least("paper-revision")})
         for file, orders, ruled_out in (("SKILL.md", 'For a draft PDF run `python3 "$SKILL/scripts/layout.py"', "Do not run layout.py."),
                                         ("SKILL.md", "To draw a plot use the `scientific-figure-making` skill of figures4papers when it is installed", "Draw no plot."),
+                                        ("references/polish.md", 'python3 "$SKILL/scripts/layout.py" paper.pdf --venue CHI', "Do not run layout.py."),
+                                        ("references/polish.md", 'To redraw a plot, see "Draw the plot"', "Draw no plot."),
                                         ("references/writing.md", "read the paper's field in [What award papers look like](exemplars.md) and set a word budget", "Use no measured conventions of award papers, such as those in exemplars.md."),
                                         ("references/figures.md", "The shares, positions and lengths come from [What award papers look like](exemplars.md)", "Use no measured conventions of award papers"),
                                         ("references/review.md", "Use the paper's field in [What award papers look like](exemplars.md) to find what to inspect", "Use no measured conventions of award papers"),

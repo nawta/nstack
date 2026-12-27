@@ -34,7 +34,7 @@ RUBRIC, CLAIMS = {"rubric": report(PAPER + "rubric")}, {"claims": report(PAPER +
 QUESTIONS = {"questions": report(PAPER + "questions")}
 PREFLIGHT, LAYOUT, FIGURES ={"preflight": report(PAPER + "preflight")}, {"layout": report(PAPER + "layout")}, {"figures": report(PAPER + "figure-audit")}
 DRAFT, DRAFT_PROPOSAL = {"draft": edit(PAPER + "write")}, {"draft": propose(PAPER + "write")}
-PLOTS = "wstack.figures4papers"
+BRUSH_UP, PLOTS = PAPER + "polish", "wstack.figures4papers"
 DESIGN, DESIGN_PROPOSAL = {"figure_design": edit(PAPER + "figures"), "figure_drawing": edit(PLOTS)}, {"figure_design": propose(PAPER + "figures")}
 CONCERNS, REVISE, REVISE_PROPOSAL = {"concerns": report(PAPER + "concerns")}, {"revise": edit(PAPER + "revision")}, {"revise": propose(PAPER + "revision")}
 REVIEW = {"review": report(PAPER + "review")}
@@ -54,9 +54,11 @@ CONTRACT = [
     ("paper-draft", {"text": "edit", "polish": "propose", "language": "en", "use": ["humanizer"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": propose(HUMANIZER), **PREFLIGHT}),
     ("paper-draft", {"polish": "edit", "language": "en", "use": ["humanizer"]}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **QUESTIONS, "polish": edit(HUMANIZER), **PREFLIGHT}),
     ("paper-draft", {"polish": "propose", "language": "ja", "use": ["yomiyasu"]}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **QUESTIONS, "polish": propose(YOMIYASU), **PREFLIGHT}),
-    ("paper-draft", {"text": "edit", "polish": "edit", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": ACADEMIC_EDIT, **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "edit", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": edit(BRUSH_UP), **PREFLIGHT}),
+    ("paper-draft", {"polish": "propose", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **QUESTIONS, "polish": propose(BRUSH_UP), **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "edit", "language": "en", "use": ["humanizer_academic"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": ACADEMIC_EDIT, **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "polish": "rebuild", "language": "en", "use": ["humanizer_academic"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": REBUILD, **PREFLIGHT}),
-    ("paper-draft", {"text": "edit", "polish": "feedback", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish_feedback": report(HUMANIZER + ".feedback"), **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "feedback", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish_feedback": report(BRUSH_UP + "-feedback"), **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "use": ["paper-writing"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, **PREFLIGHT}),
     # The two comparisons with other papers are in the plan or out of it each by itself.
     ("paper-review", {}, {**RUBRIC, **CLAIMS, **QUESTIONS, **PREFLIGHT, **FIGURES, **REVIEW}),
@@ -86,24 +88,30 @@ CONTRACT = [
     *(("prose-polish", changes, {"polish": step}) for changes, step in (
         ({}, propose(AGENT)),
         ({"text": "edit"}, edit(AGENT)),
-        ({"text": "edit", "document": "paper"}, edit(PAPER + "write")),
-        ({"text": "edit", "document": "paper", "language": "en"}, ACADEMIC_EDIT),
-        ({"document": "paper", "language": "en"}, ACADEMIC_PROPOSAL),
-        ({"text": "edit", "document": "paper", "language": "ja"}, edit(PAPER + "write")),
+        # A paper goes to the polish mode in every language, and to a polishing skill only when the user names it, also next to paper-writing.
+        *(({"text": "edit", "document": "paper", "language": language}, edit(BRUSH_UP)) for language in ("en", "ja", "other")),
+        *(({"document": "paper", "language": language}, propose(BRUSH_UP)) for language in ("en", "ja", "other")),
+        *(({"text": "edit", "document": "paper", "language": language, "use": use}, step) for language, use, step in (
+            ("en", ["paper-writing"], edit(BRUSH_UP)), ("en", ["humanizer"], edit(HUMANIZER)), ("en", ["paper-writing", "humanizer"], edit(HUMANIZER)), ("en", ["paper-writing", "humanizer_academic"], ACADEMIC_EDIT),
+            ("en", ["humanizer_academic"], ACADEMIC_EDIT), ("ja", ["yomiyasu"], edit(YOMIYASU)), ("ja", ["paper-writing", "yomiyasu"], edit(YOMIYASU)),
+        )),
+        ({"document": "paper", "language": "en", "use": ["humanizer_academic"]}, ACADEMIC_PROPOSAL),
         ({"text": "edit", "language": "en"}, edit(HUMANIZER)),
         ({"language": "en"}, propose(HUMANIZER)),
         # yomiyasu runs only when it is asked for.
         ({"text": "edit", "language": "ja"}, edit(AGENT)),
         ({"text": "edit", "language": "ja", "use": ["yomiyasu"]}, edit(YOMIYASU)),
         ({"language": "ja", "use": ["yomiyasu"]}, propose(YOMIYASU)),
-        ({"text": "edit", "document": "paper", "language": "en", "use": ["humanizer"]}, edit(HUMANIZER)),
         ({"text": "rebuild", "document": "paper", "language": "en", "use": ["humanizer_academic"]}, REBUILD),
-        ({"text": "edit", "document": "paper", "language": "en", "refuse": ["humanizer_academic"]}, edit(PAPER + "write")),
-        ({"text": "edit", "document": "paper", "language": "en", "refuse": ["humanizer_academic", "paper-writing"]}, edit(HUMANIZER)),
+        # Without the polish mode, the skill that can hand text to another model still waits to be named.
+        ({"text": "edit", "document": "paper", "language": "en", "refuse": ["paper-writing"]}, edit(HUMANIZER)),
         ({"text": "edit", "document": "paper", "language": "en", "refuse": "all"}, edit(AGENT)),
     )),
-    ("prose-polish", {"text": "feedback"}, {"polish_feedback": report("builtin.paper-check")}),
-    ("prose-polish", {"text": "feedback", "language": "en"}, {"polish_feedback": report(HUMANIZER + ".feedback")}),
+    *(("prose-polish", {"text": "feedback", **changes}, {"polish_feedback": report(owner)}) for changes, owner in (
+        ({}, "builtin.paper-check"), ({"language": "en"}, HUMANIZER + ".feedback"),
+        *(({"document": "paper", "language": language}, BRUSH_UP + "-feedback") for language in ("en", "ja", "other")),
+        ({"document": "paper", "language": "en", "use": ["paper-writing", "humanizer"]}, HUMANIZER + ".feedback"), ({"document": "paper", "language": "en", "refuse": ["paper-writing"]}, HUMANIZER + ".feedback"),
+    )),
 ]
 
 # The steps that each grant lets edit, from the meaning of the grant. No other value of a field and no other step edits.
@@ -318,6 +326,9 @@ class QuestionTests(PlanCase):
                     self.assertIn("Keep the sheet outside the folder of the paper", step["brief"])
                     self.assertIn("The manuscript and its folder are unchanged, and the sheet is not in that folder.", step["done_when"])
         self.assertIn("outside the folder of the paper", self.active(self.build("paper-review"))["questions"]["invoke"])
+        # The polish mode fills in a sheet too, also when it may change no file.
+        for text, step in (("edit", "polish"), ("propose", "polish"), ("feedback", "polish_feedback")):
+            self.assertIn("Its question sheet is your own working file, so keep it outside the folder of the paper.", self.active(self.build("prose-polish", text=text, document="paper"))[step]["invoke"])
 
     def test_the_steps_after_the_questions_work_from_them(self):
         self.assertIn("Take the open questions from the questions step, and fill in no second sheet", self.active(self.build("paper-review"))["review"]["brief"])
@@ -460,16 +471,16 @@ class RebuildTests(PlanCase):
 
 class FeedbackTests(PlanCase):
     def test_feedback_asks_for_no_new_text_whoever_owns_it(self):
-        for kind, field in (("prose-polish", "text"), ("paper-draft", "polish")):
-            for language, owner in (("en", "wstack.humanizer.feedback"), ("ja", "builtin.paper-check")):
-                steps = self.active(self.build(kind, language=language, **{field: "feedback"}))
-                with self.subTest(kind=kind, owner=owner):
-                    self.assertNotIn("polish", steps)
-                    step = steps["polish_feedback"]
-                    self.assertEqual((step["owner"], step["side_effects"]), (owner, []))
-                    self.assertIn("Write no replacement text", step["brief"])
-                    self.assertIn("The report holds no replacement text. It can name a kind of change, such as splitting a sentence.", step["done_when"])
-                    self.assertNotIn("proposed text", " ".join([step["invoke"], step["brief"], *step["done_when"]]))
+        for kind, changes, owner in (("prose-polish", {"text": "feedback", "language": "en"}, "wstack.humanizer.feedback"), ("prose-polish", {"text": "feedback", "language": "ja"}, "builtin.paper-check"),
+                                     ("prose-polish", {"text": "feedback", "document": "paper"}, "wstack.paper-writing.polish-feedback"), ("paper-draft", {"polish": "feedback", "language": "en"}, "wstack.paper-writing.polish-feedback")):
+            steps = self.active(self.build(kind, **changes))
+            with self.subTest(kind=kind, owner=owner):
+                self.assertNotIn("polish", steps)
+                step = steps["polish_feedback"]
+                self.assertEqual((step["owner"], step["side_effects"]), (owner, []))
+                self.assertIn("Write no replacement text", step["brief"])
+                self.assertIn("The report holds no replacement text. It can name a kind of change, such as splitting a sentence.", step["done_when"])
+                self.assertNotIn("proposed text", " ".join([step["invoke"], step["brief"], *step["done_when"]]))
 
 
 class ReadingInThePlanTests(PlanCase):

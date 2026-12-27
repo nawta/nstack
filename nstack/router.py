@@ -149,8 +149,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
                         unused.pop(name, None)
                     elif entries and name in unused:
                         unused[name] = "it takes " + "; ".join(min(entries, key=len))
-            # The sort is stable, so skills that tie keep the registry order. An entry that stands in for another skill does not move up with its own skill.
-            candidates = sorted((skill for skill in candidates if not misfits(skill, said)), key=lambda skill: not named(skill) or skill.get("stands_in", False))
+            # The sort is stable, so skills that tie keep the registry order. An entry that gives way keeps its place also when its own skill is named.
+            candidates = sorted((skill for skill in candidates if not misfits(skill, said)), key=lambda skill: not named(skill) or skill.get("gives_way", False))
             # A skill that runs only on request is not the expected owner of a request that did not ask for it.
             owner_id = owner_id or next(skill for skill in candidates if named(skill) or not skill.get("only_if_asked"))["id"]
         chosen = next((skill for skill in candidates if not problem(skill)), None)

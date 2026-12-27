@@ -2795,8 +2795,7 @@
       "skills/paper-writing/scripts/preflight.py"
     ],
     "capabilities": [
-      "manuscript_writing",
-      "prose_polish"
+      "manuscript_writing"
     ],
     "side_effects": {
       "edits_files": true,
@@ -2839,12 +2838,141 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested.",
+    "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested."
+  },
+  {
+    "id": "wstack.paper-writing.polish",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/polish.md",
+    "needs": [
+      "skills/paper-writing/references/writing.md",
+      "skills/paper-writing/references/figures.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py"
+    ],
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "draft of a paper or of a part of it",
+      "venue or field"
+    ],
+    "outputs": [
+      "polished text",
+      "list of changes in the order of the paper",
+      "questions for the authors"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Every change is in the list of changes, and a change that needs a new fact is a question for the authors."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the polish mode for the named text only. Its question sheet is your own working file, so keep it outside the folder of the paper.",
+      "codex": "{skill} Use the polish mode for the named text only. Its question sheet is your own working file, so keep it outside the folder of the paper.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode polish: seven passes from the message of the paper down to its words. The last pass runs a polishing skill only when the user asked for one, and in a plan such a skill owns the step itself. The mode measures the draft with outline.py, preflight.py and questions.py, and also with layout.py, which the invocation rules out.",
     "suits": {
       "document": [
         "paper"
       ]
-    }
+    },
+    "gives_way": true
+  },
+  {
+    "id": "wstack.paper-writing.polish-feedback",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/polish.md",
+    "needs": [
+      "skills/paper-writing/references/writing.md",
+      "skills/paper-writing/references/figures.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py"
+    ],
+    "capabilities": [
+      "prose_feedback"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "draft of a paper or of a part of it",
+      "venue or field"
+    ],
+    "outputs": [
+      "findings by pass, with the place in the draft",
+      "questions for the authors"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Each finding names its pass, the place and the reason, and none holds new text."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the passes of the polish mode to find what is worth changing in the named text, and give only the findings. Write no replacement text. Its question sheet is your own working file, so keep it outside the folder of the paper.",
+      "codex": "{skill} Use the passes of the polish mode to find what is worth changing in the named text, and give only the findings. Write no replacement text. Its question sheet is your own working file, so keep it outside the folder of the paper.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode polish, used for its findings alone. The mode itself always hands back new text, so the invocation and the done criteria rule that out.",
+    "suits": {
+      "document": [
+        "paper"
+      ]
+    },
+    "gives_way": true
   },
   {
     "id": "wstack.paper-writing.claims",
@@ -3010,7 +3138,7 @@
       "cursor": "unsupported"
     },
     "notes": "The section of the upstream figures mode on drawing a plot. The mode itself leaves this to figures4papers when that skill is installed, so the entry only stands in for it. Needs matplotlib in the Python that runs the script.",
-    "stands_in": true
+    "gives_way": true
   },
   {
     "id": "wstack.paper-writing.figure-audit",
@@ -3828,6 +3956,9 @@
       "language": [
         "en"
       ]
+    },
+    "only_if_asked": {
+      "reason": "the polish mode of paper-writing takes a paper unless the user names another skill; name humanizer_academic to use it"
     }
   },
   {
@@ -3989,7 +4120,7 @@
       "codex": "available",
       "cursor": "available"
     },
-    "notes": "The upstream request type 'Review only'. The other polishing skills describe no feedback without a rewrite.",
+    "notes": "The upstream request type 'Review only'. yomiyasu and humanizer_academic describe no feedback without a rewrite.",
     "suits": {
       "language": [
         "en"

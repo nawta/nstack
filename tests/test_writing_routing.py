@@ -184,7 +184,7 @@ class ChosenSkillTests(WritingCase):
 
     def test_the_brief_of_a_paid_step_says_what_to_do_after_a_no(self):
         self.install(*WRITING)
-        step = self.step(self.plan("prose-polish", text="edit", document="paper", language="en"), "polish")
+        step = self.step(self.plan("prose-polish", text="edit", document="paper", language="en", use=["humanizer_academic"]), "polish")
         self.assertIn("If the user says no, plan the request again with `--supersedes` and this task, and put humanizer_academic in `skills.refuse`.", step["brief"])
 
 

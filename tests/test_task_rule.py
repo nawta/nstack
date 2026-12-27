@@ -191,7 +191,7 @@ class EveryCommandTests(RuleCase):
             # cdfd9c7 saved no reading, and up to 2527d69 no task says which rules checked it.
             "without a reading": (lambda: older(lambda s: s.update(rules=None, reading=None)), "was checked by other rules"),
             "of an earlier version": (lambda: older(lambda s: s.pop("rules") and None), "was checked by other rules"),
-            # Its figure steps could draw with a skill that no reading of its time could refuse.
+            # Its figure steps could draw with a skill that no reading of its time could refuse, and it could give a paper to humanizer_academic unasked.
             "of the first numbered rules": (lambda: older(lambda s: s.update(rules=1)), "was checked by other rules"),
             "of a later version": (lambda: older(lambda s: s.update(rules=s["rules"] + 1)), "was checked by other rules"),
             "child of an earlier version": (older_with_a_parent, "was checked by other rules"),
@@ -347,7 +347,7 @@ class WaitTests(RuleCase):
         def exceeded(task): state.mutate(task, lambda s: s["resource_budget"].update(limits={"max_tokens": 1}, used={"tokens": 2}))
         for command, prepare in ((("close", TASK, "--reason", "x"), None), (("reopen", TASK, "--reason", "x"), lambda task: state.close(task, "x")), (("budget", "check", TASK), exceeded),
                                  (("step", "skip", TASK, "polish"), None), (("step", "fail", TASK, "polish"), lambda task: state.step_transition(task, "start", "polish")), (("gate", "check", TASK, "polish"), None)):
-            task = self.task(text="edit", document="paper", language="en", **({} if command[0] == "gate" else {"refuse": "all"}))
+            task = self.task(text="edit", document="paper", language="en", **({"use": ["humanizer_academic"]} if command[0] == "gate" else {"refuse": "all"}))
             if prepare:
                 prepare(task)
             before = state.get(task)
@@ -469,7 +469,7 @@ class FileTests(RuleCase):
 
         def feedback():
             # The plan skips the step that polishes, and the owner of that step is the paid skill.
-            task = self.task(document="paper", text="feedback", language="en")
+            task = self.task(document="paper", text="feedback", language="en", use=["humanizer_academic"])
             self.assertEqual(next(x for x in state.get(task)["selected_skills"] if x["id"] == "polish")["owner"], "wstack.humanizer_academic")
             return task, "polish", "polish_feedback"
 
@@ -492,7 +492,7 @@ class FileTests(RuleCase):
                 self.assertEqual(self.cli("step", "start", task, following)[0], 0)
 
     def test_a_task_that_an_earlier_version_blocked_at_the_gate_of_such_a_step_can_go_on(self):
-        task = self.task(document="paper", text="feedback", language="en")
+        task = self.task(document="paper", text="feedback", language="en", use=["humanizer_academic"])
         state.mutate(task, lambda s: s.update(status="blocked", block_reason={"kind": "gate", "step": "polish"}))
         shown = state.summary(task)["cannot_run"]
         self.assertIn(f"run nstack reopen {task} --reason R", shown)
@@ -573,7 +573,7 @@ class ChildTests(RuleCase):
         code, task, error = self.child(parent, "polish", text="edit", document="paper", language="en")
         self.assertEqual((code, error), (0, ""))
         step = state.get(task)["selected_skills"][0]
-        self.assertEqual(step["owner"], "wstack.paper-writing.write")
+        self.assertEqual(step["owner"], "wstack.paper-writing.polish")
         self.assertIn(f'The user set these limits: "Don’t touch Fig."; "No humanizer_academic.". Around them the user wrote: "{request.rstrip(".")}".', step["brief"])
         state.close(task, "next case")
         code, _, error = self.child(parent, "polish", document="paper", language="en", use=["humanizer_academic"])
@@ -715,7 +715,7 @@ class ChildTests(RuleCase):
         self.assertEqual(self.cli("step", "start", child, "polish")[0], 0)
 
     def test_a_child_waits_for_the_approvals_of_the_step_of_its_parent(self):
-        parent = self.task(text="edit", document="paper", language="en")
+        parent = self.task(text="edit", document="paper", language="en", use=["humanizer_academic"])
         self.assertEqual(state.get(parent)["selected_skills"][0]["gates"], ["paid_api"])
         child = self.child(parent, "polish", text="edit", refuse=["humanizer_academic"], document="paper", language="en")[1]
         code, error = self.cli("step", "start", child, "polish")

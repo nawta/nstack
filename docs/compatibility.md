@@ -68,6 +68,8 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | builtin.write | available | available | available | unsupported |
 | builtin.paper-check | available | available | available | unsupported |
 | wstack.paper-writing.write | available | available | unsupported | unsupported |
+| wstack.paper-writing.polish | available | available | unsupported | unsupported |
+| wstack.paper-writing.polish-feedback | available | available | unsupported | unsupported |
 | wstack.paper-writing.claims | available | available | unsupported | unsupported |
 | wstack.paper-writing.figures | available | available | unsupported | unsupported |
 | wstack.paper-writing.figure-drawing | available | available | unsupported | unsupported |
