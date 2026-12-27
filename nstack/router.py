@@ -44,6 +44,8 @@ def _bounds(kind, facts, capability, edits):
     reading asks for it or the step is the one that does it. The step of the panel also gets the demands of its upstream.
     """
     measures = capability in ("draft_record", "draft_improvement")
+    refused = facts["skills"]["refuse"]
+    packet = capability == "review_packet" and "paper-writing" not in refused
     switches = " ".join([*(f"--reviewer {name}" for name in facts["panel"]), *(f"--effort {name}={EFFORTS[name]}" for name in facts["panel"] if name in EFFORTS)])
     return [sentence for sentence, allowed in (
         # A plan with the layout comparison has one step for the script, or it has the comparison in the record of its checks.
@@ -52,9 +54,9 @@ def _bounds(kind, facts, capability, edits):
         ("Do not compare the writing with other papers.", facts.get("compare") == "yes"),
         # A plan that may change figures has one step that draws.
         ("Draw no plot.", capability == "figure_drawing"),
-        ("Do not use the scientific-figure-making skill.", "figures4papers" not in facts["skills"]["refuse"]),
-        ("Do not run panel.py.", capability in ("review_packet", policy.PANEL)),
-        ("Run only the packet command of panel.py, which sends nothing.", capability != "review_packet"),
+        *((sentence, name not in refused) for name, sentence in reading.RULED_OUT.items()),
+        ("Do not run panel.py.", packet or capability == policy.PANEL),
+        ("Run only the packet command of panel.py, which sends nothing.", not packet),
         *((sentence.format(switches), capability != policy.PANEL) for sentence in PANEL_DEMANDS),
         ("Write no reply to the reviewers.", kind != "paper-revision" or capability.startswith("reviewer_response")),
         ("Return the result in your answer and change no file.", edits),
@@ -193,7 +195,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         owner = original if status == "skipped" and original else chosen or original
         from .adapters.hosts import render_invoke
         invoke = render_invoke(owner, host, paths, facts["stage"] if facts else None) if owner else None
-        brief = raw["brief"]
+        # A step whose brief works with a script of paper-writing has another one for a user who ruled that skill out.
+        brief = raw["by_hand"] if "by_hand" in raw and "paper-writing" in refuse else raw["brief"]
         if host == "codex" and original and original["provider"] == "pstack" and chosen and chosen["provider"] == "builtin":
             brief += " Do this step directly. Original playbook done criteria: " + "; ".join(original["done_when"])
         if owner and owner["provider"] == "pstack":

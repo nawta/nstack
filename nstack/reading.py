@@ -37,6 +37,8 @@ LANGUAGE = {
 }
 # The reviewers that panel.py of paper-writing knows, each with the name of the model whose service then gets the paper.
 REVIEWERS = {"claude": "Claude", "codex": "Codex", "gemini": "Gemini"}
+# What rules a refused skill out in the invocation of every step. The other skills are in a plan only as the owner of a step.
+RULED_OUT = {"figures4papers": "Do not use the scientific-figure-making skill.", "paper-writing": "Do not use the paper-writing skill or its scripts."}
 # The types with a step for the reviewers that the reading names in `panel`.
 PANELS = ("paper-improve", "paper-review")
 STAGES = {
@@ -116,7 +118,7 @@ COVERS_TOO = {"figure_design": ("figure_drawing",), "draft_improvement": ("prose
 # The number of the rules that a writing plan is checked against: the fields and the tables above, the checks here and in
 # `policy.check_child`, and what the workflows, the registry and the router put into its steps. Raise it with every change
 # after which a new plan allows less than a saved one. A task with another number does no work.
-RULES = 6
+RULES = 7
 # The values that let a step edit files, and what the step may then change. A step names its field as `grant` in the workflow file.
 # A capability stands in SCOPES when its step may change less than the field allows.
 EDITING = ("edit", "rebuild", "design", "revise")

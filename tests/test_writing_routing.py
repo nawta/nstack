@@ -151,7 +151,27 @@ class ChosenSkillTests(WritingCase):
                     self.assertEqual({step["provider"] for step in refused["steps"]}, {"builtin"})
                     self.assertNotIn("missing_skills", refused)
                     without = self.plan(kind, refuse=["paper-writing"], **changes)
-                    self.assertNotIn("paper-writing", json.dumps([without["steps"], without.get("missing_skills", [])]).replace(".paper-writing.json", ""))
+                    self.assertNotIn("paper-writing", json.dumps([without["steps"], without.get("missing_skills", [])]).replace(".paper-writing.json", "").replace("Do not use the paper-writing skill or its scripts.", ""))
+
+    def test_a_plan_without_paper_writing_runs_none_of_its_scripts_and_looks_by_hand(self):
+        for installed in ((), WRITING):
+            self.install(*installed)
+            for kind in WRITING_TYPES:
+                changes = {**FULL[kind], "use": [], **({"panel": []} if "panel" in FULL[kind] else {})}
+                for refuse in ("all", ["paper-writing"]):
+                    for name, step in self.active(self.plan(kind, refuse=refuse, **changes)).items():
+                        with self.subTest(kind=kind, installed=installed, refuse=refuse, step=name):
+                            for sentence in ("Do not use the paper-writing skill or its scripts.", "Do not run panel.py."):
+                                self.assertIn(sentence, step["invoke"])
+                            # What is left after the prohibitions names no script. The step that draws writes one of its own.
+                            rest = re.sub(r"Do not (?:run layout\.py, and give validate\.py no --pdf|run panel\.py|use the paper-writing skill or its scripts)\.", "", f"{step['invoke']} {step['brief']}")
+                            self.assertNotRegex(rest, r"\w\.py\b" if name in ("draw", "figure_drawing") else r"\w\.py\b|(?i:\bscripts?\b)|packet command")
+            packet = self.step(self.plan("paper-review", refuse=["paper-writing"]), "packet")
+            with self.subTest(installed=installed):
+                self.assertEqual((packet["owner"], packet["status"]), ("builtin.paper-check", "available"))
+                self.assertIn("Look by hand for what in the paper could give the authors away, and send nothing.", packet["brief"])
+                self.assertIn("Make no packet, and label the result manual.", packet["brief"])
+                self.assertIn("If someone gave the user this paper to review, skip this step", packet["brief"])
 
     def test_yomiyasu_is_in_no_plan_unless_the_reading_asks_for_it(self):
         self.install(*WRITING)

@@ -143,8 +143,8 @@ class DocumentTests(WritingCase):
         self.assertIn(f"| [paper-writing](https://github.com/nawta/paper-writing-skill) | `{PIN[:7]}` |", (ROOT / README).read_text(encoding="utf-8"))
         self.assertIn(f'"commit": "{PIN[:12]}..."', (ROOT / WALKTHROUGH).read_text(encoding="utf-8"))
         rules = (ROOT / ARCHITECTURE).read_text(encoding="utf-8")
-        self.assertIn(f"The number is {reading.RULES} since the host looks at every picture of a packet that it made from a print of a PDF with comments, highlights or drawn marks. The plans of number {reading.RULES - 1} ask for the print and for no look at the pictures. "
-                      "A mark that does not print shows what it covered, so such a plan could send what the authors had covered. The plans of number 4 ask for a copy without the marks, and a mark that is taken off shows what it covered too. "
+        self.assertIn(f"The number is {reading.RULES} since a plan for a user who refuses paper-writing has the host look for signs of the authors by hand. The plans of number {reading.RULES - 1} tell it to run `panel.py packet` there, which is a script of the refused skill, "
+                      "and a panel step that they skip still says how to send the paper. The plans of number 5 ask for a print of a PDF with comments, highlights or drawn marks, and for no look at the pictures of the packet. A mark that does not print shows what it covered, so such a plan could send what the authors had covered. The plans of number 4 ask for a copy without the marks, and a mark that is taken off shows what it covered too. "
                       "The plans of number 3 were made for a command that needed no names.", rules)
         self.assertIn("Their step sends with a command that the present script refuses, so an agent would have to choose the reviewers itself, and it asked the user about three services at once, whoever the user had named.", rules)
 

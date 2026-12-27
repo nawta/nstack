@@ -93,9 +93,10 @@ def check_child(plan, parent, step):
     if not writing:
         return
     quoted = [f'"{text}"' for texts in reading.restrictions(parent) for text in texts]
+    ruled_out = [sentence for name, sentence in reading.RULED_OUT.items() if reading.refuses(parent, name)]
     for child in plan["steps"]:
         upstream = (registry.by_id(child["owner"]) or {}).get("upstream")
-        if child["status"] != "skipped" and (not all(text in child["brief"] for text in quoted) or upstream and reading.refuses(parent, upstream)):
+        if child["status"] != "skipped" and (not all(text in child["brief"] for text in quoted) or not all(text in child["invoke"] for text in ruled_out) or upstream and reading.refuses(parent, upstream)):
             raise PolicyConflict(f"Step {child['id']} does not keep the limits and the refused skills of its parent. Build the plan with this parent, as nstack plan --child-of does")
 
 

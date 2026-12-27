@@ -186,6 +186,22 @@ class SaveTests(RuleCase):
                 self.assertEqual(self.cli("step", "start", item["task_id"], "polish"), (0, ""))
             state.close(item["task_id"], "next case")
 
+    def test_a_skill_that_the_parent_refuses_is_ruled_out_in_every_step_of_the_child_also_when_nothing_is_installed(self):
+        nothing = {"providers": {"builtin": True}}
+        for kind, step, skill, changes, name in (("paper-review", "review", "paper-writing", {}, "packet"), ("paper-figures", "design", "figures4papers", {"figures": "design"}, "draw")):
+            parent = self.task(kind, refuse=[skill], **changes)
+            alone, below = (router.build_plan(self.REQUEST, None, nothing, "claude", {"type": kind, "reading": least(kind, **changes), "state_root": self.state, "parent": above}) for above in (None, state.get(parent)))
+            with self.subTest(refused=skill):
+                # No step of either plan has the refused skill as its owner, so only the invocations tell them apart.
+                self.assertEqual({item["provider"] for item in (*self.active(alone).values(), *self.active(below).values())}, {"builtin"})
+                with self.assertRaisesRegex(policy.PolicyConflict, "does not keep the limits and the refused skills of its parent"):
+                    state.save(alone, self.REQUEST, parent, step)
+                task = state.save(below, self.REQUEST, parent, step)["task_id"]
+                self.assertIn(reading.RULED_OUT[skill], self.saved(task, name)["invoke"])
+                self.assertNotIn("packet command", self.saved(task, name)["invoke"])
+            state.close(parent, "next case")
+            state.close(task, "next case")
+
     def test_the_other_checks_of_a_child_hold_here_too(self):
         parent = self.task(text="edit", target="abstract.tex")
         for label, plan in (("another target", self.built(text="edit", target="appendix.tex")), ("more work", self.built(text="rebuild", use=["humanizer_academic"], target="abstract.tex")),

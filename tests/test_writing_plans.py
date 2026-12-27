@@ -164,8 +164,9 @@ SENTENCES = {
     "Do not compare the writing with other papers.": lambda kind, said, step: said.get("compare") != "yes",
     "Draw no plot.": lambda kind, said, step: step not in ("draw", "figure_drawing"),
     "Do not use the scientific-figure-making skill.": lambda kind, said, step: said["refuse"] == ["figures4papers"],
-    "Do not run panel.py.": lambda kind, said, step: step not in ("packet", "panel"),
-    "Run only the packet command of panel.py, which sends nothing.": lambda kind, said, step: step == "packet",
+    "Do not use the paper-writing skill or its scripts.": lambda kind, said, step: said["refuse"] == ["paper-writing"],
+    "Do not run panel.py.": lambda kind, said, step: step != "panel" and (step != "packet" or said["refuse"] == ["paper-writing"]),
+    "Run only the packet command of panel.py, which sends nothing.": lambda kind, said, step: step == "packet" and said["refuse"] != ["paper-writing"],
     # What the page of the panel demands.
     **dict.fromkeys((
         "Send nothing if someone gave the user this paper to review.",
@@ -322,7 +323,7 @@ class ContractTests(PlanCase):
         for kind, fields in reading.FIELDS.items():
             for values in itertools.product(*(values for field, values in fields.items() if field != "stage")):
                 said = dict(zip((field for field in fields if field != "stage"), values))
-                for skills in ({}, {"use": WRITING}, {"refuse": ["figures4papers"]}, *({"panel": names} for names in (["claude"], ["claude", "codex", "gemini"]) if kind in PANELS)) if "rebuild" not in values else ({"use": WRITING},):
+                for skills in ({}, {"use": WRITING}, {"refuse": ["figures4papers"]}, {"refuse": ["paper-writing"]}, *({"panel": names} for names in (["claude"], ["claude", "codex", "gemini"]) if kind in PANELS)) if "rebuild" not in values else ({"use": WRITING},):
                     # The stage changes one sentence of one step, so one reading of each type goes through the stages.
                     for stage in fields["stage"] if said.items() <= LEAST[kind].items() else [USUAL[kind]]:
                         for name, step in self.active(self.plan(kind, host=host, found=found, stage=stage, **skills, **said)).items():
@@ -487,9 +488,9 @@ class RoundsTests(PlanCase):
                 with self.subTest(layout=layout, step=name):
                     self.assertEqual("give validate.py no --pdf" in steps[name]["invoke"], layout == "no")
         # A PDF of an earlier draft would be measured for this one.
-        self.assertIn("If the reading says that layout is yes, give the script the PDF that was built from the draft as it stands,", steps["record"]["brief"])
+        self.assertIn("If the reading says that layout is yes, measure the PDF that was built from the draft as it stands too,", steps["record"]["brief"])
         self.assertIn("Leave out the input that you do not have, and a PDF that is older than the source.", steps["record"]["invoke"])
-        self.assertIn("Give the script a PDF only if it was built from the changed text.", steps["improve"]["brief"])
+        self.assertIn("Measure a PDF only if it was built from the changed text.", steps["improve"]["brief"])
 
     def test_a_check_that_did_not_read_the_whole_draft_says_nothing_about_it(self):
         for steps in self.plans(text="edit"):
