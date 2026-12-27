@@ -199,6 +199,8 @@ class EveryCommandTests(RuleCase):
             "of the third numbered rules": (lambda: older(lambda s: s.update(rules=3)), "was checked by other rules"),
             # It asks for a copy of a PDF without the marks on it, whose pages then show what the marks covered.
             "of the fourth numbered rules": (lambda: older(lambda s: s.update(rules=4)), "was checked by other rules"),
+            # It prints a PDF with marks to a new PDF and looks at no picture of it, where a mark that did not print shows what it covered.
+            "of the fifth numbered rules": (lambda: older(lambda s: s.update(rules=5)), "was checked by other rules"),
             "of a later version": (lambda: older(lambda s: s.update(rules=s["rules"] + 1)), "was checked by other rules"),
             "child of an earlier version": (older_with_a_parent, "was checked by other rules"),
             "child of a replaced task": (lambda: child_of(lambda parent: self.task(old=parent)), "was replaced by a later plan"),
