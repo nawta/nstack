@@ -99,6 +99,7 @@ SAID = {
         (ANALYSIS, "- `validate.py` exits 1 when a draft includes a file which is not there, and 2 for a draft that is not text in UTF-8. It compares nothing of a check that did not read the whole draft, and counts the table of a panel only beside the record of its run ("),
         (WALKTHROUGH, "because it sends the paper to the three services that the user named:"),
         (WALKTHROUGH, "`main.tex` is a LaTeX source, and the packet takes none, so the brief asks for the PDF:"),
+        (WALKTHROUGH, "A LaTeX source makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape. ..."),
     ),
     "the record, the rounds and the statistics": (
         (README, "If the reading names reviewers, they read the draft before that, and the record holds their status and their scores."),
