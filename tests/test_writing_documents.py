@@ -67,7 +67,7 @@ SAID = {
         (README, "Of a PDF the packet holds pictures of the first 30 pages and nothing else of the file."),
         (README, "The words of the PDF stay beside the packet and are not sent."),
         (README, "A LaTeX source makes no packet. If your paper has no PDF of the source as it stands, the agent builds one outside the folder of the paper. If it cannot, there is no packet, and a panel sends nothing."),
-        (README, "A PDF with comments, highlights or drawn marks makes no packet either, so the agent reports them and uses a copy without them."),
+        (README, "A PDF with comments, highlights or drawn marks makes no packet either, so the agent reports them and prints the PDF to a new one. It does not take the marks off, because a page then shows what they covered."),
         (LOG, "They get pictures of the pages of its PDF."),
         (LOG, "and report what in the paper could give the authors away."),
         (LOG, "The packet is made from the PDF of the paper, or from a Markdown or text draft that has none, and never from a LaTeX source."),
@@ -78,11 +78,10 @@ SAID = {
         (ARCHITECTURE, "- Neither step takes a LaTeX source. NStack looks at no file of the paper, so a plan has the same steps when the target is a LaTeX draft without a PDF."),
         (ARCHITECTURE, "The briefs of both steps have the host build the PDF outside the folder of the paper, as the project builds it."),
         (ARCHITECTURE, "If that fails, the packet step looks by hand, and the panel sends nothing and is reported as unavailable."),
-        (ARCHITECTURE, "A PDF with comments, highlights or drawn marks makes no packet either, and the briefs ask for a copy without them."),
+        (ARCHITECTURE, "A PDF with comments, highlights or drawn marks makes no packet either, and the briefs ask for a print of it to a new PDF, because a mark that is taken off shows what it covered."),
         (ARCHITECTURE, "its invocation has the command with a `--reviewer` for each of them and an effort for Codex."),
         (ARCHITECTURE, "- `validate.py` puts a row for each reviewer of the panel into the record. It reads them from the record of the run and from the reviews, and not from `panel.json`. That sends nothing."),
         (ARCHITECTURE, "send it only with `panel.py run DIR --send`, a `--reviewer` for each reviewer that the reading names and an effort for Codex, change an effort or name a model only as the user asked, ask the user again"),
-        (ARCHITECTURE, "The number stayed at 4 when the script stopped taking a LaTeX source. A plan from before names such a source for the packet, and the script refuses it and sends nothing."),
         (ARCHITECTURE, "The panel sends an unpublished paper to other services."),
         (ARCHITECTURE, "| D26 | The reading has no field for the model or the effort of a reviewer. The command gives Codex the effort `high`, and the host changes either only as the user asked | A field for each reviewer; leave both to the host | Neither allows anything, and NStack cannot check the name of a model. Codex runs without reasoning effort unless the command gives it one, and `high` is the level that the upstream shows. | A plan does not show a model that the user asked for. The host has to add it, and the done criteria ask for the model and the effort of each reviewer. |"),
         (MATRIX, "It takes no LaTeX source, so a paper in LaTeX needs its PDF."),
@@ -143,7 +142,8 @@ class DocumentTests(WritingCase):
         self.assertIn(f"| [paper-writing](https://github.com/nawta/paper-writing-skill) | `{PIN[:7]}` |", (ROOT / README).read_text(encoding="utf-8"))
         self.assertIn(f'"commit": "{PIN[:12]}..."', (ROOT / WALKTHROUGH).read_text(encoding="utf-8"))
         rules = (ROOT / ARCHITECTURE).read_text(encoding="utf-8")
-        self.assertIn(f"The number is {reading.RULES} since the reading names the reviewers of a panel. The plans of number {reading.RULES - 1} were made for a command that needed no names.", rules)
+        self.assertIn(f"The number is {reading.RULES} since a PDF with comments, highlights or drawn marks is printed to a new PDF for the packet. The plans of number {reading.RULES - 1} ask for a copy without the marks. "
+                      "A mark that is taken off shows what it covered, so such a plan could send what the authors had covered. The plans of number 3 were made for a command that needed no names.", rules)
         self.assertIn("Their step sends with a command that the present script refuses, so an agent would have to choose the reviewers itself, and it asked the user about three services at once, whoever the user had named.", rules)
 
     def test_the_walkthrough_quotes_what_the_command_line_prints(self):

@@ -257,11 +257,11 @@ class UpstreamPathTests(unittest.TestCase):
             self.skipTest("PyMuPDF is not installed for this Python")
         command, outside = re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1], self.paper()[1]
 
-        def pack(folder, *marks):
+        def pack(folder, *marks, listed=b"6 0 R"):
             """A packet of a PDF with one page, which shows a sentence and has a name in the colour of the paper."""
             page = b"BT /F 12 Tf 72 700 Td (Small models forget long inputs) Tj 1 g 0 -20 Td (Jane Doe wrote this) Tj ET"
             objects = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
-                       b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>" + b"/Annots[6 0 R]" * len(marks) + b">>",
+                       b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>" + b"/Annots[%s]" % listed * len(marks) + b">>",
                        b"<</Length %d>>stream\n%s\nendstream" % (len(page), page), b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>", *marks]
             text, places = b"%PDF-1.7\n", []
             for number, item in enumerate(objects, 1):
@@ -277,9 +277,13 @@ class UpstreamPathTests(unittest.TestCase):
         self.assertEqual([str(path.relative_to(folder)) for path in (folder / "packet").rglob("*") if path.is_file()], ["packet/pages/page-01.png"])
         self.assertIn("Jane Doe wrote this", (folder / "words.txt").read_text())
         self.assertRegex(made.stdout, r"NOTE a program reads 4 words .*Jane Doe wrote this")
-        marked = pack("packet-2", b"<</Type/Annot/Subtype/Text/Rect[72 72 92 92]/Contents(Is this so?)/T(John Roe)>>")
-        self.assertEqual((marked.returncode, (outside / "packet-2").exists()), (2, False))
-        self.assertIn("It has 1 comment or drawn mark by John Roe.", marked.stderr)
+        mark = b"<</Type/Annot/Subtype/Text/Rect[72 72 92 92]/Contents(Is this so?)/T(John Roe)>>"
+        for listed, told in ((b"6 0 R", "It has 1 comment or drawn mark by John Roe."), (mark, "It has 1 comment or drawn mark.")):
+            marked = pack("packet-2", mark, listed=listed)
+            with self.subTest(listed=listed):
+                self.assertEqual((marked.returncode, (outside / "packet-2").exists()), (2, False))
+                self.assertIn(told, marked.stderr)
+                self.assertIn("Print the PDF to a new PDF, so that its pages hold what a viewer shows, and give that.", marked.stderr)
 
     def test_the_demands_on_a_panel_are_those_of_the_pinned_page(self):
         checkout = os.environ.get(variable("paper-writing"))
@@ -328,17 +332,22 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "packet", "Take the PDF that the reviewers of the venue will get. A LaTeX source makes no packet. If the paper has no PDF of the source as it stands, build one outside the folder of the paper"),
             ("SKILL.md", "If building is appropriate, inspect the project's build procedure first. Do not enable shell escape", "paper-review", "packet", "as the project builds it and without shell escape."),
             ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "packet", "A PDF with comments, highlights or drawn marks makes no packet either."),
+            ("references/panel.md", "Print the PDF to a new PDF, so that its pages hold what a viewer shows, and give that.", "paper-review", "packet", "print the PDF to a new PDF, also outside that folder, and build the packet from the new one."),
+            ("references/panel.md", "A mark that is only taken off shows what it covered.", "paper-review", "packet", "Do not take the marks off, because a page then shows what they covered."),
+            ("references/panel.md", "Look at each one. The PDF that the venue gets still has it.", "paper-review", "packet", "If you printed a new PDF, look up the author field and the attached files of the old one by hand, because the new one may lack them."),
+            ("references/panel.md", "A mark that is only taken off shows what it covered.", "paper-review", "panel", "print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered."),
+            ("references/panel.md", "A mark that is only taken off shows what it covered.", "paper-improve", "panel", "print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered."),
             ("references/submit.md", "注釈や書き込みが残っているPDFでは、作成者名を示して止まる", "paper-review", "packet", "Report them with the names that the script gives"),
             ("references/panel.md", "`packet` reads every word that a program finds on the pages of the PDF, shown or hidden, to look for signs of the authors.", "paper-review", "packet", "report what in the paper could give the authors away."),
             ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-review", "panel", "from the PDF of the paper as it stands, or from a Markdown or text draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "panel", "A LaTeX source makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
-            ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, use a copy without them, also outside that folder."),
+            ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-review", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
             ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for.", "paper-review", "panel", "If a run is killed, report that its reviewers may have the paper."),
             ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-review", "panel", "The script asks none of them again on the same packet, and a new packet is a new sending."),
             ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-improve", "panel", "from the PDF of the paper as it stands, or from a Markdown or text draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-improve", "panel", "A LaTeX source makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
-            ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-improve", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, use a copy without them, also outside that folder."),
+            ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-improve", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-improve", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
             ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for.", "paper-improve", "panel", "If a run is killed, report that its reviewers may have the paper."),
             ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-improve", "panel", "The script asks none of them again on the same packet, and a new packet is a new sending."),
