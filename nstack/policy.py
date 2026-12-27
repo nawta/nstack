@@ -112,6 +112,18 @@ def check_child(plan, parent, step):
             raise PolicyConflict(f"Step {child['id']} does not keep the limits and the refused skills of its parent. Build the plan with this parent, as nstack plan --child-of does")
 
 
+def may_change_files(step):
+    """Whether the text can be another one after a step, so that a yes from before it does not count any more.
+
+    A step of a writing plan says whether it edits files. Any other step may, unless the registry knows its owner as read-only.
+    `_allows` and `state._may_edit` answer other questions: what a child may edit, and which edits NStack refuses.
+    """
+    if "side_effects" in step:
+        return "edits_files" in step["side_effects"]
+    owner = registry.by_id(step.get("owner"))
+    return not (owner and owner["read_only"])
+
+
 def _allows(parent, above, plan, child):
     """Whether a parent step may itself make the edit of this writing step."""
     if "side_effects" in above:
@@ -171,6 +183,11 @@ def approved(state, action):
 def needs_yes(step):
     """Whether a step waits for an approval that only the user gives."""
     return any(action in USER_ONLY for action in gates(step))
+
+
+def takes_yes(state):
+    """Whether the plan of a task has a step that waits for such an approval. Without one, as in every engineering task, the approval is no yes to a text."""
+    return any(needs_yes(step) for step in state["selected_skills"])
 
 
 def end_yes(state, data):

@@ -934,7 +934,6 @@ class FamilyYesTests(RuleCase):
         self.assertEqual((self.cli(*polish)[0], state.events(child)[-1]["data"]["by_task"]), (3, other))
         self.assertEqual([self.yes(child), self.cli(*polish)], [(0, "")] * 2)
 
-    @unittest.expectedFailure
     def test_an_engineering_parent_that_starts_to_edit_ends_the_yes_of_a_child_and_keeps_its_own_approval(self):
         for kind, step, text, code in self.ENGINEERING:
             with self.subTest(step=step):
@@ -950,8 +949,9 @@ class FamilyYesTests(RuleCase):
                     self.assertEqual([self.yes(child), self.cli("step", "start", child, "polish")], [(0, "")] * 2)
                 self.assertTrue(self.holds(parent))
                 self.assertEqual(self.yes(parent), (0, ""))
+                self.assertEqual([self.cli("close", parent, "--reason", "later"), self.cli("reopen", parent, "--reason", "go on")], [(0, "")] * 2)
+                self.assertFalse(self.holds(parent))
 
-    @unittest.expectedFailure
     def test_an_engineering_child_that_starts_to_edit_ends_the_yes_of_a_writing_child_next_to_it(self):
         parent = self.engineering("feature")
         for step in ("implement", "verify"):
@@ -962,7 +962,6 @@ class FamilyYesTests(RuleCase):
         self.assertEqual(self.cli("step", "start", child, "polish")[0], 3)
         self.assertEqual(state.events(child)[-1]["data"].get("by_task"), other)
 
-    @unittest.expectedFailure
     def test_an_engineering_parent_that_is_reopened_in_the_middle_of_an_edit_ends_the_yes_of_a_child(self):
         for kind, step, text, code in self.ENGINEERING:
             with self.subTest(step=step):
@@ -974,7 +973,6 @@ class FamilyYesTests(RuleCase):
                 self.assertEqual(self.cli("reopen", parent, "--reason", "go on"), (0, ""))
                 self.assertEqual(self.cli("step", "start", child, "polish")[0], code)
 
-    @unittest.expectedFailure
     def test_a_step_whose_owner_the_registry_does_not_know_counts_as_one_that_may_change_files(self):
         parent = self.engineering("feature", implement="nobody.known")
         # Nothing says what such a step does, so a child may not edit under it either.
