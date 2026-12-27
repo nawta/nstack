@@ -341,7 +341,7 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "do not run the panel with that reviewer.", "paper-review", "panel", "One that is unavailable, failed, ran out of time or was left out is listed as that."),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "panel", "If panel.py is missing or makes no packet, send nothing"),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-improve", "panel", "If panel.py is missing or makes no packet, send nothing"),
-            ("references/reporting.md", "Do not ask for an interval that neither the authors, the venue, the analysis plan nor the method asks for", "paper-review", "review", "only when the request, the venue, the analysis plan or the method asks for one, as a claim of equivalence does."),
+            ("references/reporting.md", "Do not ask for an interval that neither the authors, the venue, the analysis plan nor the method asks for", "paper-review", "review", "only when the request, the authors, the venue, the analysis plan or the method asks for one, as a claim of equivalence does."),
             ("references/reporting.md", "Add no adjusted value of your own.", "paper-review", "review", "The review adds no adjusted value of its own."),
             ("references/reporting.md", "and for the check of normality where the test assumes one", "paper-review", "review", "checked for the assessment of normality where the test assumes it,"),
         ):
