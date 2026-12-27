@@ -116,6 +116,68 @@ class ConsentTests(SafeguardCase):
         self.assertEqual(self.cli("gate", "check", task, "open_pr")[0], 0)
 
 
+class PanelConsentTests(SafeguardCase):
+    def setUp(self):
+        super().setUp()
+        self.install(*WRITING)
+
+    def ready(self, kind, **changes):
+        """A task with a panel in which every step before the panel is over."""
+        task = self.task(kind, panel="yes", **changes)
+        for step in ORDER[kind]["panel"]:
+            if self.status(task, step) == "pending":
+                state.step_transition(task, "skip", step)
+        return task
+
+    def test_a_panel_waits_for_the_approval_of_the_user_which_nothing_else_replaces(self):
+        for kind in ("paper-review", "paper-improve"):
+            task = self.ready(kind, use=["paper-writing"])
+            with self.subTest(kind=kind):
+                for options in ((), ("--force", "--note", "in a hurry")):
+                    code, error = self.cli("step", "start", task, "panel", *options)
+                    self.assertEqual((code, self.status(task, "panel")), (3, "pending"))
+                    self.assertIn(f"Only after an explicit yes, run: nstack approve {task} paid_api --by user", error)
+                self.assertEqual(self.cli("approve", task, "paid_api", "--by", "agent")[0], 3)
+                self.assertEqual(self.cli("gate", "check", task, "panel")[0], 3)
+                self.assertEqual(self.cli("approve", task, "paid_api", "--by", "user")[0], 0)
+                self.assertEqual(self.cli("gate", "check", task, "panel")[0], 0)
+                self.assertEqual(self.cli("step", "start", task, "panel")[0], 0)
+
+    def test_a_saved_panel_cannot_leave_out_its_gate_whoever_owns_it(self):
+        for changes in ({"gates": [], "side_effects": []}, {"gates": [], "side_effects": [], "owner": "builtin.paper-check"}):
+            task = self.ready("paper-review")
+            state.mutate(task, lambda s: [step.update(changes) for step in s["selected_skills"]] and None)
+            with self.subTest(changes=changes):
+                self.assertEqual((self.cli("step", "start", task, "panel")[0], self.status(task, "panel")), (3, "pending"))
+
+    def test_a_panel_that_the_stored_reading_does_not_ask_for_does_not_start(self):
+        task = self.ready("paper-review")
+        self.assertEqual(self.cli("approve", task, "paid_api", "--by", "user")[0], 0)
+        for change in (lambda s: s["reading"].update(panel="no"), lambda s: s["reading"].pop("panel") and None):
+            state.mutate(task, change)
+            code, error = self.cli("step", "start", task, "panel", "--force", "--note", "x")
+            self.assertEqual((code, self.status(task, "panel")), (2, "pending"))
+            self.assertIn("the reading of the task does not ask for it", error)
+        state.mutate(task, lambda s: s["reading"].update(panel="yes"))
+        self.assertEqual(self.cli("step", "start", task, "panel")[0], 0)
+
+    def test_the_brief_says_what_to_ask_the_user_and_what_to_do_after_a_no(self):
+        for kind in ("paper-review", "paper-improve"):
+            brief = self.step(self.plan(kind, panel="yes"), "panel")["brief"]
+            for words in ("sends the whole paper to the services behind the command lines of Claude, Codex and Gemini", "whether every co-author agrees", "an employer, a sponsor, a data agreement or the venue forbids it", "with `--supersedes` and this task, and with `panel` = `no`"):
+                with self.subTest(kind=kind, words=words):
+                    self.assertIn(words, brief)
+            self.assertNotIn("skills.refuse", brief)
+
+    def test_no_approval_covers_two_steps(self):
+        # An approval is recorded for the task, so a type with two such steps would take one yes for both.
+        for kind in WRITING_TYPES:
+            for changes in ({}, {"use": ["humanizer_academic"], "language": "en", "document": "paper", "text": "edit", "polish": "edit"}):
+                given = {field: value for field, value in {**changes, "panel": "yes"}.items() if field == "use" or field in least(kind)}
+                with self.subTest(kind=kind, reading=given):
+                    self.assertLessEqual(sum(bool(step["gates"]) for step in self.active(self.plan(kind, **given)).values()), 1)
+
+
 # Every step that has to be done before a step starts, from what each step reads. The edits come first and the checks read
 # the edited text, except that the polishing works from the open questions. This table is written by hand, so that a requirement removed from a workflow file fails a test here.
 ORDER = {
@@ -132,7 +194,7 @@ ORDER = {
         "preflight": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "questions", "polish"),
         "layout": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "questions", "polish"),
     },
-    "paper-improve": {"rubric": (), "questions": ("rubric",), "record": ("rubric", "questions"), "improve": ("rubric", "questions", "record")},
+    "paper-improve": {"rubric": (), "questions": ("rubric",), "record": ("rubric", "questions"), "panel": ("rubric",), "improve": ("rubric", "questions", "record", "panel")},
     "paper-review": {
         "rubric": (),
         "claims": ("rubric",),
@@ -141,8 +203,10 @@ ORDER = {
         "layout": ("rubric",),
         "figures": ("rubric",),
         "compare": ("rubric",),
-        "review": ("rubric", "claims", "questions", "preflight", "layout", "figures", "compare"),
-        "peer_session": ("rubric", "claims", "questions", "preflight", "layout", "figures", "compare", "review"),
+        "packet": ("rubric",),
+        "panel": ("rubric", "packet"),
+        "review": ("rubric", "claims", "questions", "preflight", "layout", "figures", "compare", "packet", "panel"),
+        "peer_session": ("rubric", "claims", "questions", "preflight", "layout", "figures", "compare", "packet", "panel", "review"),
     },
     "paper-figures": {"rubric": (), "design": ("rubric",), "draw": ("rubric", "design"), "audit": ("rubric", "design", "draw")},
     "paper-revision": {
@@ -162,8 +226,9 @@ ORDER = {
 
 class OrderTests(SafeguardCase):
     def open_task(self, kind):
-        """A task in which every step is still to do, whatever the reading would have left out."""
-        task = self.task(kind)
+        """A task in which every step is still to do, whatever the reading would have left out, with the approval that one of them needs."""
+        task = self.task(kind, **({"panel": "yes"} if "panel" in ORDER[kind] else {}))
+        state.approve(task, "paid_api", "user")
         self.set(task, **dict.fromkeys(ORDER[kind], "pending"))
         return task
 

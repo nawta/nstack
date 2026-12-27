@@ -20,6 +20,7 @@ LINES = {
     "layout": ["yes no"],
     "compare": ["yes no"],
     "session": ["yes no"],
+    "panel": ["yes no"],
 }
 # These say what the text is and where the work stands. A child says it for its own part.
 DESCRIBE = {"language", "document", "stage"}
@@ -54,9 +55,9 @@ class CoversTests(RuleCase):
             for field, values in reading.FIELDS[kind].items():
                 for above, below in itertools.product(values, values):
                     parent = state.create(self.plan(kind, found=self.found, **self.said(field, above)), "the paper")
-                    # An edit needs the step that makes it. Any other step stands for the reading of its task.
+                    # An edit needs the step that makes it, and a panel the step of a panel. Any other step stands for the reading of its task.
                     steps = [step for step in parent["selected_skills"] if step["status"] != "skipped"]
-                    step = next((step for step in steps if below in reading.EDITING and step.get("grant") == field), steps[0])["id"]
+                    step = next((step for step in steps if below in reading.EDITING and step.get("grant") == field or field == step["id"] == "panel"), steps[0])["id"]
                     plan = self.plan(kind, found=self.found, **self.said(field, below))
                     pairs += field not in DESCRIBE
                     with self.subTest(kind=kind, field=field, parent=above, child=below):

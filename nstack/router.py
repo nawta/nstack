@@ -18,6 +18,18 @@ STAGE = "The work is at the stage {}."
 LIMITS = " The user set these limits: {}."
 AROUND = " Around them the user wrote: {}."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, plan the request again with `--supersedes` and this task, and put {} in `skills.refuse`."
+SENDS_PAPER = (" This step sends the whole paper to the services behind the command lines of Claude, Codex and Gemini. Run `nstack gate check` for this step first. "
+               "When you ask the user, ask too whether every co-author agrees, and whether an employer, a sponsor, a data agreement or the venue forbids it. "
+               "If the user says no, plan the request again with `--supersedes` and this task, and with `panel` = `no`.")
+# What the upstream demands of a panel. These sentences stand in the invocation of its step, whoever owns the step.
+PANEL_DEMANDS = (
+    "Send nothing if someone gave the user this paper to review.",
+    "Build the packet first, and read what it prints before anything is sent.",
+    "Send it only with `panel.py run DIR --send`, and without panel.py send nothing.",
+    "Add nothing to the packet, and add no text for models to the paper.",
+    "Keep the folder of the panel outside the folder of the paper.",
+    "Report a score as one model's answer, and never as a forecast.",
+)
 PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, if there is one, and review_findings records it."
 
 
@@ -25,7 +37,7 @@ def _bounds(kind, facts, capability, edits):
     """The sentences that end the invocation of every step of a writing plan, whoever owns the step and on every host.
 
     The modes of paper-writing do some work that nobody asked them for. Each sentence rules out one piece of it, unless the
-    reading asks for it or the step is the one that does it.
+    reading asks for it or the step is the one that does it. The step of the panel also gets the demands of its upstream.
     """
     measures = capability in ("draft_record", "draft_improvement")
     return [sentence for sentence, allowed in (
@@ -36,7 +48,9 @@ def _bounds(kind, facts, capability, edits):
         # A plan that may change figures has one step that draws.
         ("Draw no plot.", capability == "figure_drawing"),
         ("Do not use the scientific-figure-making skill.", "figures4papers" not in facts["skills"]["refuse"]),
-        ("Do not run panel.py.", False),
+        ("Do not run panel.py.", capability in ("review_packet", policy.PANEL)),
+        ("Run only the packet command of panel.py, which sends nothing.", capability != "review_packet"),
+        *((sentence, capability != policy.PANEL) for sentence in PANEL_DEMANDS),
         ("Write no reply to the reviewers.", kind != "paper-revision" or capability.startswith("reviewer_response")),
         ("Return the result in your answer and change no file.", edits),
     ) if not allowed]
@@ -73,7 +87,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         parent = overrides.get("parent")
         facts = reading.facts(request, reading.check(kind, request, given, parent), parent)
     elif given is not None:
-        raise ValueError(f"--reading needs --type with one of {', '.join(WRITING_TYPES)}; a {kind} plan cannot keep to a reading")
+        raise ValueError(f"--reading needs --type with one of {', '.join(WRITING_TYPES)}; a {kind} plan cannot keep to a reading" + (f". {reading.no_panel()}" if "panel" in given else ""))
     use, refuse = (facts["skills"]["use"], facts["skills"]["refuse"]) if facts else ([], [])
     workflow = tomllib.loads((repo_root() / f"workflows/{kind}.toml").read_text())
     if availability is None:
@@ -205,13 +219,14 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if raw["id"] in ("open_pr", "release") and owner and owner["side_effects"]["commits"]:
             stop.append("commit")
         gates = list(raw.get("gates", []))
-        if status != "skipped" and owner and owner["side_effects"]["calls_paid_api"] and "paid_api" not in gates:
+        sends = status != "skipped" and policy.paid(raw["capability"], owner)
+        if sends and "paid_api" not in gates:
             gates.append("paid_api")
-            brief += SENDS_TEXT.format(owner.get("upstream", owner["id"]))
+            brief += SENDS_PAPER if raw["capability"] == policy.PANEL else SENDS_TEXT.format(owner.get("upstream", owner["id"]))
         step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":gates,"done_when":[*spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
         if spec.get("manuscript"):
             step["evidence"] = ["review_findings"] if proposes else spec["evidence"]
-            step["side_effects"] = [] if status == "skipped" else [effect for effect, present in owner["side_effects"].items() if present and (edits or effect != "edits_files")]
+            step["side_effects"] = [] if status == "skipped" else [effect for effect, present in {**owner["side_effects"], "calls_paid_api": sends}.items() if present and (edits or effect != "edits_files")]
             if "grant" in raw:
                 step["grant"] = raw["grant"]
             if proposes:

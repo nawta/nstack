@@ -628,5 +628,44 @@
       "wstack.paper-writing.improve",
       "builtin.write"
     ]
+  },
+  "review_packet": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The report names the file that was looked at and says whether it is the one that will be submitted.",
+      "If the script ran, its exit code is recorded: 0 means no sign of the authors, 1 means a sign, 2 means a wrong call. If it did not run, addresses, acknowledgements, links to code and the metadata of the PDF were looked up by hand and the result is labelled manual.",
+      "Every line with IDENTITY, LOOK or NOTE is listed and marked as a sign of the authors, harmless or not inspected. If the reviewers of the venue may know the authors, the report says so, and a sign is no finding.",
+      "The first page and the figures were looked at for names, because the script knows signs and no names.",
+      "Nothing was sent to a model or to a service.",
+      "The manuscript and its folder are unchanged, and the packet is not in that folder."
+    ],
+    "owners": [
+      "wstack.paper-writing.packet",
+      "builtin.paper-check"
+    ]
+  },
+  "blind_panel": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The paper is the user's own, and the report says that the user agreed to send it, whether every co-author agrees, and whether an employer, a sponsor, a data agreement or the venue forbids it. A paper that someone was given to review was not sent.",
+      "The packet was built first, and what it printed is reported. It holds the paper alone, and no text for models was added to it or to the paper.",
+      "Each of the three reviewers has a row with its status. One that wrote a review has its summary beside the one sentence that a reader should be able to repeat after the paper. One that is unavailable, failed or ran out of time is listed as that.",
+      "Each point that two or three reviewers make has a decision: it is right, it rests on a misreading that a named sentence allowed, it asks for evidence that a claim depends on, or it is wrong. A point of one reviewer was checked against the paper before it was dropped.",
+      "A score is reported as one model's answer to one prompt. There is no mean of the scores and no forecast.",
+      "Without the script, nothing was sent, the step records that the panel is unavailable and names what is missing, and no other review stands in its place.",
+      "The manuscript and its folder are unchanged, and the folder of the panel is not in that folder."
+    ],
+    "owners": [
+      "wstack.paper-writing.panel",
+      "builtin.paper-check"
+    ]
   }
 }

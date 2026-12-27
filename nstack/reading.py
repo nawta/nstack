@@ -35,6 +35,10 @@ LANGUAGE = {
     "ja": "it is Japanese",
     "other": "both, another language or unknown; the language of the request or of your answer does not count",
 }
+PANEL = {
+    "yes": "the user is an author of this paper and asked for reviews by models that get the paper and nothing else; after the user's approval, a step sends the whole paper to the services behind the command lines of Claude, Codex and Gemini",
+    "no": "the user did not ask for exactly that, or someone gave the user this paper to review; naming a skill does not ask for it, and nothing is sent",
+}
 STAGES = {
     "plan": "a study or a new experiment is planned, and its data are not collected yet",
     "draft": "the text or its figures are written or changed",
@@ -62,12 +66,14 @@ FIELDS = {
     "paper-improve": {
         "text": {**EDIT, **PROPOSE},
         "layout": LAYOUT,
+        "panel": PANEL,
         "stage": _stage("draft"),
     },
     "paper-review": {
         "layout": LAYOUT,
         "compare": {"yes": "the user asked to compare the writing with other papers", "no": "the user did not"},
         "session": {"yes": "the user asked to prepare a reading session between people", "no": "the user did not"},
+        "panel": PANEL,
         "stage": _stage("submit"),
     },
     "paper-figures": {"figures": FIGURES, "stage": _stage("draft")},
@@ -104,6 +110,7 @@ COVERS = {
     "layout": ASKED,
     "compare": ASKED,
     "session": ASKED,
+    "panel": ASKED,
 }
 # The kinds of edit that a parent step covers besides its own, by capability. The step that designs a figure answers for all
 # of it, so its child may draw. The step that draws decides nothing about a figure, so its child may not design one. A round
@@ -130,6 +137,7 @@ RESTRICTS = re.compile(r"""
     | avoid[a-z]* | refrain[a-z]* | stop[a-z]* | skip[a-z]* | omit[a-z]* | leav(?:e|es|ing) | keep[a-z]* | kept | preserv[a-z]+ | maintain[a-z]* | retain[a-z]* | remain[a-z]* | stays? | protect[a-z]*
     | unchanged | untouched | unedited | unmodified | intact | verbatim | as[ -]is | frozen | freez[a-z]+ | locked
     | forbid[a-z]* | prohibit[a-z]* | bans? | banned | disallow[a-z]* | refus[a-z]+ | limit | limits | limited | off[ -]limits | restrict[a-z]* | hands[ -]off | dry[ -]run
+    | confidential[a-z]* | secret[a-z]* | private[a-z]* | embargo[a-z]* | nda
     | within | out\ of | myself | ourselves | anything | alone | chat | must | always | strict[a-z]* | requir[a-z]+
     # Approval
     | approv[a-z]+ | permission | permit[a-z]* | allow[a-z]* | consent | authori[sz][a-z]+ | sign(?:s|ed)?[ -]?off | go[ -]ahead | green\ light | okay | ok | confirm[a-z]*
@@ -142,6 +150,7 @@ RESTRICTS = re.compile(r"""
   | \d[ -]?(?:words?|char(?:acter)?s?|lines?|sentences?|paragraphs?|pages?|columns?|percent)(?![a-z]) | \d\ ?%
   | な[いくけきし] | ナイ | ません | ませぬ | ず | ぬ | らん[でと] | せんで | [うくぐすつぬぶむる]な(?=[よっと]|\W|$)
   | 禁 | 違反 | 不可 | 不要 | 無用 | 無し | ナシ | ゼロ | 抜き | だけ | ダケ | のみ | オンリー | しか | 以外 | 除[いきく外] | 限[りるっ定] | 専用 | 制[限約] | 必ず | 必須 | 厳守
+  | 機密 | 秘密 | 社外秘 | 部外秘 | 極秘 | 内密 | 内緒 | [非未]公開 | 守秘
   | まま | 維持 | 保[ちつっ] | 現状 | 据え置 | 残[しすせっ] | 固定 | 凍結 | (?<![ァ-ヶ])ロック | 通り | どおり | やめ | 止め | 控え | 避け | 遠慮 | 断り | 困 | だめ | ダメ | 駄目 | (?<![a-z])ng(?![a-z]) | 嫌
   | たら | なら | 場合 | る前に | 代わり | 勝手 | 自分で | 私が | こちらで | チャット | 見せて
   | 許可 | 承認 | 承諾 | 了承 | 了解 | 同意 | 合意 | 許諾 | オーケー | 確認(?:後|が取れ|が済|でき)
@@ -179,6 +188,13 @@ def grants(kind):
 
 def fields(kind):
     return ("target", *FIELDS[kind], "skills", "limits", *(["ruled_out"] if grants(kind) else []), "not_limits")
+
+
+def no_panel():
+    """Why a type has no panel."""
+    kinds = " and ".join(kind for kind, fields in FIELDS.items() if "panel" in fields)
+    return ("The panel sends the whole paper to the services behind Claude, Codex and Gemini. That is only for the authors' own paper before its submission, when they asked for it, "
+            f"and never for a paper that someone was given to review, so only {kinds} have a step for it")
 
 
 def form(kind):
@@ -241,7 +257,7 @@ def _texts(value):
 def _shape(kind, given):
     needed = fields(kind)
     yield from (f'"{field}" is missing' for field in needed if field not in given)
-    yield from (f'"{field}" is not a field of {kind}' for field in given if field not in needed)
+    yield from (f'"{field}" is not a field of {kind}' + (f". {no_panel()}" if field == "panel" else "") for field in given if field not in needed)
     for field, values in FIELDS[kind].items():
         if field in given and given[field] not in list(values):
             yield f'"{field}" must be one of {", ".join(values)}'
@@ -268,6 +284,8 @@ def _conflicts(given):
         yield f"{', '.join(both)} is in both skills.use and skills.refuse; a skill that the user declines moves from use to refuse"
     if "rebuild" in (given.get("text"), given.get("polish")) and "humanizer_academic" not in skills["use"]:
         yield '"rebuild" is a mode of humanizer_academic, so skills.use has to name it'
+    if given.get("panel") == "yes" and "paper-writing" in refused:
+        yield '"panel" is a mode of paper-writing, and skills.refuse rules that skill out'
     for field in given.get("ruled_out", []):
         if given[field] in EDITING:
             yield f'"{field}" is "{given[field]}", which edits files, and "ruled_out" says that a limit rules this edit out'

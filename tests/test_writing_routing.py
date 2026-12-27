@@ -12,8 +12,8 @@ from tests.writing_fixtures import ROOT, WRITING, WritingCase, least, put_skill
 # A reading for each type that puts as many steps as it can into the plan.
 FULL = {
     "paper-draft": {"text": "edit", "polish": "edit", "figures": "design", "layout": "yes", "language": "ja", "use": ["yomiyasu"]},
-    "paper-improve": {"text": "edit", "layout": "yes"},
-    "paper-review": {"layout": "yes", "compare": "yes", "session": "yes"},
+    "paper-improve": {"text": "edit", "layout": "yes", "panel": "yes"},
+    "paper-review": {"layout": "yes", "compare": "yes", "session": "yes", "panel": "yes"},
     "paper-figures": {"figures": "design"},
     "paper-revision": {"manuscript": "revise", "figures": "design", "reply": "draft"},
     "paper-plan": {"text": "edit"},
@@ -68,7 +68,7 @@ class OwnerTests(WritingCase):
     def test_missing_skill_is_named_with_the_upstream_install_command(self):
         plan = self.plan("paper-review", layout="yes")
         missing, = plan["missing_skills"]
-        self.assertEqual((missing["skill"], missing["steps"]), ("paper-writing", ["rubric", "claims", "questions", "preflight", "layout", "figures", "review"]))
+        self.assertEqual((missing["skill"], missing["steps"]), ("paper-writing", ["rubric", "claims", "questions", "preflight", "layout", "figures", "packet", "review"]))
         self.assertIn("tools/install.py --target claude", missing["install"])
         review = self.step(plan, "review")
         self.assertEqual((review["owner"], review["status"], review["fallback_used"]), ("builtin.review", "degraded", True))
@@ -144,7 +144,8 @@ class ChosenSkillTests(WritingCase):
         for installed in ((), WRITING):
             self.install(*installed)
             for kind in WRITING_TYPES:
-                changes = {**FULL[kind], "use": []}
+                # Without paper-writing there is no panel to ask for.
+                changes = {**FULL[kind], "use": [], **({"panel": "no"} if "panel" in FULL[kind] else {})}
                 with self.subTest(kind=kind, installed=installed):
                     refused = self.plan(kind, refuse="all", **changes)
                     self.assertEqual({step["provider"] for step in refused["steps"]}, {"builtin"})
@@ -204,6 +205,8 @@ class CriteriaTests(WritingCase):
                   "question_check": ("0 means that the sheet can be relied on", "1 means faults in the sheet", "2 means a wrong call", "a question to the authors","makes up no questions", "unavailable"),
                   "draft_record": ("0 means that every check with its input ran", "1 means", "2 means a wrong call", "before anything is changed", "no count is called a score", "unavailable"),
                   "draft_improvement": ("At most three rounds", "a question to the authors", "calls no count a score", "to please a model"),
+                  "review_packet": ("0 means no sign of the authors", "1 means a sign", "2 means a wrong call", "labelled manual", "no names", "Nothing was sent"),
+                  "blind_panel": ("The paper is the user's own", "every co-author agrees", "was not sent", "The packet was built first", "no text for models", "one model's answer", "no forecast", "unavailable", "no other review stands in its place"),
                   "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Word hints are suggestions, not defects", "unavailable"),
                   "layout_comparison": ("confirmed on the page", "PyMuPDF", "unavailable"),
                   "manuscript_review": ("P0", "P1", "P2", "The manuscript is unchanged."),
@@ -291,7 +294,7 @@ class HostProcedureTests(unittest.TestCase):
             with self.subTest(words=words):
                 self.assertIn(words, planning)
         self.assertIn("Before a writing step changes a file, read the request once more", self.TEXT)
-        self.assertIn("A sheet of questions, a record of the checks or another working file of your own goes outside the folder of the paper", self.TEXT)
+        self.assertIn("A sheet of questions, a record of the checks, the folder of a panel or another working file of your own goes outside the folder of the paper", self.TEXT)
         self.assertIn("In a step that draws a plot, run only the scripts that you wrote or changed for it", self.TEXT)
 
     def test_consent_comes_in_the_order_that_the_command_line_accepts(self):
@@ -300,6 +303,13 @@ class HostProcedureTests(unittest.TestCase):
         order = [yes.index(words) for words in ("`approve TASK ACTION --by user`", "then `gate check TASK STEP` again", "then start the step")]
         self.assertEqual(order, sorted(order))
         self.assertIn("move the skill from `skills.use` to `skills.refuse`", gate)
+        self.assertIn('**After a no to the panel,** plan again with `--supersedes TASK` and `"panel": "no"`', gate)
+
+    def test_the_procedure_says_what_asks_for_a_panel_and_what_does_not(self):
+        planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
+        for words in ('Say `"panel": "yes"` only if the user is an author of the paper and asked for reviews by other models', "Naming paper-writing does not ask for it", "a paper that someone gave the user to review is never sent"):
+            with self.subTest(words=words):
+                self.assertIn(words, planning)
 
 
 if __name__ == "__main__":

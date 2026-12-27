@@ -554,6 +554,33 @@ class ChildTests(RuleCase):
                     self.assertEqual(WritingCase.cli(self, "plan", "Polish its first line", "--no-save", "--type", kind, "--reading", json.dumps(least(kind, **changes)), "--child-of", parent, "--step", step)[0], 2)
                 state.close(parent, "next case")
 
+    def test_only_a_child_of_a_panel_step_sends_the_paper_and_only_the_paper_of_its_parent(self):
+        for above, step, kind, allowed in (("paper-improve", "panel", "paper-review", True), ("paper-improve", "panel", "paper-improve", True), ("paper-review", "panel", "paper-review", True),
+                                           ("paper-improve", "record", "paper-review", False), ("paper-improve", "improve", "paper-improve", False), ("paper-review", "review", "paper-review", False), ("paper-review", "packet", "paper-review", False)):
+            for target, same in (("main.tex", True), ("the paper that I review", False)):
+                with self.subTest(parent=above, step=step, child=kind, target=target):
+                    parent = self.task(above, panel="yes", target="main.tex")
+                    code, task, error = self.child(parent, step, kind, panel="yes", target=target)
+                    self.assertEqual(code, 0 if allowed and same else 2, error)
+                    if not same:
+                        self.assertIn('or that sends the paper to other models, works on the target of its parent', error)
+                    elif not allowed:
+                        self.assertIn(f"Step panel of the child would send the paper to other models, and step {step} of its parent does not", error)
+                    else:
+                        # The yes of the user for the parent is not one for the child.
+                        self.assertEqual(self.saved(task, "panel")["gates"], ["paid_api"])
+                    state.close(parent, "next case")
+        parent = self.task("paper-review", target="main.tex")
+        code, _, error = self.child(parent, "review", "paper-review", panel="yes", target="main.tex")
+        self.assertEqual(code, 2)
+        self.assertIn("The child says panel = yes, and the reading of its parent says panel = no", error)
+        # An engineering task has no reading, so nobody asked for a panel there.
+        for kind, step in (("feature", "implement"), ("review-only", "review")):
+            code, _, error = self.child(self.engineering(kind), step, "paper-review", panel="yes")
+            with self.subTest(parent=kind):
+                self.assertEqual(code, 2)
+                self.assertIn(f"Step panel of the child would send the paper to other models, and step {step} of its parent does not", error)
+
     def test_an_engineering_parent_allows_no_edit_in_a_step_that_is_read_only(self):
         def parent(kind):
             return state.save(router.build_plan("Look at the paper pipeline", None, self.found, "claude", {"type": kind, "state_root": self.state}), "Look at the paper pipeline")["task_id"]

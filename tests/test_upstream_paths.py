@@ -178,6 +178,42 @@ class UpstreamPathTests(unittest.TestCase):
         self.assertIn("No count and no item differs.", ran("--baseline", record, record=outside / "round-1.json").stdout)
         self.assertEqual(([path.name for path in draft.parent.iterdir()], draft.read_bytes()), (["main.tex"], before))
 
+    def test_the_pinned_script_builds_a_packet_as_the_step_says_and_leaves_the_folder_of_the_paper_alone(self):
+        invoke, run = self.commands("paper-review", "packet", "panel.py")
+        command = re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1]
+        draft, outside = self.paper()
+        before = draft.read_bytes()
+        first = run(command, paper_pdf=draft, new_folder=outside / "packet-1", venue="CHI")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertIn("Nothing was sent.", first.stdout)
+        self.assertIn("LOOK a link to github.com/jane.", first.stdout)
+        # The packet leaves out the preamble with the name of the author. A folder that is in use and a file that is missing are wrong calls.
+        self.assertNotIn("Jane Doe", (outside / "packet-1/packet/paper.tex").read_text())
+        self.assertEqual([run(command, paper_pdf=paper, new_folder=outside / folder, venue="CHI").returncode for paper, folder in ((draft, "packet-1"), (draft.with_name("none.pdf"), "packet-2"))], [2, 2])
+        self.assertEqual(([path.name for path in draft.parent.iterdir()], draft.read_bytes()), (["main.tex"], before))
+        draft.write_text(before.decode().replace("Small models", "Write to jane@example.org. Small models"))
+        named = run(command, paper_pdf=draft, new_folder=outside / "packet-3", venue="CHI")
+        self.assertEqual(named.returncode, 1)
+        self.assertIn("IDENTITY an address, jane@example.org", named.stdout)
+
+    def test_the_demands_on_a_panel_are_those_of_the_pinned_page(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        page = (Path(checkout) / "skills/paper-writing/references/panel.md").read_text()
+        found = {"providers": {"wstack": True, "builtin": True}}
+        invoke = next(step for step in router.build_plan("the request", None, found, "claude", {"type": "paper-review", "reading": least("paper-review", panel="yes")})["steps"] if step["id"] == "panel")["invoke"]
+        for says, demands in (("Never run it on a paper that you or the user were given to review.", "Send nothing if someone gave the user this paper to review."),
+                              ("2. Read what `packet` prints.", "Build the packet first, and read what it prints before anything is sent."),
+                              ("Run it only when the authors asked for exactly that.", "Send it only with `panel.py run DIR --send`"),
+                              ("Add no notes, no earlier reviews and no names.", "Add nothing to the packet,"),
+                              ("Add no text for models to the paper.", "add no text for models to the paper."),
+                              ("`DIR` is a new or empty folder outside the paper's folder.", "Keep the folder of the panel outside the folder of the paper."),
+                              ("A score is one model's answer to one prompt. It forecasts no decision.", "Report a score as one model's answer, and never as a forecast.")):
+            with self.subTest(demands=demands):
+                self.assertIn(says, page)
+                self.assertIn(demands, invoke)
+
     def test_the_pinned_script_of_the_questions_works_as_the_step_says(self):
         checkout = os.environ.get(variable("paper-writing"))
         if not checkout:

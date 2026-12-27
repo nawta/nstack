@@ -17,8 +17,8 @@ CALLED = {"figures4papers": "scientific-figure-making"}
 # The fields that differ between the types, each with the value that changes the least.
 LEAST = {
     "paper-draft": {"text": "propose", "polish": "none", "figures": "none", "layout": "no", "language": "other", "stage": "draft"},
-    "paper-improve": {"text": "propose", "layout": "no", "stage": "draft"},
-    "paper-review": {"layout": "no", "compare": "no", "session": "no", "stage": "submit"},
+    "paper-improve": {"text": "propose", "layout": "no", "panel": "no", "stage": "draft"},
+    "paper-review": {"layout": "no", "compare": "no", "session": "no", "panel": "no", "stage": "submit"},
     "paper-figures": {"figures": "none", "stage": "draft"},
     "paper-revision": {"manuscript": "none", "figures": "none", "reply": "none", "stage": "draft"},
     "paper-plan": {"text": "propose", "stage": "plan"},

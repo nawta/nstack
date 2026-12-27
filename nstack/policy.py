@@ -7,6 +7,8 @@ from .text import fingerprint
 ACTIONS = ("push", "merge", "deploy", "destructive_delete", "paid_api", "memory_write", "budget_increase", "final_test_set", "open_pr")
 # Only the user can approve these, and a step that has one of them as a gate waits for it.
 USER_ONLY = ("paid_api",)
+# The capability of the step that sends a paper to other models. Only a reading that says panel = yes puts it into a plan.
+PANEL = "blind_panel"
 # The statuses of a step that has no work left.
 OVER = ("done", "skipped")
 EFFECT_CAPS = {"commits": "commit", "opens_pr": "open_pr", "pushes": "push", "merges": "merge", "deploys": "deploy", "writes_memory": "memory_write"}
@@ -71,6 +73,7 @@ def check_child(plan, parent, step):
     """Refuse a child that could do more than its parent and the step that it works for allow, however its plan was made.
 
     An engineering parent allows a writing child every edit in a step that is not read-only. An engineering child of an engineering parent is not checked.
+    Only a child of a panel step may send a paper to other models, whatever the parent is.
     """
     writing = parent.get("reading")
     if writing and not plan.get("reading"):
@@ -80,12 +83,15 @@ def check_child(plan, parent, step):
     for child in edits:
         if not _allows(parent, above, plan, child):
             raise PolicyConflict(f"Step {child['id']} of the child would edit files, and step {step} of its parent does not allow this edit")
+    panel = next((child for child in plan["steps"] if child["capability"] == PANEL and child["status"] != "skipped"), None)
+    if writing and (edits or panel) and fingerprint(plan["reading"]["target"]) != parent["target_id"]:
+        raise PolicyConflict(f"A child that edits, or that sends the paper to other models, works on the target of its parent, because NStack cannot tell whether another target lies inside it. Give \"target\": \"{writing['target']}\", character for character, and name the part in the request of the child")
+    if writing and (more := [*reading.beyond(plan["task_type"], plan["reading"], parent, above)]):
+        raise PolicyConflict(" ".join([*more, f"If the user asked for this work, plan the request of the parent again with --supersedes {parent['task_id']}"]))
+    if panel and above["capability"] != PANEL:
+        raise PolicyConflict(f"Step {panel['id']} of the child would send the paper to other models, and step {step} of its parent does not. Say panel = no in the reading of the child, or plan the panel as a task without a parent")
     if not writing:
         return
-    if edits and fingerprint(plan["reading"]["target"]) != parent["target_id"]:
-        raise PolicyConflict(f"A child that edits works on the target of its parent, because NStack cannot tell whether another target lies inside it. Give \"target\": \"{writing['target']}\", character for character, and name the part in the request of the child")
-    if more := [*reading.beyond(plan["task_type"], plan["reading"], parent, above)]:
-        raise PolicyConflict(" ".join([*more, f"If the user asked for this work, plan the request of the parent again with --supersedes {parent['task_id']}"]))
     quoted = [f'"{text}"' for texts in reading.restrictions(parent) for text in texts]
     for child in plan["steps"]:
         upstream = (registry.by_id(child["owner"]) or {}).get("upstream")
@@ -102,11 +108,15 @@ def _allows(parent, above, plan, child):
     return bool(owner and not owner["read_only"])
 
 
+def paid(capability, owner):
+    """Whether a step can hand text to another model. The step of a panel can whoever owns it, because the built-in agent may find the script too."""
+    return capability == PANEL or bool(owner and owner["side_effects"]["calls_paid_api"])
+
+
 def gates(step):
-    """The approvals that a step waits for. A saved step cannot leave out the one for a paid owner, because the registry says who that is."""
-    owner = registry.by_id(step.get("owner"))
-    paid = owner and owner["side_effects"]["calls_paid_api"]
-    return list(dict.fromkeys([*step.get("gates", []), *(["paid_api"] if paid else [])]))
+    """The approvals that a step waits for. A saved step cannot leave out the one for text that goes to another model, because the capability and the registry say so."""
+    sends = paid(step.get("capability"), registry.by_id(step.get("owner")))
+    return list(dict.fromkeys([*step.get("gates", []), *(["paid_api"] if sends else [])]))
 
 
 def gate_check(state, step):

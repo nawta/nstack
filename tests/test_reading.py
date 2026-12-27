@@ -21,6 +21,8 @@ RESTRICTING = (
     "変更は図1まで。", "変更は上限5件。", "ファイルの更新は保留。", "更新は後で。", "編集は明日まで待って。", "先に見せて。", "確認が取れてから直して。", "了承を得てから直して。", "100字まで。", "一ページに収めて。", "最大300語。", "五行程度。", "半分に。文字数は守って。",
     # English words that stand next to Japanese letters.
     "原稿はread-onlyです。", "変更はonlyイントロ。", "OKが出たら直して。", "図はkeepで。", "maxで100語。",
+    # Words that restrict where a text may go.
+    "The draft is confidential.", "The method is a trade secret.", "The results are under embargo.", "It is under NDA.", "The data are private.", "原稿は機密です。", "社外秘の原稿です。", "未公開の結果を含みます。", "守秘義務があります。", "内密に頼みます。",
     "ファイルの編集もスキルの使用も禁止。", "原稿は閲覧専用です。", "私が許可したら描き直して。", "原稿だけ修正して。", "ファイルは編集しないで。", "数値を変えずに直して。", "勝手に直すな。", "編集不要。",
     "イントロ以外は触らないで。", "yomiyasu抜きで。", "元のまま残して。", "変更はＮＧ。", "提案のみでお願いします。", "200語以内で。",
 )
@@ -104,6 +106,25 @@ class ReadingTests(unittest.TestCase):
         # An edit of the text is still open when the limit rules out only the figures.
         reading.check("paper-draft", request, least("paper-draft", text="edit", limits=limits, ruled_out=["figures"]))
         self.assertIn('"limits" has no sentence that rules it out', self.problem("prose-polish", "Polish it", least("prose-polish", ruled_out=["text"])))
+
+    def test_a_panel_needs_the_skill_that_has_it(self):
+        for kind in ("paper-improve", "paper-review"):
+            for refuse in (["paper-writing"], "all"):
+                with self.subTest(kind=kind, refuse=refuse):
+                    self.assertIn('"panel" is a mode of paper-writing, and skills.refuse rules that skill out', self.problem(kind, "x", least(kind, panel="yes", refuse=refuse)))
+                    reading.check(kind, "x", least(kind, refuse=refuse))
+            reading.check(kind, "x", least(kind, panel="yes", refuse=["humanizer"]))
+
+    def test_a_type_without_a_panel_refuses_it_and_says_why(self):
+        for kind in WRITING_TYPES:
+            for said in ("yes", "no"):
+                with self.subTest(kind=kind, panel=said):
+                    if kind in ("paper-improve", "paper-review"):
+                        reading.check(kind, "x", least(kind, panel=said))
+                        continue
+                    found = self.problem(kind, "x", least(kind, panel=said))
+                    self.assertIn(f'"panel" is not a field of {kind}. The panel sends the whole paper to the services behind Claude, Codex and Gemini.', found)
+                    self.assertIn("never for a paper that someone was given to review, so only paper-improve and paper-review have a step for it", found)
 
     def test_the_rebuild_mode_needs_the_skill_that_has_it(self):
         for kind, field in (("prose-polish", "text"), ("paper-draft", "polish")):

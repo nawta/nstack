@@ -9,24 +9,26 @@ from nstack import install, registry
 from tests.writing_fixtures import CALLED, WRITING, WritingCase, put_skill
 
 BRUSH_UP = {"polish", "polish-feedback"}
-MODES = {"plan", "improve", "write", "claims", *BRUSH_UP, "figures", "figure-drawing", "figure-audit", "review", "revision", "concerns", "response", "response-check", "response-rewrite", "compare", "peer"}
+MODES = {"plan", "improve", "panel", "write", "claims", *BRUSH_UP, "figures", "figure-drawing", "figure-audit", "review", "revision", "concerns", "response", "response-check", "response-rewrite", "compare", "peer"}
 # The entries that work with the questions that a paper answers.
 ASKS = {"write", "claims", "review", "questions", "improve", *BRUSH_UP}
 # The entries that run validate.py, which imports the scripts of all its checks.
 MEASURES = {"record", "improve", *BRUSH_UP}
+# The entries that run panel.py, which takes the text of a paper from outline.py and PyMuPDF from layout.py.
+PACKS = {"packet", "panel"}
 PROFILES = ("cv", "general", "hci", "ml", "nlp", "robotics", "sensing", "speech")
 # The entries that stop working without each script or reference file, from the text and code of the pinned upstreams:
 # the mode table and the commands in SKILL.md, the links between the reference files, and what each script opens.
 USED_BY = {
     "paper-writing": {
         # questions.py and outline.py take the text of a LaTeX draft from preflight.py.
-        "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight", *ASKS, *MEASURES}, "scripts/layout.py": {"layout", *MEASURES}, "scripts/upstream.py": MODES,
-        "scripts/questions.py": {*ASKS, *MEASURES}, "scripts/outline.py": MEASURES, "scripts/validate.py": MEASURES, "scripts/panel.py": set(),
+        "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight", *ASKS, *MEASURES, *PACKS}, "scripts/layout.py": {"layout", *MEASURES, *PACKS}, "scripts/upstream.py": MODES,
+        "scripts/questions.py": {*ASKS, *MEASURES}, "scripts/outline.py": {*MEASURES, *PACKS}, "scripts/validate.py": MEASURES, "scripts/panel.py": PACKS,
         # rubric.py prints the checklist of the stage, and the text that every mode reads first names the statistics policy.
         **{f"references/{stage}.md": MODES | {"rubric"} for stage in ("plan", "draft", "submit")}, "references/statistics.md": MODES,
-        "references/improve.md": {"improve"}, "references/panel.md": {"improve"},
+        "references/improve.md": {"improve"}, "references/panel.md": {"improve", *PACKS},
         "references/upstream.lock.json": MODES, "references/exemplars.json": {"layout", "record", "improve"},
-        "references/questions.md": ASKS, "references/questions.json": {*ASKS, "record"}, "references/reporting.md": {"write", "claims", "review", "improve", *BRUSH_UP}, "references/polish.md": {"improve", *BRUSH_UP},
+        "references/questions.md": ASKS, "references/questions.json": {*ASKS, "record"}, "references/reporting.md": {"write", "claims", "review", "improve", "panel", *BRUSH_UP}, "references/polish.md": {"improve", *BRUSH_UP},
         "references/exemplars.md": {"write", "claims", "figures", "figure-drawing", "figure-audit", "review", "compare"},
         "references/writing.md": {"write", "claims", "review", "improve", *BRUSH_UP}, "references/figures.md": {"figures", "figure-drawing", "figure-audit", "review", "improve", *BRUSH_UP}, "references/review.md": {"review"},
         "references/revision.md": {"revision", "concerns", "response", "response-check", "response-rewrite"}, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},
@@ -344,8 +346,8 @@ class RegistryValidationTests(unittest.TestCase):
         self.assertEqual(holds["network_read"], fetches | {"figures4papers"})
         self.assertEqual(holds["runs_written_script"], {"figures4papers", "paper-writing.figure-drawing"})
         self.assertEqual(holds["writes_cache"], fetches)
-        self.assertEqual(holds["runs_bundled_script"], modes | {"paper-writing.rubric", "paper-writing.preflight", "paper-writing.questions", "paper-writing.record", "paper-writing.layout", "yomiyasu", "humanizer_academic", "humanizer_academic.rebuild"})
-        self.assertEqual(holds["calls_paid_api"], {"humanizer_academic", "humanizer_academic.rebuild"})
+        self.assertEqual(holds["runs_bundled_script"], modes | {"paper-writing.rubric", "paper-writing.preflight", "paper-writing.questions", "paper-writing.record", "paper-writing.packet", "paper-writing.layout", "yomiyasu", "humanizer_academic", "humanizer_academic.rebuild"})
+        self.assertEqual(holds["calls_paid_api"], {"humanizer_academic", "humanizer_academic.rebuild", "paper-writing.panel"})
 
     def test_permissions_must_agree_with_the_kind_and_the_side_effects(self):
         self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.rubric").update(permissions=[]))
