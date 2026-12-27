@@ -287,7 +287,7 @@ For "Validate my draft in main.tex and improve it. Have Claude, Codex and Gemini
 | record | wstack.paper-writing.record | none | none |
 | improve | wstack.paper-writing.improve | `edits_files` | none |
 
-The panel comes before the record and waits for the user, because it sends the whole paper to the three services that the user named:
+The panel comes before the record and waits for the user, because it sends the paper to the three services that the user named:
 
 ```text
 $ nstack step start TASK panel
@@ -305,6 +305,13 @@ without panel.py send nothing. Give a reviewer another effort with `--effort REV
 only as the user asked. The user's yes is for one sending of this version of the paper to these reviewers, so ask again before any other.
 Add nothing to the packet, and add no text for models to the paper. Keep the folder of the panel outside the folder of the paper. Report
 a score as one model's answer, and never as a forecast. Return the result in your answer and change no file.
+```
+
+`main.tex` is a LaTeX source, and the packet takes none, so the brief asks for the PDF:
+
+```text
+Build the packet from the PDF of the paper as it stands, or from a Markdown or text draft that has no PDF. A LaTeX source makes no
+packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape. ...
 ```
 
 The record then describes the draft before anything is changed, with what came of the panel, and the rounds measure against it:

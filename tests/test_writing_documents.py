@@ -12,10 +12,9 @@ PIN = json.loads((ROOT / "registry/upstreams.json").read_text())["paper-writing"
 # What each document has to say, by the subject.
 SAID = {
     "who gets the paper": (
-        (README, "`panel` lists the reviewers that get the whole paper, from `claude`, `codex` and `gemini`. `[]` names nobody, and nothing is sent."),
+        (README, "`panel` lists the reviewers that get the paper, from `claude`, `codex` and `gemini`. `[]` names nobody, and nothing is sent."),
         (README, "to the command lines of the reviewers that you name, from Claude, Codex and Gemini. They send it to their services."),
         (README, 'only when the reading names a reviewer, as in `"panel": ["claude", "codex"]`. The agent may name one only if you are an author of the paper, asked for these reviews and named this reviewer. If you asked for reviews and named nobody, the agent asks you who gets the paper.'),
-        (README, "to send only with `panel.py run DIR --send` and a `--reviewer` for each reviewer in the reading"),
         (README, "it names no skill and no reviewer that its parent does not name"),
         (LOG, "Ask the reviewers that the user names, from Claude, Codex and Gemini, for reviews of the authors' own paper"),
         (LOG, "The reading lists them in `panel`, and nothing is sent to anybody else or when the list is empty."),
@@ -24,22 +23,19 @@ SAID = {
         (ARCHITECTURE, "**Panel.** `panel` lists the reviewers that the user named, from `claude`, `codex` and `gemini`. The command that sends a paper needs each of them by name, so the names come from the user and not from the host."),
         (ARCHITECTURE, "`[]` is the default: nobody is named, the plan has no panel, and nothing is sent. One field holds the wish and the names, so no reading can ask for a panel without saying who gets the paper. If the user asked for such reviews and named nobody, the form tells the host to ask who."),
         (ARCHITECTURE, "`blind_panel` sends the paper to the services behind the command lines of the reviewers that `panel` names. It is in a `paper-review` or `paper-improve` only when `panel` names one"),
-        (ARCHITECTURE, "Its brief names the services, and its invocation has the command with a `--reviewer` for each of them."),
+        (ARCHITECTURE, "Its brief names the services, and its invocation has the command"),
         (ARCHITECTURE, "refuses it (exit 2) when the stored reading names no reviewer."),
-        (ARCHITECTURE, "send it only with `panel.py run DIR --send` and a `--reviewer` for each reviewer that the reading names"),
         (ARCHITECTURE, "A list in the reading, such as `panel`, meets it when one of its names is accepted."),
         (ARCHITECTURE, "`skills.use` and `panel` of a child name only the skills and the reviewers that its parent names there"),
         (ARCHITECTURE, "| D24 | A panel needs its reviewers in the reading, an approval"),
-        (ARCHITECTURE, "The panel sends a whole unpublished paper to other services."),
         (ARCHITECTURE, "| D25 | `panel` is the list of the reviewers that the user named | A field with the names beside a yes or no; all three without names | The upstream sends to nobody who is not named, and wants the services named when the user is asked. "
                        "With one list, a reading cannot ask for a panel and leave open who gets the paper. | A host has to ask the user for the names when the request has none. |"),
         (MATRIX, "The panel of paper-writing also needs the command line of each reviewer that the reading names: `claude`, `codex` or `agy` (Gemini)."),
-        (SECURITY, "The panel sends a whole paper to the services behind the command lines of the reviewers that the reading names, from Claude, Codex and Gemini. NStack plans it only when the reading of the host names one, and the command in its invocation names the same reviewers."),
+        (SECURITY, "NStack plans it only when the reading of the host names one, and the command in its invocation names the same reviewers."),
         (SECURITY, "exits 2 when the stored reading names no reviewer."),
         (ANALYSIS, "`panel.py run --send` sends the paper to the services behind the command lines that `--reviewer` names, of `claude`, `codex` and `agy` |"),
         (ANALYSIS, "`panel.py run DIR --send` needs a `--reviewer` for each model that gets the paper, and takes no switch that is cut short."),
         (ANALYSIS, "`panel.py probe` sends no paper and starts the command lines that `--reviewer` names, or all three."),
-        (WALKTHROUGH, "because it sends the whole paper to the three services that the user named"),
     ),
     "what a yes covers": (
         (README, "The agent names the services when it asks you. It also has to ask whether every co-author agrees that this version goes to them"),
@@ -55,15 +51,54 @@ SAID = {
         (ANALYSIS, "asks them again before a panel on the changed draft"),
     ),
     "what a packet holds and what is refused": (
-        (README, "or words in the PDF that no page shows, such as a name under a white patch. Of a PDF the packet holds only the words that the pictures of its pages show, and pictures of the first 30 pages."),
+        (README, "or words in the PDF that no page shows, such as a name under a white patch."),
         (README, "Without PyMuPDF the script makes no packet from a PDF, and the step looks by hand."),
         (README, "If the script is missing or makes no packet, the step sends nothing and reports that the panel is unavailable."),
         (ARCHITECTURE, "It also reports what the file holds and the packet leaves out, such as words that no page shows."),
         (ARCHITECTURE, "Without PyMuPDF there is no packet of a PDF, and the step looks by hand."),
         (MATRIX, "A packet from a PDF needs PyMuPDF, also for a panel. Without it, the script makes none."),
-        (ANALYSIS, "Of a PDF it keeps the words that the pictures of the pages show and pictures of the first 30 pages. Without PyMuPDF it exits 2 for a PDF and makes no packet."),
         (WALKTHROUGH, "It takes no LaTeX source. ... Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF."),
-        (ANALYSIS, "It checks one copy of the packet again before it sends, and refuses a packet that was changed, a sign of the authors in it or in the prompt, and a folder with a review that no record calls finished."),
+    ),
+    "what the sixth review of the panel changed": (
+        (README, "Of a PDF they get pictures of its pages."),
+        (README, "to send only with `panel.py run DIR --send`, a `--reviewer` for each reviewer in the reading and `--effort codex=high` if Codex is one of them, to change an effort or name a model only as you asked, to ask again"),
+        (README, "- **Model and effort.** The reading has no field for them, so say in your request which model or which effort a reviewer should have."),
+        (README, "Without that, each command line uses its own default, except that Codex gets the effort `high`, because it runs without reasoning effort otherwise."),
+        (README, "Of a PDF the packet holds pictures of the first 30 pages and nothing else of the file."),
+        (README, "The words of the PDF stay beside the packet and are not sent."),
+        (README, "A LaTeX source makes no packet. If your paper has no PDF of the source as it stands, the agent builds one outside the folder of the paper. If it cannot, there is no packet, and a panel sends nothing."),
+        (README, "A PDF with comments, highlights or drawn marks makes no packet either, so the agent reports them and uses a copy without them."),
+        (LOG, "They get pictures of the pages of its PDF."),
+        (LOG, "and report what in the paper could give the authors away."),
+        (LOG, "The packet is made from the PDF of the paper, or from a Markdown or text draft that has none, and never from a LaTeX source."),
+        (ARCHITECTURE, "The reading says nothing about the model or the effort of a reviewer (D26)."),
+        (ARCHITECTURE, "A draft that is not text in UTF-8 gives no record."),
+        (ARCHITECTURE, "sends nothing and reports the signs of the authors in the paper."),
+        (ARCHITECTURE, "Of a PDF the packet holds pictures of the pages and no text."),
+        (ARCHITECTURE, "- Neither step takes a LaTeX source. NStack looks at no file, so a plan has the same steps when the target is a LaTeX draft without a PDF."),
+        (ARCHITECTURE, "The briefs of both steps have the host build the PDF outside the folder of the paper, as the project builds it."),
+        (ARCHITECTURE, "If that fails, the packet step looks by hand, and the panel sends nothing and is reported as unavailable."),
+        (ARCHITECTURE, "A PDF with comments, highlights or drawn marks makes no packet either, and the briefs ask for a copy without them."),
+        (ARCHITECTURE, "its invocation has the command with a `--reviewer` for each of them and an effort for Codex."),
+        (ARCHITECTURE, "- `validate.py` puts the table of the panel into the record, if the folder also holds the record of the run. That sends nothing."),
+        (ARCHITECTURE, "send it only with `panel.py run DIR --send`, a `--reviewer` for each reviewer that the reading names and an effort for Codex, change an effort or name a model only as the user asked, ask the user again"),
+        (ARCHITECTURE, "The number stayed at 4 when the script stopped taking a LaTeX source. A plan from before names such a source for the packet, and the script refuses it and sends nothing."),
+        (ARCHITECTURE, "The panel sends an unpublished paper to other services."),
+        (ARCHITECTURE, "| D26 | The reading has no field for the model or the effort of a reviewer. The command gives Codex the effort `high`, and the host changes either only as the user asked | A field for each reviewer; leave both to the host | Neither allows anything, and NStack cannot check the name of a model. Codex runs without reasoning effort unless the command gives it one, and `high` is the level that the upstream shows. | A plan does not show a model that the user asked for. The host has to add it, and the done criteria ask for the model and the effort of each reviewer. |"),
+        (MATRIX, "It takes no LaTeX source, so a paper in LaTeX needs its PDF."),
+        (SECURITY, "- The panel sends a paper to the services behind the command lines of the reviewers that the reading names, from Claude, Codex and Gemini."),
+        (SECURITY, "They get pictures of the pages of its PDF, or the text of a Markdown or text draft that has none."),
+        (SECURITY, "The words of the PDF stay in the folder of the panel."),
+        (SECURITY, "- The packet and the panel need the PDF of a paper in LaTeX. If there is none, their briefs have the host agent build it on your machine, as the project builds it, outside the folder of the paper and without shell escape. NStack does not look at that build or limit what it can do."),
+        (ANALYSIS, "It takes a PDF, or a Markdown or text file. Of a PDF the packet holds pictures of the first 30 pages, or of as many as `--pages` says."),
+        (ANALYSIS, "The words of the PDF stay in `words.txt`, which is not sent."),
+        (ANALYSIS, "It exits 2 and makes no packet for a LaTeX source, for a PDF with comments, highlights or drawn marks, and for a PDF without PyMuPDF."),
+        (ANALYSIS, "`--model` and `--effort` say how a reviewer runs. Codex runs without reasoning effort unless it is given one, and it gets no tool that opens a file, so the pictures are attached to its prompt."),
+        (ANALYSIS, "`run` checks one copy of the packet again before it sends. It refuses a packet that was changed, and a sign of the authors in the text, in the words of the pages or in the prompt, unless `--as-is` was given for that sign."),
+        (ANALYSIS, "It does not ask a reviewer again that wrote a review of the packet, or whose run was killed."),
+        (ANALYSIS, "- `validate.py` exits 1 when a draft includes a file which is not there, and 2 for a draft that is not text in UTF-8. It compares nothing of a check that did not read the whole draft, and counts the table of a panel only beside the record of its run ("),
+        (WALKTHROUGH, "because it sends the paper to the three services that the user named:"),
+        (WALKTHROUGH, "`main.tex` is a LaTeX source, and the packet takes none, so the brief asks for the PDF:"),
     ),
     "the record, the rounds and the statistics": (
         (README, "If the reading names reviewers, they read the draft before that, and the record holds their status and their scores."),
@@ -72,13 +107,11 @@ SAID = {
         (ARCHITECTURE, "It comes after a panel and takes its folder, so the record holds the status and the score of each reviewer."),
         (ARCHITECTURE, "give `validate.py` the PDF, if it was built from the draft as it then stands."),
         (ARCHITECTURE, "A check that did not read the whole draft, for example because it includes a file which is not there, says nothing about the draft, and nothing of it is compared."),
-        (ARCHITECTURE, "`validate.py` puts the table of the panel into the record."),
         (WALKTHROUGH, "The record then describes the draft before anything is changed, with what came of the panel, and the rounds measure against it:"),
         (WALKTHROUGH, "With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record."),
         (ANALYSIS, "`paper-writing:skills/paper-writing/references/panel.md`, `paper-writing:skills/paper-writing/references/reporting.md`,"),
         (ANALYSIS, "It runs a panel that the authors asked for before the first record"),
         (ANALYSIS, "In a plan the panel is a step of its own before the record and runs once."),
-        (ANALYSIS, "`validate.py` exits 1 when a draft includes a file which is not there. It compares nothing of a check that did not read the whole draft"),
         (ANALYSIS, "with a confidence interval only where the authors, the venue, the plan or the method ask for one. A reporter adds no adjusted value of their own"),
     ),
 }
@@ -137,6 +170,9 @@ class DocumentTests(WritingCase):
                 for part in filter(None, re.split(r"\s*\.\.\.\s*", block.replace('".../.claude', '"... .claude'))):
                     with self.subTest(kind=kind, step=name, part=part):
                         self.assertIn(part, invoke)
+            if kind == "paper-improve":
+                brief, = [block.removesuffix(" ...") for block in blocks if block.startswith("Build the packet from the PDF")]
+                self.assertIn(brief, self.step(plan, "panel")["brief"])
 
     def test_the_walkthrough_quotes_the_refusal_of_a_panel_in_another_type(self):
         text = " ".join((ROOT / WALKTHROUGH).read_text(encoding="utf-8").split())
