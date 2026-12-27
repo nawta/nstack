@@ -547,7 +547,7 @@ class PanelTests(PlanCase):
         review, improve = (self.active(self.build(kind, panel=["claude", "codex"])) for kind in ("paper-review", "paper-improve"))
         self.assertIn("panel", review["review"]["requires"])
         self.assertIn("take what it said from the panel step, check each point against the paper", review["review"]["brief"])
-        self.assertIn("If the packet step built a packet and the paper did not change since, use that one.", review["panel"]["brief"])
+        self.assertIn("If the packet step built a packet with the prompt that you need and the paper did not change since, use that one. Otherwise build a new one.", review["panel"]["brief"])
         self.assertIn("panel", improve["improve"]["requires"])
         self.assertIn("the points of the panel step", improve["improve"]["brief"])
         # The upstream asks the authors again before a panel on the changed draft, and the plan has one gate for one sending.
