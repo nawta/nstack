@@ -380,6 +380,7 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "do not run the panel with that reviewer.", "paper-review", "panel", "One that is unavailable, failed, ran out of time or was left out is listed as that."),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "panel", "If panel.py is missing or makes no packet, send nothing"),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-improve", "panel", "If panel.py is missing or makes no packet, send nothing"),
+            ("references/questions.md", "Check a quote with a formula, and a draft with conditionals, by eye.", "paper-review", "questions", "0 means that the script found no fault in the sheet, 1 means faults in the sheet, 2 means a wrong call. A sheet with faults says nothing about the draft. A quote with a formula, and every quote from a LaTeX draft with conditionals, was also checked by eye, because the script can take such a quote for right when it is not."),
             ("references/reporting.md", "Do not ask for an interval that neither the authors, the venue, the analysis plan nor the method asks for", "paper-review", "review", "only when the request, the authors, the venue, the analysis plan or the method asks for one, as a claim of equivalence does."),
             ("references/reporting.md", "Add no adjusted value of your own.", "paper-review", "review", "The review adds no adjusted value of its own."),
             ("references/reporting.md", "and for the check of normality where the test assumes one", "paper-review", "review", "checked for the assessment of normality where the test assumes it,"),
@@ -516,7 +517,9 @@ class UpstreamPathTests(unittest.TestCase):
         self.assertEqual((run("--new", sheet).returncode, run("--new", sheet).returncode), (0, 2))
         rows = [{**row, "status": "missing"} for row in json.loads(sheet.read_text())]
         self.assertGreaterEqual(len(rows), 60)
-        for quote, code in (("Small models forget long inputs", 0), ("Large models forget nothing at all", 1)):
+        draft.write_text("\\documentclass{article}\n\\newif\\ifanon\n\\begin{document}\nSmall models forget long inputs.\n\\ifanon\nTiny models never forget a word.\n\\fi\n\\end{document}\n")
+        # The script finds the third quote too, although no page shows it, because the switch of that branch is off. So exit 0 does not say that a sheet can be relied on.
+        for quote, code in (("Small models forget long inputs", 0), ("Large models forget nothing at all", 1), ("Tiny models never forget a word", 0)):
             rows[0].update(status="answered", where="the first sentence", quote=quote)
             sheet.write_text(json.dumps(rows))
             with self.subTest(quote=quote):
