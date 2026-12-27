@@ -10,7 +10,8 @@
 - The skill should make the agent record events as each step runs. Claude Code recorded them all at the end and skipped `budget check` and `memory propose`.
 - Run the benchmark study (docs/roadmap.md Phase 5). This needs the user's approval because it uses paid model quota.
 - RStack novelty-check, statistical-review, paper-review, research-retro.
-- Run a writing plan on a real host with yomiyasu, humanizer and humanizer_academic installed. The runs so far had the paper-writing skill only, so no step used the other three and no `paid_api` gate was met.
+- Move the pin of paper-writing to the merge commit when its branch lands, and then take the note about the branch out of README.md.
+- Run a writing plan on a real host with figures4papers, yomiyasu, humanizer and humanizer_academic installed. The runs so far had an earlier paper-writing skill only. No step used the other four, no `paid_api` gate was met, and no host has run the polish mode, the questions step or the drawing step.
 - Measure how well a host fills in the reading, on requests that it has not seen. Six runs on three requests are all there is, and no test can cover this, because NStack cannot check whether a reading is right.
 - Warn when a skill that the user named fits a step and another named skill owns it, and when `rebuild` falls back to another mode. The plan gives only the reason in the step, or nothing.
 - Let `gate check` for a closed task name `reopen` in every case, and `approve` for a task that is blocked by its budget say that the task still needs `reopen`. `gate check` exits 3 when approvals are missing and 1 when none is.

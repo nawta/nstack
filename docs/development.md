@@ -35,7 +35,7 @@ NSTACK_UPSTREAM_GSTACK=/path/to/gstack NSTACK_UPSTREAM_PSTACK=/path/to/cursor-pl
   python3 -m unittest tests.test_upstream_paths -v
 ```
 
-The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTACK_UPSTREAM_YOMIYASU`, `NSTACK_UPSTREAM_HUMANIZER` and `NSTACK_UPSTREAM_HUMANIZER_ACADEMIC`. Only the checkouts that you name are checked.
+The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTACK_UPSTREAM_YOMIYASU`, `NSTACK_UPSTREAM_HUMANIZER`, `NSTACK_UPSTREAM_HUMANIZER_ACADEMIC` and `NSTACK_UPSTREAM_FIGURES4PAPERS`. The test also compares the license of each writing skill with its checkout, and runs the question script of paper-writing as the plan names it. Only the checkouts that you name are checked.
 
 ## Common changes
 
@@ -52,16 +52,16 @@ The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTAC
 
 **Adding a writing skill.** This takes edits to `registry/` and a row in `docs/compatibility.md`.
 
-1. Add the upstream to `registry/upstreams.json` under the name of its skill folder. Give it `"provider": "wstack"`, the 40-character pin, `skill_path` and the license. Use `null` for the license when the repository has none.
+1. Add the upstream to `registry/upstreams.json` under the name that users give in `skills.use`. That is the name of the skill folder, or of the repository if people know the skill by it, as for figures4papers. NStack takes the name that the `SKILL.md` must have from the folder in `skill_path`. If the two names differ, add them to `CALLED` in `tests/writing_fixtures.py`. Give the upstream `"provider": "wstack"`, the 40-character pin, `skill_path` and the license. Use `null` for the license when the repository has none.
    - Give each host the upstream's own install command, the `invocation` and the `locations` to search, in the order the host prefers them.
    - A location has a `scope` (`user` or `project`), a `path` and a `source`. Set `source` to `upstream` when the upstream text names the folder, and to `host` when only the host's convention does. A `*` in the path stands for a plugin version. A location can have its own `invocation`.
    - Give a host that the upstream does not document `"status": "unsupported"` and a note that says why.
-2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. In `needs`, list every other file of the skill that the entry runs or reads. If all modes of a skill share files, list those once in `mode_files` of the upstream. Use `suits` for the language or the kind of text, as fields of the reading with the values that the entry accepts, such as `{"language": ["en"], "document": ["paper"]}`. Use `only_if_asked` with a `reason` if the upstream runs only when the user asks for it.
+2. Add its entries to `registry/skills.json` with `"provider": "wstack"` and `"upstream"`. In `invoke`, `{skill}` becomes the call for the host and `{entry_path}` becomes the path of the installed script. In `needs`, list every other file of the skill that the entry runs or reads. If all modes of a skill share files, list those once in `mode_files` of the upstream. Use `suits` for the language or the kind of text, as fields of the reading with the values that the entry accepts, such as `{"language": ["en"], "document": ["paper"]}`. Use `only_if_asked` with a `reason` if the entry may own a step only when the user asks for its skill. Use `"gives_way": true` if naming the skill must not put this entry before the other owners.
 3. Put each entry in the `owners` list of its capability, in order of preference.
 4. Record the file list of the skill, as in step 3 of moving a pin.
 5. Run `bin/nstack registry validate`, the full test suite and the upstream regression test.
 
-No test has a list of skills that you have to extend. `USED_BY` in `tests/test_writing_detection.py` states by hand which files the first four skills need, and you can add yours to it. The reading takes the names of the writing skills from the registry.
+Apart from `CALLED`, no test has a list of skills that you have to extend. `USED_BY` in `tests/test_writing_detection.py` states by hand which files the first five skills need, and you can add yours to it. The reading takes the names of the writing skills from the registry.
 
 **Adding a workflow.** Add `workflows/<task-type>.toml` and classifier rules in `config/routing.toml`, then extend the router tests. The tests build every workflow under every profile, host and provider-availability combination, and fail on conflicting owners or on routing to an upstream orchestrator.
 
@@ -70,10 +70,10 @@ A step starts only when every step behind it is done or skipped. A skipped or fo
 **Changing a writing workflow or the reading.** Nothing in NStack may decide from the text of a request what a writing plan does.
 
 - `FIELDS` in `nstack/reading.py` lists the fields of each writing type, and the values of each field with the text that the form prints. Put the value that changes the least last. The form tells the host to take that one in doubt.
-- A step that edits needs `grant`, the field of the reading that allows it. `EDITING` in `nstack/reading.py` lists the values that let a step edit files, and `SCOPES` says what the step may then change. Each editing step needs a field of its own, also when another step of the workflow edits the same text.
+- A step that edits needs `grant`, the field of the reading that allows it. `EDITING` in `nstack/reading.py` lists the values that let a step edit files, and `SCOPES` says what the step may then change. Each editing step needs a field of its own, also when another step of the workflow edits the same text. A step that only carries out what the step before it decided shares the field of that step, as the drawing of a figure does with its design. If it may change less than the field allows, add its capability to `SCOPES`.
 - A `when` table in a writing workflow lists fields and the values for which the step is in the plan. In `suits` of a registry entry, the field `grant` stands for the value of the field that the step names.
-- Add the readings and the exact plans to `CONTRACT` in `tests/test_writing_plans.py`, and the step that a grant reaches to `GRANTED`. The tests fail when `CONTRACT` leaves out a value of a field.
-- `COVERS` in `nstack/reading.py` says what a child may ask for under each value of its parent. Add a new field or value there, and to `LINES` in `tests/test_covers.py`.
+- Add the readings and the exact plans to `CONTRACT` in `tests/test_writing_plans.py`, and the steps that a grant reaches to `GRANTED`. The tests fail when `CONTRACT` leaves out a value of a field.
+- `COVERS` in `nstack/reading.py` says what a child may ask for under each value of its parent. Add a new field or value there, and to `LINES` in `tests/test_covers.py`. `COVERS_TOO` lists the kinds of edit that a step covers besides its own.
 - `_bounds` in `nstack/router.py` holds the sentences that end every invocation of a writing step. When an upstream mode does some work without being asked, add a sentence there and to `SENTENCES` in `tests/test_writing_plans.py`, and not to one registry entry. The test builds the plan of every reading on every host. `LEFT_OUT` in the same file says what the rest of the invocation of each capability may not mention. A new capability needs a line there.
 - `RESTRICTS` in `nstack/reading.py` finds the sentences that the host may not pass over. Add a word when it misses a restriction. A sentence that it finds for nothing costs the host one entry of `not_limits`. `SENTENCE_END` says where a sentence ends for this check. In doubt, let it go on, and do not add abbreviations for the sake of the briefs, because they quote whole paragraphs.
 - `RULES` in `nstack/reading.py` is the number of the rules that a saved writing task was checked by. Raise it when a new plan allows less than a saved one, whether the change is in the reading, in `policy.check_child`, in a workflow, in the registry or in the router. The tasks with the earlier number then have to be planned again.

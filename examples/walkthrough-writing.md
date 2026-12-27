@@ -11,7 +11,7 @@ $ nstack doctor --project-dir . --json
 "paper-writing": {
   "supported": true, "installed": true,
   "copies": [{"scope": "user", "path": ".../.claude/skills/paper-writing/SKILL.md",
-              "version": null, "commit": "de7e5d33b197...", "matches_pin": true}],
+              "version": null, "commit": "4e4cd8274a5f...", "matches_pin": true}],
   "invocation": "/paper-writing", "missing_files": []
 },
 "humanizer": {
@@ -23,18 +23,18 @@ $ nstack doctor --project-dir . --json
 
 ## From the request to a plan
 
-The request is "この論文のイントロを推敲して。主張は変えないで。" (revise the introduction of this paper, do not change the claims). Without `--type`, NStack finds none of its nine other types and names the writing types to consider:
+The request is "この論文のイントロを書いて。主張は変えないで。" (write the introduction of this paper, do not change the claims). Without `--type`, NStack finds none of its nine other types and names the writing types to consider:
 
 ```text
-$ nstack plan "この論文のイントロを推敲して。主張は変えないで。" --no-save --json
+$ nstack plan "この論文のイントロを書いて。主張は変えないで。" --no-save --json
 "task_type": "investigation", "confidence": "none", ...
-"writing_hint": ["paper-draft", "paper-review", "prose-polish"]
+"writing_hint": ["paper-draft", "paper-review"]
 ```
 
 The host agent chooses `paper-draft`. Without `--reading`, the command prints the form for that type and exits 1:
 
 ```text
-$ nstack plan "この論文のイントロを推敲して。主張は変えないで。" --type paper-draft
+$ nstack plan "この論文のイントロを書いて。主張は変えないで。" --type paper-draft
 nstack: A paper-draft plan needs --reading '<json>' or --reading @<file>: a JSON object with what the user asked for. Give every field.
   "target": "..." the text, figure or file to work on, such as "the introduction of paper/main.tex"
   "text": "edit": the user asked for a change to a file or to a text in place | "propose": report the new text and change no file
@@ -83,8 +83,10 @@ With this reading, the plan is saved:
 | claims | wstack.paper-writing.claims | available | none |
 | draft | wstack.paper-writing.write | available | `edits_files` |
 | figure_design | wstack.paper-writing.figures | skipped (`The reading says figures = none`) | |
-| polish | wstack.paper-writing.write | skipped (`The reading says polish = none`) | |
-| polish_feedback | builtin.paper-check | skipped (`The reading says polish = none`) | |
+| figure_drawing | wstack.figures4papers | skipped (`The reading says figures = none`) | |
+| questions | wstack.paper-writing.questions | available | none |
+| polish | wstack.paper-writing.polish | skipped (`The reading says polish = none`) | |
+| polish_feedback | wstack.paper-writing.polish-feedback | skipped (`The reading says polish = none`) | |
 | figures | wstack.paper-writing.figure-audit | skipped (`The reading says figures = none`) | |
 | preflight | wstack.paper-writing.preflight | available | none |
 | layout | wstack.paper-writing.layout | skipped (`The reading says layout = no`) | |
@@ -94,7 +96,7 @@ The brief of the draft step says what it may change:
 ```text
 Write or revise the requested part from the claim table. This step edits files. Change only the text, and only
 what the request covers. Work on: the introduction of main.tex. The user set these limits: "主張は変えないで".
-Around them the user wrote: "この論文のイントロを推敲して。主張は変えないで".
+Around them the user wrote: "この論文のイントロを書いて。主張は変えないで".
 ```
 
 ## A draft in the file and a polish in chat
@@ -106,6 +108,7 @@ Around them the user wrote: "この論文のイントロを推敲して。主張
 | rubric | wstack.paper-writing.rubric | none | none |
 | claims | wstack.paper-writing.claims | none | none |
 | draft | wstack.paper-writing.write | `edits_files` | none |
+| questions | wstack.paper-writing.questions | none | none |
 | polish | wstack.humanizer_academic | `calls_paid_api` | `paid_api` |
 | preflight | wstack.paper-writing.preflight | none | none |
 
@@ -115,7 +118,7 @@ preflight cannot start before the steps behind it. Evidence needs content, and i
 
 ```text
 $ nstack step start TASK preflight
-nstack: Step preflight requires completed steps: draft, claims, rubric; or use --force --note
+nstack: Step preflight requires completed steps: draft, claims, questions, rubric; or use --force --note
 (exit code 2)
 $ nstack step start TASK rubric
 $ nstack step done TASK rubric
@@ -137,7 +140,7 @@ $ nstack step done TASK rubric
 Suppose that the user sees the reading and wants to read the new text before the file changes. The host agent plans again with `"text": "propose"`. NStack does not save a second task for the same request next to the first:
 
 ```text
-$ nstack plan "この論文のイントロを推敲して。主張は変えないで。" --type paper-draft --reading '{... "text": "propose" ...}'
+$ nstack plan "この論文のイントロを書いて。主張は変えないで。" --type paper-draft --reading '{... "text": "propose" ...}'
 Policy refusal: Task TASK for the same request can still run. Add --supersedes TASK to replace it with this plan
 (exit code 2)
 ```
@@ -148,8 +151,8 @@ With `--supersedes TASK`, the new plan is saved as `NEW`, and the draft step is 
 {
   "id": "draft",
   "owner": "wstack.paper-writing.write",
-  "invoke": "/paper-writing Use the write mode for the requested scope only. Do not run layout.py. Use no measured conventions of award papers, such as those in exemplars.md. Do not compare the writing with other papers. Return the result in your answer and change no file.",
-  "brief": "Write or revise the requested part from the claim table. The user did not allow this step to edit. Report the proposed text and leave every file unchanged. Work on: the introduction of main.tex. The user set these limits: \"主張は変えないで\". Around them the user wrote: \"この論文のイントロを推敲して。主張は変えないで\".",
+  "invoke": "/paper-writing Use the write mode for the requested scope only. Do not run layout.py. Use no measured conventions of award papers, such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Return the result in your answer and change no file.",
+  "brief": "Write or revise the requested part from the claim table. The user did not allow this step to edit. Report the proposed text and leave every file unchanged. Work on: the introduction of main.tex. The user set these limits: \"主張は変えないで\". Around them the user wrote: \"この論文のイントロを書いて。主張は変えないで\".",
   "side_effects": [],
   "evidence": ["review_findings"]
 }
@@ -182,12 +185,21 @@ For "review my CHI draft before submission", the type is `paper-review`, and the
 | --- | --- | --- |
 | rubric | wstack.paper-writing.rubric | available |
 | claims | wstack.paper-writing.claims | available |
+| questions | wstack.paper-writing.questions | available |
 | preflight | wstack.paper-writing.preflight | available |
 | layout | wstack.paper-writing.layout | degraded |
 | figures | wstack.paper-writing.figure-audit | available |
 | compare | wstack.paper-writing.compare | skipped (`The reading says compare = no`) |
 | review | wstack.paper-writing.review | available |
 | peer_session | wstack.paper-writing.peer | skipped (`The reading says session = no`) |
+
+The questions step names the script of the installed skill, and it keeps the sheet away from the paper:
+
+```text
+Run python3 ".../.claude/skills/paper-writing/scripts/questions.py" --sheet for an empty sheet, and fill it in from the draft as
+references/questions.md of the same skill says. The sheet is your own working file, so keep it where you like outside the folder of
+the paper. Then run python3 ".../questions.py" --check <sheet> --draft <main.tex>, or give a PDF or a text file as the draft. ...
+```
 
 The layout step is degraded because PyMuPDF was not installed. Its `reason` says so:
 
@@ -200,12 +212,49 @@ If the user adds "do not compare it with other papers", the reading has `"layout
 
 ```text
 /paper-writing Use the review mode. Do not run layout.py. Use no measured conventions of award papers, such as those in exemplars.md.
-Do not compare the writing with other papers. Return the result in your answer and change no file.
+Do not compare the writing with other papers. Draw no plot. Return the result in your answer and change no file.
+```
+
+## A plot
+
+For "Redraw the plot in Figure 3 of my CHI paper", the type is `paper-figures`, and the reading has `"target": "Figure 3 of main.tex"` and `"figures": "design"`. figures4papers was not installed, so the figures mode of paper-writing draws:
+
+| Step | Owner | Status | Side effects |
+| --- | --- | --- | --- |
+| rubric | wstack.paper-writing.rubric | available | none |
+| design | wstack.paper-writing.figures | available | `edits_files` |
+| draw | wstack.paper-writing.figure-drawing | degraded (`wstack.figures4papers not used: not installed`) | `edits_files` |
+| audit | wstack.paper-writing.figure-audit | available | none |
+
+```text
+"missing_skills": [{"skill": "figures4papers", "steps": ["draw"], "repo": "https://github.com/ChenLiu-1996/figures4papers",
+  "install": "git clone https://github.com/ChenLiu-1996/figures4papers.git && cd figures4papers && mkdir -p ~/.claude/skills
+              && ln -s \"$(pwd)/scientific-figure-making\" ~/.claude/skills/scientific-figure-making"}]
+```
+
+After this install, the same request gives the step to `wstack.figures4papers`. The design step says to draw no plot, and the drawing step may change only the plots:
+
+```text
+/scientific-figure-making Draw the plots that the design step decided on. Write the script, run it and look at the image. The licence
+of this skill is CC BY-NC 4.0, so copy none of its code into a project that the licence does not fit. Do not run layout.py. ...
+
+Draw the plots that the design step decided on. Run only the scripts that you wrote or changed for them. This step edits files.
+Change only the plots and the scripts that draw them, and only what the request covers. Work on: Figure 3 of main.tex.
+```
+
+## Brushing up a paper
+
+For "Brush up my paper", the type is `prose-polish`, and the reading has `"text": "edit"`, `"document": "paper"` and `"language": "en"`. The step goes to `wstack.paper-writing.polish` with no gate:
+
+```text
+/paper-writing Use the polish mode for the named text only. Its question sheet is your own working file, so keep it outside the
+folder of the paper. Do not run layout.py. Use no measured conventions of award papers, such as those in exemplars.md. Do not
+compare the writing with other papers. Draw no plot.
 ```
 
 ## Consent before text leaves the agent
 
-For "Polish the English in my paper", the type is `prose-polish`, and the reading has `"text": "edit"`, `"document": "paper"` and `"language": "en"`. The step goes to humanizer_academic, which can hand text to another model. It carries the `paid_api` gate. The task waits until the user's approval is recorded and the gate is checked again:
+For "Polish the English in my paper with humanizer_academic", the reading is the same with `"use": ["humanizer_academic"]`. The step goes to humanizer_academic, which can hand text to another model. It carries the `paid_api` gate. The task waits until the user's approval is recorded and the gate is checked again:
 
 ```text
 $ nstack gate check TASK polish
@@ -229,7 +278,7 @@ $ nstack step start TASK polish
 
 The invocation tells the skill to edit in place and not to use its rebuild mode. That mode needs `"text": "rebuild"`, which the host states only when the user asked for it.
 
-"Polish my abstract without humanizer_academic" gets the same reading with `"refuse": ["humanizer_academic"]` and the limit "without humanizer_academic". The step goes to `wstack.paper-writing.write` with no gate.
+"Polish my abstract without humanizer_academic" gets the reading with `"refuse": ["humanizer_academic"]` and the limit "without humanizer_academic". The step goes to `wstack.paper-writing.polish` with no gate.
 
 ## Japanese polishing and yomiyasu
 

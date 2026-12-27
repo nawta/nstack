@@ -500,7 +500,7 @@ Evidence: `gstack:LICENSE`, `cursor/plugins:pstack/LICENSE`, `gbrain:third-party
 
 ## 9. Writing skills (WStack)
 
-These facts come from reading the four checkouts at the pins in `registry/upstreams.json`. No skill was run on a host. `rubric.py` was run once to confirm the command line that the registry gives.
+These facts come from reading the five checkouts at the pins in `registry/upstreams.json`. No skill was run on a host. `rubric.py` was run once to confirm the command line that the registry gives, and the upstream regression test runs `questions.py`.
 
 | Upstream | Hosts in its own text | Files it writes | Network |
 | --- | --- | --- | --- |
@@ -508,18 +508,23 @@ These facts come from reading the four checkouts at the pins in `registry/upstre
 | yomiyasu | Claude Code, Codex, Cursor and others | The final draft as a new file, and check records in `.yomiyasu/`. It replaces the source file only when asked to update it. | None stated |
 | humanizer | Claude Code, Codex, Cursor and others | The requested files | None stated |
 | humanizer_academic | Claude Code, or pasting into a chat | The requested files | Rebuild mode may send a claim list to another model, after asking the author |
+| figures4papers | Claude Code, Codex, Cursor | Plot scripts and the images that they write | Links to example scripts on GitHub |
 
-Evidence: `paper-writing:README.md`, `paper-writing:tools/install.py`, `paper-writing:skills/paper-writing/SKILL.md`, `paper-writing:skills/paper-writing/scripts/upstream.py`, `yomiyasu:README.md`, `yomiyasu:skills/yomiyasu/SKILL.md`, `humanizer:README.md`, `humanizer:SKILL.md`, `humanizer_academic:README.md`, `humanizer_academic:SKILL.md`, `humanizer_academic:references/rebuild-mode.md`.
+Evidence: `paper-writing:README.md`, `paper-writing:tools/install.py`, `paper-writing:skills/paper-writing/SKILL.md`, `paper-writing:skills/paper-writing/scripts/upstream.py`, `paper-writing:skills/paper-writing/scripts/questions.py`, `paper-writing:skills/paper-writing/references/polish.md`, `figures4papers:README.md`, `figures4papers:scientific-figure-making/SKILL.md`, `figures4papers:scientific-figure-making/references/api.md`, `yomiyasu:README.md`, `yomiyasu:skills/yomiyasu/SKILL.md`, `humanizer:README.md`, `humanizer:SKILL.md`, `humanizer_academic:README.md`, `humanizer_academic:SKILL.md`, `humanizer_academic:references/rebuild-mode.md`.
 
 These facts shape the registry:
 
 - The paper-writing installer puts the Codex skill in `~/.agents/skills`, not in `~/.codex/skills`. It makes a link to the clone, so moving the clone breaks the install.
-- Three skills run their own Python scripts: paper-writing (`rubric.py`, `preflight.py`, `layout.py` and `upstream.py`), yomiyasu (`yomiyasu_lint.py` and `yomiyasu_check.py`) and humanizer_academic (`humanizer_check.py` and `build_writer_prompt.py`). humanizer runs none.
+- Three skills run their own Python scripts: paper-writing (`rubric.py`, `preflight.py`, `layout.py`, `questions.py`, `outline.py` and `upstream.py`), yomiyasu (`yomiyasu_lint.py` and `yomiyasu_check.py`) and humanizer_academic (`humanizer_check.py` and `build_writer_prompt.py`). humanizer runs none.
 - yomiyasu names Cursor as a host and states that it was not tested there (`yomiyasu:README.md`).
 - yomiyasu runs only when the user names it or clearly asks for Japanese polishing with a skill (`yomiyasu:skills/yomiyasu/SKILL.md`, description).
 - humanizer may add facts that the draft does not contain (`humanizer:README.md`, Usage). The registry invocation limits it to the supplied text.
 - humanizer_academic is written for medical papers. Its rebuild mode deletes content that it finds redundant, and works best when a model of another family writes the text (`humanizer_academic:SKILL.md`, Choosing the method). Its text takes that mode "without waiting to be asked" for a section that an LLM drafted. The procedure saves the list of what must stay, the claims and the prompt as files, and describes no way without files (`humanizer_academic:references/rebuild-mode.md`, steps 0 to 3). So the registry has one entry for editing in place, which excludes the mode, and one for the mode, which a proposal cannot use. Both carry the `paid_api` gate.
-- humanizer has a request type "Review only", which points to the passages worth changing and leaves files untouched (`humanizer:SKILL.md`, What to return). The texts of yomiyasu and humanizer_academic describe no such request, so `prose_feedback` has humanizer and the built-in agent as owners.
+- humanizer has a request type "Review only", which points to the passages worth changing and leaves files untouched (`humanizer:SKILL.md`, What to return). The texts of yomiyasu and humanizer_academic describe no such request. So `prose_feedback` has the polish mode of paper-writing for a paper, then humanizer and the built-in agent as owners.
+- The polish mode of paper-writing has seven passes, from the message of the paper to its words. It runs a polishing skill last, "and only when the user asked for it" (`paper-writing:skills/paper-writing/references/polish.md`, 7. Language). It says that it hands back the changed text in a table, so the registry has a second entry that takes only its findings. It also writes the question sheet to the current folder, so both entries keep the sheet outside the folder of the paper.
+- `questions.py` prints an empty sheet, and checks a sheet that has a row for each question. A sheet for a part of a paper therefore marks the other questions as not applicable (`paper-writing:skills/paper-writing/scripts/questions.py`). For a LaTeX draft it imports `preflight.py`, and for a PDF it needs PyMuPDF.
+- paper-writing tells the agent to draw a plot with `scientific-figure-making` when that skill is installed (`paper-writing:skills/paper-writing/SKILL.md`, Work from evidence). So the invocation of every step but the drawing says to draw no plot.
+- The skill of figures4papers has another name than its repository, and it ships no code. Its text describes helpers that the agent writes or adapts from the example scripts of the repository (`figures4papers:scientific-figure-making/references/tutorials.md`). Its README has one install for each of the three hosts, a link into the user's skill folder.
 - The revision mode of paper-writing includes the reply to the reviewers (`paper-writing:skills/paper-writing/references/revision.md`, step 5). The registry invocation for manuscript changes excludes the reply and the figures.
 
-yomiyasu, humanizer and humanizer_academic have MIT `LICENSE` files. The paper-writing repository has none at the pin.
+yomiyasu, humanizer and humanizer_academic have MIT `LICENSE` files. The `LICENSE` of figures4papers is Creative Commons Attribution-NonCommercial 4.0. The paper-writing repository has none at the pin.

@@ -283,10 +283,12 @@ class HostProcedureTests(unittest.TestCase):
         planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
         for words in (*WRITING_TYPES, "word for word", "whether or not `classification.writing_hint` names it", "Fill it in from the user's own words", "Allow an edit only if the user asked for a change to a file or a text in place",
                       "ask the user or take the value that changes nothing", "add `--supersedes TASK`", "Leave out the `/nstack` or `$nstack` that calls this skill", '`"text": "edit"` with `"polish": "propose"`',
-                      "Name in `ruled_out` every edit that a limit rules out"):
+                      "Name in `ruled_out` every edit that a limit rules out", "To brush up or polish text that exists is `prose-polish`, also for a whole paper", "`scientific-figure-making` has the name of its repository, `figures4papers`"):
             with self.subTest(words=words):
                 self.assertIn(words, planning)
         self.assertIn("Before a writing step changes a file, read the request once more", self.TEXT)
+        self.assertIn("A sheet of questions or another working file of your own goes outside the folder of the paper", self.TEXT)
+        self.assertIn("In a step that draws a plot, run only the scripts that you wrote or changed for it", self.TEXT)
 
     def test_consent_comes_in_the_order_that_the_command_line_accepts(self):
         gate = self.TEXT.split("\n5. ")[1].split("\n6. ")[0]

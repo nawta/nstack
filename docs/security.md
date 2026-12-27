@@ -37,9 +37,10 @@ A task that was replaced, or a writing task that a version with other rules chec
 ## Upstream code
 
 - NStack does not run upstream install scripts, hooks or setup commands. `nstack doctor` only reads files and runs `git rev-parse`, `gbrain --version` and a one-result `gbrain call search`.
-- Writing plans name scripts inside the installed paper-writing skill (`rubric.py`, `preflight.py` and `layout.py`). The host agent runs them. NStack only checks that the files exist and that Python can find PyMuPDF.
+- Writing plans name scripts inside the installed paper-writing skill (`rubric.py`, `preflight.py`, `layout.py` and `questions.py`). The host agent runs them. NStack only checks that the files exist and that Python can find PyMuPDF.
+- The step that draws a plot has the host agent write a script and run it on your machine. The step is in a plan only when the reading allows a changed figure, and its brief rules out running other scripts of the project. NStack does not look at the script or limit what it can do.
 - The rebuild mode of humanizer_academic can send a claim list from the manuscript to another model. A step that this skill owns carries the `paid_api` gate, so `nstack step start` exits 3 until the user approves. The step tells the agent not to use that mode unless the reading says `rebuild`. A step that may change no file never gets it.
-- NStack copies no upstream code or text. The registry stores paths and pinned commits.
+- NStack copies no upstream code or text. The registry stores paths, pinned commits and licenses.
 - Before moving a pin, read the upstream diff, including any hooks and install scripts, and run `scripts/check_upstreams.sh`.
 
 ## Installer
