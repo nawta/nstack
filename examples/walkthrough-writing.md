@@ -217,9 +217,9 @@ The packet step is there because the stage is `submit`. It builds what the assis
 
 ```text
 Run python3 ".../.claude/skills/paper-writing/scripts/panel.py" packet <paper.pdf> --out <new folder> --venue "<venue>", or give a
-Markdown or text draft that has no PDF yet in place of the PDF. It takes no LaTeX source. ... Exit 1 means a sign of the authors. Exit 2
-means that there is no packet, after a wrong call, for a LaTeX source, for a PDF with comments, highlights or drawn marks, or for a PDF
-without PyMuPDF. ... Run only the packet command of panel.py, which sends nothing. ...
+Markdown (.md) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. ...
+Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another
+kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF. ... Run only the packet command of panel.py, which sends nothing. ...
 ```
 
 The layout step is degraded because PyMuPDF was not installed. Its `reason` says so:
@@ -310,8 +310,9 @@ a score as one model's answer, and never as a forecast. Return the result in you
 `main.tex` is a LaTeX source, and the packet takes none, so the brief asks for the PDF:
 
 ```text
-Build the packet from the PDF of the paper as it stands, or from a Markdown or text draft that has no PDF. A LaTeX source makes no
-packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape. ...
+Build the packet from the PDF of the paper as it stands, or from a Markdown (.md) or text (.txt) draft that has no PDF. A LaTeX source
+or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it
+and without shell escape. ...
 ```
 
 The record then describes the draft before anything is changed, with what came of the panel, and the rounds measure against it:
