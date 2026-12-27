@@ -1,3 +1,4 @@
+import copy
 import tomllib
 import subprocess
 import sys
@@ -96,7 +97,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         raise ValueError(f"Unknown host: {host}")
     cfg = config.load(profile, overrides.get("state_root"))
     classification = classify(request, overrides.get("type"))
-    kind, given, facts = classification["task_type"], overrides.get("reading"), None
+    # The plan keeps a copy, because its steps are rendered from the reading as it is now.
+    kind, given, facts = classification["task_type"], copy.deepcopy(overrides.get("reading")), None
     if kind in WRITING_TYPES:
         parent = overrides.get("parent")
         facts = reading.facts(request, reading.check(kind, request, given, parent), parent)
@@ -261,4 +263,6 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     conflicts = policy.check_conflicts(plan)
     if conflicts:
         plan["warnings"].append({"policy_conflicts":conflicts})
+    if facts:
+        plan["stamp"] = reading.stamp(plan, request)
     return plan

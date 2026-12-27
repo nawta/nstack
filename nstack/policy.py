@@ -69,6 +69,17 @@ def check_lineage(parent, step, active_children):
         raise PolicyConflict(f"Parent step already has an active or blocked child: {step}; run nstack close {child['task_id']} --reason R if it is stale")
 
 
+def check_stamp(plan, request):
+    """Refuse to save a writing plan that another version built, or that was changed after `router.build_plan` had rendered its steps."""
+    if plan["task_type"] not in reading.FIELDS and not plan.get("reading"):
+        return
+    stamp = plan.get("stamp") or {}
+    if stamp.get("rules") != reading.RULES:
+        raise PolicyConflict(f"This plan was built by other rules for writing plans than the ones of this version, number {reading.RULES}, so it is not saved. Plan the request again")
+    if stamp != reading.stamp(plan, request):
+        raise PolicyConflict("This plan was changed after it was built, or it was built for another request, so its steps may not say what its reading says. It is not saved. Plan the request again")
+
+
 def check_child(plan, parent, step):
     """Refuse a child that could do more than its parent and the step that it works for allow, however its plan was made.
 

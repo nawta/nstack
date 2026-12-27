@@ -619,7 +619,7 @@ class OneStepTests(SafeguardCase):
         return json.dumps(least("prose-polish", text=text))
 
     def store(self, text="edit", old=None, request=REQUEST):
-        return state.save({**self.plan("prose-polish", text=text), "supersedes": old}, request)["task_id"]
+        return state.save({**self.plan("prose-polish", request, text=text), "supersedes": old}, request)["task_id"]
 
     def runnable(self):
         return [task for task in state.every() if self.cli("step", "start", task, "polish")[0] == 0]

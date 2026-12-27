@@ -275,7 +275,7 @@ class CommandLineTests(WritingCase):
                 self.assertIn(said, error)
 
     def test_a_folder_in_the_place_of_a_file_is_an_error_message_for_any_command(self):
-        task = state.create(self.plan("prose-polish"), "x")["task_id"]
+        task = state.create(self.plan("prose-polish", "x"), "x")["task_id"]
         code, _, error = self.cli("memory", "propose", task, "--kind", "lesson", "--title", "x", "--source", "x", "--body-file", str(self.root))
         self.assertEqual((code, error.startswith("nstack: ")), (1, True))
 

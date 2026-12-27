@@ -10,7 +10,7 @@ import unicodedata
 from pathlib import Path
 
 from .adapters import wstack
-from .text import visible
+from .text import fingerprint, visible
 
 EDIT = {"edit": "the user asked for a change to a file or to a text in place"}
 PROPOSE = {"propose": "report the new text and change no file"}
@@ -119,6 +119,8 @@ COVERS_TOO = {"figure_design": ("figure_drawing",), "draft_improvement": ("prose
 # `policy.check_child`, and what the workflows, the registry and the router put into its steps. Raise it with every change
 # after which a new plan allows less than a saved one. A task with another number does no work.
 RULES = 7
+# What a caller adds to a plan after it was built.
+ADDED = ("stamp", "supersedes", "task_id")
 # The values that let a step edit files, and what the step may then change. A step names its field as `grant` in the workflow file.
 # A capability stands in SCOPES when its step may change less than the field allows.
 EDITING = ("edit", "rebuild", "design", "revise")
@@ -362,6 +364,12 @@ def facts(request, given, parent=None):
     limits, around = (list(dict.fromkeys(text for part in parts for text in part)) for parts in zip(*quoted))
     refused = [name for name in wstack.upstreams() if refuses(own, name) or refuses(parent, name)]
     return {"document": "paper", **given, "panel": [name for name in REVIEWERS if name in given.get("panel", [])], "limits": limits, "around": around, "skills": {**given["skills"], "refuse": refused}}
+
+
+def stamp(plan, request):
+    """What tells that a writing plan was built by these rules, for this request, and not changed since. The steps say what the reading said when they were rendered, so a later change of either would have the task do what nobody checked."""
+    content = {name: value for name, value in plan.items() if name not in ADDED}
+    return {"rules": RULES, "content": fingerprint(json.dumps([request, content], sort_keys=True))}
 
 
 def _said(parent, kind, field):

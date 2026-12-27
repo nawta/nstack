@@ -1,6 +1,8 @@
 """What a child may do with what its parent was given: every value of every field, every way to save a child."""
+import copy
 import functools
 import itertools
+import json
 import unittest
 from unittest.mock import patch
 
@@ -53,7 +55,7 @@ class CoversTests(RuleCase):
         for kind in WRITING_TYPES:
             for field, values in reading.FIELDS[kind].items():
                 for above, below in itertools.product(values, values):
-                    parent = state.create(self.plan(kind, found=self.found, **self.said(field, above)), "the paper")
+                    parent = state.create(self.plan(kind, "the paper", found=self.found, **self.said(field, above)), "the paper")
                     # An edit needs the step that makes it. Any other step stands for the reading of its task.
                     steps = [step for step in parent["selected_skills"] if step["status"] != "skipped"]
                     step = next((step for step in steps if below in reading.EDITING and step.get("grant") == field), steps[0])["id"]
@@ -202,6 +204,55 @@ class SaveTests(RuleCase):
             state.close(parent, "next case")
             state.close(task, "next case")
 
+    def test_a_reading_that_its_caller_changes_after_the_plan_was_built_changes_no_plan(self):
+        parent = self.task("paper-improve", target="ours.tex", panel=["claude"])
+        given = least("paper-improve", target="other.tex", panel=["gemini"], refuse=["humanizer"])
+        plan = router.build_plan(self.REQUEST, None, self.found, "claude", {"type": "paper-improve", "reading": given, "state_root": self.state})
+        built = copy.deepcopy(plan)
+        given.update(target="ours.tex", panel=["claude"])
+        given["skills"]["refuse"].clear()
+        self.assertEqual(plan, built)
+        with self.assertRaisesRegex(policy.PolicyConflict, "works on the target of its parent"):
+            state.save(plan, self.REQUEST, parent, "panel")
+        # The same change in the plan itself leaves the brief and the command of the panel as they were rendered.
+        plan["reading"].update(target="ours.tex", panel=["claude"])
+        self.assertIn("--reviewer gemini", self.step(plan, "panel")["invoke"])
+        with self.assertRaisesRegex(policy.PolicyConflict, "This plan was changed after it was built"):
+            state.save(plan, self.REQUEST, parent, "panel")
+        self.assertEqual(list(state.every()), [parent])
+
+    def test_a_writing_plan_is_saved_only_as_this_version_built_it(self):
+        def step(**changes): return lambda plan: self.step(plan, "panel").update(changes)
+        def built():
+            return self.plan("paper-review", self.REQUEST, found=self.found, panel=["claude"])
+
+        def earlier(plan):
+            with patch.object(reading, "RULES", reading.RULES - 1):
+                plan.update(built())
+
+        changed, other_rules = "This plan was changed after it was built, or it was built for another request", f"This plan was built by other rules for writing plans than the ones of this version, number {reading.RULES}"
+        for label, change, says in (
+            ("a preview without a stamp", lambda plan: plan.pop("stamp"), other_rules), ("a preview of an earlier number", earlier, other_rules),
+            ("a plan without a reading", lambda plan: plan.pop("stamp") and plan.pop("reading"), other_rules), ("another reviewer in the reading", lambda plan: plan["reading"].update(panel=["gemini"]), changed),
+            ("another command", step(invoke="Send it"), changed), ("another brief", step(brief=""), changed), ("no gate", step(gates=[]), changed), ("a step that is skipped", step(status="skipped"), changed), ("another host", lambda plan: plan.update(host="codex"), changed),
+        ):
+            for way in (state.save, state.create):
+                plan = built()
+                change(plan)
+                with self.subTest(change=label, way=way.__name__), self.assertRaisesRegex(policy.PolicyConflict, says):
+                    way(plan, self.REQUEST)
+        with self.assertRaisesRegex(policy.PolicyConflict, changed):
+            state.save(built(), "Polish line 2")
+        self.assertEqual(state.every(), {})
+        # A plan that was printed and read again is the same plan, and what the caller adds is no change of it.
+        for way in (state.save, state.create):
+            item = way({**json.loads(json.dumps(built())), "supersedes": None, "task_id": None}, self.REQUEST)
+            self.assertEqual((item["rules"], item["reading"]["panel"]), (reading.RULES, ["claude"]))
+        # An engineering plan has no reading and no stamp.
+        plan = router.build_plan("Look at the pipeline", None, self.found, "claude", {"type": "feature", "state_root": self.state})
+        self.assertNotIn("stamp", plan)
+        self.assertIsNone(state.save(plan, "Look at the pipeline")["rules"])
+
     def test_the_other_checks_of_a_child_hold_here_too(self):
         parent = self.task(text="edit", target="abstract.tex")
         for label, plan in (("another target", self.built(text="edit", target="appendix.tex")), ("more work", self.built(text="rebuild", use=["humanizer_academic"], target="abstract.tex")),
@@ -215,7 +266,7 @@ class SaveTests(RuleCase):
     def test_a_task_that_is_saved_next_to_the_others_replaces_none(self):
         parent = self.task(refuse="all")
         child = self.child(parent, "polish", request=self.REQUEST)[1]
-        self.assertIsNone(state.create({**self.built(), "supersedes": child}, "another request")["supersedes"])
+        self.assertIsNone(state.create({**self.built(), "supersedes": child}, self.REQUEST)["supersedes"])
         self.assertEqual(self.cli("step", "start", child, "polish"), (0, ""))
 
 

@@ -175,6 +175,7 @@ def _store(item, root):
 
 def create(plan, request, root=None):
     """Save a plan next to whatever there is, as a task that replaces none and has no parent. `save` is the way that looks at the other tasks."""
+    policy.check_stamp(plan, request)
     return _store(_new({**plan, "supersedes": None}, request), root)
 
 
@@ -288,6 +289,7 @@ def save(plan, request, parent_id=None, parent_step=None, budget=None, approvals
     Everything is checked first. Writing the new task is then the one step that replaces the old one, because `barred`
     reads it there. Closing the old task and its children after that only shows it.
     """
+    policy.check_stamp(plan, request)
     with tasks_lock(root):
         tasks, old = every(root), plan.get("supersedes")
         leaving = []

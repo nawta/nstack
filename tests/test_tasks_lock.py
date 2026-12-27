@@ -240,8 +240,9 @@ class EffectTests(LockCase):
             owner, name, is_effect = EFFECTS.get(command, (state, "_write", writes_state))
             for change in ("replace", "close"):
                 task = self.ready(command)
-                plan = {**self.plan("prose-polish", found=self.found), "supersedes": task}
-                end = (lambda: state.save(plan, f"instead of {task}")) if change == "replace" else (lambda: state.close(task, "later"))
+                request = f"In the place of {task}"
+                plan = {**self.plan("prose-polish", request, found=self.found), "supersedes": task}
+                end = (lambda: state.save(plan, request)) if change == "replace" else (lambda: state.close(task, "later"))
                 real, reached, go = getattr(owner, name), threading.Event(), threading.Event()
 
                 def stop(*args, **options):

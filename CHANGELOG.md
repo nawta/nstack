@@ -25,6 +25,7 @@
 - `worktree add` gives Git five minutes, and removes the checkout and the branch when Git fails, takes too long or is stopped. It refuses a step whose branch exists already.
 - `research init` records the folder of an experiment only when it could start it. `research trial` compares the frozen files when it writes the record.
 - Keep a child of a writing task within the authority of its parent and of the step that it works for. It is a writing task, asks in no field of its reading for more than its parent, edits only what that step may edit and only the exact target of its parent, keeps the limits and the refused skills of its parent, and stops with it. `state.save` makes these checks for the command line and for callers of the Python functions. An engineering child of an engineering task is not checked in this way, as before.
+- Stamp a writing plan when it is built, and save it only as it was built, for the same request and by the rules of this version. A preview that an earlier version printed is refused.
 - A plan that replaces a child task works for the same step of the same parent, unless the command names another one. An empty `--child-of`, `--step` or `--supersedes` is an error.
 - A child of any task can be planned ahead, and it works only when the step of its parent could start or runs.
 - `step fail` ends a running attempt in any task, also in one that may no longer work.
