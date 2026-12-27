@@ -1,6 +1,8 @@
 """The contract of a writing plan: for each reading, the steps, and for each step who owns it and what it may do."""
 import functools
 import itertools
+import re
+import shlex
 import tomllib
 import unittest
 from unittest.mock import patch
@@ -592,6 +594,34 @@ class PanelTests(PlanCase):
                     self.assertEqual([model for model in ("Claude", "Codex", "Gemini") if model in step["brief"]], [model for model in ("Claude", "Codex", "Gemini") if model.lower() in named])
                     self.assertIn("Each reviewer that the reading names has a row with its status and with the model and the effort that it ran with, and no other got the paper.", " ".join(step["done_when"]))
             self.assertEqual(self.step(self.build(kind), "panel")["reason"], "The reading says panel = []")
+
+    def test_every_set_of_reviewers_gets_the_paper_and_nobody_else_does(self):
+        # Every subset of the three, in every order in which a host can write it down.
+        sets = [list(names) for size in range(len(reading.REVIEWERS) + 1) for names in itertools.permutations(reading.REVIEWERS, size)]
+        self.assertEqual({frozenset(names) for names in sets}, {frozenset(names) for size in range(4) for names in itertools.combinations(("claude", "codex", "gemini"), size)})
+        for host in registry.HOSTS:
+            self.install(*WRITING, host=host)
+            for label, found in (("installed", self.detect(host)), ("missing", {"providers": {"wstack": False, "builtin": True}})):
+                for kind, named in itertools.product(PANELS, sets):
+                    plan = self.plan(kind, host=host, found=found, panel=named)
+                    step = self.step(plan, "panel")
+                    # Everything that the plan says, in any step, as a shell would read its commands.
+                    text = "\n".join([line for item in plan["steps"] for line in (item["invoke"] or "", item["brief"], *item["done_when"])])
+                    commands = [shlex.split(command) for command in re.findall(r"`([^`]*--(?:send|reviewer)\b[^`]*)`", text)]
+                    with self.subTest(host=host, skill=label, kind=kind, named=named):
+                        if not named:
+                            self.assertEqual((step["status"], step["invoke"], step["brief"], step["gates"]), ("skipped", None, "", []))
+                            self.assertEqual(commands, [])
+                            self.assertNotRegex(text, r"--send|--reviewer|sends the paper")
+                            continue
+                        command, = commands
+                        switches = list(zip(command[4::2], command[5::2], strict=True))
+                        self.assertEqual(command[:4], ["panel.py", "run", "DIR", "--send"])
+                        self.assertCountEqual(switches, [*(("--reviewer", name) for name in named), *([("--effort", "codex=high")] if "codex" in named else [])])
+                        self.assertCountEqual(re.findall(r"--reviewer (\w+)", text), named)
+                        # The user is asked about the same services.
+                        services, = re.findall(r"sends the paper to the services behind the command lines of ([^.]*?), as pictures", text)
+                        self.assertCountEqual(re.findall(r"Claude|Codex|Gemini", services), [name.capitalize() for name in named])
 
     def test_a_yes_is_for_one_sending_of_one_version_to_named_services(self):
         for kind in PANELS:

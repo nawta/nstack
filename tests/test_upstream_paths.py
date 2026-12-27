@@ -7,6 +7,7 @@ import contextlib
 import hashlib
 import importlib.util
 import io
+import itertools
 import json
 import os
 import re
@@ -451,13 +452,15 @@ class UpstreamPathTests(unittest.TestCase):
         paper.write_text("Small models forget long inputs.\n")
         self.assertEqual(run(re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1], paper_pdf=paper, new_folder=folder, venue="CHI").returncode, 0)
         script = Path(os.environ[variable("paper-writing")]) / "skills/paper-writing/scripts/panel.py"
-        for named in (["codex"], ["claude", "codex", "gemini"]):
-            plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, "claude", {"type": "paper-review", "reading": least("paper-review", panel=named)})
+        # The script says who would get the paper, for each set of reviewers in both workflows and on both hosts.
+        sets = [list(names) for size in (1, 2, 3) for names in itertools.combinations(reading.REVIEWERS, size)]
+        for host, kind, named in itertools.product(("claude", "codex"), reading.PANELS, sets):
+            plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, host, {"type": kind, "reading": least(kind, panel=named)})
             command = re.search(r"`panel\.py (run DIR --send [^`]+)`", next(step for step in plan["steps"] if step["id"] == "panel")["invoke"])[1]
             # Without --send the script checks the other switches and then stops. No program can be found on an empty PATH either.
             words = [word for word in shlex.split(command.replace("DIR", shlex.quote(str(folder)))) if word != "--send"]
             stopped = subprocess.run([sys.executable, "-B", str(script), *words], capture_output=True, text=True, env={**os.environ, "PATH": ""})
-            with self.subTest(named=named):
+            with self.subTest(host=host, kind=kind, named=named):
                 self.assertEqual((stopped.returncode, stopped.stderr.strip()), (2, f"`run` sends the packet to the services behind {', '.join(named)}. Pass --send when the authors asked for that. Nothing was sent."))
                 self.assertFalse((folder / "run.json").exists())
 
