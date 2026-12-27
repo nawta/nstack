@@ -11,7 +11,7 @@ from nstack import registry
 from tests.writing_fixtures import ROOT, WritingCase
 
 
-def with_a_fifth_skill():
+def with_another_skill():
     """The registry after someone adds one more skill as docs/development.md describes."""
     data = {name: copy.deepcopy(registry.load(name)) for name in ("skills", "capabilities", "upstreams")}
     hosts = {host: {"install": "npx skills add someone/example-skill", "invocation": f"{sign}example-skill",
@@ -25,14 +25,14 @@ def with_a_fifth_skill():
     return data
 
 
-class FifthSkillTests(WritingCase):
+class AnotherSkillTests(WritingCase):
     """Adding a writing skill takes edits to registry/ and a row in docs/compatibility.md."""
 
     def asked(self, kind="prose-polish", **changes):
         return self.plan(kind, language="en", use=["example-skill"], **changes)
 
     def test_a_registry_edit_is_enough_to_plan_with_it(self):
-        with patch.object(registry, "load", side_effect=with_a_fifth_skill().__getitem__):
+        with patch.object(registry, "load", side_effect=with_another_skill().__getitem__):
             self.assertTrue(registry.validate()["valid"])
             self.assertEqual(self.asked()["missing_skills"][0]["skill"], "example-skill")
             self.install("example-skill")
@@ -46,7 +46,7 @@ class FifthSkillTests(WritingCase):
     def test_the_tests_that_read_the_whole_registry_accept_it(self):
         repo = self.root / "repo"
         shutil.copytree(ROOT, repo, ignore=shutil.ignore_patterns(".git", "__pycache__", "logs"))
-        for name, content in with_a_fifth_skill().items():
+        for name, content in with_another_skill().items():
             (repo / f"registry/{name}.json").write_text(json.dumps(content))
         matrix = repo / "docs/compatibility.md"
         row = "| wstack.humanizer | available | available | available | unsupported |\n"
