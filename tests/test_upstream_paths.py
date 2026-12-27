@@ -263,7 +263,7 @@ class UpstreamPathTests(unittest.TestCase):
             self.skipTest("PyMuPDF is not installed for this Python")
         command, outside = re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1], self.paper()[1]
 
-        def pack(folder, *marks, listed=b"6 0 R"):
+        def pack(folder, *marks, listed=b"6 0 R", info=b""):
             """A packet of a PDF with one page, which shows a sentence and has a name in the colour of the paper."""
             page = b"BT /F 12 Tf 72 700 Td (Small models forget long inputs) Tj 1 g 0 -20 Td (Jane Doe wrote this) Tj ET"
             objects = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
@@ -274,7 +274,7 @@ class UpstreamPathTests(unittest.TestCase):
                 places.append(len(text))
                 text += b"%d 0 obj%s endobj\n" % (number, item)
             table = b"".join(b"%010d 00000 n \n" % place for place in places)
-            (outside / "paper.pdf").write_bytes(text + b"xref\n0 %d\n0000000000 65535 f \n%strailer<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n" % (len(places) + 1, table, len(places) + 1, len(text)))
+            (outside / "paper.pdf").write_bytes(text + b"xref\n0 %d\n0000000000 65535 f \n%strailer<</Size %d/Root 1 0 R%s>>\nstartxref\n%d\n%%%%EOF\n" % (len(places) + 1, table, len(places) + 1, info, len(text)))
             return run(command, paper_pdf=outside / "paper.pdf", new_folder=outside / folder, venue="CHI")
 
         made, folder = pack("packet-1"), outside / "packet-1"
@@ -283,6 +283,13 @@ class UpstreamPathTests(unittest.TestCase):
         self.assertEqual([str(path.relative_to(folder)) for path in (folder / "packet").rglob("*") if path.is_file()], ["packet/pages/page-01.png"])
         self.assertIn("Jane Doe wrote this", (folder / "words.txt").read_text())
         self.assertRegex(made.stdout, r"NOTE a program reads 4 words .*Jane Doe wrote this")
+        # Of names it knows the one that the file gives as its author, when a page holds that name.
+        for number, (author, code) in enumerate(((b"Jane Doe", 1), (b"John Roe", 0)), 3):
+            named = pack(f"packet-{number}", info=b"/Info<</Author(%s)>>" % author)
+            with self.subTest(author=author):
+                self.assertEqual(named.returncode, code)
+                self.assertIn(f"NOTE the file names its author as '{author.decode()}'.", named.stdout)
+                self.assertEqual("IDENTITY the author that the file names, Jane Doe, on a page" in named.stdout, code == 1)
         mark = b"<</Type/Annot/Subtype/Text/Rect[72 72 92 92]/Contents(Is this so?)/T(John Roe)>>"
         for listed, told in ((b"6 0 R", "It has 1 comment or drawn mark by John Roe."), (mark, "It has 1 comment or drawn mark.")):
             marked = pack("packet-2", mark, listed=listed)
@@ -331,12 +338,13 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/improve.md", "| The sentences that state the main results, whether a hint marks them or not |", "paper-improve", "improve", "choose what to work on from the sentences that state the main results,"),
             ("references/improve.md", "Build the PDF again from the changed source, or leave `--pdf` out", "paper-improve", "improve", "Give the script a PDF only if it was built from the changed text."),
             ("references/improve.md", "A panel on the changed draft is a new sending of a new version. Ask the authors before it", "paper-improve", "improve", "One on the changed draft would be a new sending that the user has not approved, so start none here."),
-            ("references/panel.md", "| `NOTE` | What the file holds and its pictures do not: the author field of the file, attached files, pages beyond the ones in the packet, and words that a program reads and the pages seem not to show |", "paper-review", "packet", "A line with NOTE names what that file holds and the packet leaves out, such as words that no page shows, so report it too."),
+            ("references/panel.md", "| `NOTE` | What the file holds and its pictures do not: the author field of the file, attached files, pages beyond the ones in the packet, and words that a program reads and the pages seem not to show |", "paper-review", "packet", "A line with NOTE names what that file holds and the packet leaves out, such as words that the pages seem not to show, so report it too."),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "packet", "or for a PDF without PyMuPDF."),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "packet", "Without a packet, addresses, acknowledgements, links to code and the metadata and comments of the PDF were looked up by hand"),
             *(("references/panel.md", "No file of another kind is taken, because an RTF or HTML file holds an author field that its reader does not see.", kind, "panel", "A LaTeX source or a file of another kind makes no packet.") for kind in ("paper-review", "paper-improve")),
             ("references/panel.md", "A LaTeX source makes no packet.", "paper-review", "packet", "1 means a sign, 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "packet", "Take the PDF that the reviewers of the venue will get. A LaTeX source makes no packet. If the paper has no PDF of the source as it stands, build one outside the folder of the paper"),
+            ("references/panel.md", "The one name it knows is the author field of the PDF. It reads no other name, no text inside a figure,", "paper-review", "packet", "The first page and the figures were looked at for names, because of names the script knows only the one that the PDF gives as its author."),
             ("SKILL.md", "If building is appropriate, inspect the project's build procedure first. Do not enable shell escape", "paper-review", "packet", "as the project builds it and without shell escape."),
             ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "packet", "A PDF with comments, highlights or drawn marks makes no packet either."),
             ("references/panel.md", "Print the PDF to a new PDF, so that its pages hold what a viewer shows, and give that.", "paper-review", "packet", "print the PDF to a new PDF, also outside that folder, and build the packet from the new one."),
@@ -396,10 +404,13 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "A Markdown file (`.md`) goes in as its text", "packet", "A Markdown (.md) or text (.txt) draft goes in as its text,"),
             ("references/panel.md", "No file of another kind is taken, because an RTF or HTML file holds an author field that its reader does not see.", "packet", "and no file of another kind is taken."),
             ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "panel", "the PDF that the reviewers of the venue will get, or a Markdown (.md) or text (.txt) draft that has no PDF yet"),
-            ("references/panel.md", "The words stay in `DIR/words.txt`, are not sent, and are looked through again before a sending.", "packet", "The script looks for signs of the authors in every word of the PDF, shown or hidden, and keeps these words in words.txt beside the packet, which is not sent."),
+            ("references/panel.md", "The words stay in `DIR/words.txt`, are not sent, and are looked through again before a sending.", "packet", "It keeps the words of the pages in words.txt beside the packet, which is not sent."),
+            ("references/panel.md", "`packet` reads every word that a program finds on the pages of the PDF, shown or hidden, to look for signs of the authors.", "packet", "and in every word that a program finds on the pages of the PDF, shown or hidden."),
+            ("references/panel.md", "| `IDENTITY` | A sign of the authors in the words of the paper, shown or hidden, or in the prompt:", "packet", "The script looks for signs of the authors in the prompt and in every word"),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "packet", "Without PyMuPDF it makes no packet from a PDF."),
             ("references/panel.md", "| `NOTE` | What the file holds and its pictures do not:", "packet", "Lines with NOTE name what the file holds and its pictures do not."),
-            ("references/panel.md", "The check knows signs and no names, so look at the first page yourself.", "packet", "The script knows signs such as an e-mail address and a heading of acknowledgements, and no names."),
+            ("references/panel.md", "a heading of acknowledgements, a line that starts with `author:`, or the name that the PDF gives as its author, when a page holds that name.", "packet", "The script knows signs such as an e-mail address and a heading of acknowledgements."),
+            ("references/panel.md", "The one name it knows is the author field of the PDF. It reads no other name,", "packet", "Of names it knows only the one that the PDF gives as its author."),
             ("references/improve.md", "main.tex --pdf paper.pdf --venue CHI --sheet sheet.json --panel DIR --json round-0.json", "record", "folder of a panel that read the paper"),
             ("scripts/validate.py", "Its rows come from the\nrecord of the run and from the reviews themselves, and not from the table that panel.py wrote.", "record",
              "It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel."),

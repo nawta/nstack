@@ -51,10 +51,11 @@ SAID = {
         (ANALYSIS, "asks them again before a panel on the changed draft"),
     ),
     "what a packet holds and what is refused": (
-        (README, "or words in the PDF that no page shows, such as a name under a white patch."),
+        (README, "or words in the PDF that its pages seem not to show, such as a name under a white patch."),
+        (README, "Of names the script knows only the one that the PDF gives as its author, so the step also looks at the first page and the figures."),
         (README, "Without PyMuPDF the script makes no packet from a PDF, and the step looks by hand."),
         (README, "If the script is missing or makes no packet, the step sends nothing and reports that the panel is unavailable."),
-        (ARCHITECTURE, "It also reports what the file holds and the packet leaves out, such as words that no page shows."),
+        (ARCHITECTURE, "It also reports what the file holds and the packet leaves out, such as words that the pages seem not to show."),
         (ARCHITECTURE, "Without PyMuPDF there is no packet of a PDF, and the step looks by hand."),
         (MATRIX, "A packet from a PDF needs PyMuPDF, also for a panel. Without it, the script makes none."),
         (WALKTHROUGH, "It takes no LaTeX source and no file of another kind. ... Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF."),
