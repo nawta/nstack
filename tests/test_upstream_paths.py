@@ -107,6 +107,33 @@ class UpstreamPathTests(unittest.TestCase):
                 self.assertIn(ruled_out, plan["steps"][0]["invoke"])
 
 
+    def test_the_pinned_script_of_the_questions_works_as_the_step_says(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        script = Path(checkout) / "skills/paper-writing/scripts/questions.py"
+        found = {"providers": {"wstack": True, "builtin": True}, "paths": {"wstack.paper-writing.questions": str(script)}}
+        plan = router.build_plan("the request", None, found, "claude", {"type": "paper-review", "reading": least("paper-review")})
+        step = next(step for step in plan["steps"] if step["id"] == "questions")
+        for option in ("--sheet", "--check"):
+            self.assertIn(f'python3 "{script}" {option}', step["invoke"])
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        draft, sheet = Path(temp.name, "paper/main.tex"), Path(temp.name, "sheet.json")
+        draft.parent.mkdir()
+        draft.write_text("\\documentclass{article}\n\\begin{document}\nSmall models forget long inputs.\n\\end{document}\n")
+        run = lambda *args: subprocess.run([sys.executable, "-B", str(script), *map(str, args)], capture_output=True, text=True)
+        rows = [{**row, "status": "missing"} for row in json.loads(run("--sheet").stdout)]
+        self.assertGreaterEqual(len(rows), 60)
+        for quote, code in (("Small models forget long inputs", 0), ("Large models forget nothing at all", 1)):
+            rows[0].update(status="answered", where="the first sentence", quote=quote)
+            sheet.write_text(json.dumps(rows))
+            with self.subTest(quote=quote):
+                self.assertEqual(run("--check", sheet, "--draft", draft).returncode, code)
+        self.assertEqual(run("--check", sheet, "--draft", draft.with_name("other.tex")).returncode, 2)
+        self.assertEqual([path.name for path in draft.parent.iterdir()], ["main.tex"])
+
+
 class WritingUpstreamCheckTests(unittest.TestCase):
     """The check itself, run on fake checkouts, so that it is covered without the network."""
 

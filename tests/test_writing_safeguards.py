@@ -116,7 +116,7 @@ class ConsentTests(SafeguardCase):
 
 
 # Every step that has to be done before a step starts, from what each step reads. The edits come first and the checks read
-# the edited text. This table is written by hand, so that a requirement removed from a workflow file fails a test here.
+# the edited text, except that the polishing works from the open questions. This table is written by hand, so that a requirement removed from a workflow file fails a test here.
 ORDER = {
     "paper-draft": {
         "rubric": (),
@@ -124,21 +124,23 @@ ORDER = {
         "draft": ("rubric", "claims"),
         "figure_design": ("rubric", "claims", "draft"),
         "figure_drawing": ("rubric", "claims", "draft", "figure_design"),
-        "polish": ("rubric", "claims", "draft", "figure_design", "figure_drawing"),
-        "polish_feedback": ("rubric", "claims", "draft", "figure_design", "figure_drawing"),
-        "figures": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "polish"),
-        "preflight": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "polish"),
-        "layout": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "polish"),
+        "questions": ("rubric", "claims", "draft", "figure_design", "figure_drawing"),
+        "polish": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "questions"),
+        "polish_feedback": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "questions"),
+        "figures": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "questions", "polish"),
+        "preflight": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "questions", "polish"),
+        "layout": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "questions", "polish"),
     },
     "paper-review": {
         "rubric": (),
         "claims": ("rubric",),
+        "questions": ("rubric",),
         "preflight": ("rubric",),
         "layout": ("rubric",),
         "figures": ("rubric",),
         "compare": ("rubric",),
-        "review": ("rubric", "claims", "preflight", "layout", "figures", "compare"),
-        "peer_session": ("rubric", "claims", "preflight", "layout", "figures", "compare", "review"),
+        "review": ("rubric", "claims", "questions", "preflight", "layout", "figures", "compare"),
+        "peer_session": ("rubric", "claims", "questions", "preflight", "layout", "figures", "compare", "review"),
     },
     "paper-figures": {"rubric": (), "design": ("rubric",), "draw": ("rubric", "design"), "audit": ("rubric", "design", "draw")},
     "paper-revision": {
@@ -222,13 +224,13 @@ class OrderTests(SafeguardCase):
     def test_parallel_waves_follow_the_live_statuses(self):
         task = self.task("paper-draft", text="edit")
         waves = lambda: parallel.waves(task)["waves"]
-        self.assertEqual(waves(), [["rubric"], ["claims"], ["draft"], ["preflight"]])
+        self.assertEqual(waves(), [["rubric"], ["claims"], ["draft"], ["questions"], ["preflight"]])
         self.assertEqual(self.cli("step", "skip", task, "claims")[0], 0)
-        self.assertEqual(waves(), [["rubric"], ["draft"], ["preflight"]])
+        self.assertEqual(waves(), [["rubric"], ["draft"], ["questions"], ["preflight"]])
         state.step_transition(task, "start", "rubric")
-        self.assertEqual(waves(), [["rubric"], ["draft"], ["preflight"]])
+        self.assertEqual(waves(), [["rubric"], ["draft"], ["questions"], ["preflight"]])
         state.step_transition(task, "done", "rubric", "test", unverified=True)
-        self.assertEqual(waves(), [["draft"], ["preflight"]])
+        self.assertEqual(waves(), [["draft"], ["questions"], ["preflight"]])
 
     def test_a_note_has_to_say_something(self):
         for note in ((), ("--note", ""), ("--note", " \t"), ("--note", "\u200b"), ("--note", "\u3164\u00ad")):
@@ -248,9 +250,9 @@ class OrderTests(SafeguardCase):
         self.assertEqual(self.cli("step", "done", task, "draft", "--no-changes", "--note", "text returned in chat")[0], 0)
         code, error = self.cli("step", "start", task, "preflight")
         self.assertEqual(code, 2)
-        self.assertIn("requires completed steps: claims, rubric;", error)
+        self.assertIn("requires completed steps: claims, questions, rubric;", error)
         self.assertEqual(state.summary(task)["next_step"], "rubric")
-        for step in ("rubric", "claims"):
+        for step in ("rubric", "claims", "questions"):
             self.assertEqual(self.cli("step", "skip", task, step)[0], 0)
         self.assertEqual(self.cli("step", "start", task, "preflight")[0], 0)
 

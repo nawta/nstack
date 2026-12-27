@@ -66,7 +66,7 @@ class OwnerTests(WritingCase):
     def test_missing_skill_is_named_with_the_upstream_install_command(self):
         plan = self.plan("paper-review", layout="yes")
         missing, = plan["missing_skills"]
-        self.assertEqual((missing["skill"], missing["steps"]), ("paper-writing", ["rubric", "claims", "preflight", "layout", "figures", "review"]))
+        self.assertEqual((missing["skill"], missing["steps"]), ("paper-writing", ["rubric", "claims", "questions", "preflight", "layout", "figures", "review"]))
         self.assertIn("tools/install.py --target claude", missing["install"])
         review = self.step(plan, "review")
         self.assertEqual((review["owner"], review["status"], review["fallback_used"]), ("builtin.review", "degraded", True))
@@ -78,6 +78,8 @@ class OwnerTests(WritingCase):
             ("references/writing.md", "wstack.paper-writing.write", "draft", "paper-draft", {"text": "edit"}),
             ("references/figures.md", "wstack.paper-writing.figures", "design", "paper-figures", {"figures": "design"}),
             ("scripts/preflight.py", "wstack.paper-writing.preflight", "preflight", "paper-review", {}),
+            ("scripts/questions.py", "wstack.paper-writing.questions", "questions", "paper-review", {}),
+            ("references/questions.json", "wstack.paper-writing.questions", "questions", "paper-draft", {}),
         ):
             with self.subTest(lost=lost):
                 self.install("paper-writing", "figures4papers")
@@ -197,6 +199,7 @@ class CriteriaTests(WritingCase):
 
     def test_done_criteria_keep_the_limits_of_each_check(self):
         needed = {"claim_evidence": ("evidence", "condition", "comparison", "limitation", "gap"),
+                  "question_check": ("0 means that the sheet can be relied on", "1 means faults in the sheet", "2 means a wrong call", "a question to the authors","makes up no questions", "unavailable"),
                   "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Word hints are suggestions, not defects", "unavailable"),
                   "layout_comparison": ("confirmed on the page", "PyMuPDF", "unavailable"),
                   "manuscript_review": ("P0", "P1", "P2", "The manuscript is unchanged."),

@@ -11,6 +11,11 @@ capability = "claim_evidence"
 requires = ["rubric"]
 brief = "List the key claims in scope and find the evidence for each in the manuscript, tables, figures and logs."
 [[steps]]
+id = "questions"
+capability = "question_check"
+requires = ["rubric"]
+brief = "Find out which of the questions that a paper answers the manuscript leaves open, and report the ones that this paper needs. If the request names a part of the paper, mark the questions of the other sections as not applicable. Keep the sheet outside the folder of the paper."
+[[steps]]
 id = "preflight"
 capability = "latex_preflight"
 requires = ["rubric"]
@@ -35,8 +40,8 @@ when = {compare = ["yes"]}
 [[steps]]
 id = "review"
 capability = "manuscript_review"
-requires = ["claims", "preflight", "layout", "figures", "compare"]
-brief = "Review the manuscript against the field criteria. Merge the findings of the earlier steps, remove duplicates and rank them."
+requires = ["claims", "questions", "preflight", "layout", "figures", "compare"]
+brief = "Review the manuscript against the field criteria. Merge the findings of the earlier steps, remove duplicates and rank them. Take the open questions from the questions step, and fill in no second sheet."
 [[steps]]
 id = "peer_session"
 capability = "peer_review_session"

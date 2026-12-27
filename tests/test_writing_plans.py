@@ -31,7 +31,8 @@ REBUILD = (ACADEMIC + ".rebuild", *ACADEMIC_EDIT[1:])
 ACADEMIC_PROPOSAL = (ACADEMIC, "propose", ["calls_paid_api"], ["review_findings"], ["paid_api"])
 
 RUBRIC, CLAIMS = {"rubric": report(PAPER + "rubric")}, {"claims": report(PAPER + "claims")}
-PREFLIGHT, LAYOUT, FIGURES = {"preflight": report(PAPER + "preflight")}, {"layout": report(PAPER + "layout")}, {"figures": report(PAPER + "figure-audit")}
+QUESTIONS = {"questions": report(PAPER + "questions")}
+PREFLIGHT, LAYOUT, FIGURES ={"preflight": report(PAPER + "preflight")}, {"layout": report(PAPER + "layout")}, {"figures": report(PAPER + "figure-audit")}
 DRAFT, DRAFT_PROPOSAL = {"draft": edit(PAPER + "write")}, {"draft": propose(PAPER + "write")}
 PLOTS = "wstack.figures4papers"
 DESIGN, DESIGN_PROPOSAL = {"figure_design": edit(PAPER + "figures"), "figure_drawing": edit(PLOTS)}, {"figure_design": propose(PAPER + "figures")}
@@ -40,28 +41,28 @@ REVIEW = {"review": report(PAPER + "review")}
 
 # (type, what the reading says beyond the least, the active steps in order). Every grant also stands alone once.
 CONTRACT = [
-    ("paper-draft", {}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **PREFLIGHT}),
-    ("paper-draft", {"text": "edit"}, {**RUBRIC, **CLAIMS, **DRAFT, **PREFLIGHT}),
-    ("paper-draft", {"figures": "design"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **DESIGN, **FIGURES, **PREFLIGHT}),
-    ("paper-draft", {"figures": "propose"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **DESIGN_PROPOSAL, **FIGURES, **PREFLIGHT}),
-    ("paper-draft", {"figures": "audit"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **FIGURES, **PREFLIGHT}),
-    ("paper-draft", {"layout": "yes"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **PREFLIGHT, **LAYOUT}),
-    ("paper-draft", {"text": "edit", "figures": "propose"}, {**RUBRIC, **CLAIMS, **DRAFT, **DESIGN_PROPOSAL, **FIGURES, **PREFLIGHT}),
-    ("paper-draft", {"text": "edit", "figures": "design", "layout": "yes"}, {**RUBRIC, **CLAIMS, **DRAFT, **DESIGN, **FIGURES, **PREFLIGHT, **LAYOUT}),
+    ("paper-draft", {}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **QUESTIONS, **PREFLIGHT}),
+    ("paper-draft", {"text": "edit"}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, **PREFLIGHT}),
+    ("paper-draft", {"figures": "design"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **DESIGN, **QUESTIONS, **FIGURES, **PREFLIGHT}),
+    ("paper-draft", {"figures": "propose"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **DESIGN_PROPOSAL, **QUESTIONS, **FIGURES, **PREFLIGHT}),
+    ("paper-draft", {"figures": "audit"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **QUESTIONS, **FIGURES, **PREFLIGHT}),
+    ("paper-draft", {"layout": "yes"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **QUESTIONS, **PREFLIGHT, **LAYOUT}),
+    ("paper-draft", {"text": "edit", "figures": "propose"}, {**RUBRIC, **CLAIMS, **DRAFT, **DESIGN_PROPOSAL, **QUESTIONS, **FIGURES, **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "figures": "design", "layout": "yes"}, {**RUBRIC, **CLAIMS, **DRAFT, **DESIGN, **QUESTIONS, **FIGURES, **PREFLIGHT, **LAYOUT}),
     # The draft and the polishing are two grants, in every combination of edit and propose.
-    ("paper-draft", {"text": "edit", "polish": "edit", "language": "ja", "use": ["yomiyasu"]}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": edit(YOMIYASU), **PREFLIGHT}),
-    ("paper-draft", {"text": "edit", "polish": "propose", "language": "en", "use": ["humanizer"]}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": propose(HUMANIZER), **PREFLIGHT}),
-    ("paper-draft", {"polish": "edit", "language": "en", "use": ["humanizer"]}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, "polish": edit(HUMANIZER), **PREFLIGHT}),
-    ("paper-draft", {"polish": "propose", "language": "ja", "use": ["yomiyasu"]}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, "polish": propose(YOMIYASU), **PREFLIGHT}),
-    ("paper-draft", {"text": "edit", "polish": "edit", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": ACADEMIC_EDIT, **PREFLIGHT}),
-    ("paper-draft", {"text": "edit", "polish": "rebuild", "language": "en", "use": ["humanizer_academic"]}, {**RUBRIC, **CLAIMS, **DRAFT, "polish": REBUILD, **PREFLIGHT}),
-    ("paper-draft", {"text": "edit", "polish": "feedback", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, "polish_feedback": report(HUMANIZER + ".feedback"), **PREFLIGHT}),
-    ("paper-draft", {"text": "edit", "use": ["paper-writing"]}, {**RUBRIC, **CLAIMS, **DRAFT, **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "edit", "language": "ja", "use": ["yomiyasu"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": edit(YOMIYASU), **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "propose", "language": "en", "use": ["humanizer"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": propose(HUMANIZER), **PREFLIGHT}),
+    ("paper-draft", {"polish": "edit", "language": "en", "use": ["humanizer"]}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **QUESTIONS, "polish": edit(HUMANIZER), **PREFLIGHT}),
+    ("paper-draft", {"polish": "propose", "language": "ja", "use": ["yomiyasu"]}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **QUESTIONS, "polish": propose(YOMIYASU), **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "edit", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": ACADEMIC_EDIT, **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "rebuild", "language": "en", "use": ["humanizer_academic"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": REBUILD, **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "feedback", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish_feedback": report(HUMANIZER + ".feedback"), **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "use": ["paper-writing"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, **PREFLIGHT}),
     # The two comparisons with other papers are in the plan or out of it each by itself.
-    ("paper-review", {}, {**RUBRIC, **CLAIMS, **PREFLIGHT, **FIGURES, **REVIEW}),
-    ("paper-review", {"layout": "yes"}, {**RUBRIC, **CLAIMS, **PREFLIGHT, **LAYOUT, **FIGURES, **REVIEW}),
-    ("paper-review", {"compare": "yes"}, {**RUBRIC, **CLAIMS, **PREFLIGHT, **FIGURES, "compare": report(PAPER + "compare"), **REVIEW}),
-    ("paper-review", {"layout": "yes", "compare": "yes", "session": "yes"}, {**RUBRIC, **CLAIMS, **PREFLIGHT, **LAYOUT, **FIGURES, "compare": report(PAPER + "compare"), **REVIEW, "peer_session": report(PAPER + "peer")}),
+    ("paper-review", {}, {**RUBRIC, **CLAIMS, **QUESTIONS, **PREFLIGHT, **FIGURES, **REVIEW}),
+    ("paper-review", {"layout": "yes"}, {**RUBRIC, **CLAIMS, **QUESTIONS, **PREFLIGHT, **LAYOUT, **FIGURES, **REVIEW}),
+    ("paper-review", {"compare": "yes"}, {**RUBRIC, **CLAIMS, **QUESTIONS, **PREFLIGHT, **FIGURES, "compare": report(PAPER + "compare"), **REVIEW}),
+    ("paper-review", {"layout": "yes", "compare": "yes", "session": "yes"}, {**RUBRIC, **CLAIMS, **QUESTIONS, **PREFLIGHT, **LAYOUT, **FIGURES, "compare": report(PAPER + "compare"), **REVIEW, "peer_session": report(PAPER + "peer")}),
     ("paper-figures", {}, RUBRIC),
     # The skill for plots draws without being named, also when the user names paper-writing. The figures mode draws only when the user rules that skill out.
     *(("paper-figures", {"figures": "design", **skills}, {**RUBRIC, "design": edit(PAPER + "figures"), "draw": edit(owner), "audit": report(PAPER + "figure-audit")}) for skills, owner in (
@@ -306,6 +307,22 @@ class ContractTests(PlanCase):
             for field, accepted in entry.get("suits", {}).items():
                 with self.subTest(entry=entry["id"], field=field):
                     self.assertTrue(set(accepted) < values[field])
+
+
+class QuestionTests(PlanCase):
+    def test_the_sheet_stays_out_of_the_folder_of_the_paper_whoever_fills_it_in(self):
+        for host, found in (("claude", self.found), ("cursor", self.detect("cursor"))):
+            for kind, changes in (("paper-review", {}), ("paper-draft", {}), ("paper-draft", {"text": "edit"})):
+                step = self.active(self.plan(kind, host=host, found=found, **changes))["questions"]
+                with self.subTest(owner=step["owner"], kind=kind, reading=changes):
+                    self.assertIn("Keep the sheet outside the folder of the paper", step["brief"])
+                    self.assertIn("The manuscript and its folder are unchanged, and the sheet is not in that folder.", step["done_when"])
+        self.assertIn("outside the folder of the paper", self.active(self.build("paper-review"))["questions"]["invoke"])
+
+    def test_the_steps_after_the_questions_work_from_them(self):
+        self.assertIn("Take the open questions from the questions step, and fill in no second sheet", self.active(self.build("paper-review"))["review"]["brief"])
+        for polish, step in (("edit", "polish"), ("feedback", "polish_feedback")):
+            self.assertIn("The questions step has the questions that they leave open", self.active(self.build("paper-draft", polish=polish))[step]["brief"])
 
 
 class NoTextDecidesTests(PlanCase):

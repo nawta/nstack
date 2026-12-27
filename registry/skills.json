@@ -2733,6 +2733,7 @@
     "capabilities": [
       "field_rubric",
       "claim_evidence",
+      "question_check",
       "latex_preflight",
       "layout_comparison",
       "figure_audit",
@@ -3120,7 +3121,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode review. May look up public bibliographic records. By itself the mode also runs layout.py on a draft PDF and reads the exemplars, which are measured from other papers, so the invocation leaves this to the layout and compare steps."
+    "notes": "Upstream mode review. May look up public bibliographic records. By itself the mode also runs layout.py on a draft PDF and reads the exemplars, which are measured from other papers, so the invocation leaves this to the layout and compare steps. For a full audit it also fills in the question sheet, and the brief leaves that to the questions step."
   },
   {
     "id": "wstack.paper-writing.revision",
@@ -3576,6 +3577,58 @@
       "cursor": "unsupported"
     },
     "notes": "Python 3.9+ standard library. Read-only; does not run TeX."
+  },
+  {
+    "id": "wstack.paper-writing.questions",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/questions.py",
+    "needs": [
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/scripts/preflight.py"
+    ],
+    "capabilities": [
+      "question_check"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "LaTeX entry file, PDF or text file"
+    ],
+    "outputs": [
+      "open questions by section",
+      "sheet with a quote for each answered question"
+    ],
+    "permissions": [
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The script accepts the sheet, and the open questions that the paper needs are listed."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" --sheet for an empty sheet, and fill it in from the draft as references/questions.md of the same skill says. The sheet is your own working file, so keep it where you like outside the folder of the paper. Then run python3 \"{entry_path}\" --check <sheet> --draft <main.tex>, or give a PDF or a text file as the draft. Exit 1 means faults in the sheet, 2 means a wrong call",
+      "codex": "Run python3 \"{entry_path}\" --sheet for an empty sheet, and fill it in from the draft as references/questions.md of the same skill says. The sheet is your own working file, so keep it where you like outside the folder of the paper. Then run python3 \"{entry_path}\" --check <sheet> --draft <main.tex>, or give a PDF or a text file as the draft. Exit 1 means faults in the sheet, 2 means a wrong call",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.9+ standard library, and PyMuPDF for a PDF. The script prints and writes nothing. The host writes the sheet. The questions fit a paper that proposes a method and tests it, and the sheet has a status for a question that does not fit."
   },
   {
     "id": "wstack.paper-writing.layout",

@@ -82,6 +82,7 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | wstack.paper-writing.peer | available | available | unsupported | unsupported |
 | wstack.paper-writing.rubric | available | available | unsupported | unsupported |
 | wstack.paper-writing.preflight | available | available | unsupported | unsupported |
+| wstack.paper-writing.questions | available | available | unsupported | unsupported |
 | wstack.paper-writing.layout | available | available | unsupported | unsupported |
 | wstack.yomiyasu | available | available | degraded | unsupported |
 | wstack.humanizer_academic | available | unsupported | unsupported | unsupported |

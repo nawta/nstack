@@ -288,6 +288,25 @@
       "builtin.paper-check"
     ]
   },
+  "question_check": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Every question of the list has a row that says answered, partial, missing or not applicable. An answered or partial row names the place and quotes the draft, and a partial or not applicable row says why.",
+      "The script looked every quote up in the draft, and its exit code is recorded: 0 means that the sheet can be relied on, 1 means faults in the sheet, 2 means a wrong call. A sheet with faults says nothing about the draft.",
+      "Each open question that this paper needs is listed with the place where its answer belongs. It is P1 if a reader cannot check a claim without the answer, and otherwise P2. The sections with no open question are named too.",
+      "A fact that the draft lacks is a question to the authors. No answer comes from anywhere but the draft.",
+      "Without the list of questions or the script, the step records that the check is unavailable, names what is missing and makes up no questions in its place.",
+      "The manuscript and its folder are unchanged, and the sheet is not in that folder."
+    ],
+    "owners": [
+      "wstack.paper-writing.questions",
+      "builtin.paper-check"
+    ]
+  },
   "manuscript_writing": {
     "exclusive": false,
     "manuscript": "edit",

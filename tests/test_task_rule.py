@@ -688,7 +688,7 @@ class ChildTests(RuleCase):
         parent = self.task("paper-draft", text="edit", polish="edit", refuse="all")
         child = self.child(parent, "polish", text="edit")[1]
         before = (state.task_dir(child) / "state.json").read_bytes()
-        for done, waits_for in ((None, "draft, claims, rubric"), ("rubric", "draft, claims"), ("claims", "draft")):
+        for done, waits_for in ((None, "draft, questions, claims, rubric"), ("rubric", "draft, questions, claims"), ("claims", "draft, questions")):
             if done:
                 state.step_transition(parent, "start", done)
                 state.step_transition(parent, "done", done, "test", unverified=True)
@@ -703,6 +703,8 @@ class ChildTests(RuleCase):
             self.assertIn(f"requires completed steps: {waits_for}.", shown["cannot_run"])
         self.assertEqual((state.task_dir(child) / "state.json").read_bytes(), before)
         state.step_transition(parent, "skip", "draft")
+        self.assertIn("requires completed steps: questions.", state.summary(child)["cannot_run"])
+        state.step_transition(parent, "skip", "questions")
         self.assertEqual(state.summary(child)["next_step"], "polish")
         self.assertEqual(self.cli("step", "start", child, "polish")[0], 0)
 
