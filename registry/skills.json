@@ -4097,8 +4097,8 @@
       "Each line that the script printed is judged, and nothing was sent."
     ],
     "invoke": {
-      "claude": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give the LaTeX entry file in place of the PDF, with --root <dir> if LaTeX is compiled from another folder. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, 2 means a wrong call",
-      "codex": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give the LaTeX entry file in place of the PDF, with --root <dir> if LaTeX is compiled from another folder. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, 2 means a wrong call",
+      "claude": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give the LaTeX entry file in place of the PDF, with --root <dir> if LaTeX is compiled from another folder. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call or for a PDF without PyMuPDF",
+      "codex": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give the LaTeX entry file in place of the PDF, with --root <dir> if LaTeX is compiled from another folder. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors. Exit 2 means that there is no packet, after a wrong call or for a PDF without PyMuPDF",
       "cursor": null
     },
     "status": {
@@ -4106,7 +4106,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.9+ standard library, and PyMuPDF for a PDF. The command packet writes the packet into the folder that --out names and sends nothing. Of a PDF it keeps what the pages show. It knows signs such as an e-mail address and a heading of acknowledgements, and no names.",
+    "notes": "Python 3.9+ standard library, and PyMuPDF for a PDF. Without PyMuPDF it makes no packet from a PDF. The command packet writes the packet into the folder that --out names and sends nothing. Of a PDF the packet holds the words that the pictures of its pages show, and pictures of the first 30 pages. It holds no PDF. Lines with NOTE name what it leaves out. The script knows signs such as an e-mail address and a heading of acknowledgements, and no names.",
     "needs": [
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",

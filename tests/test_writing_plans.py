@@ -523,9 +523,9 @@ class PanelTests(PlanCase):
                     # It could still find the script, for example in a damaged copy of the skill, so it waits for the same approval.
                     self.assertEqual((step["owner"], step["status"], self.sends(plan)), ("builtin.paper-check", "degraded", {"panel"}))
                     self.assertIn("sends the whole paper to the services behind the command lines of Claude.", step["brief"])
-                    self.assertIn("If panel.py is missing, send nothing and report that the panel is unavailable.", step["brief"])
+                    self.assertIn("If panel.py is missing or makes no packet, send nothing and report that the panel is unavailable.", step["brief"])
                     self.assertIn("without panel.py send nothing", step["invoke"])
-                    self.assertIn("no other review stands in its place", " ".join(step["done_when"]))
+                    self.assertIn("Without the script or a packet, nothing was sent, the step records that the panel is unavailable and names what is missing, and no other review stands in its place.", step["done_when"])
 
     def test_the_packet_is_built_before_a_submission_and_sends_nothing(self):
         for host, found in (("claude", self.found), ("cursor", self.detect("cursor"))):

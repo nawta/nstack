@@ -209,6 +209,11 @@ class UpstreamPathTests(unittest.TestCase):
         named = run(command, paper_pdf=draft, new_folder=outside / "packet-3", venue="CHI")
         self.assertEqual(named.returncode, 1)
         self.assertIn("IDENTITY an address, jane@example.org", named.stdout)
+        # A PDF that PyMuPDF does not read, here because it is damaged or because PyMuPDF is missing, gives no packet.
+        self.assertIn("Exit 2 means that there is no packet, after a wrong call or for a PDF without PyMuPDF", invoke)
+        paper = outside / "paper.pdf"
+        paper.write_bytes(b"%PDF-1.7\nno pages")
+        self.assertEqual((run(command, paper_pdf=paper, new_folder=outside / "packet-4", venue="CHI").returncode, (outside / "packet-4").exists()), (2, False))
 
     def test_the_demands_on_a_panel_are_those_of_the_pinned_page(self):
         checkout = os.environ.get(variable("paper-writing"))
@@ -244,10 +249,35 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/improve.md", "| The sentences that state the main results, whether a hint marks them or not |", "paper-improve", "improve", "choose what to work on from the sentences that state the main results,"),
             ("references/improve.md", "Build the PDF again from the changed source, or leave `--pdf` out", "paper-improve", "improve", "Give the script a PDF only if it was built from the changed text."),
             ("references/improve.md", "A panel on the changed draft is a new sending of a new version. Ask the authors before it", "paper-improve", "improve", "One on the changed draft would be a new sending that the user has not approved, so start none here."),
+            ("references/panel.md", "| `NOTE` | What the file holds and the packet leaves out: the author of the file, comments, attached files, and words that no page shows |", "paper-review", "packet", "A line with NOTE names what that file holds and the packet leaves out, such as words that no page shows, so report it too."),
+            ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "packet", "2 means that there is no packet, after a wrong call or for a PDF without PyMuPDF."),
+            ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "panel", "If panel.py is missing or makes no packet, send nothing"),
+            ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-improve", "panel", "If panel.py is missing or makes no packet, send nothing"),
+            ("references/reporting.md", "Do not ask for an interval that neither the venue, the analysis plan nor the method requires", "paper-review", "review", "only when the request, the venue, the analysis plan or the method asks for one, as a claim of equivalence does."),
+            ("references/reporting.md", "Add no adjusted value of your own.", "paper-review", "review", "The review adds no adjusted value of its own."),
+            ("references/reporting.md", "and for the check of normality where the test assumes one", "paper-review", "review", "checked for the assessment of normality where the test assumes it,"),
         ):
             step = next(item for item in router.build_plan("the request", None, found, "claude", {"type": kind, "reading": least(kind, panel=["claude"])})["steps"] if item["id"] == step)
             with self.subTest(file=file, words=words):
                 self.assertIn(words, " ".join([step["invoke"], step["brief"], *step["done_when"]]))
+                if checkout:
+                    self.assertIn(says, (Path(checkout) / "skills/paper-writing" / file).read_text())
+
+    def test_the_registry_says_of_the_panel_what_the_pinned_pages_say(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        notes = {**{entry["id"].rsplit(".", 1)[1]: entry["notes"] for entry in ENTRIES if entry.get("upstream") == "paper-writing"}, "upstream": PINS["paper-writing"]["notes"]}
+        for file, says, entry, words in (
+            ("references/panel.md", "`run --send` sends the paper to the services behind the command lines that `--reviewer` names.", "panel", "hands the paper to the command line of each reviewer that --reviewer names, of Claude, Codex or Gemini"),
+            ("references/panel.md", "`--send` without a reviewer sends nothing, and every switch has to be written out in full.", "panel", "Without a reviewer it sends nothing, and it takes no switch that is cut short."),
+            ("references/panel.md", "`run` takes one copy of the packet, compares it with the marks of `packet`, and looks again for signs of the authors in it and in the prompt.", "panel",
+             "it checks one copy of the packet again. It refuses a packet that was changed, one with a sign of the authors in it or in its prompt that was not made with --as-is, and a folder with a review that no record calls finished."),
+            ("references/panel.md", "Ask before each sending, and name the services.", "panel", "has the user asked before each sending of each version"),
+            ("references/panel.md", "Of a PDF the packet holds the words that the pictures of its pages show, and pictures of the first 30 pages.", "packet", "Of a PDF the packet holds the words that the pictures of its pages show, and pictures of the first 30 pages. It holds no PDF."),
+            ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "packet", "Without PyMuPDF it makes no packet from a PDF."),
+            ("references/panel.md", "`packet` sends nothing. `run --send` sends the paper", "upstream", "panel.py run --send, with a --reviewer for each model, is the one command that sends a paper to other models."),
+        ):
+            with self.subTest(entry=entry, words=words):
+                self.assertIn(words, notes[entry])
                 if checkout:
                     self.assertIn(says, (Path(checkout) / "skills/paper-writing" / file).read_text())
 
