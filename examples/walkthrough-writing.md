@@ -11,7 +11,7 @@ $ nstack doctor --project-dir . --json
 "paper-writing": {
   "supported": true, "installed": true,
   "copies": [{"scope": "user", "path": ".../.claude/skills/paper-writing/SKILL.md",
-              "version": null, "commit": "f08e89c48434...", "matches_pin": true}],
+              "version": null, "commit": "386c1cba3d8b...", "matches_pin": true}],
   "invocation": "/paper-writing", "missing_files": []
 },
 "humanizer": {

@@ -147,7 +147,7 @@ NStack does not copy upstream code. It refers to upstream files by path at a pin
 | gstack | 1.109.0.0 (`5a0f2a3`) | product discovery, plan reviews, code review, QA, release |
 | pstack (cursor/plugins) | 0.15.51 (`ab87fbc`) | feature, bug-fix, refactoring, perf, hillclimb, autopilot playbooks |
 | GBrain | tested 0.60.806.0 and 0.60.809.0 | recall and approved memory writes |
-| [paper-writing](https://github.com/nawta/paper-writing-skill) | `f08e89c` | study plans, paper drafting, polishing, improvement in rounds, figures, review, revision, paper checks and reviews by other models (no license file, nothing copied) |
+| [paper-writing](https://github.com/nawta/paper-writing-skill) | `386c1cb` | study plans, paper drafting, polishing, improvement in rounds, figures, review, revision, paper checks and reviews by other models (no license file, nothing copied) |
 | [yomiyasu](https://github.com/nanaism/yomiyasu) | 3.6.1 (`c39bffb`) | Japanese prose polishing |
 | [humanizer](https://github.com/blader/humanizer) | 5.0.2 (`772ddef`) | English prose polishing |
 | [humanizer_academic](https://github.com/matsuikentaro1/humanizer_academic) | 3.2.0 (`f912c18`) | English prose polishing for papers |
