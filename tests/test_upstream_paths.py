@@ -265,9 +265,9 @@ class UpstreamPathTests(unittest.TestCase):
             self.skipTest("PyMuPDF is not installed for this Python")
         command, outside = re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1], self.paper()[1]
 
-        def pack(folder, *marks, listed=b"6 0 R", info=b""):
+        def pack(folder, *marks, listed=b"6 0 R", info=b"", name=b"Jane Doe"):
             """A packet of a PDF with one page, which shows a sentence and has a name in the colour of the paper."""
-            page = b"BT /F 12 Tf 72 700 Td (Small models forget long inputs) Tj 1 g 0 -20 Td (Jane Doe wrote this) Tj ET"
+            page = b"BT /F 12 Tf 72 700 Td (Small models forget long inputs) Tj 1 g 0 -20 Td (%s wrote this) Tj ET" % name
             objects = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
                        b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>" + b"/Annots[%s]" % listed * len(marks) + b">>",
                        b"<</Length %d>>stream\n%s\nendstream" % (len(page), page), b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>", *marks]
@@ -286,12 +286,12 @@ class UpstreamPathTests(unittest.TestCase):
         self.assertIn("Jane Doe wrote this", (folder / "words.txt").read_text())
         self.assertRegex(made.stdout, r"NOTE a program reads 4 words .*Jane Doe wrote this")
         # Of names it knows those that the file gives as its authors, when a page holds them.
-        for number, (author, code) in enumerate(((b"Jane Doe", 1), (b"John Roe", 0), (b"John Roe; Jane Doe", 1)), 3):
-            named = pack(f"packet-{number}", info=b"/Info<</Author(%s)>>" % author)
+        for number, (author, name, code) in enumerate(((b"Jane Doe", b"Jane Doe", 1), (b"John Roe", b"Jane Doe", 0), (b"John Roe; Jane Doe", b"Jane Doe", 1), (b"Li Bo", b"Li Bo", 1)), 3):
+            named = pack(f"packet-{number}", info=b"/Info<</Author(%s)>>" % author, name=name)
             with self.subTest(author=author):
                 self.assertEqual(named.returncode, code)
                 self.assertIn(f"NOTE the file names its author as '{author.decode()}'.", named.stdout)
-                self.assertEqual("IDENTITY an author that the file names, Jane Doe, on a page" in named.stdout, code == 1)
+                self.assertEqual(f"IDENTITY an author that the file names, {name.decode()}, on a page" in named.stdout, code == 1)
         mark = b"<</Type/Annot/Subtype/Text/Rect[72 72 92 92]/Contents(Is this so?)/T(John Roe)>>"
         for listed, told in ((b"6 0 R", "It has 1 comment or drawn mark by John Roe."), (mark, "It has 1 comment or drawn mark.")):
             marked = pack("packet-2", mark, listed=listed)
