@@ -74,7 +74,7 @@ SAID = {
         (ARCHITECTURE, "A check that did not read the whole draft, for example because it includes a file which is not there, says nothing about the draft, and nothing of it is compared."),
         (ARCHITECTURE, "`validate.py` puts the table of the panel into the record."),
         (WALKTHROUGH, "The record then describes the draft before anything is changed, with what came of the panel, and the rounds measure against it:"),
-        (WALKTHROUGH, "With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call."),
+        (WALKTHROUGH, "With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record."),
         (ANALYSIS, "`paper-writing:skills/paper-writing/references/panel.md`, `paper-writing:skills/paper-writing/references/reporting.md`,"),
         (ANALYSIS, "It runs a panel that the authors asked for before the first record"),
         (ANALYSIS, "In a plan the panel is a step of its own before the record and runs once."),

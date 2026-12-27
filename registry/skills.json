@@ -3996,8 +3996,8 @@
       "The record exists, and the checks that were left out or could not run are named."
     ],
     "invoke": {
-      "claude": "Run python3 \"{entry_path}\" <main.tex> --sheet <sheet of the questions step> --json <record>, with --root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel read the paper. Leave out the input that you do not have, and a PDF that is older than the source. The record is your own working file, so keep it where you like outside the folder of the paper. With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call",
-      "codex": "Run python3 \"{entry_path}\" <main.tex> --sheet <sheet of the questions step> --json <record>, with --root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel read the paper. Leave out the input that you do not have, and a PDF that is older than the source. The record is your own working file, so keep it where you like outside the folder of the paper. With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call",
+      "claude": "Run python3 \"{entry_path}\" <main.tex> --sheet <sheet of the questions step> --json <record>, with --root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel read the paper. Leave out the input that you do not have, and a PDF that is older than the source. The record is your own working file, so keep it where you like outside the folder of the paper. With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record",
+      "codex": "Run python3 \"{entry_path}\" <main.tex> --sheet <sheet of the questions step> --json <record>, with --root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel read the paper. Leave out the input that you do not have, and a PDF that is older than the source. The record is your own working file, so keep it where you like outside the folder of the paper. With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record",
       "cursor": null
     },
     "status": {
@@ -4005,7 +4005,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the check of the question sheet, the layout comparison and the table of a panel, each when it has its input. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing."
+    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the check of the question sheet, the layout comparison and the table of a panel, each when it has its input. The table counts only beside the record of its run, so the answers of a probe count as no panel. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing."
   },
   {
     "id": "wstack.paper-writing.layout",

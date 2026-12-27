@@ -314,7 +314,7 @@ Run python3 ".../.claude/skills/paper-writing/scripts/validate.py" <main.tex> --
 --root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel read the paper. Leave out the
 input that you do not have, and a PDF that is older than the source. ... With --baseline <earlier record> it also prints what differs.
 Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing
-of that check is compared. Exit 2 means a wrong call. ...
+of that check is compared. Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record. ...
 ```
 
 A type without a panel refuses the same wish:

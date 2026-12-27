@@ -189,7 +189,12 @@ class UpstreamPathTests(unittest.TestCase):
         (outside / "panel").mkdir()
         (outside / "panel/panel.json").write_text(json.dumps({"reviews": [{"reviewer": "claude", "model": None, "effort": None, "status": "ok", "score": 6, "words": 400, "file": "claude/review.md"},
                                                                           {"reviewer": "codex", "model": None, "effort": "high", "status": "unavailable", "score": None, "words": 0, "file": None}]}))
-        (outside / "panel/run.json").write_text(json.dumps({"kind": "panel"}))
+        # A table beside no run of a panel, or beside a probe, is none of reviews.
+        for kind in (None, "probe", "panel"):
+            if kind:
+                (outside / "panel/run.json").write_text(json.dumps({"kind": kind}))
+            code, table = ran("--panel", outside / "panel", record=outside / "maybe.json").returncode, json.loads((outside / "maybe.json").read_text())["validators"]["panel"]["outcome"]
+            self.assertEqual((code, table), (0, "ran") if kind == "panel" else (1, "could not run"))
         self.assertEqual(ran("--panel", outside / "panel", record=outside / "with-panel.json").returncode, 0)
         self.assertEqual(json.loads((outside / "with-panel.json").read_text())["validators"]["panel"]["counts"], {"reviewers": 2, "ok": 1, "failed": 0, "timeout": 0, "unavailable": 1})
         # A draft that includes a file which is not there was not read whole, so nothing of it is compared.
@@ -200,6 +205,10 @@ class UpstreamPathTests(unittest.TestCase):
         self.assertEqual({name: check["outcome"] for name, check in json.loads((outside / "round-2.json").read_text())["validators"].items() if name in ("preflight", "outline")}, {"preflight": "could not run", "outline": "could not run"})
         for check in ("preflight", "outline"):
             self.assertIn(f"{check} ran only in the earlier run, so nothing of it is compared.", broken.stdout)
+        # A draft in another encoding gives no record.
+        self.assertIn("Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record", invoke)
+        draft.write_bytes(before.replace(b"Short memory", "短い記憶".encode("euc_jp")))
+        self.assertEqual((ran(record=outside / "round-3.json").returncode, (outside / "round-3.json").exists()), (2, False))
 
     def test_the_pinned_script_builds_a_packet_as_the_step_says_and_leaves_the_folder_of_the_paper_alone(self):
         invoke, run = self.commands("paper-review", "packet", "panel.py")
@@ -297,6 +306,8 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/improve.md", "with `--pdf` only for a PDF that was built from the draft as it stands", "paper-improve", "record", "give the script the PDF that was built from the draft as it stands"),
             ("SKILL.md", "Leave out the input you do not have, and a PDF that is older than the source.", "paper-improve", "record", "Leave out the input that you do not have, and a PDF that is older than the source."),
             ("SKILL.md", "Exit 1 means that a check could not run on what it got, such as a draft that includes a file which is not there", "paper-improve", "record", "a check could not run on the input that it got, such as a draft that includes a file which is not there"),
+            ("scripts/validate.py", "is no text in UTF-8, and a sentence that is read wrongly would count as changed.", "paper-improve", "record", "2 means a wrong call or a draft that is not text in UTF-8, and then there is no record."),
+            ("scripts/validate.py", "is no text in UTF-8, and a sentence that is read wrongly would count as changed.", "paper-improve", "record", "If the script is missing or wrote no record, the step reports the record as unavailable, names the cause,"),
             ("scripts/validate.py", "read the whole draft says nothing about it, so nothing of it is compared", "paper-improve", "record", "A check that could not run says nothing about the draft."),
             ("references/improve.md", "| The sentences that state the main results, whether a hint marks them or not |", "paper-improve", "improve", "choose what to work on from the sentences that state the main results,"),
             ("references/improve.md", "Build the PDF again from the changed source, or leave `--pdf` out", "paper-improve", "improve", "Give the script a PDF only if it was built from the changed text."),
@@ -365,6 +376,7 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "| `NOTE` | What the file holds and its pictures do not:", "packet", "Lines with NOTE name what the file holds and its pictures do not."),
             ("references/panel.md", "The check knows signs and no names, so look at the first page yourself.", "packet", "The script knows signs such as an e-mail address and a heading of acknowledgements, and no names."),
             ("references/improve.md", "main.tex --pdf paper.pdf --venue CHI --sheet sheet.json --panel DIR --json round-0.json", "record", "folder of a panel that read the paper"),
+            ("scripts/validate.py", "holds no run of a panel, so its table is none of reviews", "record", "The table counts only beside the record of its run, so the answers of a probe count as no panel."),
             ("references/panel.md", "`packet` sends nothing. `run --send` sends the paper", "upstream", "panel.py run --send, with a --reviewer for each model, is the one command that sends a paper to other models."),
         ):
             with self.subTest(entry=entry, words=words):

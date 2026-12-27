@@ -600,9 +600,9 @@
     "done_when": [
       "The record describes the draft as it stands, before anything is changed. The report names the file of the record.",
       "Each check has a row: the source, the outline, the questions, the layout and the panel. The row says that the check ran, that it was left out and which input it lacked, or that it could not run and why.",
-      "The exit code of the script is recorded: 0 means that every check with its input ran, 1 means that one could not run on the input that it got, such as a draft that includes a file which is not there, 2 means a wrong call. A check that could not run says nothing about the draft.",
+      "The exit code of the script is recorded: 0 means that every check with its input ran, 1 means that one could not run on the input that it got, such as a draft that includes a file which is not there, 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record. A check that could not run says nothing about the draft.",
       "What the checks found is a list of places to read, each with its place in the draft. Nothing in it is called a defect before the passage was read, and no count is called a score or a forecast.",
-      "Without the script, the step records that the record is unavailable, names what is missing, and labels what was looked up by hand as manual.",
+      "If the script is missing or wrote no record, the step reports the record as unavailable, names the cause, and labels what was looked up by hand as manual.",
       "The manuscript and its folder are unchanged, and the record is not in that folder."
     ],
     "owners": [

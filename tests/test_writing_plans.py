@@ -477,7 +477,7 @@ class RoundsTests(PlanCase):
     def test_a_check_that_did_not_read_the_whole_draft_says_nothing_about_it(self):
         for steps in self.plans(text="edit"):
             with self.subTest(owner=steps["record"]["owner"]):
-                self.assertIn("such as a draft that includes a file which is not there, 2 means a wrong call. A check that could not run says nothing about the draft.", " ".join(steps["record"]["done_when"]))
+                self.assertIn("such as a draft that includes a file which is not there, 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record. A check that could not run says nothing about the draft.", " ".join(steps["record"]["done_when"]))
                 self.assertIn("A check that did not run in both of two records is named, because nothing of it was compared.", " ".join(steps["improve"]["done_when"]))
         self.assertIn("such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call", self.active(self.build("paper-improve"))["record"]["invoke"])
 
