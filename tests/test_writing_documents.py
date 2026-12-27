@@ -75,7 +75,7 @@ SAID = {
         (ARCHITECTURE, "A draft that is not text in UTF-8 gives no record."),
         (ARCHITECTURE, "sends nothing and reports the signs of the authors in the paper."),
         (ARCHITECTURE, "Of a PDF the packet holds pictures of the pages and no text."),
-        (ARCHITECTURE, "- Neither step takes a LaTeX source. NStack looks at no file, so a plan has the same steps when the target is a LaTeX draft without a PDF."),
+        (ARCHITECTURE, "- Neither step takes a LaTeX source. NStack looks at no file of the paper, so a plan has the same steps when the target is a LaTeX draft without a PDF."),
         (ARCHITECTURE, "The briefs of both steps have the host build the PDF outside the folder of the paper, as the project builds it."),
         (ARCHITECTURE, "If that fails, the packet step looks by hand, and the panel sends nothing and is reported as unavailable."),
         (ARCHITECTURE, "A PDF with comments, highlights or drawn marks makes no packet either, and the briefs ask for a copy without them."),
