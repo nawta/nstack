@@ -165,7 +165,8 @@ class DocumentTests(WritingCase):
         self.assertIn(f"| [paper-writing](https://github.com/nawta/paper-writing-skill) | `{PIN[:7]}` |", (ROOT / README).read_text(encoding="utf-8"))
         self.assertIn(f'"commit": "{PIN[:12]}..."', (ROOT / WALKTHROUGH).read_text(encoding="utf-8"))
         rules = (ROOT / ARCHITECTURE).read_text(encoding="utf-8")
-        self.assertIn(f"The number is {reading.RULES} since a step that may change files also ends the approvals of the parent and of the children. A task of number {reading.RULES - 1} can hold an approval from before its child changed the text, so it could send the changed text without asking. "
+        self.assertIn(f"The number is {reading.RULES} since a step that may change files also ends the approval of a writing child when the step belongs to its engineering parent or to an engineering child of that parent. "
+                      f"A task of number {reading.RULES - 1} can hold an approval from before such a step, so it could send the changed text without asking. A task of number 8 can hold one from before its writing parent or its own child changed the text. "
                       "The plans of number 7 were made for a script that took the comments out of a Markdown draft. They say that a draft without a PDF goes out as text, "
                       "and that a sign is no finding if the reviewers of the venue may know the authors. The script now names a comment as a sign, so under such a plan a private note could go out without a word to the user. "
                       "The plans of number 6 tell the host to run `panel.py packet` for a user who refuses paper-writing, which is a script of the refused skill, "

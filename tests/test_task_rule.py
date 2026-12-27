@@ -211,6 +211,8 @@ class EveryCommandTests(RuleCase):
             "of the seventh numbered rules": (lambda: older(lambda s: s.update(rules=7)), "was checked by other rules"),
             # It can hold a yes from before its child changed the text.
             "of the eighth numbered rules": (lambda: older(lambda s: s.update(rules=8)), "was checked by other rules"),
+            # It can hold a yes from before its engineering parent, or an engineering child of that parent, changed the text.
+            "of the ninth numbered rules": (lambda: older(lambda s: s.update(rules=9)), "was checked by other rules"),
             "of a later version": (lambda: older(lambda s: s.update(rules=s["rules"] + 1)), "was checked by other rules"),
             "child of an earlier version": (older_with_a_parent, "was checked by other rules"),
             "child of a replaced task": (lambda: child_of(lambda parent: self.task(old=parent)), "was replaced by a later plan"),
