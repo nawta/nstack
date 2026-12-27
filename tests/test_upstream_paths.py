@@ -358,16 +358,18 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "panel", "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
             ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-review", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
-            ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for.", "paper-review", "panel", "If a run is killed, report that its reviewers may have the paper."),
-            ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-review", "panel", "The script asks none of them again on the same packet, and a new packet is a new sending."),
+            ("references/panel.md", "A run that is interrupted stops its reviewers, keeps the reviews that were finished, and ends with exit 130.", "paper-review", "panel", "If a run is killed or interrupted, report that its reviewers may have the paper."),
+            ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. The table calls it `unsettled`. It may have the paper", "paper-review", "panel", "The table of `panel.py collect DIR` calls a reviewer `unsettled` when the run left no record of how it ended."),
+            ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-review", "panel", "The script does not ask that one again on the same packet, and a new packet is a new sending."),
             ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-improve", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md) or text (.txt) draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-improve", "panel", "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
             ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-improve", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-improve", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
-            ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for.", "paper-improve", "panel", "If a run is killed, report that its reviewers may have the paper."),
-            ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-improve", "panel", "The script asks none of them again on the same packet, and a new packet is a new sending."),
+            ("references/panel.md", "A run that is interrupted stops its reviewers, keeps the reviews that were finished, and ends with exit 130.", "paper-improve", "panel", "If a run is killed or interrupted, report that its reviewers may have the paper."),
+            ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. The table calls it `unsettled`. It may have the paper", "paper-improve", "panel", "The table of `panel.py collect DIR` calls a reviewer `unsettled` when the run left no record of how it ended."),
+            ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-improve", "panel", "The script does not ask that one again on the same packet, and a new packet is a new sending."),
             ("references/panel.md", "Look at the page first.", "paper-review", "panel", "it rests on a misreading, with what caused it (a misread picture, a fact that the packet lacked or a named sentence),"),
-            ("references/panel.md", "It may have the paper and may still be at work", "paper-review", "panel", "One whose run was killed may have the paper, and the report says so."),
+            ("references/panel.md", "The table calls it `unsettled`. It may have the paper and may still be at work", "paper-review", "panel", "One that the table calls `unsettled` and one whose run was interrupted may have the paper, and the report says so."),
             ("references/panel.md", "Of a PDF the packet holds pictures of the first 30 pages", "paper-review", "panel", "This step sends the paper to the services behind the command lines of Claude, as pictures of its pages, or as text if the draft has no PDF."),
             ("references/panel.md", "and the table and `panel.json` record both.", "paper-review", "panel", "has a row with its status and with the model and the effort that it ran with"),
             ("references/panel.md", "do not run the panel with that reviewer.", "paper-review", "panel", "One that is unavailable, failed, ran out of time or was left out is listed as that."),
@@ -394,7 +396,7 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "It lets through the lines that `packet` printed, and no sign that turns up later", "panel", "unless --as-is was given for that sign when the packet was made."),
             ("references/panel.md", "One that wrote a review reads a packet once, so another review needs a new packet.", "panel", "It does not ask a reviewer again that wrote a review of this packet,"),
             ("references/panel.md", "It may have the paper and may still be at work, so `run` does not ask it again, and a new packet is the way to a new review.", "panel",
-             "or whose earlier run ended without a record, because that one may have the paper. A new packet is the way to another review."),
+             "or whose earlier run ended without a record, because that one may have the paper. The table calls it unsettled. A new packet is the way to another review."),
             ("references/panel.md", "Without `--model` and `--effort` each command line uses its own default.", "panel", "--model REVIEWER=MODEL and --effort REVIEWER=LEVEL say how a reviewer runs, also in a probe. Without them each command line uses its own default."),
             ("references/panel.md", "Codex starts without the settings of the user, and on the machine of the measurement it then ran with no reasoning effort at all. Give it an effort.", "panel", "Codex then runs without reasoning effort, so the invocation gives it one."),
             ("references/panel.md", "Its shell and every tool that opens a file, so the pictures of the pages are attached to its prompt", "panel", "Codex gets no shell and no tool that opens a file, so the pictures of the pages are attached to its prompt."),
@@ -449,6 +451,17 @@ class UpstreamPathTests(unittest.TestCase):
             with self.subTest(named=named):
                 self.assertEqual((stopped.returncode, stopped.stderr.strip()), (2, f"`run` sends the packet to the services behind {', '.join(named)}. Pass --send when the authors asked for that. Nothing was sent."))
                 self.assertFalse((folder / "run.json").exists())
+
+    def test_the_pinned_script_calls_the_reviewers_of_a_killed_run_what_the_brief_says(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        folder = self.paper()[1]
+        # What a run that was killed leaves: a record of whom it asked, and none of how it ended. `collect` sends nothing and starts no reviewer.
+        (folder / "run.json").write_text(json.dumps({"kind": "panel", "outcome": {"claude": "started", "codex": "started"}, "models": {}, "efforts": {"codex": "high"}}))
+        script = Path(checkout) / "skills/paper-writing/scripts/panel.py"
+        ran = subprocess.run([sys.executable, "-B", str(script), "collect", str(folder)], capture_output=True, text=True, env={**os.environ, "PATH": ""})
+        self.assertEqual(re.findall(r"^\| (\w+) \| the default(?: \(high\))? \| (\w+) \|", ran.stdout, re.M), [("claude", "unsettled"), ("codex", "unsettled")], ran.stderr)
 
     def test_the_pinned_script_of_the_questions_works_as_the_step_says(self):
         checkout = os.environ.get(variable("paper-writing"))

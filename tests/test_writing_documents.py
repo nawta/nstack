@@ -95,7 +95,7 @@ SAID = {
         (ANALYSIS, "It exits 2 and makes no packet for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, and for a PDF without PyMuPDF."),
         (ANALYSIS, "`--model` and `--effort` say how a reviewer runs. Codex runs without reasoning effort unless it is given one, and it gets no tool that opens a file, so the pictures are attached to its prompt."),
         (ANALYSIS, "`run` checks one copy of the packet again before it sends. It refuses a packet that was changed, and a sign of the authors in the text, in the words of the pages or in the prompt, unless `--as-is` was given for that sign."),
-        (ANALYSIS, "It does not ask a reviewer again that wrote a review of the packet, or whose run was killed."),
+        (ANALYSIS, "It does not ask a reviewer again that wrote a review of the packet, or whose run left no record of its end. The table calls such a reviewer `unsettled`."),
         (ANALYSIS, "- `validate.py` exits 1 when a draft includes a file which is not there, and 2 for a draft that is not text in UTF-8. It compares nothing of a check that did not read the whole draft. It reads a panel from the record of its run and from the reviews, and not from `panel.json` ("),
         (WALKTHROUGH, "because it sends the paper to the three services that the user named:"),
         (WALKTHROUGH, "`main.tex` is a LaTeX source, and the packet takes none, so the brief asks for the PDF:"),
