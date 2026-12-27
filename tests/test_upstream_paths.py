@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from nstack import router
-from tests.writing_fixtures import least
+from tests.writing_fixtures import CALLED, least
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRIES = json.loads((ROOT / "registry/skills.json").read_text())
@@ -66,7 +66,7 @@ def problems(name, checkout):
     if skill:
         found += [f"{name}: no {file}" for file in PINS[name].get("mode_files", []) if not (checkout / file).is_file()]
         text = (checkout / skill).read_text() if (checkout / skill).is_file() else ""
-        if not re.search(rf"^name: {re.escape(name)}$", text, re.M):
+        if not re.search(rf"^name: {re.escape(CALLED.get(name, name))}$", text, re.M):
             found.append(f"{name}: {skill} does not define a skill with this name")
     return found
 
@@ -80,6 +80,16 @@ class UpstreamPathTests(unittest.TestCase):
             with self.subTest(upstream=name):
                 self.assertEqual(problems(name, checkout), [])
 
+    def test_the_licence_of_a_writing_skill_is_the_one_in_its_checkout(self):
+        first_lines = {"MIT": "MIT License", "CC-BY-NC-4.0": "Attribution-NonCommercial 4.0 International", None: None}
+        checkouts = {name: Path(os.environ[variable(name)]) for name in RECORDED if os.environ.get(variable(name))}
+        if not checkouts:
+            self.skipTest("Set one of " + ", ".join(map(variable, RECORDED)))
+        for name, checkout in checkouts.items():
+            found = [path for path in checkout.iterdir() if path.name.upper().startswith(("LICENSE", "LICENCE", "COPYING"))]
+            with self.subTest(upstream=name):
+                self.assertEqual(found[0].read_text().splitlines()[0] if found else None, first_lines[PINS[name]["license"]])
+
     def test_an_invocation_rules_out_the_work_that_the_pinned_modes_do_by_themselves(self):
         checkout = os.environ.get(variable("paper-writing"))
         if not checkout:
@@ -87,6 +97,7 @@ class UpstreamPathTests(unittest.TestCase):
         folder = (Path(checkout) / PINS["paper-writing"]["skill_path"]).parent
         plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, "claude", {"type": "paper-revision", "reading": least("paper-revision")})
         for file, orders, ruled_out in (("SKILL.md", 'For a draft PDF run `python3 "$SKILL/scripts/layout.py"', "Do not run layout.py."),
+                                        ("SKILL.md", "To draw a plot use the `scientific-figure-making` skill of figures4papers when it is installed", "Draw no plot."),
                                         ("references/writing.md", "read the paper's field in [What award papers look like](exemplars.md) and set a word budget", "Use no measured conventions of award papers, such as those in exemplars.md."),
                                         ("references/figures.md", "The shares, positions and lengths come from [What award papers look like](exemplars.md)", "Use no measured conventions of award papers"),
                                         ("references/review.md", "Use the paper's field in [What award papers look like](exemplars.md) to find what to inspect", "Use no measured conventions of award papers"),
@@ -105,7 +116,7 @@ class WritingUpstreamCheckTests(unittest.TestCase):
         for path in RECORDED[name]:
             target = Path(temp.name, path)
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(f"---\nname: {name}\n---\n")
+            target.write_text(f"---\nname: {CALLED.get(name, name)}\n---\n")
         return Path(temp.name)
 
     def problems(self, name, root):

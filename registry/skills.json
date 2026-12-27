@@ -2683,6 +2683,7 @@
       "manuscript_writing",
       "manuscript_revision",
       "figure_design",
+      "figure_drawing",
       "prose_polish"
     ],
     "side_effects": {
@@ -2706,7 +2707,8 @@
       "edited text"
     ],
     "permissions": [
-      "edits_files"
+      "edits_files",
+      "runs_written_script"
     ],
     "done_when": [
       "Only the requested scope changed."
@@ -2721,7 +2723,7 @@
       "codex": "available",
       "cursor": "available"
     },
-    "notes": ""
+    "notes": "Runs a script that it wrote only in the step that draws a plot."
   },
   {
     "id": "builtin.paper-check",
@@ -2951,7 +2953,63 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode figures, used to make or change figures."
+    "notes": "Upstream mode figures, used to decide what a figure shows and to make or change tables, captions and diagrams. The drawing of a plot is an entry of its own."
+  },
+  {
+    "id": "wstack.paper-writing.figure-drawing",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/figures.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md"
+    ],
+    "capabilities": [
+      "figure_drawing"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "design of the plot",
+      "data files"
+    ],
+    "outputs": [
+      "plot script",
+      "image files"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script",
+      "runs_written_script"
+    ],
+    "done_when": [
+      "The script ran and wrote the images that the design calls for."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the figures mode to draw the plots that the design step decided on, with plain matplotlib. Write the script, run it and look at the image.",
+      "codex": "{skill} Use the figures mode to draw the plots that the design step decided on, with plain matplotlib. Write the script, run it and look at the image.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "The section of the upstream figures mode on drawing a plot. The mode itself leaves this to figures4papers when that skill is installed, so the entry only stands in for it. Needs matplotlib in the Python that runs the script.",
+    "stands_in": true
   },
   {
     "id": "wstack.paper-writing.figure-audit",
@@ -3884,5 +3942,62 @@
         "en"
       ]
     }
+  },
+  {
+    "id": "wstack.figures4papers",
+    "provider": "wstack",
+    "upstream": "figures4papers",
+    "kind": "skill",
+    "upstream_path": "scientific-figure-making/SKILL.md",
+    "needs": [
+      "scientific-figure-making/references/api.md",
+      "scientific-figure-making/references/common-patterns.md",
+      "scientific-figure-making/references/demos.md",
+      "scientific-figure-making/references/design-theory.md",
+      "scientific-figure-making/references/tutorials.md"
+    ],
+    "capabilities": [
+      "figure_drawing"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "design of the plot",
+      "data files"
+    ],
+    "outputs": [
+      "plot script",
+      "image files"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "runs_written_script"
+    ],
+    "done_when": [
+      "The script ran and wrote the images that the design calls for."
+    ],
+    "invoke": {
+      "claude": "{skill} Draw the plots that the design step decided on. Write the script, run it and look at the image. The licence of this skill is CC BY-NC 4.0, so copy none of its code into a project that the licence does not fit",
+      "codex": "{skill} Draw the plots that the design step decided on. Write the script, run it and look at the image. The licence of this skill is CC BY-NC 4.0, so copy none of its code into a project that the licence does not fit",
+      "cursor": "{skill} Draw the plots that the design step decided on. Write the script, run it and look at the image. The licence of this skill is CC BY-NC 4.0, so copy none of its code into a project that the licence does not fit"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": "The skill scientific-figure-making for matplotlib plots. It ships no script: its text describes the helpers that the agent writes, and links to example scripts on GitHub. Needs matplotlib in the Python that runs the script. Not for diagrams, maps or interactive plots."
   }
 ]

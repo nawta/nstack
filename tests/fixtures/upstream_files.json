@@ -114,5 +114,13 @@
     "scripts/validate-package.py",
     "skills/humanizer/SKILL.md",
     "tests/edits.md"
+  ],
+  "figures4papers": [
+    "scientific-figure-making/SKILL.md",
+    "scientific-figure-making/references/api.md",
+    "scientific-figure-making/references/common-patterns.md",
+    "scientific-figure-making/references/demos.md",
+    "scientific-figure-making/references/design-theory.md",
+    "scientific-figure-making/references/tutorials.md"
   ]
 }

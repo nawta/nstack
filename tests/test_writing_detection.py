@@ -6,9 +6,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from nstack import install, registry
-from tests.writing_fixtures import WRITING, WritingCase, put_skill
+from tests.writing_fixtures import CALLED, WRITING, WritingCase, put_skill
 
-MODES = {"write", "claims", "figures", "figure-audit", "review", "revision", "concerns", "response", "response-check", "response-rewrite", "compare", "peer"}
+MODES = {"write", "claims", "figures", "figure-drawing", "figure-audit", "review", "revision", "concerns", "response", "response-check", "response-rewrite", "compare", "peer"}
 # The entries that work with the questions that a paper answers.
 ASKS = {"write", "claims", "review"}
 PROFILES = ("cv", "general", "hci", "ml", "nlp", "robotics", "sensing", "speech")
@@ -21,8 +21,8 @@ USED_BY = {
         "scripts/questions.py": ASKS, "scripts/outline.py": set(),
         "references/upstream.lock.json": MODES, "references/exemplars.json": {"layout"},
         "references/questions.md": ASKS, "references/questions.json": ASKS, "references/reporting.md": {"write", "claims", "review"}, "references/polish.md": set(),
-        "references/exemplars.md": {"write", "claims", "figures", "figure-audit", "review", "compare"},
-        "references/writing.md": {"write", "claims", "review"}, "references/figures.md": {"figures", "figure-audit", "review"}, "references/review.md": {"review"},
+        "references/exemplars.md": {"write", "claims", "figures", "figure-drawing", "figure-audit", "review", "compare"},
+        "references/writing.md": {"write", "claims", "review"}, "references/figures.md": {"figures", "figure-drawing", "figure-audit", "review"}, "references/review.md": {"review"},
         "references/revision.md": {"revision", "concerns", "response", "response-check", "response-rewrite"}, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},
         **{f"references/profiles/{field}.json": MODES | {"rubric"} for field in PROFILES},
     },
@@ -40,6 +40,7 @@ USED_BY = {
         **{name: {"humanizer_academic", "rebuild"} for name in ("references/reader-clarity.md", "scripts/humanizer_check.py")},
         **{name: {"rebuild"} for name in ("references/rebuild-mode.md", "references/writing-rules.md", "scripts/build_writer_prompt.py")},
     },
+    "figures4papers": {f"references/{name}.md": {"figures4papers"} for name in ("api", "common-patterns", "demos", "design-theory", "tutorials")},
 }
 
 
@@ -64,9 +65,10 @@ class DetectionTests(WritingCase):
                 if not self.upstream(name, host)["supported"]:
                     continue
                 with self.subTest(host=host, skill=name):
-                    in_project = put_skill(self.project / project / name, name)
+                    folder = CALLED.get(name, name)
+                    in_project = put_skill(self.project / project / folder, name)
                     self.assertEqual(self.upstream(name, host)["copies"], [{"scope": "project", "path": str(in_project / "SKILL.md")}])
-                    in_home = put_skill(self.home / user / name, name)
+                    in_home = put_skill(self.home / user / folder, name)
                     self.assertEqual([c["scope"] for c in self.upstream(name, host)["copies"]], ["user", "project"])
                     self.assertEqual(self.upstream(name, host)["copies"][0]["path"], str(in_home / "SKILL.md"))
                     # Codex and Cursor share .agents/skills, so clear it before the next host.
@@ -129,7 +131,7 @@ class DetectionTests(WritingCase):
     def test_an_entry_needs_every_file_that_it_reads_and_no_other(self):
         for name, used_by in USED_BY.items():
             self.install(name)
-            folder = self.home / ".claude/skills" / name
+            folder = self.home / ".claude/skills" / CALLED.get(name, name)
             self.assertTrue(all(self.entries(name).values()), name)
             self.assertEqual(self.upstream(name)["missing_files"], [])
             self.assertEqual({str(p.relative_to(folder)) for part in ("scripts", "references") for p in (folder / part).rglob("*") if p.is_file()}, set(used_by))
@@ -325,13 +327,15 @@ class RegistryValidationTests(unittest.TestCase):
     def test_host_status_must_match_the_upstream_record(self):
         self.broken("skills", lambda s: self.entry(s, "wstack.paper-writing.write")["status"].update(claude="unsupported"))
 
-    # The tests that use this list state what the four known skills do. A further skill does not have to be added to them.
+    # The tests that use this list state what the known skills do. A further skill does not have to be added to them.
     KNOWN = [x for x in registry.query(provider="wstack") if x["upstream"] in WRITING]
 
     def test_permissions_follow_the_upstream_text(self):
-        holds = {name: {x["id"].removeprefix("wstack.") for x in self.KNOWN if name in x["permissions"]} for name in ("network_read", "writes_cache", "runs_bundled_script", "calls_paid_api")}
+        holds = {name: {x["id"].removeprefix("wstack.") for x in self.KNOWN if name in x["permissions"]} for name in ("network_read", "writes_cache", "runs_bundled_script", "runs_written_script", "calls_paid_api")}
         modes = {f"paper-writing.{x}" for x in MODES}
-        self.assertEqual(holds["network_read"], modes)
+        # The figure skill links to example scripts on GitHub.
+        self.assertEqual(holds["network_read"], modes | {"figures4papers"})
+        self.assertEqual(holds["runs_written_script"], {"figures4papers", "paper-writing.figure-drawing"})
         self.assertEqual(holds["writes_cache"], modes)
         self.assertEqual(holds["runs_bundled_script"], modes | {"paper-writing.rubric", "paper-writing.preflight", "paper-writing.layout", "yomiyasu", "humanizer_academic", "humanizer_academic.rebuild"})
         self.assertEqual(holds["calls_paid_api"], {"humanizer_academic", "humanizer_academic.rebuild"})
@@ -347,7 +351,7 @@ class RegistryValidationTests(unittest.TestCase):
 
     def test_side_effects_follow_the_upstream_text(self):
         edits = {x["id"] for x in self.KNOWN if x["side_effects"]["edits_files"]}
-        self.assertEqual(edits, {"wstack.paper-writing.write", "wstack.paper-writing.figures", "wstack.paper-writing.revision", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic", "wstack.humanizer_academic.rebuild"})
+        self.assertEqual(edits, {"wstack.paper-writing.write", "wstack.paper-writing.figures", "wstack.paper-writing.figure-drawing", "wstack.paper-writing.revision", "wstack.figures4papers", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic", "wstack.humanizer_academic.rebuild"})
         for entry in registry.query(provider="wstack"):
             with self.subTest(entry=entry["id"]):
                 self.assertFalse(entry["orchestrator"])

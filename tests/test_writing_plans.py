@@ -33,7 +33,8 @@ ACADEMIC_PROPOSAL = (ACADEMIC, "propose", ["calls_paid_api"], ["review_findings"
 RUBRIC, CLAIMS = {"rubric": report(PAPER + "rubric")}, {"claims": report(PAPER + "claims")}
 PREFLIGHT, LAYOUT, FIGURES = {"preflight": report(PAPER + "preflight")}, {"layout": report(PAPER + "layout")}, {"figures": report(PAPER + "figure-audit")}
 DRAFT, DRAFT_PROPOSAL = {"draft": edit(PAPER + "write")}, {"draft": propose(PAPER + "write")}
-DESIGN, DESIGN_PROPOSAL = {"figure_design": edit(PAPER + "figures")}, {"figure_design": propose(PAPER + "figures")}
+PLOTS = "wstack.figures4papers"
+DESIGN, DESIGN_PROPOSAL = {"figure_design": edit(PAPER + "figures"), "figure_drawing": edit(PLOTS)}, {"figure_design": propose(PAPER + "figures")}
 CONCERNS, REVISE, REVISE_PROPOSAL = {"concerns": report(PAPER + "concerns")}, {"revise": edit(PAPER + "revision")}, {"revise": propose(PAPER + "revision")}
 REVIEW = {"review": report(PAPER + "review")}
 
@@ -62,7 +63,12 @@ CONTRACT = [
     ("paper-review", {"compare": "yes"}, {**RUBRIC, **CLAIMS, **PREFLIGHT, **FIGURES, "compare": report(PAPER + "compare"), **REVIEW}),
     ("paper-review", {"layout": "yes", "compare": "yes", "session": "yes"}, {**RUBRIC, **CLAIMS, **PREFLIGHT, **LAYOUT, **FIGURES, "compare": report(PAPER + "compare"), **REVIEW, "peer_session": report(PAPER + "peer")}),
     ("paper-figures", {}, RUBRIC),
-    ("paper-figures", {"figures": "design"}, {**RUBRIC, "design": edit(PAPER + "figures"), "audit": report(PAPER + "figure-audit")}),
+    # The skill for plots draws without being named, also when the user names paper-writing. The figures mode draws only when the user rules that skill out.
+    *(("paper-figures", {"figures": "design", **skills}, {**RUBRIC, "design": edit(PAPER + "figures"), "draw": edit(owner), "audit": report(PAPER + "figure-audit")}) for skills, owner in (
+        ({}, PLOTS), ({"use": ["figures4papers"]}, PLOTS), ({"use": ["paper-writing"]}, PLOTS), ({"refuse": ["figures4papers"]}, PAPER + "figure-drawing"), ({"use": ["paper-writing"], "refuse": ["figures4papers"]}, PAPER + "figure-drawing"),
+    )),
+    ("paper-figures", {"figures": "design", "refuse": ["paper-writing"]}, {"rubric": report("builtin.paper-check"), "design": edit(AGENT), "draw": edit(PLOTS), "audit": report("builtin.paper-check")}),
+    ("paper-figures", {"figures": "design", "refuse": "all"}, {"rubric": report("builtin.paper-check"), "design": edit(AGENT), "draw": edit(AGENT), "audit": report("builtin.paper-check")}),
     ("paper-figures", {"figures": "propose"}, {**RUBRIC, "design": propose(PAPER + "figures"), "audit": report(PAPER + "figure-audit")}),
     ("paper-figures", {"figures": "audit"}, {**RUBRIC, "audit": report(PAPER + "figure-audit")}),
     ("paper-revision", {}, CONCERNS),
@@ -99,24 +105,30 @@ CONTRACT = [
     ("prose-polish", {"text": "feedback", "language": "en"}, {"polish_feedback": report(HUMANIZER + ".feedback")}),
 ]
 
-# The one step that each grant lets edit, from the meaning of the grant. No other value of a field and no other step edits.
+# The steps that each grant lets edit, from the meaning of the grant. No other value of a field and no other step edits.
 GRANTED = {
-    "paper-draft": {("text", "edit"): "draft", ("polish", "edit"): "polish", ("polish", "rebuild"): "polish", ("figures", "design"): "figure_design"},
+    "paper-draft": {("text", "edit"): {"draft"}, ("polish", "edit"): {"polish"}, ("polish", "rebuild"): {"polish"}, ("figures", "design"): {"figure_design", "figure_drawing"}},
     "paper-review": {},
-    "paper-figures": {("figures", "design"): "design"},
-    "paper-revision": {("manuscript", "revise"): "revise", ("figures", "design"): "figure_design"},
-    "prose-polish": {("text", "edit"): "polish", ("text", "rebuild"): "polish"},
+    "paper-figures": {("figures", "design"): {"design", "draw"}},
+    "paper-revision": {("manuscript", "revise"): {"revise"}, ("figures", "design"): {"figure_design", "figure_drawing"}},
+    "prose-polish": {("text", "edit"): {"polish"}, ("text", "rebuild"): {"polish"}},
 }
 
+
+def editing_steps(kind, said):
+    return set().union(*(steps for (field, value), steps in GRANTED[kind].items() if said[field] == value))
+
 # The sentences that end the invocation of every step, whoever owns it, and when each of them is there: by the type of the
-# plan, the reading and the step. The modes of paper-writing do the first four things without being asked.
+# plan, the reading and the step. The modes of paper-writing do all but the last thing without being asked.
 NO_FILE = "Return the result in your answer and change no file."
 SENTENCES = {
     "Do not run layout.py.": lambda kind, said, step: step != "layout",
     "Use no measured conventions of award papers, such as those in exemplars.md.": lambda kind, said, step: said.get("layout") != "yes",
     "Do not compare the writing with other papers.": lambda kind, said, step: said.get("compare") != "yes",
+    "Draw no plot.": lambda kind, said, step: step not in ("draw", "figure_drawing"),
+    "Do not use the scientific-figure-making skill.": lambda kind, said, step: said["refuse"] == ["figures4papers"],
     "Write no reply to the reviewers.": lambda kind, said, step: kind == "paper-revision" and step not in ("response", "response_check", "response_rewrite"),
-    NO_FILE: lambda kind, said, step: step not in {granted for (field, value), granted in GRANTED[kind].items() if said[field] == value},
+    NO_FILE: lambda kind, said, step: step not in editing_steps(kind, said),
 }
 # What the rest of an invocation of a skill has to say itself, and what it may not mention. A test removes the first and
 # looks for the second, so that nobody adds work to it unnoticed.
@@ -125,6 +137,7 @@ LEFT_OUT = {
     "claim_evidence": ((), (REPLY, FIGURE, OTHER_PAPERS)),
     "manuscript_writing": ((), (REPLY, FIGURE, OTHER_PAPERS)),
     "figure_design": ((), (REPLY, OTHER_PAPERS)),
+    "figure_drawing": ((), (REPLY, OTHER_PAPERS)),
     "figure_audit": ((), (REPLY, OTHER_PAPERS)),
     "manuscript_review": ((), (REPLY, FIGURE, OTHER_PAPERS)),
     "writing_comparison": ((), (REPLY, FIGURE)),
@@ -198,29 +211,27 @@ class ContractTests(PlanCase):
                 said = {field: value for field, value in zip(fields, values) if field in LEAST[kind]}
                 for use in ((), ("yomiyasu",), WRITING):
                     use = (*use, "humanizer_academic") if "rebuild" in values and use != WRITING else use
-                    expected = {step for (field, value), step in GRANTED[kind].items() if said[field] == value}
                     with self.subTest(kind=kind, reading=said, use=use):
-                        self.assertEqual(self.editing(self.build(kind, use=use, **said)), expected)
+                        self.assertEqual(self.editing(self.build(kind, use=use, **said)), editing_steps(kind, said))
 
     def test_one_grant_never_reaches_a_step_of_another(self):
         pairs = 0
         for kind in WRITING_TYPES:
             steps = [step["id"] for step in tomllib.loads((ROOT / f"workflows/{kind}.toml").read_text(encoding="utf-8"))["steps"] if registry.capabilities()[step["capability"]].get("manuscript") == "edit"]
-            self.assertEqual(set(steps), set(GRANTED[kind].values()))
+            self.assertEqual(set(steps), set().union(*GRANTED[kind].values()))
             for (field, value), granted in GRANTED[kind].items():
                 plan = self.build(kind, use=["humanizer_academic"] if value == "rebuild" else [], **{field: value})
-                for other in steps:
-                    if other != granted:
-                        pairs += 1
-                        with self.subTest(kind=kind, grant=field, value=value, other=other):
-                            self.assertIn(granted, self.editing(plan))
-                            self.assertNotIn(other, self.editing(plan))
-        # Three editing steps of a draft, one of them with two grants, and two of a revision.
-        self.assertEqual(pairs, 4 * 2 + 2 * 1)
+                for other in set(steps) - granted:
+                    pairs += 1
+                    with self.subTest(kind=kind, grant=field, value=value, other=other):
+                        self.assertLessEqual(granted, self.editing(plan))
+                        self.assertNotIn(other, self.editing(plan))
+        # A draft has four editing steps and a revision three. Two of each share the grant of the figures.
+        self.assertEqual(pairs, (3 * 3 + 2) + (2 + 1))
 
     def test_an_editing_step_is_told_what_its_grant_covers(self):
         steps = self.active(self.build("paper-draft", text="edit", polish="edit", figures="design", language="ja", use=["yomiyasu"]))
-        for name, scope in {"draft": "Change only the text,", "polish": "Change only the wording of the text,", "figure_design": "Change only the figures, tables and captions,"}.items():
+        for name, scope in {"draft": "Change only the text,", "polish": "Change only the wording of the text,", **dict.fromkeys(("figure_design", "figure_drawing"), "Change only the figures with their scripts, the tables and the captions,")}.items():
             self.assertIn(scope, steps[name]["brief"])
         self.assertIn("Polish the passages that the request names", steps["polish"]["brief"])
         self.assertIn("Change only the text of the manuscript,", self.active(self.build("paper-revision", manuscript="revise"))["revise"]["brief"])
@@ -232,9 +243,9 @@ class ContractTests(PlanCase):
         for kind, fields in reading.FIELDS.items():
             for values in itertools.product(*fields.values()):
                 said = dict(zip(fields, values))
-                for use in ((), WRITING) if "rebuild" not in values else (WRITING,):
-                    for name, step in self.active(self.plan(kind, host=host, found=found, use=use, **said)).items():
-                        yield kind, said, name, step
+                for skills in ({}, {"use": WRITING}, {"refuse": ["figures4papers"]}) if "rebuild" not in values else ({"use": WRITING},):
+                    for name, step in self.active(self.plan(kind, host=host, found=found, **skills, **said)).items():
+                        yield kind, {"refuse": [], **skills, **said}, name, step
 
     def test_every_invocation_rules_out_what_the_reading_leaves_out_on_every_host(self):
         for host in registry.HOSTS:

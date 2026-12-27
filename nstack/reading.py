@@ -21,7 +21,7 @@ POLISH = {
     **PROPOSE,
 }
 FIGURES = {
-    "design": "the user asked for a new or changed figure, table or caption in a file",
+    "design": "the user asked for a new or changed figure, table or caption in a file; the plan then also has a step that writes and runs the script of a plot",
     "propose": "report the design and change no file",
     "audit": "only inspect the figures; take it for work on a whole paper too",
     "none": "leave the figures out",
@@ -80,13 +80,16 @@ COVERS = {
     "compare": ASKED,
     "session": ASKED,
 }
-# The number of the rules that a writing plan is checked against: the fields and the table above, the checks here and in
+# The kinds of edit that a parent step covers besides its own, by capability. The step that designs a figure answers for all
+# of it, so its child may draw. The step that draws decides nothing about a figure, so its child may not design one.
+COVERS_TOO = {"figure_design": ("figure_drawing",)}
+# The number of the rules that a writing plan is checked against: the fields and the tables above, the checks here and in
 # `policy.check_child`, and what the workflows, the registry and the router put into its steps. Raise it with every change
 # after which a new plan allows less than a saved one. A task with another number does no work.
-RULES = 1
+RULES = 2
 # The values that let a step edit files, and what the step may then change. A step names its field as `grant` in the workflow file.
 EDITING = ("edit", "rebuild", "design", "revise")
-SCOPES = {"text": "the text", "polish": "the wording of the text", "figures": "the figures, tables and captions", "manuscript": "the text of the manuscript"}
+SCOPES = {"text": "the text", "polish": "the wording of the text", "figures": "the figures with their scripts, the tables and the captions", "manuscript": "the text of the manuscript"}
 
 # Words that can restrict the work, in English and Japanese. The list is broad on purpose: a sentence that it finds
 # for nothing costs the host one entry of `not_limits`, and nothing else depends on it. English words end at a letter

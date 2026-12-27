@@ -70,6 +70,7 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | wstack.paper-writing.write | available | available | unsupported | unsupported |
 | wstack.paper-writing.claims | available | available | unsupported | unsupported |
 | wstack.paper-writing.figures | available | available | unsupported | unsupported |
+| wstack.paper-writing.figure-drawing | available | available | unsupported | unsupported |
 | wstack.paper-writing.figure-audit | available | available | unsupported | unsupported |
 | wstack.paper-writing.review | available | available | unsupported | unsupported |
 | wstack.paper-writing.revision | available | available | unsupported | unsupported |
@@ -87,12 +88,13 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | wstack.humanizer_academic.rebuild | available | unsupported | unsupported | unsupported |
 | wstack.humanizer | available | available | available | unsupported |
 | wstack.humanizer.feedback | available | available | available | unsupported |
+| wstack.figures4papers | available | available | available | unsupported |
 
 ## Fallbacks
 
 PStack has no supported Codex adapter. NStack selects built-in agent work with the playbook done criteria. PStack autopilot is degraded on Claude Code because it depends on Cursor cloud agents and `/loop`. Gstack is not registered for Cursor; the built-in agent handles unavailable steps. RStack skill installation is degraded on Cursor; its CLI can still be used directly. Other Skills-compatible agents need a host adapter before registry entries become available.
 
-The paper-writing installer covers Claude Code, Codex and Antigravity, so its entries are unsupported on Cursor. humanizer_academic documents Claude Code and pasting into a chat, so it is unsupported on Codex and Cursor. yomiyasu lists Cursor as a host and has not tested rewriting there, so it is degraded on Cursor and the step says why. Every writing step has a built-in owner: `builtin.write` for steps that edit, and `builtin.paper-check` or `builtin.review` for steps that report. The done criteria stay the same.
+The paper-writing installer covers Claude Code, Codex and Antigravity, so its entries are unsupported on Cursor. humanizer_academic documents Claude Code and pasting into a chat, so it is unsupported on Codex and Cursor. yomiyasu lists Cursor as a host and has not tested rewriting there, so it is degraded on Cursor and the step says why. The README of figures4papers gives an install for Claude Code, Codex and Cursor, so its skill `scientific-figure-making` is available on all three. Without it, the figures mode of paper-writing draws the plots, and on Cursor the built-in agent does. Every writing step has a built-in owner: `builtin.write` for steps that edit, and `builtin.paper-check` or `builtin.review` for steps that report. The done criteria stay the same.
 
 NStack looks for writing skills in these folders under the home folder and under the project. It uses the first copy it finds:
 
@@ -102,9 +104,9 @@ NStack looks for writing skills in these folders under the home folder and under
 | Codex | `.agents/skills/`, then `.codex/skills/` | same | `.codex/plugins/cache/<marketplace>/<plugin>/<version>/`, for humanizer |
 | Cursor | `.cursor/skills/`, then `.agents/skills/` | same | not searched |
 
-The list is data: `locations` in `registry/upstreams.json`. Each folder has a `source`. `upstream` means that the text of the skill's repository names the folder. `host` means that only the convention of the host does. The plugin caches, the Codex folder `.codex/skills/`, the Cursor folders and all folders of humanizer are `host`. All folders are tested only with fake installs. A plugin that is disabled but still in the cache counts as installed.
+The list is data: `locations` in `registry/upstreams.json`. Each folder has a `source`. `upstream` means that the text of the skill's repository names the folder. `host` means that only the convention of the host does. The plugin caches, the Codex folder `.codex/skills/`, the Cursor folders and all folders of humanizer are `host`. figures4papers is the exception: its README names the user folders `.claude/skills/`, `.codex/skills/` and `.cursor/skills/`, so these are `upstream`, and its other folders are `host`. All folders are tested only with fake installs. A plugin that is disabled but still in the cache counts as installed.
 
-A copy counts as installed only when its `SKILL.md` is complete: the first closing line ends the front matter, that part has one `name`, which is the name of the skill, and instructions that a person can see follow it. An entry is available only when that copy also has every file that the entry runs or reads. The registry lists these files: `upstream_path` and `needs` of the entry, and for a mode also `mode_files` of the upstream. If a file is missing, the steps that need it go to another owner, and `reason` names the file. For the other files, NStack checks that they exist, not what they contain. The word lists of yomiyasu are not required, because its check script has a built-in copy.
+A copy counts as installed only when its `SKILL.md` is complete: the first closing line ends the front matter, that part has one `name`, which is the name of the skill (`scientific-figure-making` for figures4papers), and instructions that a person can see follow it. An entry is available only when that copy also has every file that the entry runs or reads. The registry lists these files: `upstream_path` and `needs` of the entry, and for a mode also `mode_files` of the upstream. If a file is missing, the steps that need it go to another owner, and `reason` names the file. For the other files, NStack checks that they exist, not what they contain. The word lists of yomiyasu are not required, because its check script has a built-in copy.
 
 `nstack doctor` lists every copy it found under `providers.<host>.wstack.upstreams`, with its `version`, its `commit` and `matches_pin`. The version comes from the `SKILL.md` of the copy. The commit is known only when the copy is a checkout of the skill's repository or a link into one. `matches_pin` is null when neither can be compared with the pin.
 

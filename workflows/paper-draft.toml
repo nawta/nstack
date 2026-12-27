@@ -27,34 +27,42 @@ capability = "figure_design"
 grant = "figures"
 requires = ["draft"]
 stop_before = ["commit", "open_pr", "push", "merge"]
-brief = "Design or change the figures or captions that the request names."
+brief = "Design or change the figures or captions that the request names. For a plot, decide what it shows, from which data, and at which path the manuscript includes its image, and do not draw it in this step."
+[[steps]]
+id = "figure_drawing"
+capability = "figure_drawing"
+grant = "figures"
+requires = ["figure_design"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Draw the plots that the design step decided on. Run only the scripts that you wrote or changed for them. Leave the tables and captions as they are."
+when = {figures = ["design"]}
 [[steps]]
 id = "polish"
 capability = "prose_polish"
 grant = "polish"
-requires = ["draft", "figure_design"]
+requires = ["draft", "figure_design", "figure_drawing"]
 stop_before = ["commit", "open_pr", "push", "merge"]
 brief = "Polish the passages that the request names, as the earlier steps left them."
 [[steps]]
 id = "polish_feedback"
 capability = "prose_feedback"
-requires = ["draft", "figure_design"]
+requires = ["draft", "figure_design", "figure_drawing"]
 brief = "Say which of the passages that the request names are worth changing, and why. Write no replacement text."
 when = {polish = ["feedback"]}
 [[steps]]
 id = "figures"
 capability = "figure_audit"
-requires = ["draft", "figure_design", "polish"]
+requires = ["draft", "figure_design", "figure_drawing", "polish"]
 brief = "Inspect the figures, tables and captions in scope, starting with the teaser."
 when = {figures = ["design", "propose", "audit"]}
 [[steps]]
 id = "preflight"
 capability = "latex_preflight"
-requires = ["draft", "figure_design", "polish"]
+requires = ["draft", "figure_design", "figure_drawing", "polish"]
 brief = "Look for undefined or duplicate citation keys and labels and leftover notes in the LaTeX source. Limit the report to the files that changed and what they refer to."
 [[steps]]
 id = "layout"
 capability = "layout_comparison"
-requires = ["draft", "figure_design", "polish"]
+requires = ["draft", "figure_design", "figure_drawing", "polish"]
 brief = "Compare the draft PDF with award papers of the same venue or field to find what to inspect. Never change content to reach a number."
 when = {layout = ["yes"]}

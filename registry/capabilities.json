@@ -359,6 +359,26 @@
       "builtin.write"
     ]
   },
+  "figure_drawing": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "Each plot that the design calls for is an image file at the path that the manuscript includes, and the script that writes it is kept in the project. The script ran to its end, and the report gives the command.",
+      "Every plotted value comes from a file of the project or from a passage that the report names. A value that does not exist yet is not plotted, and none is made up.",
+      "Each plot shows what the design decided: the same data, panels, labels, units and encodings.",
+      "Each image was looked at in its printed size. The labels can be read, no series is told apart by colour alone, and the axis of a bar chart starts at zero or the caption says where it starts.",
+      "If the design has no plot, the report says so and nothing is drawn. If matplotlib or the data are missing, the report names what is missing.",
+      "Captions, tables and text, and the figures outside the requested scope, are the same as before."
+    ],
+    "owners": [
+      "wstack.figures4papers",
+      "wstack.paper-writing.figure-drawing",
+      "builtin.write"
+    ]
+  },
   "figure_audit": {
     "exclusive": false,
     "manuscript": "report",

@@ -11,7 +11,9 @@ from unittest.mock import patch
 from nstack import cli, registry, router
 
 ROOT = Path(__file__).resolve().parents[1]
-WRITING = ("paper-writing", "yomiyasu", "humanizer", "humanizer_academic")
+WRITING = ("paper-writing", "yomiyasu", "humanizer", "humanizer_academic", "figures4papers")
+# The skill whose folder and SKILL.md have another name than its repository.
+CALLED = {"figures4papers": "scientific-figure-making"}
 # The fields that differ between the types, each with the value that changes the least.
 LEAST = {
     "paper-draft": {"text": "propose", "polish": "none", "figures": "none", "layout": "no", "language": "other"},
@@ -42,7 +44,7 @@ def put_skill(folder, name):
         target = Path(folder) / Path(path).relative_to(inside)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("fake\n")
-    (Path(folder) / "SKILL.md").write_text(f"---\nname: {name}\n---\nfake\n")
+    (Path(folder) / "SKILL.md").write_text(f"---\nname: {CALLED.get(name, name)}\n---\nfake\n")
     return Path(folder)
 
 
@@ -60,7 +62,7 @@ class WritingCase(unittest.TestCase):
 
     def install(self, *names, host="claude"):
         for name in names:
-            put_skill(self.home / {"claude": ".claude", "codex": ".agents", "cursor": ".cursor"}[host] / "skills" / name, name)
+            put_skill(self.home / {"claude": ".claude", "codex": ".agents", "cursor": ".cursor"}[host] / "skills" / CALLED.get(name, name), name)
 
     def detect(self, host="claude"):
         found = registry.detect_availability(self.home, self.project, host)

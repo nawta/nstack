@@ -16,9 +16,14 @@ def _inside(path, upstream):
     return Path(path).relative_to(Path(upstream["skill_path"]).parent)
 
 
+def _called(name, upstream):
+    """The name in the SKILL.md. It is the name of the skill's folder, or of the upstream when the skill is the whole repository."""
+    return Path(upstream["skill_path"]).parent.name or name
+
+
 def _identity(name, upstream):
     """How a list of missing files names the SKILL.md of this skill when the folder holds another one or a part of it."""
-    return f"complete {upstream['skill_path']} that is named {name}"
+    return f"complete {upstream['skill_path']} that is named {_called(name, upstream)}"
 
 
 def needed(entry, upstream):
@@ -47,7 +52,7 @@ def _named(head):
 
 def _holds(folder, file, name, upstream):
     if file == _identity(name, upstream):
-        return _named(_head(folder / "SKILL.md")) == name
+        return _named(_head(folder / "SKILL.md")) == _called(name, upstream)
     return (folder / _inside(file, upstream)).is_file()
 
 

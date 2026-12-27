@@ -80,7 +80,7 @@ class OwnerTests(WritingCase):
             ("scripts/preflight.py", "wstack.paper-writing.preflight", "preflight", "paper-review", {}),
         ):
             with self.subTest(lost=lost):
-                self.install("paper-writing")
+                self.install("paper-writing", "figures4papers")
                 (self.home / ".claude/skills/paper-writing" / lost).unlink()
                 plan = self.plan(kind, **changes)
                 found = self.step(plan, step)
@@ -91,6 +91,29 @@ class OwnerTests(WritingCase):
                 self.assertEqual((missing["skill"], missing["missing_files"]), ("paper-writing", [f"skills/paper-writing/{lost}"]))
                 self.assertIn(step, missing["steps"])
                 self.assertIn("tools/install.py", missing["install"])
+
+    def test_a_plan_without_the_skill_for_plots_says_so_and_how_to_install_it(self):
+        # Cursor comes first, because it also reads the folder in which the test puts the skills of Codex.
+        for host, call, folder, stand_in in (("cursor", "/", "~/.cursor/skills", "builtin.write"), ("claude", "/", "~/.claude/skills", "wstack.paper-writing.figure-drawing"), ("codex", "$", "~/.codex/skills", "wstack.paper-writing.figure-drawing")):
+            if host != "cursor":
+                self.install("paper-writing", host=host)
+            for kind, name in (("paper-figures", "draw"), ("paper-draft", "figure_drawing"), ("paper-revision", "figure_drawing")):
+                with self.subTest(host=host, kind=kind):
+                    plan = self.plan(kind, host=host, figures="design")
+                    step, missing = self.step(plan, name), {item["skill"]: item for item in plan["missing_skills"]}
+                    self.assertEqual((step["owner"], step["status"], step["fallback_used"]), (stand_in, "degraded", True))
+                    self.assertIn("wstack.figures4papers not used: not installed", step["reason"])
+                    self.assertEqual((missing["figures4papers"]["steps"], missing["figures4papers"]["repo"]), ([name], "https://github.com/ChenLiu-1996/figures4papers"))
+                    self.assertIn(f'ln -s "$(pwd)/scientific-figure-making" {folder}/scientific-figure-making', missing["figures4papers"]["install"])
+                    # A plan that draws nothing does not miss it, and neither does a user who ruled it out.
+                    for changes in ({"figures": "propose"}, {"figures": "audit"}, {}, {"figures": "design", "refuse": ["figures4papers"]}):
+                        other = self.plan(kind, host=host, **changes)
+                        self.assertNotIn("figures4papers", [item["skill"] for item in other.get("missing_skills", [])])
+            self.install("figures4papers", host=host)
+            with self.subTest(host=host, installed=True):
+                step = self.step(self.plan("paper-figures", host=host, figures="design"), "draw")
+                self.assertEqual((step["owner"], step["status"], step["fallback_used"]), ("wstack.figures4papers", "available", False))
+                self.assertTrue(step["invoke"].startswith(f"{call}scientific-figure-making Draw the plots that the design step decided on."))
 
     def test_disabled_provider_falls_back_without_suggesting_an_install(self):
         self.install(*WRITING)

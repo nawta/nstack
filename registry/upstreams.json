@@ -344,5 +344,83 @@
       }
     },
     "notes": "English academic prose, written for medical manuscripts. Rebuild mode deletes redundant content and may send a claim list to another model after asking the author."
+  },
+  "figures4papers": {
+    "provider": "wstack",
+    "repo": "https://github.com/ChenLiu-1996/figures4papers",
+    "pinned_commit": "daa2833f03878454cb9b6ad3f9ecb68acad36ade",
+    "license": "CC-BY-NC-4.0",
+    "skill_path": "scientific-figure-making/SKILL.md",
+    "hosts": {
+      "claude": {
+        "invocation": "/scientific-figure-making",
+        "install": "git clone https://github.com/ChenLiu-1996/figures4papers.git && cd figures4papers && mkdir -p ~/.claude/skills && ln -s \"$(pwd)/scientific-figure-making\" ~/.claude/skills/scientific-figure-making",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/scientific-figure-making",
+            "source": "upstream"
+          },
+          {
+            "scope": "project",
+            "path": ".claude/skills/scientific-figure-making",
+            "source": "host"
+          }
+        ]
+      },
+      "codex": {
+        "invocation": "$scientific-figure-making",
+        "install": "git clone https://github.com/ChenLiu-1996/figures4papers.git && cd figures4papers && mkdir -p ~/.codex/skills && ln -s \"$(pwd)/scientific-figure-making\" ~/.codex/skills/scientific-figure-making",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".agents/skills/scientific-figure-making",
+            "source": "host"
+          },
+          {
+            "scope": "user",
+            "path": ".codex/skills/scientific-figure-making",
+            "source": "upstream"
+          },
+          {
+            "scope": "project",
+            "path": ".agents/skills/scientific-figure-making",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".codex/skills/scientific-figure-making",
+            "source": "host"
+          }
+        ]
+      },
+      "cursor": {
+        "invocation": "/scientific-figure-making",
+        "install": "git clone https://github.com/ChenLiu-1996/figures4papers.git && cd figures4papers && mkdir -p ~/.cursor/skills && ln -s \"$(pwd)/scientific-figure-making\" ~/.cursor/skills/scientific-figure-making",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".cursor/skills/scientific-figure-making",
+            "source": "upstream"
+          },
+          {
+            "scope": "user",
+            "path": ".agents/skills/scientific-figure-making",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".cursor/skills/scientific-figure-making",
+            "source": "host"
+          },
+          {
+            "scope": "project",
+            "path": ".agents/skills/scientific-figure-making",
+            "source": "host"
+          }
+        ]
+      }
+    },
+    "notes": "Matplotlib plots in the style of the repository. The licence is Creative Commons Attribution-NonCommercial 4.0, so nothing is copied. The install links a folder of the clone, so the clone must stay in place."
   }
 }

@@ -96,7 +96,8 @@ def check_child(plan, parent, step):
 def _allows(parent, above, plan, child):
     """Whether a parent step may itself make the edit of this writing step."""
     if "side_effects" in above:
-        return above["capability"] == child["capability"] and plan["reading"][child["grant"]] in reading.COVERS[child["grant"]][parent["reading"][above["grant"]]]
+        kinds = (above["capability"], *reading.COVERS_TOO.get(above["capability"], ()))
+        return child["capability"] in kinds and plan["reading"][child["grant"]] in reading.COVERS[child["grant"]][parent["reading"][above["grant"]]]
     owner = registry.by_id(above.get("owner"))
     return bool(owner and not owner["read_only"])
 

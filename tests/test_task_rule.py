@@ -191,6 +191,8 @@ class EveryCommandTests(RuleCase):
             # cdfd9c7 saved no reading, and up to 2527d69 no task says which rules checked it.
             "without a reading": (lambda: older(lambda s: s.update(rules=None, reading=None)), "was checked by other rules"),
             "of an earlier version": (lambda: older(lambda s: s.pop("rules") and None), "was checked by other rules"),
+            # Its figure steps could draw with a skill that no reading of its time could refuse.
+            "of the first numbered rules": (lambda: older(lambda s: s.update(rules=1)), "was checked by other rules"),
             "of a later version": (lambda: older(lambda s: s.update(rules=s["rules"] + 1)), "was checked by other rules"),
             "child of an earlier version": (older_with_a_parent, "was checked by other rules"),
             "child of a replaced task": (lambda: child_of(lambda parent: self.task(old=parent)), "was replaced by a later plan"),
@@ -423,7 +425,7 @@ class FileTests(RuleCase):
 
     def test_a_grant_reaches_a_worktree_for_its_own_step_and_no_experiment(self):
         for kind, reading, editing in (("prose-polish", {"text": "edit"}, {"polish"}), ("paper-draft", {"text": "edit", "polish": "propose", "figures": "audit"}, {"draft"}),
-                                       ("paper-draft", {"polish": "edit", "figures": "design"}, {"polish", "figure_design"}), ("paper-figures", {"figures": "design"}, {"design"}),
+                                       ("paper-draft", {"polish": "edit", "figures": "design"}, {"polish", "figure_design", "figure_drawing"}), ("paper-figures", {"figures": "design"}, {"design", "draw"}),
                                        ("paper-revision", {"manuscript": "revise", "figures": "propose", "reply": "draft"}, {"revise"}), ("paper-review", {"layout": "yes"}, set())):
             task = self.task(kind, **reading)
             tasks = [task, *(self.child(task, step, kind, **reading)[1] for step in ("polish",) if kind == "prose-polish")]
@@ -514,7 +516,14 @@ class ChildTests(RuleCase):
             ("paper-draft", everything, "draft", "paper-figures", {"figures": "design"}, False),
             ("paper-draft", everything, "polish", "prose-polish", {"text": "edit"}, True),
             ("paper-draft", everything, "polish", "paper-draft", {"text": "edit"}, False),
+            # A figure plan designs and draws. The step that designs covers both, and the step that draws may not design.
             ("paper-draft", everything, "figure_design", "paper-figures", {"figures": "design"}, True),
+            ("paper-draft", everything, "figure_drawing", "paper-figures", {"figures": "design"}, False),
+            ("paper-draft", everything, "figure_drawing", "paper-draft", {"text": "edit"}, False),
+            ("paper-figures", {"figures": "design"}, "design", "paper-figures", {"figures": "design"}, True),
+            ("paper-figures", {"figures": "design"}, "draw", "paper-figures", {"figures": "design"}, False),
+            ("paper-figures", {"figures": "design"}, "draw", "paper-figures", {"figures": "propose"}, True),
+            ("paper-draft", everything, "polish", "paper-figures", {"figures": "design"}, False),
             ("paper-revision", {"manuscript": "revise"}, "revise", "paper-revision", {"manuscript": "revise"}, True),
             ("paper-revision", {"manuscript": "revise"}, "revise", "paper-revision", {"manuscript": "revise", "figures": "design"}, False),
             # The rebuild mode is a permission of its own, and it covers an edit in place.
