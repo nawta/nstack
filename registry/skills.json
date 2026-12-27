@@ -2685,7 +2685,8 @@
       "figure_design",
       "figure_drawing",
       "prose_polish",
-      "study_planning"
+      "study_planning",
+      "draft_improvement"
     ],
     "side_effects": {
       "edits_files": true,
@@ -2744,7 +2745,8 @@
       "reviewer_response",
       "reviewer_response_check",
       "reviewer_response_rewrite",
-      "prose_feedback"
+      "prose_feedback",
+      "draft_record"
     ],
     "side_effects": {
       "edits_files": false,
@@ -2978,6 +2980,75 @@
       ]
     },
     "gives_way": true
+  },
+  {
+    "id": "wstack.paper-writing.improve",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/improve.md",
+    "needs": [
+      "skills/paper-writing/references/polish.md",
+      "skills/paper-writing/references/panel.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/writing.md",
+      "skills/paper-writing/references/figures.md",
+      "skills/paper-writing/references/exemplars.json",
+      "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/layout.py"
+    ],
+    "capabilities": [
+      "draft_improvement"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "draft of a paper or of a part of it",
+      "record and question sheet of the draft as it stands",
+      "venue or field"
+    ],
+    "outputs": [
+      "improved text",
+      "record of each round",
+      "list of changes in the order of the paper",
+      "questions for the authors"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Each round has a record, a decision for each item that it took up and the counts that changed."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet and its records are your own working files, so keep them outside the folder of the paper",
+      "codex": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet and its records are your own working files, so keep them outside the folder of the paper",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode improve: rounds that measure the draft with validate.py, choose what to work on, change it with the passes of the polish mode and measure again, three at most. In a plan the record of the draft as it stands is a step of its own before it, and the invocation leaves the panel to its own step."
   },
   {
     "id": "wstack.paper-writing.plan",
@@ -3818,6 +3889,64 @@
       "cursor": "unsupported"
     },
     "notes": "Python 3.9+ standard library, and PyMuPDF for a PDF. The script writes the empty sheet that --new names and no other file, and it replaces none. The host fills the sheet in. The questions fit a paper that proposes a method and tests it, and the sheet has a status for a question that does not fit."
+  },
+  {
+    "id": "wstack.paper-writing.record",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/validate.py",
+    "needs": [
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/exemplars.json"
+    ],
+    "capabilities": [
+      "draft_record"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "LaTeX entry file, Markdown or text file",
+      "question sheet",
+      "draft PDF and venue for the layout comparison"
+    ],
+    "outputs": [
+      "one table of the checks",
+      "record as JSON",
+      "what differs from an earlier record"
+    ],
+    "permissions": [
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The record exists, and the checks that were left out or could not run are named."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" <main.tex> --sheet <sheet of the questions step> --json <record>, with --root <dir> if LaTeX is compiled from another folder. Leave out the input that you do not have. The record is your own working file, so keep it where you like outside the folder of the paper. With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, 2 means a wrong call",
+      "codex": "Run python3 \"{entry_path}\" <main.tex> --sheet <sheet of the questions step> --json <record>, with --root <dir> if LaTeX is compiled from another folder. Leave out the input that you do not have. The record is your own working file, so keep it where you like outside the folder of the paper. With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, 2 means a wrong call",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the check of the question sheet, the layout comparison and the table of a panel, each when it has its input. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing."
   },
   {
     "id": "wstack.paper-writing.layout",

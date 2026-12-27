@@ -89,6 +89,17 @@ class CoversTests(RuleCase):
             # A draft without polishing is still work on its text.
             ("paper-draft", {"text": "edit"}, "claims", "prose-polish", {}, True),
             ("paper-draft", {"text": "edit"}, "claims", "paper-draft", {"polish": "propose"}, False),
+            # The rounds that improve a text are work on its wording, as a polish is.
+            ("paper-draft", {"text": "edit", "polish": "feedback"}, "polish_feedback", "paper-improve", {}, False),
+            ("paper-draft", {"text": "edit", "polish": "propose"}, "polish", "paper-improve", {}, True),
+            ("paper-improve", {}, "improve", "prose-polish", {}, True),
+            ("paper-improve", {}, "improve", "paper-improve", {"layout": "yes"}, False),
+            ("paper-improve", {"layout": "yes"}, "improve", "paper-improve", {"layout": "yes"}, True),
+            # A study plan is not the text of a paper, and in chat neither changes a file.
+            ("paper-plan", {"text": "edit"}, "plan", "paper-draft", {"text": "edit"}, False),
+            ("paper-draft", {"text": "edit"}, "draft", "paper-plan", {"text": "edit"}, False),
+            ("paper-plan", {"text": "edit"}, "plan", "paper-plan", {"text": "edit"}, True),
+            ("paper-plan", {}, "plan", "paper-plan", {"text": "edit"}, False),
             # A field that the parent does not have.
             ("paper-draft", {}, "claims", "paper-review", {}, True),
             ("paper-draft", {}, "claims", "paper-review", {"compare": "yes"}, False),

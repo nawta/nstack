@@ -27,9 +27,10 @@ def _bounds(kind, facts, capability, edits):
     The modes of paper-writing do some work that nobody asked them for. Each sentence rules out one piece of it, unless the
     reading asks for it or the step is the one that does it.
     """
+    measures = capability in ("draft_record", "draft_improvement")
     return [sentence for sentence, allowed in (
-        # A plan with the layout comparison has one step for the script.
-        ("Do not run layout.py, and give validate.py no --pdf.", capability == "layout_comparison"),
+        # A plan with the layout comparison has one step for the script, or it has the comparison in the record of its checks.
+        ("Do not run layout.py, and give validate.py no --pdf.", capability == "layout_comparison" or measures and facts["layout"] == "yes"),
         ("Use no measured conventions of award papers, such as those in exemplars.md.", facts.get("layout") == "yes"),
         ("Do not compare the writing with other papers.", facts.get("compare") == "yes"),
         # A plan that may change figures has one step that draws.

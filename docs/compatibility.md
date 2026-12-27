@@ -70,6 +70,7 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | wstack.paper-writing.write | available | available | unsupported | unsupported |
 | wstack.paper-writing.polish | available | available | unsupported | unsupported |
 | wstack.paper-writing.polish-feedback | available | available | unsupported | unsupported |
+| wstack.paper-writing.improve | available | available | unsupported | unsupported |
 | wstack.paper-writing.plan | available | available | unsupported | unsupported |
 | wstack.paper-writing.claims | available | available | unsupported | unsupported |
 | wstack.paper-writing.figures | available | available | unsupported | unsupported |
@@ -86,6 +87,7 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | wstack.paper-writing.rubric | available | available | unsupported | unsupported |
 | wstack.paper-writing.preflight | available | available | unsupported | unsupported |
 | wstack.paper-writing.questions | available | available | unsupported | unsupported |
+| wstack.paper-writing.record | available | available | unsupported | unsupported |
 | wstack.paper-writing.layout | available | available | unsupported | unsupported |
 | wstack.yomiyasu | available | available | degraded | unsupported |
 | wstack.humanizer_academic | available | unsupported | unsupported | unsupported |

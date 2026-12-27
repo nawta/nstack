@@ -34,11 +34,16 @@ class EngineeringPlanTests(unittest.TestCase):
         for request, kinds in {
             "Review my manuscript and run the experiments. Do not edit any files.": {"paper-review"}, "論文の誤植を直して。ファイルは編集しないで。": {"paper-draft"}, "Fix the caption of Figure 2": {"paper-figures"},
             "Write a rebuttal": {"paper-revision"}, "この文章を推敲して": {"prose-polish"}, "この論文をブラッシュアップして": {"prose-polish"}, "Brush up my paper": {"prose-polish"},
+            "Validate and improve my draft": {"paper-improve"}, "Improve this paper": {"paper-improve"}, "この原稿を検証して改善して": {"paper-improve"},
             "Write the analysis plan for my captioning study": {"paper-plan"}, "字幕の実験を設計したい。実験計画を見て。": {"paper-plan"},
         }.items():
             with self.subTest(request=request):
                 self.assertLessEqual(kinds, set(classify(request)["writing_hint"]))
         self.assertNotIn("writing_hint", classify("Fix the crash in the parser"))
+        # Rounds are for a request that asks for more than a brush-up, and for a paper.
+        for request in ("この論文をブラッシュアップして", "Brush up my paper", "Polish my draft"):
+            self.assertNotIn("paper-improve", classify(request)["writing_hint"])
+        self.assertNotIn("writing_hint", classify("Validate the input and improve the latency of the parser"))
         self.assertNotIn("writing_hint", classify("Fix the abstract of my paper", "bug-fix"))
 
     def test_the_flat_form_of_an_availability_record_gives_the_same_plan(self):

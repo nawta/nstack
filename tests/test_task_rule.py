@@ -530,6 +530,15 @@ class ChildTests(RuleCase):
             ("paper-draft", everything, "polish", "paper-figures", {"figures": "design"}, False),
             ("paper-revision", {"manuscript": "revise"}, "revise", "paper-revision", {"manuscript": "revise"}, True),
             ("paper-revision", {"manuscript": "revise"}, "revise", "paper-revision", {"manuscript": "revise", "figures": "design"}, False),
+            # The rounds cover one pass of polishing, and a polish covers no rounds. Neither covers a draft.
+            ("paper-improve", {"text": "edit"}, "improve", "paper-improve", {"text": "edit"}, True),
+            ("paper-improve", {"text": "edit"}, "improve", "prose-polish", {"text": "edit"}, True),
+            ("paper-improve", {"text": "edit"}, "improve", "paper-draft", {"text": "edit"}, False),
+            ("paper-improve", {"text": "edit"}, "record", "prose-polish", {"text": "edit"}, False),
+            ("paper-improve", {}, "improve", "prose-polish", {"text": "edit"}, False),
+            ("prose-polish", {"text": "edit"}, "polish", "paper-improve", {"text": "edit"}, False),
+            ("paper-plan", {"text": "edit"}, "plan", "paper-plan", {"text": "edit"}, True),
+            ("paper-plan", {"text": "edit"}, "plan", "prose-polish", {"text": "edit"}, False),
             # The rebuild mode is a permission of its own, and it covers an edit in place.
             ("prose-polish", {"text": "edit"}, "polish", "prose-polish", {"text": "rebuild", "use": ["humanizer_academic"]}, False),
             ("prose-polish", {"text": "rebuild", "use": ["humanizer_academic"]}, "polish", "prose-polish", {"text": "rebuild", "use": ["humanizer_academic"]}, True),

@@ -59,6 +59,11 @@ FIELDS = {
         "language": LANGUAGE,
         "stage": _stage("draft"),
     },
+    "paper-improve": {
+        "text": {**EDIT, **PROPOSE},
+        "layout": LAYOUT,
+        "stage": _stage("draft"),
+    },
     "paper-review": {
         "layout": LAYOUT,
         "compare": {"yes": "the user asked to compare the writing with other papers", "no": "the user did not"},
@@ -101,8 +106,9 @@ COVERS = {
     "session": ASKED,
 }
 # The kinds of edit that a parent step covers besides its own, by capability. The step that designs a figure answers for all
-# of it, so its child may draw. The step that draws decides nothing about a figure, so its child may not design one.
-COVERS_TOO = {"figure_design": ("figure_drawing",)}
+# of it, so its child may draw. The step that draws decides nothing about a figure, so its child may not design one. A round
+# that improves a draft is made of the passes of a polish, and a polish is one pass over the text and no rounds.
+COVERS_TOO = {"figure_design": ("figure_drawing",), "draft_improvement": ("prose_polish",)}
 # The number of the rules that a writing plan is checked against: the fields and the tables above, the checks here and in
 # `policy.check_child`, and what the workflows, the registry and the router put into its steps. Raise it with every change
 # after which a new plan allows less than a saved one. A task with another number does no work.
@@ -340,9 +346,9 @@ def facts(request, given, parent=None):
 def _said(parent, kind, field):
     """The field of the parent that speaks of the work of this field, or None.
 
-    A polishing plan calls `text` what a draft calls `polish`. A draft with `none` there is still work on its text.
+    A plan that polishes a text or improves it calls `text` what a draft calls `polish`. A draft with `none` there is still work on its text.
     """
-    if kind == "prose-polish" and parent.get("polish", "none") != "none":
+    if field == "text" and kind in ("prose-polish", "paper-improve") and parent.get("polish", "none") != "none":
         return "polish"
     return next((name for name in (field, *(["text"] if field == "polish" else [])) if name in parent), None)
 

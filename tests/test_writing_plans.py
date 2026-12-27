@@ -31,7 +31,7 @@ REBUILD = (ACADEMIC + ".rebuild", *ACADEMIC_EDIT[1:])
 ACADEMIC_PROPOSAL = (ACADEMIC, "propose", ["calls_paid_api"], ["review_findings"], ["paid_api"])
 
 RUBRIC, CLAIMS = {"rubric": report(PAPER + "rubric")}, {"claims": report(PAPER + "claims")}
-QUESTIONS = {"questions": report(PAPER + "questions")}
+QUESTIONS, RECORD = {"questions": report(PAPER + "questions")}, {"record": report(PAPER + "record")}
 PREFLIGHT, LAYOUT, FIGURES ={"preflight": report(PAPER + "preflight")}, {"layout": report(PAPER + "layout")}, {"figures": report(PAPER + "figure-audit")}
 DRAFT, DRAFT_PROPOSAL = {"draft": edit(PAPER + "write")}, {"draft": propose(PAPER + "write")}
 BRUSH_UP, PLOTS = PAPER + "polish", "wstack.figures4papers"
@@ -67,6 +67,10 @@ CONTRACT = [
     ("paper-draft", {"text": "edit", "polish": "rebuild", "language": "en", "use": ["humanizer_academic"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": REBUILD, **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "polish": "feedback", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish_feedback": report(BRUSH_UP + "-feedback"), **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "use": ["paper-writing"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, **PREFLIGHT}),
+    # The rounds have the grant of the text, and the layout is a part of the record and no step.
+    *(("paper-improve", changes, {**RUBRIC, **QUESTIONS, **RECORD, "improve": step}) for changes, step in (
+        ({}, propose(PAPER + "improve")), ({"text": "edit"}, edit(PAPER + "improve")), ({"text": "edit", "layout": "yes"}, edit(PAPER + "improve")), ({"text": "edit", "use": ["paper-writing"]}, edit(PAPER + "improve")),
+    )),
     # The two comparisons with other papers are in the plan or out of it each by itself.
     ("paper-review", {}, {**RUBRIC, **CLAIMS, **QUESTIONS, **PREFLIGHT, **FIGURES, **REVIEW}),
     ("paper-review", {"layout": "yes"}, {**RUBRIC, **CLAIMS, **QUESTIONS, **PREFLIGHT, **LAYOUT, **FIGURES, **REVIEW}),
@@ -126,11 +130,12 @@ CONTRACT = [
 # The stage of the work picks a checklist and no step.
 CONTRACT += [(kind, {"stage": stage}, expected) for kind, changes, expected in CONTRACT if not changes for stage in reading.STAGES if stage != LEAST[kind]["stage"]]
 # The stage at which each type usually is.
-USUAL = {"paper-draft": "draft", "paper-review": "submit", "paper-figures": "draft", "paper-revision": "draft", "paper-plan": "plan", "prose-polish": "draft"}
+USUAL = {"paper-draft": "draft", "paper-improve": "draft", "paper-review": "submit", "paper-figures": "draft", "paper-revision": "draft", "paper-plan": "plan", "prose-polish": "draft"}
 
 # The steps that each grant lets edit, from the meaning of the grant. No other value of a field and no other step edits.
 GRANTED = {
     "paper-draft": {("text", "edit"): {"draft"}, ("polish", "edit"): {"polish"}, ("polish", "rebuild"): {"polish"}, ("figures", "design"): {"figure_design", "figure_drawing"}},
+    "paper-improve": {("text", "edit"): {"improve"}},
     "paper-review": {},
     "paper-figures": {("figures", "design"): {"design", "draw"}},
     "paper-revision": {("manuscript", "revise"): {"revise"}, ("figures", "design"): {"figure_design", "figure_drawing"}},
@@ -146,7 +151,7 @@ def editing_steps(kind, said):
 # plan, the reading and the step. The modes of paper-writing do all but the last thing without being asked.
 NO_FILE = "Return the result in your answer and change no file."
 SENTENCES = {
-    "Do not run layout.py, and give validate.py no --pdf.": lambda kind, said, step: step != "layout",
+    "Do not run layout.py, and give validate.py no --pdf.": lambda kind, said, step: step != "layout" and not (step in ("record", "improve") and said["layout"] == "yes"),
     "Use no measured conventions of award papers, such as those in exemplars.md.": lambda kind, said, step: said.get("layout") != "yes",
     "Do not compare the writing with other papers.": lambda kind, said, step: said.get("compare") != "yes",
     "Draw no plot.": lambda kind, said, step: step not in ("draw", "figure_drawing"),
@@ -174,6 +179,7 @@ LEFT_OUT = {
     "reviewer_response": ((), (FIGURE, OTHER_PAPERS)),
     "reviewer_response_check": (("write no new reply",), (FIGURE, OTHER_PAPERS)),
     "reviewer_response_rewrite": ((), (FIGURE, OTHER_PAPERS)),
+    "draft_improvement": ((), (REPLY, FIGURE, OTHER_PAPERS)),
     "prose_polish": ((), (REPLY, FIGURE, OTHER_PAPERS)),
     "prose_feedback": (("Write no replacement text",), (REPLY, FIGURE, OTHER_PAPERS)),
 }
@@ -399,6 +405,50 @@ class QuestionTests(PlanCase):
         self.assertIn("Take the open questions from the questions step, and fill in no second sheet", self.active(self.build("paper-review"))["review"]["brief"])
         for polish, step in (("edit", "polish"), ("feedback", "polish_feedback")):
             self.assertIn("The questions step has the questions that they leave open", self.active(self.build("paper-draft", polish=polish))[step]["brief"])
+
+
+class RoundsTests(PlanCase):
+    def plans(self, **changes):
+        for host, found in (("claude", self.found), ("cursor", self.detect("cursor"))):
+            yield self.active(self.plan("paper-improve", host=host, found=found, **changes))
+
+    def test_the_record_and_the_sheet_stay_out_of_the_folder_of_the_paper_whoever_makes_them(self):
+        for text in ("propose", "edit"):
+            for steps in self.plans(text=text):
+                with self.subTest(text=text, owner=steps["record"]["owner"]):
+                    self.assertIn("Keep the record outside the folder of the paper.", steps["record"]["brief"])
+                    self.assertIn("The manuscript and its folder are unchanged, and the record is not in that folder.", steps["record"]["done_when"])
+                    self.assertIn("Keep the records and the sheet outside that folder too.", steps["improve"]["brief"])
+        steps = self.active(self.build("paper-improve", text="edit"))
+        self.assertIn("keep it where you like outside the folder of the paper", steps["record"]["invoke"])
+        self.assertIn("so keep them outside the folder of the paper", steps["improve"]["invoke"])
+
+    def test_the_draft_is_measured_before_it_is_changed_and_the_rounds_end(self):
+        for steps in self.plans(text="edit"):
+            with self.subTest(owner=steps["improve"]["owner"]):
+                self.assertEqual((steps["record"]["side_effects"], steps["record"]["evidence"]), ([], ["review_findings"]))
+                self.assertIn("before anything is changed, with the sheet of the questions step", steps["record"]["brief"])
+                self.assertIn("record", steps["improve"]["requires"])
+                self.assertIn("stop after the third at the latest", steps["improve"]["brief"])
+                self.assertIn("Change only the text,", steps["improve"]["brief"])
+                self.assertTrue(any(item.startswith("At most three rounds ran.") for item in steps["improve"]["done_when"]))
+        self.assertIn("for at most three rounds", self.active(self.build("paper-improve"))["improve"]["invoke"])
+
+    def test_rounds_that_may_not_edit_work_on_a_copy(self):
+        for steps in self.plans():
+            self.assertIn("If this step may not edit, make the changes in a copy of the draft outside the folder of the paper.", steps["improve"]["brief"])
+            self.assertIn("leave every file unchanged", steps["improve"]["brief"])
+
+    def test_the_layout_is_in_the_record_only_when_the_reading_asks_for_it(self):
+        for layout in ("yes", "no"):
+            steps = self.active(self.build("paper-improve", text="edit", layout=layout))
+            for name in ("record", "improve"):
+                with self.subTest(layout=layout, step=name):
+                    self.assertEqual("give validate.py no --pdf" in steps[name]["invoke"], layout == "no")
+        self.assertIn("If the reading says that layout is yes, give the script the PDF", steps["record"]["brief"])
+
+    def test_brushing_up_stays_one_pass(self):
+        self.assertEqual(list(self.active(self.build("prose-polish", text="edit", document="paper"))), ["rubric", "polish"])
 
 
 class NoTextDecidesTests(PlanCase):

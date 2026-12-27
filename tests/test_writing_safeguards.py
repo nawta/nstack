@@ -132,6 +132,7 @@ ORDER = {
         "preflight": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "questions", "polish"),
         "layout": ("rubric", "claims", "draft", "figure_design", "figure_drawing", "questions", "polish"),
     },
+    "paper-improve": {"rubric": (), "questions": ("rubric",), "record": ("rubric", "questions"), "improve": ("rubric", "questions", "record")},
     "paper-review": {
         "rubric": (),
         "claims": ("rubric",),

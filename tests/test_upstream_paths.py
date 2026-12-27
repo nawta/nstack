@@ -125,20 +125,58 @@ class UpstreamPathTests(unittest.TestCase):
                     self.assertEqual(entry["invoke"]["codex"], entry["invoke"]["claude"])
 
     def test_the_pinned_rubric_prints_the_checklist_of_each_stage_as_the_step_says(self):
-        checkout = os.environ.get(variable("paper-writing"))
-        if not checkout:
-            self.skipTest("Set " + variable("paper-writing"))
-        script = Path(checkout) / "skills/paper-writing/scripts/rubric.py"
-        found = {"providers": {"wstack": True, "builtin": True}, "paths": {"wstack.paper-writing.rubric": str(script)}}
         for stage in ("plan", "draft", "submit"):
-            plan = router.build_plan("the request", None, found, "claude", {"type": "paper-draft", "reading": least("paper-draft", stage=stage)})
-            command = re.search(r'Run (python3 .* --venue "<venue>"),', plan["steps"][0]["invoke"])[1]
-            ran = subprocess.run([sys.executable, "-B", *shlex.split(command.replace("<venue>", "CHI"))[1:]], capture_output=True, text=True)
+            invoke, run = self.commands("paper-draft", "rubric", "rubric.py", stage=stage)
+            ran = run(re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1], venue="CHI")
             with self.subTest(stage=stage):
                 self.assertEqual(ran.returncode, 0, ran.stderr)
                 printed = json.loads(ran.stdout)
                 self.assertEqual((printed["stage"], printed["primary"]), (stage, "hci"))
                 self.assertTrue(printed["checklist"])
+
+    def commands(self, kind, step, script, **changes):
+        """What the invocation of this step tells the host to run, with the script of the checkout, and a function that runs it with its placeholders filled in."""
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        path = Path(checkout) / "skills/paper-writing/scripts" / script
+        entry = next(entry["id"] for entry in ENTRIES if entry["kind"] == "check" and entry["upstream_path"].endswith(script))
+        plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}, "paths": {entry: str(path)}}, "claude", {"type": kind, "reading": least(kind, **changes)})
+        invoke = next(item for item in plan["steps"] if item["id"] == step)["invoke"]
+
+        def run(command, more=(), **filled):
+            words = shlex.split(re.sub(r"<([^>]+)>", lambda match: shlex.quote(str(filled[re.sub(r"\W", "_", match[1])])), command))
+            self.assertEqual(words[:2], ["python3", str(path)])
+            return subprocess.run([sys.executable, "-B", *words[1:], *map(str, more)], capture_output=True, text=True)
+
+        return invoke, run
+
+    def paper(self):
+        """A folder with a draft and nothing else, and a folder outside it for the working files."""
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        draft, outside = Path(temp.name, "paper/main.tex"), Path(temp.name, "work")
+        draft.parent.mkdir()
+        outside.mkdir()
+        draft.write_text("\\documentclass{article}\n\\title{Short memory}\n\\author{Jane Doe}\n\\begin{document}\nSmall models forget long inputs. Our code is at https://github.com/jane/code.\n\\end{document}\n")
+        return draft, outside
+
+    def test_the_pinned_script_records_a_draft_as_the_step_says_and_leaves_its_folder_alone(self):
+        invoke, run = self.commands("paper-improve", "record", "validate.py")
+        command = re.search(r"Run (python3 .* --json <record>),", invoke)[1]
+        draft, outside = self.paper()
+        before, record, sheet = draft.read_bytes(), outside / "round-0.json", outside / "sheet.json"
+        subprocess.run([sys.executable, "-B", str(Path(shlex.split(command)[1]).with_name("questions.py")), "--new", str(sheet)], check=True, capture_output=True)
+        ran = lambda *more, **changes: run(command, more, **{"main_tex": draft, "sheet_of_the_questions_step": sheet, "record": record, **changes})
+        # An empty sheet has faults, and a file that is no record is not replaced.
+        self.assertEqual((ran().returncode, ran(record=sheet).returncode, ran(main_tex=draft.with_name("none.tex")).returncode), (1, 2, 2))
+        sheet.write_text(json.dumps([{**row, "status": "missing"} for row in json.loads(sheet.read_text())]))
+        first = ran()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual({name: check["outcome"] for name, check in json.loads(record.read_text())["validators"].items()},
+                         {"preflight": "ran", "outline": "ran", "questions": "ran", "layout": "left out", "panel": "left out"})
+        self.assertIn("No count and no item differs.", ran("--baseline", record, record=outside / "round-1.json").stdout)
+        self.assertEqual(([path.name for path in draft.parent.iterdir()], draft.read_bytes()), (["main.tex"], before))
 
     def test_the_pinned_script_of_the_questions_works_as_the_step_says(self):
         checkout = os.environ.get(variable("paper-writing"))
