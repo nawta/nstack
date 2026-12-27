@@ -1,6 +1,7 @@
 """The one way to work under the lock of the tasks: what a command reads first, how long it waits, and that its effect is over before anybody else goes on."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -207,6 +208,31 @@ class InsideTests(LockCase):
                 self.assertEqual(self.cli("worktree", "remove", task, "polish"), (0, ""))
                 self.assertEqual(parallel.worktree_list(task), {})
                 self.assertEqual(len(self.git("worktree", "list").splitlines()), 1)
+
+    def test_a_worktree_whose_folder_was_deleted_is_taken_away_from_git_too(self):
+        for label, forgotten in (("Git still has it", False), ("Git has forgotten it", True)):
+            task = self.task(text="edit")
+            self.assertEqual(self.cli("worktree", "add", task, "polish"), (0, ""))
+            shutil.rmtree(self.state / f"worktrees/{task}-polish")
+            if forgotten:
+                self.git("worktree", "prune")
+            with self.subTest(case=label):
+                self.assertEqual(self.cli("worktree", "remove", task, "polish"), (0, ""))
+                self.assertEqual(parallel.worktree_list(task), {})
+                self.assertEqual(len(self.git("worktree", "list").splitlines()), 1)
+                self.git("branch", "-D", f"nstack/{task}/polish")  # Git deletes no branch that a worktree has.
+
+    def test_a_worktree_that_git_does_not_give_up_keeps_its_record(self):
+        task = self.task(text="edit")
+        self.assertEqual(self.cli("worktree", "add", task, "polish"), (0, ""))
+        path = self.state / f"worktrees/{task}-polish"
+        self.git("worktree", "lock", str(path))
+        shutil.rmtree(path)
+        self.assertEqual(self.cli("worktree", "remove", task, "polish")[0], 1)
+        self.assertEqual(parallel.worktree_list(task), {"polish": str(path)})
+        self.git("worktree", "unlock", str(path))
+        self.assertEqual(self.cli("worktree", "remove", task, "polish"), (0, ""))
+        self.assertEqual((parallel.worktree_list(task), len(self.git("worktree", "list").splitlines())), ({}, 1))
 
     def test_a_command_that_is_stopped_leaves_no_checkout_and_no_git(self):
         task, started, late = self.task(text="edit"), self.root / "started", self.root / "late"
