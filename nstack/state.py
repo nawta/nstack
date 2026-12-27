@@ -2,6 +2,7 @@ import copy
 import fcntl
 import json
 import os
+import shutil
 import time
 import uuid
 from contextlib import contextmanager
@@ -181,11 +182,15 @@ def _new(plan, request, parent=None, parent_step=None):
 
 def _store(item, root):
     with locked(item["task_id"], root) as directory:
-        (directory / "checkpoints").mkdir(exist_ok=True)
-        _write(directory, item)
-        _event(directory, "created", data={"task_type": item["task_type"]})
-        for action, given in item["approvals"].items():
-            _event(directory, "approval", data={"action": action, "by": given["by"]})
+        try:
+            (directory / "checkpoints").mkdir(exist_ok=True)
+            _write(directory, item)
+            _event(directory, "created", data={"task_type": item["task_type"]})
+            for action, given in item["approvals"].items():
+                _event(directory, "approval", data={"action": action, "by": given["by"]})
+        except BaseException:
+            shutil.rmtree(directory)  # A saved task replaces the one that it supersedes, and nobody was told the id of this one.
+            raise
     return item
 
 

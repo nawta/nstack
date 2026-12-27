@@ -794,9 +794,11 @@ class OneStepTests(SafeguardCase):
 
     def test_a_task_that_could_not_be_saved_replaces_nothing(self):
         old = self.store()
-        with patch.object(state, "_write", side_effect=OSError("disk full")), self.assertRaises(OSError):
-            self.store("propose", old)
-        self.assertEqual((list(state.every()), state.get(old)["status"]), ([old], "active"))
+        for label, failure in (("the state cannot be written", patch.object(state, "_write", side_effect=OSError("disk full"))), ("the event cannot be synced", self.unsynced())):
+            with self.subTest(case=label):
+                with failure, self.assertRaises(OSError):
+                    self.store("propose", old)
+                self.assertEqual(([path.name for path in (self.state / "tasks").iterdir()], state.get(old)["status"]), ([old], "active"))
         self.assertEqual(self.runnable(), [old])
 
     def test_the_old_task_is_replaced_as_soon_as_the_new_one_is_saved(self):

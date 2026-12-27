@@ -287,7 +287,7 @@ The state root is `.nstack/` next to the **main** checkout. NStack finds it with
 - `checkpoints/NNNN.json`: a full copy of the state at each phase boundary, written by `nstack checkpoint`.
 - `artifacts/`: large outputs (logs, reports), referenced by path from the state, never inlined.
 
-The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack state summary` (a fixed-size digest) and `nstack resume` (the summary plus the next step). Each write takes an `fcntl` lock on the task directory and replaces the file atomically, so parallel agents do not corrupt it. When the event of a change cannot be written to the log, the state and the log of the task go back to what they were, and the command fails.
+The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack state summary` (a fixed-size digest) and `nstack resume` (the summary plus the next step). Each write takes an `fcntl` lock on the task directory and replaces the file atomically, so parallel agents do not corrupt it.
 
 | Fields | Written by |
 | --- | --- |
@@ -296,6 +296,15 @@ The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack st
 | everything else, such as the plan, `approvals`, `step_status` and `experiment_results` | the command that the field belongs to, such as `plan`, `approve`, `step` or `research` |
 
 Evidence is never changed or removed. A finding is a text, or an object or list with content. `null`, `false` and `0` are not findings, and `{"issues": 0}` is one. A changed file is a path without a NUL character. A finding, a path, a note that `--force`, `--no-changes` or `--unverified` needs, and the reason of `reopen` need a character that a person can see, so a zero-width space is not enough. `test_results` takes any value, as in 0.1.0. These rules stop a wrong command, not an agent that edits `state.json` itself.
+
+**When a write fails.** When the event of a change cannot be written to the log, the state and the log of the task go back to what they were, and the command fails. When `plan` cannot save a new task, it removes the folder of that task, so `--supersedes` replaces nothing. Both hold for one change of one task. A command that writes more than that leaves what it wrote before the failure:
+
+- `step start` and `reopen` end the approvals of the parent and of the children first. If the step then does not start, or the task does not reopen, these approvals have ended all the same, and the user is asked again.
+- `plan --supersedes` saves the new task and then closes the old one and its children. If a closing fails, they are replaced all the same. The next `plan --supersedes` for the old task names the new one.
+- `research trial` and `research confirm` write their record before its event and keep it, so that no result is lost. A second `confirm` exits 1, because the result is already recorded. A second `trial` counts the same trial twice, so look at `nstack state get TASK experiment_results` first.
+- `research freeze --refreeze` marks the earlier trials and then writes the new hashes. If it fails in between, the old freeze stays, and the same command works again.
+- A `step fail` for the second failure of a step, and a `budget check` that finds a limit exceeded, block the task and then write the checkpoint. The task stays blocked without it.
+- `worktree remove` removes the checkout before the record, and the same command works again. `memory commit` writes the page to GBrain before it records it in the task.
 
 **Which task may work.** One function, `refusal` in `nstack/state.py`, answers whether a task may start, schedule or do work. These commands ask it: `step`, `gate check`, `approve`, `parallel waves`, `worktree add`, `lock acquire --task`, `memory approve`, `memory commit`, `plan --child-of`, and `research` with `init`, `freeze`, `trial`, `confirm` or `repro`. `resume` and `state summary` ask it too, and show the answer as `cannot_run` with no next step. A task may not work in these cases:
 
