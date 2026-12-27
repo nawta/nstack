@@ -109,6 +109,19 @@ class UpstreamPathTests(unittest.TestCase):
                 self.assertIn(ruled_out, plan["steps"][0]["invoke"])
 
 
+    def test_the_invocation_of_a_mode_names_the_mode_of_its_file(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        skill = Path(PINS["paper-writing"]["skill_path"])
+        modes = dict(re.findall(r"^\| `(\w+)` \| \[[^]]+\]\(([^)]+)\)", (Path(checkout) / skill).read_text(), re.M))
+        for entry in ENTRIES:
+            if entry.get("upstream") == "paper-writing" and entry["kind"] == "mode":
+                with self.subTest(entry=entry["id"]):
+                    named, = re.findall(r"the (\w+) mode", entry["invoke"]["claude"])
+                    self.assertEqual(str(skill.parent / modes[named]), entry["upstream_path"])
+                    self.assertEqual(entry["invoke"]["codex"], entry["invoke"]["claude"])
+
     def test_the_pinned_script_of_the_questions_works_as_the_step_says(self):
         checkout = os.environ.get(variable("paper-writing"))
         if not checkout:
