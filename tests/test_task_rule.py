@@ -1005,7 +1005,8 @@ class FamilyYesTests(RuleCase):
         self.assertEqual(self.cli("close", parent, "--reason", "later"), (0, ""))
         self.assertEqual(self.cli("reopen", parent, "--reason", "go on"), (0, ""))
         self.assertEqual(self.cli("step", "done", child, "polish", "--no-changes", "--note", "test")[0], 3)
-        self.assertEqual(self.yes(parent), (0, ""))
+        # The gate names no step that the host would have to end before it asks the user.
+        self.assertEqual([self.cli("gate", "check", parent, "polish"), self.yes(parent), self.cli("gate", "check", parent, "polish")], [(3, ""), (0, ""), (0, "")])
         for task in (child, parent):
             self.assertEqual(self.cli("step", "done", task, "polish", "--no-changes", "--note", "test"), (0, ""))
 
