@@ -343,11 +343,26 @@ class InputTests(LockCase):
         self.assertEqual((record["seeds"], record["commands"]), ([123], ["python train.py"]))
         self.assertEqual(state.get(task)["research_dir"], str(self.folder(task)))
 
-    def test_an_experiment_that_could_not_be_started_leaves_the_task_as_it_was(self):
-        task = self.ready(("research", "init"))
-        with patch.object(Path, "write_text", side_effect=OSError("disk full")):
-            self.assertEqual(self.call(("research", "init"), (TASK, "--dir", FOLDER), task)[0], 1)
-        self.assertNotIn("research_dir", state.get(task))
+    def test_an_experiment_that_could_not_be_started_leaves_nothing_and_can_be_started_again(self):
+        write = Path.write_text
+
+        def halfway(path, text):
+            write(path, text[:20])
+            raise OSError("disk full")
+
+        for label, failure in (("no file can be written", patch.object(Path, "write_text", side_effect=OSError("disk full"))), ("the template is cut short", patch.object(Path, "write_text", halfway)),
+                               ("the state cannot be written", patch.object(state, "_write", side_effect=OSError("disk full"))), ("the event cannot be appended", patch.object(state, "_event", side_effect=OSError("disk full")))):
+            task = self.ready(("research", "init"))
+            command = ("research", "init"), (TASK, "--dir", FOLDER), task
+            with self.subTest(case=label), failure:
+                self.assertEqual(self.call(*command)[0], 1)
+            with self.subTest(case=label):
+                self.assertNotIn("research_dir", state.get(task))
+                self.assertEqual(self.call(*command), (0, ""))
+                self.assertEqual((state.get(task)["research_dir"], (self.folder(task) / "experiment.toml").read_text()), (str(self.folder(task)), research.TEMPLATE))
+                # An experiment that exists is never touched.
+                self.assertEqual(self.call(*command)[0], 1)
+                self.assertTrue((self.folder(task) / "experiment.toml").exists())
 
     def test_a_trial_that_waited_is_checked_against_the_frozen_files_when_it_is_written(self):
         trial = WORKS["research", "trial"]

@@ -77,9 +77,13 @@ def init(task, given=None):
         if spec.exists():
             raise ResearchError(f"Already exists: {spec}")
         path.mkdir(parents=True, exist_ok=True)
-        spec.write_text(TEMPLATE)
-        if given:
-            state.mutate(task, lambda s: s.update(research_dir=str(path)), "research_directory")
+        try:
+            spec.write_text(TEMPLATE)
+            if given:
+                state.mutate(task, lambda s: s.update(research_dir=str(path)), "research_directory")
+        except BaseException:
+            spec.unlink(missing_ok=True)  # It was not there before, and it would stop the next try.
+            raise
         return {"path": str(spec)}
 
 
