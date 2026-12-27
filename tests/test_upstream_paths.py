@@ -267,13 +267,17 @@ class UpstreamPathTests(unittest.TestCase):
         checkout = os.environ.get(variable("paper-writing"))
         if not checkout:
             self.skipTest("Set " + variable("paper-writing"))
-        page = (Path(checkout) / "skills/paper-writing/references/panel.md").read_text()
+        skill = Path(checkout) / "skills/paper-writing"
+        # The command of a plan for Claude and Codex is the one of SKILL.md, word for word.
+        page = "\n".join((skill / file).read_text() for file in ("references/panel.md", "SKILL.md"))
         found = {"providers": {"wstack": True, "builtin": True}}
         invoke = next(step for step in router.build_plan("the request", None, found, "claude", {"type": "paper-review", "reading": least("paper-review", panel=["claude", "codex"])})["steps"] if step["id"] == "panel")["invoke"]
         for says, demands in (("Never run it on a paper that you or the user were given to review.", "Send nothing if someone gave the user this paper to review."),
                               ("2. Read what `packet` prints.", "Build the packet first, and read what it prints before anything is sent."),
                               ("Run it only when the authors asked for exactly that sending.", "The user's yes is for one sending"),
-                              ('python3 "$SKILL/scripts/panel.py" run DIR --send --reviewer claude --reviewer codex', "Send it only with `panel.py run DIR --send --reviewer claude --reviewer codex`,"),
+                              ("`panel.py run DIR --send --reviewer claude --reviewer codex --effort codex=high` sends the paper", "Send it only with `panel.py run DIR --send --reviewer claude --reviewer codex --effort codex=high`,"),
+                              ("Give Codex an effort, because it runs without one otherwise.", "--effort codex=high"),
+                              ("`--model REVIEWER=MODEL` and `--effort REVIEWER=LEVEL` say how a reviewer runs", "Give a reviewer another effort with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`, only as the user asked."),
                               ("`--send` without a reviewer sends nothing", "to no reviewer that this command does not name"),
                               ("A later version of the paper is a new sending and a new question.", "of this version of the paper to these reviewers, so ask again before any other."),
                               ("Add no notes, no earlier reviews and no names.", "Add nothing to the packet,"),
@@ -307,6 +311,7 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "Take them out, or print the PDF to a new PDF.", "paper-review", "packet", "build the packet from a copy without them, also outside that folder."),
             ("references/submit.md", "注釈や書き込みが残っているPDFでは、作成者名を示して止まる", "paper-review", "packet", "Report them with the names that the script gives"),
             ("references/panel.md", "`packet` reads every word of the PDF, shown or hidden, to look for signs of the authors.", "paper-review", "packet", "report what in the paper could give the authors away."),
+            ("references/panel.md", "and the table and `panel.json` record both.", "paper-review", "panel", "has a row with its status and with the model and the effort that it ran with"),
             ("references/panel.md", "do not run the panel with that reviewer.", "paper-review", "panel", "One that is unavailable, failed, ran out of time or was left out is listed as that."),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "panel", "If panel.py is missing or makes no packet, send nothing"),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-improve", "panel", "If panel.py is missing or makes no packet, send nothing"),
@@ -332,6 +337,9 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "One that wrote a review reads a packet once, so another review needs a new packet.", "panel", "It does not ask a reviewer again that wrote a review of this packet,"),
             ("references/panel.md", "It may have the paper and may still be at work, so `run` does not ask it again, and a new packet is the way to a new review.", "panel",
              "or whose earlier run ended without a record, because that one may have the paper. A new packet is the way to another review."),
+            ("references/panel.md", "Without `--model` and `--effort` each command line uses its own default.", "panel", "--model REVIEWER=MODEL and --effort REVIEWER=LEVEL say how a reviewer runs, also in a probe. Without them each command line uses its own default."),
+            ("references/panel.md", "Codex starts without the settings of the user, and on the machine of the measurement it then ran with no reasoning effort at all. Give it an effort.", "panel", "Codex then runs without reasoning effort, so the invocation gives it one."),
+            ("references/panel.md", "Its shell and every tool that opens a file, so the pictures of the pages are attached to its prompt", "panel", "Codex gets no shell and no tool that opens a file, so the pictures of the pages are attached to its prompt."),
             ("references/panel.md", "Ask before each sending, and name the services.", "panel", "has the user asked before each sending of each version"),
             ("references/panel.md", "Of a PDF the packet holds pictures of the first 30 pages, and `--pages` changes that number. Nothing else of the file goes in", "packet", "Of a PDF the packet holds pictures of the first 30 pages, or of as many as --pages says, and nothing else of the file."),
             ("references/panel.md", "A Markdown file goes in as its text without its comments, and any other text as it is, for a draft that has no PDF yet.", "packet", "or a Markdown or text draft that has no PDF yet; "),
@@ -357,6 +365,25 @@ class UpstreamPathTests(unittest.TestCase):
         script = Path(checkout) / "skills/paper-writing/scripts/panel.py"
         usage = " ".join(subprocess.run([sys.executable, "-B", str(script), "run", "--help"], capture_output=True, text=True, env={**os.environ, "NO_COLOR": "1"}).stdout.split())
         self.assertIn(f" [--send] --reviewer {{{','.join(reading.REVIEWERS)}}} [", usage)
+        for switch in ("[--model REVIEWER=MODEL]", "[--effort REVIEWER=LEVEL]"):
+            self.assertIn(switch, usage)
+
+    def test_the_pinned_script_takes_the_command_of_the_invocation_as_it_stands(self):
+        invoke, run = self.commands("paper-review", "packet", "panel.py")
+        draft, outside = self.paper()
+        paper, folder = draft.with_name("draft.md"), outside / "packet"
+        paper.write_text("Small models forget long inputs.\n")
+        self.assertEqual(run(re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1], paper_pdf=paper, new_folder=folder, venue="CHI").returncode, 0)
+        script = Path(os.environ[variable("paper-writing")]) / "skills/paper-writing/scripts/panel.py"
+        for named in (["codex"], ["claude", "codex", "gemini"]):
+            plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, "claude", {"type": "paper-review", "reading": least("paper-review", panel=named)})
+            command = re.search(r"`panel\.py (run DIR --send [^`]+)`", next(step for step in plan["steps"] if step["id"] == "panel")["invoke"])[1]
+            # Without --send the script checks the other switches and then stops. No program can be found on an empty PATH either.
+            words = [word for word in shlex.split(command.replace("DIR", shlex.quote(str(folder)))) if word != "--send"]
+            stopped = subprocess.run([sys.executable, "-B", str(script), *words], capture_output=True, text=True, env={**os.environ, "PATH": ""})
+            with self.subTest(named=named):
+                self.assertEqual((stopped.returncode, stopped.stderr.strip()), (2, f"`run` sends the packet to the services behind {', '.join(named)}. Pass --send when the authors asked for that. Nothing was sent."))
+                self.assertFalse((folder / "run.json").exists())
 
     def test_the_pinned_script_of_the_questions_works_as_the_step_says(self):
         checkout = os.environ.get(variable("paper-writing"))

@@ -21,11 +21,14 @@ SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate c
 SENDS_PAPER = (" This step sends the whole paper to the services behind the command lines of {}. Run `nstack gate check` for this step first. "
                "When you ask the user, name these services, and ask too whether every co-author agrees that this version of the paper goes to them, and whether an employer, a sponsor, a data agreement or the venue forbids it. "
                "If the user says no, plan the request again with `--supersedes` and this task, and with `panel` = `[]` or the reviewers that the user agrees to.")
+# The effort of a reviewer that has none of its own. Codex starts without the settings of the user, and then it runs without reasoning effort, so the upstream says to give it one.
+EFFORTS = {"codex": "high"}
 # What the upstream demands of a panel. These sentences stand in the invocation of its step, whoever owns the step. The braces take the switches for the reviewers that the reading names.
 PANEL_DEMANDS = (
     "Send nothing if someone gave the user this paper to review.",
     "Build the packet first, and read what it prints before anything is sent.",
     "Send it only with `panel.py run DIR --send {}`, to no reviewer that this command does not name, and without panel.py send nothing.",
+    "Give a reviewer another effort with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`, only as the user asked.",
     "The user's yes is for one sending of this version of the paper to these reviewers, so ask again before any other.",
     "Add nothing to the packet, and add no text for models to the paper.",
     "Keep the folder of the panel outside the folder of the paper.",
@@ -41,6 +44,7 @@ def _bounds(kind, facts, capability, edits):
     reading asks for it or the step is the one that does it. The step of the panel also gets the demands of its upstream.
     """
     measures = capability in ("draft_record", "draft_improvement")
+    switches = " ".join([*(f"--reviewer {name}" for name in facts["panel"]), *(f"--effort {name}={EFFORTS[name]}" for name in facts["panel"] if name in EFFORTS)])
     return [sentence for sentence, allowed in (
         # A plan with the layout comparison has one step for the script, or it has the comparison in the record of its checks.
         ("Do not run layout.py, and give validate.py no --pdf.", capability == "layout_comparison" or measures and facts["layout"] == "yes"),
@@ -51,7 +55,7 @@ def _bounds(kind, facts, capability, edits):
         ("Do not use the scientific-figure-making skill.", "figures4papers" not in facts["skills"]["refuse"]),
         ("Do not run panel.py.", capability in ("review_packet", policy.PANEL)),
         ("Run only the packet command of panel.py, which sends nothing.", capability != "review_packet"),
-        *((sentence.format(" ".join(f"--reviewer {name}" for name in facts["panel"])), capability != policy.PANEL) for sentence in PANEL_DEMANDS),
+        *((sentence.format(switches), capability != policy.PANEL) for sentence in PANEL_DEMANDS),
         ("Write no reply to the reviewers.", kind != "paper-revision" or capability.startswith("reviewer_response")),
         ("Return the result in your answer and change no file.", edits),
     ) if not allowed]

@@ -658,7 +658,7 @@
     "done_when": [
       "The paper is the user's own. The report names the services that got it, and says that the user agreed to this sending of this version to them, whether every co-author agrees, and whether an employer, a sponsor, a data agreement or the venue forbids it. A paper that someone was given to review was not sent.",
       "The packet was built first, and what it printed is reported. It holds the paper alone, and no text for models was added to it or to the paper.",
-      "Each reviewer that the reading names has a row with its status, and no other got the paper. One that wrote a review has its summary beside the one sentence that a reader should be able to repeat after the paper. One that is unavailable, failed, ran out of time or was left out is listed as that.",
+      "Each reviewer that the reading names has a row with its status and with the model and the effort that it ran with, and no other got the paper. One that wrote a review has its summary beside the one sentence that a reader should be able to repeat after the paper. One that is unavailable, failed, ran out of time or was left out is listed as that.",
       "Each point that two or three reviewers make has a decision: it is right, it rests on a misreading that a named sentence allowed, it asks for evidence that a claim depends on, or it is wrong. A point of one reviewer was checked against the paper before it was dropped.",
       "A score is reported as one model's answer to one prompt. There is no mean of the scores and no forecast.",
       "Without the script or a packet, nothing was sent, the step records that the panel is unavailable and names what is missing, and no other review stands in its place.",

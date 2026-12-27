@@ -300,10 +300,11 @@ Its invocation ends with the demands of the upstream:
 ```text
 /paper-writing Use the panel mode for the user's own paper, in a new folder for this panel. ... Send nothing if someone gave the user
 this paper to review. Build the packet first, and read what it prints before anything is sent. Send it only with `panel.py run DIR
---send --reviewer claude --reviewer codex --reviewer gemini`, to no reviewer that this command does not name, and without panel.py send
-nothing. The user's yes is for one sending of this version of the paper to these reviewers, so ask again before any other. Add nothing
-to the packet, and add no text for models to the paper. Keep the folder of the panel outside the folder of the paper. Report a score as
-one model's answer, and never as a forecast. Return the result in your answer and change no file.
+--send --reviewer claude --reviewer codex --reviewer gemini --effort codex=high`, to no reviewer that this command does not name, and
+without panel.py send nothing. Give a reviewer another effort with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`,
+only as the user asked. The user's yes is for one sending of this version of the paper to these reviewers, so ask again before any other.
+Add nothing to the packet, and add no text for models to the paper. Keep the folder of the panel outside the folder of the paper. Report
+a score as one model's answer, and never as a forecast. Return the result in your answer and change no file.
 ```
 
 The record then describes the draft before anything is changed, with what came of the panel, and the rounds measure against it:

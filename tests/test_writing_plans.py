@@ -174,10 +174,11 @@ SENTENCES = {
         "Add nothing to the packet, and add no text for models to the paper.",
         "Keep the folder of the panel outside the folder of the paper.",
         "Report a score as one model's answer, and never as a forecast.",
+        "Give a reviewer another effort with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`, only as the user asked.",
     ), lambda kind, said, step: step == "panel"),
-    # The command has a switch for each reviewer that the reading names, and for no other.
+    # The command has a switch for each reviewer that the reading names, and for no other, and an effort for Codex.
     **{f"Send it only with `panel.py run DIR --send {switches}`, to no reviewer that this command does not name, and without panel.py send nothing.": lambda kind, said, step, named=named: step == "panel" and said["panel"] == named
-       for named, switches in ((["claude"], "--reviewer claude"), (["claude", "codex", "gemini"], "--reviewer claude --reviewer codex --reviewer gemini"))},
+       for named, switches in ((["claude"], "--reviewer claude"), (["claude", "codex", "gemini"], "--reviewer claude --reviewer codex --reviewer gemini --effort codex=high"))},
     "Write no reply to the reviewers.": lambda kind, said, step: kind == "paper-revision" and step not in ("response", "response_check", "response_rewrite"),
     NO_FILE: lambda kind, said, step: step not in editing_steps(kind, said),
     **{f"The work is at the stage {stage}.": lambda kind, said, step, stage=stage: step == "rubric" and said["stage"] == stage for stage in reading.STAGES},
@@ -562,8 +563,8 @@ class PanelTests(PlanCase):
 
     def test_the_paper_goes_to_the_reviewers_that_the_user_named_and_to_no_other(self):
         for kind in PANELS:
-            for named, command, services in ((["codex"], "--reviewer codex", "Codex"), (["gemini", "claude"], "--reviewer claude --reviewer gemini", "Claude and Gemini"),
-                                             (["claude", "codex", "gemini"], "--reviewer claude --reviewer codex --reviewer gemini", "Claude, Codex and Gemini")):
+            for named, command, services in ((["codex"], "--reviewer codex --effort codex=high", "Codex"), (["gemini", "claude"], "--reviewer claude --reviewer gemini", "Claude and Gemini"),
+                                             (["claude", "codex", "gemini"], "--reviewer claude --reviewer codex --reviewer gemini --effort codex=high", "Claude, Codex and Gemini")):
                 step = self.active(self.build(kind, panel=named))["panel"]
                 with self.subTest(kind=kind, named=named):
                     self.assertIn(f"`panel.py run DIR --send {command}`", step["invoke"])
@@ -571,7 +572,7 @@ class PanelTests(PlanCase):
                     self.assertIn("Give the paper, and nothing else, to the reviewers that the invocation names.", step["brief"])
                     # A model that the user did not name is not in the step at all.
                     self.assertEqual([model for model in ("Claude", "Codex", "Gemini") if model in step["brief"]], [model for model in ("Claude", "Codex", "Gemini") if model.lower() in named])
-                    self.assertIn("Each reviewer that the reading names has a row with its status, and no other got the paper.", " ".join(step["done_when"]))
+                    self.assertIn("Each reviewer that the reading names has a row with its status and with the model and the effort that it ran with, and no other got the paper.", " ".join(step["done_when"]))
             self.assertEqual(self.step(self.build(kind), "panel")["reason"], "The reading says panel = []")
 
     def test_a_yes_is_for_one_sending_of_one_version_to_named_services(self):
