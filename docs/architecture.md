@@ -287,7 +287,7 @@ The state root is `.nstack/` next to the **main** checkout. NStack finds it with
 - `checkpoints/NNNN.json`: a full copy of the state at each phase boundary, written by `nstack checkpoint`.
 - `artifacts/`: large outputs (logs, reports), referenced by path from the state, never inlined.
 
-The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack state summary` (a fixed-size digest) and `nstack resume` (the summary plus the next step). Each write takes an `fcntl` lock on the task directory and replaces the file atomically, so parallel agents do not corrupt it. When the event of a change cannot be appended to the log, the state goes back to what it was, and the command fails.
+The agent reads only what it needs: `nstack state get <dotted.path>`, `nstack state summary` (a fixed-size digest) and `nstack resume` (the summary plus the next step). Each write takes an `fcntl` lock on the task directory and replaces the file atomically, so parallel agents do not corrupt it. When the event of a change cannot be written to the log, the state and the log of the task go back to what they were, and the command fails.
 
 | Fields | Written by |
 | --- | --- |

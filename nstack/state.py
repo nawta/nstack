@@ -113,10 +113,20 @@ def _write(directory, value):
 
 
 def _event(directory, event_type, step=None, data=None):
+    """Append an event to the log of a task, or raise and leave the log as it was.
+
+    A line that could not be synced is there all the same, and `step done` would take it for evidence. No command can read a log with half a line.
+    """
     entry = _redact({"ts":now(),"type":event_type,"step":step,"data":data or {}})
-    with (directory / "events.jsonl").open("a") as handle:
-        handle.write(json.dumps(entry) + "\n")
-        handle.flush(); os.fsync(handle.fileno())
+    log = directory / "events.jsonl"
+    length = log.stat().st_size if log.exists() else 0
+    try:
+        with log.open("a") as handle:
+            handle.write(json.dumps(entry) + "\n")
+            handle.flush(); os.fsync(handle.fileno())
+    except BaseException:
+        if log.exists() and log.stat().st_size > length: os.truncate(log, length)
+        raise
 
 
 def get(task_id, root=None):
@@ -156,7 +166,7 @@ def mutate(task_id, callback, event_type="state_update", step=None, data=None, r
         try:
             _event(directory, event_type, step or (data.get("step") if isinstance(data, dict) else None), data)
         except BaseException:
-            # A command that fails has changed nothing, so its caller can undo the rest and the user can run it again.
+            # The state goes back with the log, so the caller can undo the rest and the user can run the command again.
             _write(directory, json.loads(before))
             raise
         return result if result is not None else state

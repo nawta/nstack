@@ -1,6 +1,8 @@
 """Consent, step order and evidence of writing tasks when a host leaves the usual path."""
+import contextlib
 import json
 import os
+import resource
 import subprocess
 import sys
 import time
@@ -507,6 +509,30 @@ class EvidenceTests(SafeguardCase):
         self.assertEqual(self.cli("step", "done", task, "rubric")[0], 0)
         self.assertEqual(self.cli("step", "start", task, "claims")[0], 0)
         self.assertEqual(self.cli("step", "done", task, "claims")[0], 2)
+
+    @contextlib.contextmanager
+    def full(self, task):
+        """A disk that ends in the middle of the next line of the log."""
+        log = state.task_dir(task) / "events.jsonl"
+        with log.open("a") as handle:  # The log gets longer than state.json, so that only the log meets the limit.
+            handle.write(json.dumps({"ts": state.now(), "type": "padding", "step": None, "data": {"x": "x " * 10 ** 6}}) + "\n")
+        limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (log.stat().st_size + 20, limits[1]))
+        try:
+            yield
+        finally:
+            resource.setrlimit(resource.RLIMIT_FSIZE, limits)
+
+    def test_evidence_that_could_not_be_recorded_closes_no_step_and_leaves_the_log_whole(self):
+        for label, failure in (("the line cannot be synced", lambda task: self.unsynced()), ("the line is cut short", self.full)):
+            with self.subTest(case=label):
+                task = self.running("prose-polish", "polish", text="edit")
+                record = ("state", "append", task, "modified_files", '"abstract.tex"')
+                with failure(task):
+                    self.assertEqual(self.cli(*record)[0], 1)
+                self.assertEqual((state.get(task)["modified_files"], [event for event in state.events(task) if event["type"] == "state_append"]), ([], []))
+                self.assertEqual(self.cli("step", "done", task, "polish")[0], 2)
+                self.assertEqual([self.cli(*record), self.cli("step", "done", task, "polish")], [(0, "")] * 2)
 
     def test_an_edit_needs_a_file_and_a_proposal_needs_a_finding(self):
         for changes, wrong, right in (({"text": "edit"}, ("review_findings", '"checked"'), ("modified_files", '"abstract.tex"')), ({}, ("test_results", '"3 passed"'), ("review_findings", '{"proposed": "..."}'))):

@@ -90,6 +90,17 @@ class WritingCase(unittest.TestCase):
     def active(self, plan):
         return {step["id"]: step for step in plan["steps"] if step["status"] != "skipped"}
 
+    def unsynced(self):
+        """A disk that takes a line of the log of any task and then fails to sync it."""
+        sync = os.fsync
+
+        def fsync(handle):
+            if any(os.path.samestat(os.fstat(handle), log.stat()) for log in self.state.glob("tasks/*/events.jsonl")):
+                raise OSError("disk full")
+            sync(handle)
+
+        return patch.object(os, "fsync", fsync)
+
     def cli(self, *args):
         with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as errors:
             code = cli.main(list(args))
