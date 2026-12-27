@@ -209,7 +209,8 @@ class CriteriaTests(WritingCase):
                   "blind_panel": ("The paper is the user's own", "every co-author agrees", "was not sent", "The packet was built first", "no text for models", "one model's answer", "no forecast", "unavailable", "no other review stands in its place"),
                   "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Word hints are suggestions, not defects", "unavailable"),
                   "layout_comparison": ("confirmed on the page", "PyMuPDF", "unavailable"),
-                  "manuscript_review": ("P0", "P1", "P2", "The manuscript is unchanged."),
+                  "manuscript_review": ("P0", "P1", "P2", "its p-value and for a named effect size", "A missing confidence interval is a finding only when", "The manuscript is unchanged."),
+                  "study_planning": ("what is assessed for normality", "the criterion for the p-value", "a named effect size", "A confidence interval is planned only when", "gets no hypothesis test"),
                   "field_rubric": ("weights", "five axes", "unverified")}
         for capability, phrases in needed.items():
             text = " ".join(registry.capabilities()[capability]["done_when"])

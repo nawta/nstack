@@ -11,7 +11,7 @@ $ nstack doctor --project-dir . --json
 "paper-writing": {
   "supported": true, "installed": true,
   "copies": [{"scope": "user", "path": ".../.claude/skills/paper-writing/SKILL.md",
-              "version": null, "commit": "4e4cd8274a5f...", "matches_pin": true}],
+              "version": null, "commit": "64955d670af1...", "matches_pin": true}],
   "invocation": "/paper-writing", "missing_files": []
 },
 "humanizer": {
@@ -42,6 +42,7 @@ nstack: A paper-draft plan needs --reading '<json>' or --reading @<file>: a JSON
   "figures": "design": ... | "propose": ... | "audit": ... | "none": leave the figures out
   "layout": "yes": compare the page layout with award papers; ... | "no": the work is on a part of a paper, or the user ruled out ...
   "language": "en": the text to work on is English | "ja": it is Japanese | "other": ...
+  "stage": "plan": a study or a new experiment is planned, ... | "submit": the paper is about to go to its venue | "draft": the text or its figures are written or changed
   "skills": {"use": [], "refuse": []} the writing skills that the user asked for and the ones that the user ruled out, ...
   "limits": [] every sentence or clause of the request that restricts the work, copied word for word
   "ruled_out": [] the fields whose edit a limit rules out, from text, polish, figures
@@ -73,7 +74,7 @@ With this reading, the plan is saved:
 
 ```json
 {"target": "the introduction of main.tex", "text": "edit", "polish": "none", "figures": "none", "layout": "no",
- "language": "ja", "skills": {"use": [], "refuse": []},
+ "language": "ja", "stage": "draft", "skills": {"use": [], "refuse": []},
  "limits": ["主張は変えないで"], "ruled_out": [], "not_limits": []}
 ```
 
@@ -90,6 +91,14 @@ With this reading, the plan is saved:
 | figures | wstack.paper-writing.figure-audit | skipped (`The reading says figures = none`) | |
 | preflight | wstack.paper-writing.preflight | available | none |
 | layout | wstack.paper-writing.layout | skipped (`The reading says layout = no`) | |
+
+The rubric step names the stage of the reading, so the script also prints the checklist of that stage:
+
+```text
+Run python3 ".../.claude/skills/paper-writing/scripts/rubric.py" --stage draft --venue "<venue>", or give --profile <field>, or
+--config <paper-dir>/.paper-writing.json if that file exists, in place of --venue. It prints the criteria of the field and the
+checklist of the stage. Use --list alone to see the fields. The work is at the stage draft. ...
+```
 
 The brief of the draft step says what it may change:
 
@@ -151,7 +160,7 @@ With `--supersedes TASK`, the new plan is saved as `NEW`, and the draft step is 
 {
   "id": "draft",
   "owner": "wstack.paper-writing.write",
-  "invoke": "/paper-writing Use the write mode for the requested scope only. Do not run layout.py. Use no measured conventions of award papers, such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Return the result in your answer and change no file.",
+  "invoke": "/paper-writing Use the write mode for the requested scope only. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py. Return the result in your answer and change no file.",
   "brief": "Write or revise the requested part from the claim table. The user did not allow this step to edit. Report the proposed text and leave every file unchanged. Work on: the introduction of main.tex. The user set these limits: \"主張は変えないで\". Around them the user wrote: \"この論文のイントロを書いて。主張は変えないで\".",
   "side_effects": [],
   "evidence": ["review_findings"]
@@ -179,7 +188,7 @@ next_step: None
 
 ## A review before submission
 
-For "review my CHI draft before submission", the type is `paper-review`, and the reading has `"layout": "yes"`, `"compare": "no"` and `"session": "no"`. The `side_effects` list of every step is empty, so no step edits a file or sends text to a paid model. The owners can still read the network and write their own cache. `nstack registry show wstack.paper-writing.review` lists `network_read`, `writes_cache` and `runs_bundled_script` under `permissions`.
+For "review my CHI draft before submission", the type is `paper-review`, and the reading has `"layout": "yes"`, `"compare": "no"`, `"session": "no"`, `"panel": "no"` and `"stage": "submit"`. The `side_effects` list of every step is empty, so no step edits a file or sends text to a paid model. The owners can still read the network and write their own cache. `nstack registry show wstack.paper-writing.review` lists `network_read`, `writes_cache` and `runs_bundled_script` under `permissions`.
 
 | Step | Owner | Status |
 | --- | --- | --- |
@@ -190,15 +199,25 @@ For "review my CHI draft before submission", the type is `paper-review`, and the
 | layout | wstack.paper-writing.layout | degraded |
 | figures | wstack.paper-writing.figure-audit | available |
 | compare | wstack.paper-writing.compare | skipped (`The reading says compare = no`) |
+| packet | wstack.paper-writing.packet | available |
+| panel | wstack.paper-writing.panel | skipped (`The reading says panel = no`) |
 | review | wstack.paper-writing.review | available |
 | peer_session | wstack.paper-writing.peer | skipped (`The reading says session = no`) |
 
 The questions step names the script of the installed skill, and it keeps the sheet away from the paper:
 
 ```text
-Run python3 ".../.claude/skills/paper-writing/scripts/questions.py" --sheet for an empty sheet, and fill it in from the draft as
-references/questions.md of the same skill says. The sheet is your own working file, so keep it where you like outside the folder of
-the paper. Then run python3 ".../questions.py" --check <sheet> --draft <main.tex>, or give a PDF or a text file as the draft. ...
+Run python3 ".../.claude/skills/paper-writing/scripts/questions.py" --new <sheet> for an empty sheet, or go on with the sheet of an
+earlier session, and fill it in from the draft as references/questions.md of the same skill says. The sheet is your own working
+file, so keep it where you like outside the folder of the paper. Then run python3 ".../questions.py" --check <sheet> --draft
+<main.tex>, or give a PDF or a text file as the draft. ...
+```
+
+The packet step is there because the stage is `submit`. It builds what the assistant of a reviewer would get and sends nothing:
+
+```text
+Run python3 ".../.claude/skills/paper-writing/scripts/panel.py" packet <paper.pdf> --out <new folder> --venue "<venue>", or give the
+LaTeX entry file in place of the PDF, ... Run only the packet command of panel.py, which sends nothing. ...
 ```
 
 The layout step is degraded because PyMuPDF was not installed. Its `reason` says so:
@@ -211,8 +230,9 @@ if it stays missing, report the check as unavailable
 If the user adds "do not compare it with other papers", the reading has `"layout": "no"` too, and neither comparison is in the plan. The invocation of every step then says so, because the upstream modes would use the measurements of award papers without being asked:
 
 ```text
-/paper-writing Use the review mode. Do not run layout.py. Use no measured conventions of award papers, such as those in exemplars.md.
-Do not compare the writing with other papers. Draw no plot. Return the result in your answer and change no file.
+/paper-writing Use the review mode. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers,
+such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py. Return the result in
+your answer and change no file.
 ```
 
 ## A plot
@@ -236,7 +256,8 @@ After this install, the same request gives the step to `wstack.figures4papers`. 
 
 ```text
 /scientific-figure-making Draw the plots that the design step decided on. Write the script, run it and look at the image. The licence
-of this skill is CC BY-NC 4.0, so copy none of its code into a project that the licence does not fit. Do not run layout.py. ...
+of this skill is CC BY-NC 4.0, so copy none of its code into a project that the licence does not fit. Do not run layout.py, and
+give validate.py no --pdf. ...
 
 Draw the plots that the design step decided on. Run only the scripts that you wrote or changed for them. This step edits files.
 Change only the plots and the scripts that draw them, and only what the request covers. Work on: Figure 3 of main.tex.
@@ -244,17 +265,76 @@ Change only the plots and the scripts that draw them, and only what the request 
 
 ## Brushing up a paper
 
-For "Brush up my paper", the type is `prose-polish`, and the reading has `"text": "edit"`, `"document": "paper"` and `"language": "en"`. The step goes to `wstack.paper-writing.polish` with no gate:
+For "Brush up my paper", the type is `prose-polish`, and the reading has `"text": "edit"`, `"document": "paper"` and `"language": "en"`. The rubric comes first, and one step polishes. It goes to `wstack.paper-writing.polish` with no gate:
 
 ```text
-/paper-writing Use the polish mode for the named text only. Its question sheet is your own working file, so keep it outside the
-folder of the paper. Do not run layout.py. Use no measured conventions of award papers, such as those in exemplars.md. Do not
-compare the writing with other papers. Draw no plot.
+/paper-writing Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep
+them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award
+papers, such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py.
+```
+
+## Improving a paper in rounds, with a panel
+
+For "Validate my draft in main.tex and improve it. Have Claude, Codex and Gemini review it first.", the type is `paper-improve`, and the reading has `"text": "edit"`, `"layout": "no"`, `"panel": "yes"` and `"stage": "draft"`:
+
+| Step | Owner | Side effects | Gates |
+| --- | --- | --- | --- |
+| rubric | wstack.paper-writing.rubric | none | none |
+| questions | wstack.paper-writing.questions | none | none |
+| record | wstack.paper-writing.record | none | none |
+| panel | wstack.paper-writing.panel | `calls_paid_api` | `paid_api` |
+| improve | wstack.paper-writing.improve | `edits_files` | none |
+
+The record describes the draft before anything is changed, and the rounds measure against it:
+
+```text
+Run python3 ".../.claude/skills/paper-writing/scripts/validate.py" <main.tex> --sheet <sheet of the questions step> --json <record>, ...
+The record is your own working file, so keep it where you like outside the folder of the paper. With --baseline <earlier record> it
+also prints what differs. Exit 1 means that a check could not run on the input that it got, 2 means a wrong call. ...
+```
+
+The panel waits for the user, because it sends the whole paper to three services:
+
+```text
+$ nstack step start TASK panel
+nstack: Step panel needs the user's approval for paid_api. Ask the user. Only after an explicit yes, run: nstack approve TASK paid_api --by user
+(exit code 3)
+```
+
+Its invocation ends with the demands of the upstream:
+
+```text
+/paper-writing Use the panel mode for the user's own paper, in a new folder for this panel. ... Send nothing if someone gave the user
+this paper to review. Build the packet first, and read what it prints before anything is sent. Send it only with `panel.py run DIR
+--send`, and without panel.py send nothing. Add nothing to the packet, and add no text for models to the paper. Keep the folder of the
+panel outside the folder of the paper. Report a score as one model's answer, and never as a forecast. Return the result in your answer
+and change no file.
+```
+
+A type without a panel refuses the same wish:
+
+```text
+$ nstack plan "Answer my reviewers" --type paper-revision --reading '{... "panel": "yes" ...}'
+nstack: This reading cannot be used:
+  "panel" is not a field of paper-revision. The panel sends the whole paper to the services behind Claude, Codex and Gemini. That is only
+  for the authors' own paper before its submission, when they asked for it, and never for a paper that someone was given to review, so
+  only paper-improve and paper-review have a step for it
+(exit code 1)
+```
+
+## A study before its data are collected
+
+For "字幕の4条件を比べる実験を計画して" (plan the experiment that compares four caption conditions), the type is `paper-plan`, and the reading has `"text": "propose"` and `"stage": "plan"`. There is no manuscript. The rubric step runs `rubric.py --stage plan`, and the second step changes no file:
+
+```text
+/paper-writing Use the plan stage for the named study, which needs no manuscript. Map each research question to a comparison, its
+controls, its analysis and what each outcome would mean, by references/plan.md and references/statistics.md of the skill. Run no
+experiment. ... Return the result in your answer and change no file.
 ```
 
 ## Consent before text leaves the agent
 
-For "Polish the English in my paper with humanizer_academic", the reading is the same with `"use": ["humanizer_academic"]`. The step goes to humanizer_academic, which can hand text to another model. It carries the `paid_api` gate. The task waits until the user's approval is recorded and the gate is checked again:
+For "Polish the English in my paper with humanizer_academic", the reading is the same with `"use": ["humanizer_academic"]`. The polish step goes to humanizer_academic, which can hand text to another model. It carries the `paid_api` gate. The rubric step is over by then. The task waits until the user's approval is recorded and the gate is checked again:
 
 ```text
 $ nstack gate check TASK polish

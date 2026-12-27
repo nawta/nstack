@@ -99,7 +99,7 @@ Without `--type`, the classifier assigns one of nine task types:
 
 It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement`, `unattended`, `paper`, `has_spec`). It uses keyword and pattern rules in `config/routing.toml`, so a user can edit them. Every classification records the rules that matched, so the agent can see why. `--type` overrides it.
 
-The five writing types, `paper-draft`, `paper-review`, `paper-figures`, `paper-revision` and `prose-polish`, are reached only through `--type`. When a request has a word that suggests writing work, such as "manuscript" or "推敲", the result also has a `writing_hint` with the candidate types. It is advice for the host agent. It is not precise, and it changes no type, no confidence and no step.
+The seven writing types, `paper-draft`, `paper-improve`, `paper-review`, `paper-figures`, `paper-revision`, `paper-plan` and `prose-polish`, are reached only through `--type`. When a request has a word that suggests writing work, such as "manuscript" or "推敲", the result also has a `writing_hint` with the candidate types. It is advice for the host agent. It is not precise, and it changes no type, no confidence and no step. A request to improve or validate a paper gets the hint `paper-improve`, and one to polish it or brush it up gets `prose-polish`. The upstream has a mode for each of the two.
 
 ### The host's reading of a writing request (`nstack/reading.py`)
 
@@ -109,11 +109,13 @@ A reading is a JSON object. Every type needs `target`, `skills` (with `use` and 
 
 | Type | Fields |
 | --- | --- |
-| `paper-draft` | `text`, `polish`, `figures`, `layout`, `language`, `ruled_out` |
-| `paper-review` | `layout`, `compare`, `session` |
-| `paper-figures` | `figures`, `ruled_out` |
-| `paper-revision` | `manuscript`, `figures`, `reply`, `ruled_out` |
-| `prose-polish` | `text`, `document`, `language`, `ruled_out` |
+| `paper-draft` | `text`, `polish`, `figures`, `layout`, `language`, `stage`, `ruled_out` |
+| `paper-improve` | `text`, `layout`, `panel`, `stage`, `ruled_out` |
+| `paper-review` | `layout`, `compare`, `session`, `panel`, `stage` |
+| `paper-figures` | `figures`, `stage`, `ruled_out` |
+| `paper-revision` | `manuscript`, `figures`, `reply`, `stage`, `ruled_out` |
+| `paper-plan` | `text`, `stage`, `ruled_out` |
+| `prose-polish` | `text`, `document`, `language`, `stage`, `ruled_out` |
 
 `nstack plan "<request>" --type <type>` without `--reading` exits 1 and prints the form: one line per field, with every value and what it says. The saved task records the reading as given, with credentials and e-mail addresses redacted as in every record.
 
@@ -123,9 +125,11 @@ A reading is a JSON object. Every type needs `target`, `skills` (with `use` and 
 - A skill name is unknown, or a name is in both `skills.use` and `skills.refuse`. `"refuse": "all"` covers every name.
 - A field allows an edit, and `ruled_out` names that field. `ruled_out` holds the fields whose edit a limit rules out, as the host judges it. It needs an entry in `limits`.
 - A field says `rebuild`, and `skills.use` does not name humanizer_academic, the only skill with that mode.
+- `panel` is `yes`, and the reading refuses paper-writing, which has the script of the panel.
+- `panel` stands in a reading of a type without a panel. The error says why the type has none.
 - An entry of `limits` or `not_limits` is not in the request character for character.
 - One sentence of the request is in `limits` and in `not_limits`. NStack compares the places in the request, so a part of the sentence in one list and the whole sentence in the other counts too. When the same words stand in the request twice, the host has to quote more of the words around them.
-- A sentence of the request may restrict the work, and the reading passes over it. NStack looks for a negation, a condition, a delay ("later", "保留"), an amount ("max 100 words", "100字まで"), a need for approval ("my approval", "許可") or a word such as "only", "chat" or "だけ", in English and Japanese. Typographic apostrophes and full-width letters count as plain ones, and an English word is found next to Japanese letters. Each word that it finds has to stand inside an entry of `limits`, or the whole sentence has to be in `not_limits`. The error quotes the sentence.
+- A sentence of the request may restrict the work, and the reading passes over it. NStack looks for a negation, a condition, a delay ("later", "保留"), an amount ("max 100 words", "100字まで"), a need for approval ("my approval", "許可"), a need for secrecy ("confidential", "社外秘") or a word such as "only", "chat" or "だけ", in English and Japanese. Typographic apostrophes and full-width letters count as plain ones, and an English word is found next to Japanese letters. Each word that it finds has to stand inside an entry of `limits`, or the whole sentence has to be in `not_limits`. The error quotes the sentence.
 
 The last check finds too much on purpose, and it decides nothing. It makes the host look at the sentence. A restriction without any of these words, such as "a colleague is working in that file", is not found.
 
@@ -135,11 +139,13 @@ The last check finds too much on purpose, and it decides nothing. It makes the h
 
 `--reading` with one of the nine other types is an error, because those workflows cannot keep to it.
 
+**Stage.** `stage` is `plan`, `draft` or `submit`, and each type has its usual one last in the form: `plan` for `paper-plan`, `submit` for `paper-review` and `draft` for the rest. The invocation of the rubric step names it, for the script as `--stage` and for every owner in a sentence. Every plan for a paper starts with that step, and a `prose-polish` of another text has none. The stage allows nothing, so a child states its own. In a `paper-review` it also decides about the packet, which is described under [Router](#router-nstackrouterpy).
+
 **Grants.** Each editing step names its field as `grant` in the workflow file. The step that designs a figure and the step that draws it share `figures`. No other editing steps of a workflow share a field.
 
 | Field | Value that allows edits | What the step may change |
 | --- | --- | --- |
-| `text` | `edit`, and `rebuild` in `prose-polish` | the text |
+| `text` | `edit`, and `rebuild` in `prose-polish` | the text, and in a `paper-plan` only the file that the target names for the plan |
 | `polish` | `edit`, `rebuild` | the wording of the text |
 | `figures` | `design` | the figures, tables and captions, and in the drawing step only the plots and the scripts that draw them |
 | `manuscript` | `revise` | the text of the manuscript |
@@ -164,21 +170,35 @@ The workflow file of a writing step names no owner. The router takes the owners 
 
 **Drawing.** `figure_drawing` is a capability of its own, because its owners differ from those of the design. figures4papers comes first and has no `only_if_asked`, so it owns the step whenever it is installed. The figures mode of paper-writing and then the built-in agent stand in for it. The design step decides which data a plot shows and where the manuscript includes the image. The drawing step writes the script and the image, and its brief rules out running other scripts of the project.
 
-**Questions.** `question_check` runs `questions.py` of paper-writing. The host fills in a sheet that says where the text answers each question, and the script looks the quotes up. The step is a report. The sheet is a working file of the host, and the brief, the invocation and the done criteria keep it outside the folder of the paper. In a review, the step comes before the ranking of the findings. In a draft, it comes before the polishing, which starts from the open questions. It is the one check that reads the text before the polishing changes it. Without the skill, the step reports that the check is unavailable, because NStack has no copy of the questions.
+**Study plans.** `study_planning` is the one step of `paper-plan` after the rubric. The entry `wstack.paper-writing.plan` calls the skill at its stage `plan`, which is a checklist and no mode of its table. It edits under the grant `text`, like a draft, and its scope is the file for the plan.
 
-**What an invocation rules out.** The modes of paper-writing do some work without being asked. Each of them can run `layout.py` on a draft PDF and draw a plot, with figures4papers if that skill is installed. The writing, figures and review modes apply conventions that the skill measured in award papers, and the revision mode drafts a reply. The router therefore ends the invocation of every active writing step with the sentences of this table, whoever owns the step and on every host:
+**The record and the rounds.** `draft_record` runs `validate.py` of paper-writing on the draft as it stands, with the sheet of the questions step. It is a report, and the record is a working file of the host outside the folder of the paper, like the sheet. `draft_improvement` is the mode `improve` of the skill under the grant `text`. It reads the record, changes the text and measures again, for at most three rounds. With `"text": "propose"` it works on a copy outside that folder. The layout comparison is a part of the record and no step, so `"layout": "yes"` lets both steps give `validate.py` the PDF.
+
+**The packet and the panel.** Both run `panel.py` of paper-writing, and they are two capabilities.
+
+- `review_packet` builds what the assistant of a reviewer would get, sends nothing and reports the signs of the authors in it. It is in a `paper-review` at the stage `submit`, with or without a panel. The checklist of that stage asks for the same command.
+- `blind_panel` sends the paper to the services behind the command lines of Claude, Codex and Gemini. It is in a `paper-review` or `paper-improve` only with `"panel": "yes"`, and `skills.use` has no say in that. The step has the `paid_api` gate whoever owns it, because the built-in agent may find the script in a copy of the skill that lacks another file. `step start` also refuses it (exit 2) when the stored reading does not say `"panel": "yes"`.
+- The upstream runs a second panel after the last round. In a plan, the panel runs once, and the invocation of the rounds rules out `panel.py`, because the approval was for one step.
+- `validate.py` can put the table of a panel into a record. That sends nothing.
+
+**Questions.** `question_check` runs `questions.py` of paper-writing. The host fills in a sheet that says where the text answers each question, and the script looks the quotes up. The step is a report. The sheet is a working file of the host, and the brief, the invocation and the done criteria keep it outside the folder of the paper. In a review, the step comes before the ranking of the findings. In a draft, it comes before the polishing, and in a `paper-improve` before the record, and both start from the open questions. It is the one check that reads the text before the polishing changes it. Without the skill, the step reports that the check is unavailable, because NStack has no copy of the questions.
+
+**What an invocation rules out.** The modes of paper-writing do some work without being asked. Each of them can run `layout.py` on a draft PDF and draw a plot, with figures4papers if that skill is installed. The polish mode gives `validate.py` the PDF, which compares the layout too. The checklists and the rounds name `panel.py`. The writing, figures and review modes apply conventions that the skill measured in award papers, and the revision mode drafts a reply. The router therefore ends the invocation of every active writing step with the sentences of this table, whoever owns the step and on every host:
 
 | Sentence | It is left out when |
 | --- | --- |
-| `Do not run layout.py.` | the step is the layout comparison |
+| `Do not run layout.py, and give validate.py no --pdf.` | the step is the layout comparison, or it is the record or the rounds and the reading says `"layout": "yes"` |
 | `Use no measured conventions of award papers, such as those in exemplars.md.` | the reading says `"layout": "yes"` |
 | `Do not compare the writing with other papers.` | the reading says `"compare": "yes"` |
 | `Draw no plot.` | the step is the drawing |
 | `Do not use the scientific-figure-making skill.` | neither the reading nor the parent task refuses figures4papers |
+| `Do not run panel.py.` | the step is the packet or the panel |
 | `Write no reply to the reviewers.` | the step is about the reply, or the type is not `paper-revision` |
 | `Return the result in your answer and change no file.` | the step may edit |
 
 A reading without the field `layout` or `compare` does not ask for that work, so the sentence is there.
+
+Two steps get sentences that no other step has. The packet step runs only the packet command of `panel.py`. The invocation of the panel has the demands of its upstream (`PANEL_DEMANDS`): send nothing for a paper that someone gave the user to review, build the packet first and read what it prints, send it only with `panel.py run DIR --send`, add nothing to the packet and no text for models to the paper, keep the folder of the panel outside the folder of the paper, and report a score as one model's answer and never as a forecast.
 
 A condition in a writing workflow is a table of fields and values, such as `when = {figures = ["design", "propose", "audit"]}`. The three replies to reviewers are three capabilities with one step each, so the value of `reply` picks the entry before any skill name does, and a check, a new reply and a rewrite have their own done criteria.
 
@@ -193,9 +213,10 @@ Bug fixes and refactorings never get product-discovery or design-review steps, b
   - a child needs a parent that may work and a parent step that is pending, failed or running. It can be planned ahead. It works only when the parent step runs or could start: the steps behind the parent step are done or skipped, unless the step was forced to start, and every gate of the parent step has its approval;
   - a plan that replaces a child works for the same parent step, with the same checks, unless `--child-of` and `--step` name another one;
   - a child of a writing task is a writing task with a request of its own. The limits of the parent go into its briefs, and the skills that the parent refuses stay refused;
-  - every field of a writing child asks for the same work as its writing parent or for less. `COVERS` in `nstack/reading.py` lists, for each field and each value of the parent, the values that a child may have. `language` and `document` are not in it, because they describe a text and allow nothing. A field that the parent does not have covers only its last value, with one exception: the figure audit of a review covers `"figures": "audit"`. The `text` of a polishing plan is compared with `polish` of a draft. `skills.use` of a child names only skills that its parent names there, because the host writes the request of a child, and not the user;
-  - an editing step of a writing child needs a parent step that may make the same kind of edit, and `rebuild` needs a parent step with `rebuild`. The step that designs a figure also covers the drawing, so a figure plan can work for it. The step that draws does not cover a design (`COVERS_TOO`). Under an engineering parent, it needs a step whose owner is not `read_only` in the registry;
-  - a child of a writing task that has an editing step gives the `target` of its parent, character for character. NStack cannot tell whether another target lies inside that one, so it refuses every other text. The two are compared by `target_id`, which is taken before redaction. The request of the child names its part of the target;
+  - every field of a writing child asks for the same work as its writing parent or for less. `COVERS` in `nstack/reading.py` lists, for each field and each value of the parent, the values that a child may have. `language`, `document` and `stage` are not in it, because they describe a text and allow nothing. A field that the parent does not have covers only its last value, with one exception: the figure audit of a review covers `"figures": "audit"`. The `text` of a `prose-polish` or `paper-improve` plan is compared with `polish` of a draft. `skills.use` of a child names only skills that its parent names there, because the host writes the request of a child, and not the user;
+  - an editing step of a writing child needs a parent step that may make the same kind of edit, and `rebuild` needs a parent step with `rebuild`. The step that designs a figure also covers the drawing, so a figure plan can work for it. The step that draws does not cover a design. The rounds that improve a draft also cover a polish, and a polish covers no rounds (`COVERS_TOO`). Under an engineering parent, it needs a step whose owner is not `read_only` in the registry;
+  - only a child of a panel step has a panel, also under an engineering parent, whose request nobody read for one. The approval for the parent does not count for the child, which has a gate of its own;
+  - a child of a writing task that has an editing step or a panel gives the `target` of its parent, character for character. NStack cannot tell whether another target lies inside that one, so it refuses every other text. The two are compared by `target_id`, which is taken before redaction. The request of the child names its part of the target;
   - `state.save` makes these checks, so a caller of the Python functions gets the same answer as the command line. It also refuses a plan whose briefs do not quote the limits of the parent, or that gives a step to a skill that the parent refuses;
   - independent top-level tasks in one project may run in parallel;
   - `nstack status` reports a task as stale when its last event is older than `execution.stale_task_hours`, and `nstack close <task> --reason …` ends it.
@@ -233,7 +254,7 @@ gstack `/gstack-ship` also commits, pushes and opens a PR. NStack therefore give
 | performance | pstack `hillclimb` | pstack `hillclimb` (one commit per accepted win) | pstack `opening-a-pr`, after approval |
 | autonomous | pstack `autopilot-stack` | pstack playbook | pstack `autopilot-stack`, which never merges. NStack never selects `autopilot-full`; merging stays with the user. |
 | research | builtin agent work and RStack skills | builtin | none by default |
-| the five writing workflows | WStack skills or builtin agent work | none; the user commits | none |
+| the seven writing workflows | WStack skills or builtin agent work | none; the user commits | none |
 
 Each pstack step in a plan carries a `stop_before` list, by default `open_pr`, `push` and `merge`. The plan text tells the agent to stop at that point unless `nstack approve` has recorded the action. Both autopilot playbooks are `degraded` on Claude Code, because they depend on Cursor cloud agents and Cursor's `/loop`.
 
@@ -279,7 +300,7 @@ Evidence is never changed or removed. A finding is a text, or an object or list 
 
 Approvals have exceptions. `approve`, `memory approve` and `gate check` also work for a blocked task, because an approval leads out of a gate. They work for a task that failures or the budget blocked too, and such a task still needs `reopen`. `gate check` for a closed task exits 3 when an approval is missing and 1 when none is.
 
-**Which rules checked a task.** A saved writing task has the number of the rules that checked its plan in `rules`. The present number is `RULES` in `nstack/reading.py`. A task of an earlier version has another number or none, and its plan can allow what a new plan would not. The number is 2 since the plans have a step that draws. Under number 1, a paper could go to humanizer_academic without being asked, and the figure steps could draw with figures4papers, which no reading of that time could refuse. Such a task does no work until its request is planned again with `--supersedes`, the parent before its children. `step start` also compares the plan with the reading. A step that would edit files starts only when the field that it names as `grant` holds an editing value in the stored reading.
+**Which rules checked a task.** A saved writing task has the number of the rules that checked its plan in `rules`. The present number is `RULES` in `nstack/reading.py`. A task of an earlier version has another number or none, and its plan can allow what a new plan would not. The number is 3 since the plans name the stage, the record and the panel. The plans of number 2 were made for a paper-writing skill without `panel.py`, so their invocations do not rule it out, and the present skill names it in its checklists. They do not rule out the layout part of `validate.py` either. Under number 1, a paper could go to humanizer_academic without being asked, and the figure steps could draw with figures4papers, which no reading of that time could refuse. Such a task does no work until its request is planned again with `--supersedes`, the parent before its children. `step start` also compares the plan with the reading. A step that would edit files starts only when the field that it names as `grant` holds an editing value in the stored reading.
 
 Commands that show a task, write notes, evidence or used budget, make a checkpoint, remove a worktree or close a task do not ask. `step fail` does not ask when the step runs.
 
@@ -376,8 +397,8 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 | Task state, events, checkpoints, resume | implemented |
 | One rule for which task may work, asked again when a command writes; replacement in one step; authority of the children of writing tasks | implemented; what an engineering child of an engineering task edits is not checked |
 | gstack, pstack and host adapters | implemented |
-| WStack detection, routing and writing workflows | implemented; six runs on two real hosts with the paper-writing skill only, before the polish mode, the questions and the drawing had steps |
-| The host's reading of a writing request | form, checks and grants implemented; two hosts filled it in for three requests each, and how often a host misreads a request is not measured |
+| WStack detection, routing and writing workflows | implemented; six runs on two real hosts with the paper-writing skill only, before the polish mode, the questions and the drawing had steps, and before the study plan, the record, the rounds, the packet and the panel |
+| The host's reading of a writing request | form, checks and grants implemented; two hosts filled it in for three requests each, and how often a host misreads a request is not measured. No host has filled in `stage` or `panel` |
 | gbrain adapter (recall, propose, approved commit) | implemented |
 | Installer, uninstaller, doctor | implemented |
 | RStack `rstack-experiment-design`, `rstack-research-hillclimb`, `rstack-reproducibility-check` | implemented |
@@ -424,7 +445,7 @@ In a live test on 2026-12-06, Codex 0.166.0 found project skills in both `.agent
 | D6 | Registry annotations maintained by NStack, checked against pinned checkouts | Parse upstream frontmatter at runtime | Upstream metadata has no side-effect or permission fields. | Annotations can drift; the upstream regression test catches renamed or removed paths, but not changed behaviour. |
 | D7 | Memory writes need an explicit approve command | Auto-save after tasks | The user's standing rule: save only on request, never personal data or credentials. | Less knowledge is captured automatically. |
 | D8 | Benchmark harness ships without results | Run all six conditions now | The six conditions use paid model quota and need the user's approval. | The README makes no performance claims until the harness has run. |
-| D9 | Five writing task types with one workflow file each | One `writing` type with flags | Each type asks for few fields, and `paper-review.toml` contains no step that edits. | A request that mixes two kinds of writing needs two plans, or the host picks the type that covers more of it. |
+| D9 | A writing task type with a workflow file of its own for each kind of work | One `writing` type with flags | Each type asks for few fields, and `paper-review.toml` contains no step that edits. | A request that mixes two kinds of writing needs two plans, or the host picks the type that covers more of it. |
 | D10 | Done criteria of writing steps belong to the capability | Repeat them in each workflow or registry entry | The built-in fallback meets the same criteria as the skill, and the plans share one text. | A reader of a workflow file has to open `capabilities.json` for the criteria. |
 | D11 | A research plan keeps the `paper_review` step of 0.1.0, with the planned skill `rstack.paper-review` | Give the step to the paper-writing review when that skill is installed | A research plan takes no reading, so it could not keep a refused writing skill out of the step. | A user who wants the paper-writing review asks for a `paper-review` plan as well. |
 | D12 | The host reads a writing request, and NStack checks and enforces the reading | Patterns over the text; a clause grammar with word lists | Three rounds of patterns and a parser of about 1,400 lines each missed a request one word away from a fixed one, and every miss allowed more than the request did. The host is a language model that has the request and answers to the user. | The host makes one more call and fills in a form. NStack cannot tell whether the reading is right. |
@@ -437,3 +458,6 @@ In a live test on 2026-12-06, Codex 0.166.0 found project skills in both `.agent
 | D19 | A saved writing task names the rules that checked it, and works only under the same rules | Check the saved plan again; accept what an earlier version saved | Each review of an earlier version tightened the checks, and the tasks that it had saved kept the authority of the old ones. A number needs no list of what changed. | After an update with new rules, every open writing task has to be planned again. |
 | D20 | The drawing of a plot is a step after the design, and figures4papers owns it unasked | Let the design step also draw; draw only when the user names the skill | What a figure shows and how it is drawn have different owners and different done criteria. The maintainer wants this skill for every plot. | A request that changes only a caption also gets the drawing step, which then has nothing to do, and a missing figures4papers is listed. |
 | D21 | The polish mode of paper-writing polishes a paper unless the user names another skill | Keep humanizer_academic as the first owner for English | The mode works on the message, the open questions and the paragraphs before the words, takes every language on both hosts, and hands no text to another model. | A user who wants humanizer_academic for a paper has to name it. |
+| D22 | Improving a draft in rounds is a type of its own, and `prose-polish` stays one pass | A field for the number of rounds in `prose-polish` | The rounds need the question sheet and a record of the draft before the first change, and a brush-up of a paragraph needs neither. | A host has to tell "improve" from "polish". The hint and the skill say which is which. |
+| D23 | A review at the stage `submit` builds the packet without sending it | Build it only with a panel; ask for it in the reading | It sends nothing, needs no approval, and lists what could give the authors away while there is time to change it. The checklist of the upstream for that stage asks for it. | A venue that is not anonymous gets a step whose findings do not matter, and the report says so. |
+| D24 | A panel needs its own value in the reading, an approval for the step whoever owns it, and a parent step that is a panel | Treat it like humanizer_academic: a skill that the user names, with a gate from its owner | The panel sends a whole unpublished paper to three services. paper-writing owns most steps of a plan, so naming it says nothing about a panel. | A user without paper-writing is asked for an approval, although the step can then only report that the panel is unavailable. |

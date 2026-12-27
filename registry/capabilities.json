@@ -250,6 +250,7 @@
       "Findings are listed with the most consequential first, each with one priority: P0 for an unsupported conclusion that matters or a verified submission blocker, P1 for a material problem of interpretation or reproducibility, P2 for polish.",
       "The review states what the paper tested and its strongest defensible finding, and whether the title and abstract match it.",
       "Every finding has a searchable location (a quoted phrase, or the ID of a figure, table or section), the evidence and its consequence, a concrete fix, and a way to verify the fix.",
+      "Each hypothesis test that a claim rests on is checked for the assessment of normality where the test assumes it, for its p-value and for a named effect size. A missing confidence interval is a finding only when the request, the venue or the analysis plan asks for one.",
       "Missing evidence is marked unknown. The sections, figures and references that were not checked are listed, and no score is turned into a prediction of acceptance.",
       "The manuscript is unchanged."
     ]
