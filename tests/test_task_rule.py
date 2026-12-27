@@ -6,6 +6,7 @@ import threading
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from typing import NamedTuple
 from unittest.mock import patch
 
 from nstack import cli, parallel, router, state
@@ -123,7 +124,6 @@ class RuleCase(WritingCase):
         return next((x["id"] for x in state.get(task).get("memory_candidates", [])), "none")
 
     def engineering(self, kind, request=None, **owners):
-        """An engineering task. `owners` gives a step another owner than the router does."""
         request = request or f"Look at pipeline {next(self.numbers)}"
         plan = router.build_plan(request, None, self.found, "claude", {"type": kind, "state_root": self.state})
         for step, owner in owners.items():
@@ -211,7 +211,6 @@ class EveryCommandTests(RuleCase):
             "of the seventh numbered rules": (lambda: older(lambda s: s.update(rules=7)), "was checked by other rules"),
             # It can hold a yes from before its child changed the text.
             "of the eighth numbered rules": (lambda: older(lambda s: s.update(rules=8)), "was checked by other rules"),
-            # It can hold a yes from before its engineering parent, or an engineering child of that parent, changed the text.
             "of the ninth numbered rules": (lambda: older(lambda s: s.update(rules=9)), "was checked by other rules"),
             "of a later version": (lambda: older(lambda s: s.update(rules=s["rules"] + 1)), "was checked by other rules"),
             "child of an earlier version": (older_with_a_parent, "was checked by other rules"),
@@ -850,12 +849,18 @@ class ChildTests(RuleCase):
         self.assertIn("already has an active or blocked child", error)
 
 
+class EngineeringStep(NamedTuple):
+    task_type: str
+    step: str
+    child_may: str
+    paid_step_exits: int
+
+
 class FamilyYesTests(RuleCase):
     """The user's yes to a step that hands a text to another model, when the parent or a child of the task may change the text."""
 
     PAID = {"language": "en", "use": ["humanizer_academic"]}
-    # A step of an engineering task that may change files and one that only reads, what a child may do under it, and how the paid step of the child then ends.
-    ENGINEERING = (("feature", "implement", "edit", 3), ("review-only", "review", "propose", 0))
+    ENGINEERING = (EngineeringStep(task_type="feature", step="implement", child_may="edit", paid_step_exits=3), EngineeringStep(task_type="review-only", step="review", child_may="propose", paid_step_exits=0))
 
     def yes(self, task):
         return self.cli("approve", task, "paid_api", "--by", "user", "--note", "the text as it stands")
@@ -888,8 +893,7 @@ class FamilyYesTests(RuleCase):
         self.over(child, "rubric")
         return parent, child
 
-    def writing(self, parent, step, text="edit"):
-        """A child of an engineering task, whose polish waits for nothing but the user's yes."""
+    def paid_child(self, parent, step, text="edit"):
         child = self.child(parent, step, text=text, document="paper", **self.PAID)[1]
         self.over(child, "rubric")
         return child
@@ -940,9 +944,8 @@ class FamilyYesTests(RuleCase):
         for kind, step, text, code in self.ENGINEERING:
             with self.subTest(step=step):
                 parent = self.engineering(kind)
-                # No step of the parent hands a text to another model, so this approval is no yes to one.
                 self.assertEqual(self.yes(parent), (0, ""))
-                child = self.writing(parent, step, text)
+                child = self.paid_child(parent,step, text)
                 self.assertEqual(self.yes(child), (0, ""))
                 self.assertEqual(self.cli("step", "start", parent, step), (0, ""))
                 self.assertEqual(self.cli("step", "start", child, "polish")[0], code)
@@ -958,7 +961,7 @@ class FamilyYesTests(RuleCase):
         parent = self.engineering("feature")
         for step in ("implement", "verify"):
             self.assertEqual(self.cli("step", "start", parent, step, "--force", "--note", "x"), (0, ""))
-        child, other = self.writing(parent, "implement"), self.child(parent, "verify", "bug-fix")[1]
+        child, other = self.paid_child(parent,"implement"), self.child(parent, "verify", "bug-fix")[1]
         self.assertEqual(self.yes(child), (0, ""))
         self.assertEqual(self.cli("step", "start", other, "fix"), (0, ""))
         self.assertEqual(self.cli("step", "start", child, "polish")[0], 3)
@@ -969,7 +972,7 @@ class FamilyYesTests(RuleCase):
             with self.subTest(step=step):
                 parent = self.engineering(kind)
                 self.assertEqual(self.cli("step", "start", parent, step), (0, ""))
-                child = self.writing(parent, step, text)
+                child = self.paid_child(parent,step, text)
                 self.assertEqual(self.yes(child), (0, ""))
                 self.assertEqual(self.cli("close", parent, "--reason", "later"), (0, ""))
                 self.assertEqual(self.cli("reopen", parent, "--reason", "go on"), (0, ""))
@@ -977,9 +980,8 @@ class FamilyYesTests(RuleCase):
 
     def test_a_step_whose_owner_the_registry_does_not_know_counts_as_one_that_may_change_files(self):
         parent = self.engineering("feature", implement="nobody.known")
-        # Nothing says what such a step does, so a child may not edit under it either.
         self.assertEqual(self.child(parent, "implement", text="edit", document="paper", **self.PAID)[0], 2)
-        child = self.writing(parent, "implement", "propose")
+        child = self.paid_child(parent,"implement", "propose")
         self.assertEqual(self.yes(child), (0, ""))
         self.assertEqual(self.cli("step", "start", parent, "implement"), (0, ""))
         self.assertEqual(self.cli("step", "start", child, "polish")[0], 3)

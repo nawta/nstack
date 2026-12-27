@@ -252,7 +252,7 @@ def refusal(item, tasks, during=("active",)):
 
 
 def _running_edits(item):
-    return [step for step, status in item["step_status"].items() if status == "running" and policy.may_change_files(_step(item, step))]
+    return [step for step, status in item["step_status"].items() if status == "running" and policy.might_change_files(_step(item, step))]
 
 
 def _in_attempt(item, step):
@@ -273,7 +273,7 @@ def _end_yes_around(item, step, tasks, root):
     for name in _family(item["parent_task"] or item["task_id"], tasks):
         other, data = tasks[name], {"by_task": item["task_id"], "by_step": step}
         same_attempt = _covers(other, item["parent_step"], item) or _covers(item, step, other)
-        if name != item["task_id"] and set(policy.USER_ONLY) & set(other["approvals"]) and policy.takes_yes(other) and not same_attempt:
+        if name != item["task_id"] and set(policy.USER_ONLY) & set(other["approvals"]) and policy.any_step_needs_yes(other) and not same_attempt:
             mutate(name, lambda s: policy.end_yes(s, data), "approval_ended", data=data, root=root)
 
 
@@ -454,7 +454,7 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         allowed = {"start": ("pending", "failed"), "done": ("running",), "fail": ("running",), "skip": ("pending", "failed")}
         if current not in allowed[action]: raise ValueError(f"Cannot {action} step {step} from {current}")
         selected = _step(state, step)
-        edits = policy.may_change_files(selected)
+        edits = policy.might_change_files(selected)
         if action == "start" and selected.get("capability") == policy.PANEL and not (state.get("reading") or {}).get("panel"):
             raise policy.PolicyConflict(f"Step {step} would send the paper to other models, and the reading of the task does not ask for it. Plan the request again with --supersedes {task_id}")
         if action in ("start", "done"): policy.require_user(state, selected)
@@ -484,7 +484,7 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         state["step_status"][step]=value
         state["current_phase"]=step
         # A yes is for one attempt on the text as it stands. It ends with an attempt that failed, and when another step starts that may change the text.
-        ends_yes = action == "fail" if policy.needs_yes(selected) else action == "start" and edits and policy.takes_yes(state)
+        ends_yes = action == "fail" if policy.needs_yes(selected) else action == "start" and edits and policy.any_step_needs_yes(state)
         if ends_yes: policy.end_yes(state, data)
         if action == "start" and edits: _end_yes_around(state, step, tasks, root)
         if action=="fail":
@@ -516,7 +516,7 @@ def approve(task_id,action,by,note=None,root=None):
     with working(task_id, root, during=("active", "blocked")) as item:
         # Reopening ends the approval, so a yes that is recorded before it would be lost.
         if action in policy.USER_ONLY and item["status"] == "blocked" and (item["block_reason"] or {}).get("kind") != "gate": raise policy.stopped(item)
-        if action in policy.USER_ONLY and policy.takes_yes(item): check_text_stands(item, root)
+        if action in policy.USER_ONLY and policy.any_step_needs_yes(item): check_text_stands(item, root)
         return mutate(task_id,lambda s:s["approvals"].update({action:{"by":by,"at":now(),"note":note or ""}}),"approval",data={"action":action,"by":by,"note":note or ""},root=root)
 
 
