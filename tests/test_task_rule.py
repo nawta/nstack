@@ -205,6 +205,8 @@ class EveryCommandTests(RuleCase):
             "of the sixth numbered rules": (lambda: older(lambda s: s.update(rules=6)), "was checked by other rules"),
             # It asks the user about a text without naming its comments, and calls a sign no finding where a note in a comment is one too.
             "of the seventh numbered rules": (lambda: older(lambda s: s.update(rules=7)), "was checked by other rules"),
+            # It can hold a yes from before its child changed the text.
+            "of the eighth numbered rules": (lambda: older(lambda s: s.update(rules=8)), "was checked by other rules"),
             "of a later version": (lambda: older(lambda s: s.update(rules=s["rules"] + 1)), "was checked by other rules"),
             "child of an earlier version": (older_with_a_parent, "was checked by other rules"),
             "child of a replaced task": (lambda: child_of(lambda parent: self.task(old=parent)), "was replaced by a later plan"),
