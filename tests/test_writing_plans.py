@@ -243,8 +243,11 @@ class ContractTests(PlanCase):
         for name, scope in {"draft": "Change only the text,", "polish": "Change only the wording of the text,", "figure_design": "Change only the figures, tables and captions,", "figure_drawing": "Change only the plots and the scripts that draw them,"}.items():
             self.assertIn(scope, steps[name]["brief"])
         # The design leaves the drawing to the next step, which runs nothing but its own scripts.
-        self.assertIn("and do not draw it in this step", steps["figure_design"]["brief"])
-        self.assertIn("Run only the scripts that you wrote or changed for them", steps["figure_drawing"]["brief"])
+        for kind, design, drawing in (("paper-draft", "figure_design", "figure_drawing"), ("paper-figures", "design", "draw"), ("paper-revision", "figure_design", "figure_drawing")):
+            with self.subTest(kind=kind):
+                figures = self.active(self.build(kind, figures="design"))
+                self.assertIn("and do not draw it in this step", figures[design]["brief"])
+                self.assertIn("Run only the scripts that you wrote or changed for them", figures[drawing]["brief"])
         self.assertIn("Polish the passages that the request names", steps["polish"]["brief"])
         self.assertIn("Change only the text of the manuscript,", self.active(self.build("paper-revision", manuscript="revise"))["revise"]["brief"])
 
