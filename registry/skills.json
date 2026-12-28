@@ -2796,8 +2796,11 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/trends.md",
+      "skills/paper-writing/references/trends.json",
       "skills/paper-writing/scripts/questions.py",
-      "skills/paper-writing/scripts/preflight.py"
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/trends.py"
     ],
     "capabilities": [
       "manuscript_writing"
@@ -2861,6 +2864,7 @@
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/layout.py"
     ],
@@ -2932,6 +2936,7 @@
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/layout.py"
     ],
@@ -2996,11 +3001,17 @@
       "skills/paper-writing/references/panel.md",
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/trends.md",
+      "skills/paper-writing/references/trends.json",
       "skills/paper-writing/references/reporting.md",
       "skills/paper-writing/references/writing.md",
       "skills/paper-writing/references/figures.md",
       "skills/paper-writing/references/exemplars.json",
       "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/trends.py",
       "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
@@ -3338,8 +3349,17 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/trends.md",
+      "skills/paper-writing/references/trends.json",
       "skills/paper-writing/scripts/questions.py",
-      "skills/paper-writing/scripts/preflight.py"
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/trends.py"
     ],
     "capabilities": [
       "manuscript_review"
@@ -3441,6 +3461,16 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/revision.md",
+    "needs": [
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py"
+    ],
     "capabilities": [
       "reviewer_concerns"
     ],
@@ -3789,8 +3819,14 @@
     "notes": "Upstream mode panel. panel.py run --send hands the paper to the command line of each reviewer that --reviewer names, of Claude, Codex or Gemini, in a temporary folder that holds the packet alone, so every use needs the paid_api approval. Without a reviewer it sends nothing, and it takes no switch that is cut short. --model REVIEWER=MODEL and --effort REVIEWER=LEVEL say how a reviewer runs, also in a probe. Without them each command line uses its own default. Codex then runs without reasoning effort, so the invocation gives it one. Codex gets no shell and no tool that opens a file, so the pictures of the pages are attached to its prompt. Before it sends, it checks one copy of the packet and its prompt again. It refuses a packet or a prompt that was changed after the command packet wrote it, and one with a sign of the authors in its text, in the words of its pages or in its prompt, or with a comment in a Markdown draft, unless --as-is was given when the packet was made. It does not ask a reviewer again that wrote a review of this packet, or whose earlier run ended without a record, because that one may have the paper. The table calls it unsettled. A new packet is the way to another review. The upstream allows a panel only for the authors' own paper, and has the user asked before each sending of each version. A command line that is missing is listed as unavailable, and the others still run.",
     "needs": [
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
       "skills/paper-writing/scripts/panel.py",
-      "skills/paper-writing/scripts/layout.py"
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py"
     ]
   },
   {
@@ -3958,12 +3994,15 @@
     "kind": "check",
     "upstream_path": "skills/paper-writing/scripts/validate.py",
     "needs": [
+      "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/layout.py",
       "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
       "skills/paper-writing/references/exemplars.json"
     ],
     "capabilities": [
@@ -4009,7 +4048,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the check of the question sheet, the layout comparison and a look at a panel, each when it has its input. It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel. With --pdf it also says whether the panel read that very file. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing."
+    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the check of the question sheet, the layout comparison and a look at a panel, each when it has its input. It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel. With --pdf it also says whether the panel read that very file, or that the packet holds no valid mark of the file that it was made from. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing."
   },
   {
     "id": "wstack.paper-writing.layout",

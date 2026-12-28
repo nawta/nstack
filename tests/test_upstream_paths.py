@@ -183,7 +183,7 @@ class UpstreamPathTests(unittest.TestCase):
         first = ran()
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertEqual({name: check["outcome"] for name, check in json.loads(record.read_text())["validators"].items()},
-                         {"preflight": "ran", "outline": "ran", "questions": "ran", "layout": "left out", "panel": "left out"})
+                         {"preflight": "ran", "outline": "ran", "questions": "ran", "concerns": "left out", "layout": "left out", "panel": "left out"})
         self.assertIn("No count and no item differs.", ran("--baseline", record, record=outside / "round-1.json").stdout)
         self.assertEqual(([path.name for path in draft.parent.iterdir()], draft.read_bytes()), (["main.tex"], before))
         # The folder of a panel goes in as the step says, and the record holds how each reviewer ended.
@@ -201,10 +201,10 @@ class UpstreamPathTests(unittest.TestCase):
             code, seen = ran("--panel", panel, record=outside / "with-panel.json").returncode, json.loads((outside / "with-panel.json").read_text())["validators"]["panel"]
             self.assertEqual((code, seen["outcome"]), (0, "ran") if kind == "panel" else (1, "could not run"))
         self.assertEqual({item["place"]: (item["kind"], item["value"]) for item in seen["items"]}, {"claude score": ("ok", 6), "codex (effort high) score": ("unavailable", "none")})
-        # Another PDF than the one that the panel read is named as that.
-        for read, note in ((True, "of the PDF that --pdf names"), (False, "of another file than the one that --pdf names")):
-            if not read:
-                paper.write_bytes(b"%PDF-1.7\na later version")
+        # Another PDF than the one that the panel read is named as that, and so is a packet that does not say which file it was made from.
+        for change, note in ((lambda: None, "of the PDF that --pdf names"), (lambda: paper.write_bytes(b"%PDF-1.7\na later version"), "of another file than the one that --pdf names"),
+                             (lambda: (panel / "packet.json").write_text("{}"), "of a file for which its packet gave no valid mark")):
+            change()
             ran("--panel", panel, "--pdf", paper, record=outside / "with-panel.json")
             self.assertEqual(json.loads((outside / "with-panel.json").read_text())["validators"]["panel"]["note"], note)
         # A draft that includes a file which is not there was not read whole, so nothing of it is compared.
@@ -333,7 +333,7 @@ class UpstreamPathTests(unittest.TestCase):
         checkout = os.environ.get(variable("paper-writing"))
         found = {"providers": {"wstack": True, "builtin": True}}
         for file, says, kind, step, words in (
-            ("references/improve.md", "If the authors asked for a panel, build and run it first, by [Panel](panel.md), so that the record holds it.", "paper-improve", "record", "if a panel read the paper, the folder of the panel step"),
+            ("references/improve.md", "If the authors asked for a panel, build and run it first, by [Panel](panel.md), so that the record holds it and the concern sheet can quote its reviews.", "paper-improve", "record", "if a panel read the paper, the folder of the panel step"),
             ("references/improve.md", "with `--pdf` only for a PDF that was built from the draft as it stands", "paper-improve", "record", "measure the PDF that was built from the draft as it stands too"),
             ("SKILL.md", "Leave out the input you do not have, and a PDF that is older than the source.", "paper-improve", "record", "Leave out the input that you do not have, and a PDF that is older than the source."),
             ("SKILL.md", "Exit 1 means that a check could not run on what it got, such as a draft that includes a file which is not there", "paper-improve", "record", "a check could not run on the input that it got, such as a draft that includes a file which is not there"),
@@ -434,11 +434,12 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "Of the 48 names in those, 47 stood only in or behind the list of references, so the note gives the pages.", "packet", "The line on such a name gives the pages that show it, because the list of references can hold it too,"),
             ("scripts/panel.py", "an author that the file names, {name}, in the prompt", "packet", "The line on such a name gives the pages that show it, because the list of references can hold it too, or it names the prompt."),
             ("references/panel.md", "The only names it knows are those in the author field of the PDF. It reads no other name,", "packet", "Of names it knows only those that the PDF gives as its authors."),
-            ("references/improve.md", "main.tex --pdf paper.pdf --venue CHI --sheet sheet.json --panel DIR --json round-0.json", "record", "folder of a panel that read the paper"),
+            ("references/improve.md", "main.tex --pdf paper.pdf --venue CHI --sheet sheet.json --panel DIR --concerns concerns.json --json round-0.json", "record", "folder of a panel that read the paper"),
             ("references/panel.md", "puts each reviewer's status and score into the record of a round.", "record", "the layout comparison and a look at a panel, each when it has its input."),
             ("scripts/validate.py", "Its rows come from the\nrecord of the run and from the reviews themselves, and not from the table that panel.py wrote.", "record",
              "It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel."),
-            ("scripts/validate.py", 'note = "of the PDF that --pdf names" if made_from == panel.mark_of(args.pdf.read_bytes()) else "of another file than the one that --pdf names"', "record", "With --pdf it also says whether the panel read that very file."),
+            ("scripts/validate.py", 'else "of the PDF that --pdf names" if made_from == panel.mark_of(args.pdf.read_bytes()) else "of another file than the one that --pdf names")', "record", "With --pdf it also says whether the panel read that very file,"),
+            ("scripts/validate.py", 'note = ("of a file for which its packet gave no valid mark" if not panel.is_mark(made_from)', "record", "or that the packet holds no valid mark of the file that it was made from."),
             ("references/panel.md", "`packet` sends nothing. `run --send` sends the paper", "upstream", "panel.py run --send, with a --reviewer for each model, is the one command that sends a paper to other models."),
         ):
             with self.subTest(entry=entry, words=words):

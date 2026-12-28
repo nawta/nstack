@@ -16,14 +16,22 @@ ASKS = {"write", "claims", "review", "questions", "improve", *BRUSH_UP}
 MEASURES = {"record", "improve", *BRUSH_UP}
 # The entries that run panel.py, which takes PyMuPDF from layout.py and nothing from another script.
 PACKS = {"packet", "panel"}
+# The entries that work with the concern sheet. The other steps of a revision work from the concern table and need none.
+CONCERNS = {"improve", "review", "panel", "concerns", "record"}
+# The entries that import concerns.py, which imports panel.py and questions.py and reads a LaTeX draft with outline.py and preflight.py.
+IMPORTS_CONCERNS = CONCERNS | MEASURES
+# The entries whose page sends the host to the database of trends: for a sentence on how an area grows, for the terms of a title and for the closest work.
+TRENDS = {"write", "review", "improve"}
 PROFILES = ("cv", "general", "hci", "ml", "nlp", "robotics", "sensing", "speech")
 # The entries that stop working without each script or reference file, from the text and code of the pinned upstreams:
 # the mode table and the commands in SKILL.md, the links between the reference files, and what each script opens.
 USED_BY = {
     "paper-writing": {
         # questions.py and outline.py take the text of a LaTeX draft from preflight.py.
-        "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight", *ASKS, *MEASURES}, "scripts/layout.py": {"layout", *MEASURES, *PACKS}, "scripts/upstream.py": MODES,
-        "scripts/questions.py": {*ASKS, *MEASURES}, "scripts/outline.py": MEASURES, "scripts/validate.py": MEASURES, "scripts/panel.py": {*PACKS, *MEASURES},
+        "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight", *ASKS, *IMPORTS_CONCERNS}, "scripts/layout.py": {"layout", *IMPORTS_CONCERNS, *PACKS}, "scripts/upstream.py": MODES,
+        "scripts/questions.py": {*ASKS, *IMPORTS_CONCERNS}, "scripts/outline.py": IMPORTS_CONCERNS, "scripts/validate.py": MEASURES, "scripts/panel.py": {*PACKS, *IMPORTS_CONCERNS},
+        "scripts/concerns.py": IMPORTS_CONCERNS, **{f"references/concerns.{kind}": CONCERNS for kind in ("md", "json")},
+        **{file: TRENDS for file in ("scripts/trends.py", "references/trends.md", "references/trends.json")},
         # rubric.py prints the checklist of the stage, and the text that every mode reads first names the statistics policy.
         **{f"references/{stage}.md": MODES | {"rubric"} for stage in ("plan", "draft", "submit")}, "references/statistics.md": MODES,
         "references/improve.md": {"improve"}, "references/panel.md": {"improve", *PACKS},
