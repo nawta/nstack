@@ -203,7 +203,6 @@ class YesWalkTests(RuleCase):
             shutil.rmtree(folder)
         return Walk(len(seen), ran, paid_starts, not queue, shortest)
 
-    @unittest.expectedFailure
     def test_a_yes_ends_when_its_attempt_or_its_text_is_over_and_at_no_other_time(self):
         no_sync, no_redaction, one_read = patch.object(os, "fsync", lambda handle: None), patch.object(gbrain, "redact", lambda value: value), patch.object(registry, "load", functools.cache(registry.load))
         with no_sync, no_redaction, one_read:

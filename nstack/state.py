@@ -265,16 +265,26 @@ def _covers(parent, step, child):
     return (child["parent_task"], child["parent_step"]) == (parent["task_id"], step) and _in_attempt(parent, step)
 
 
-def _end_yes_around(item, step, tasks, root):
-    """End the user's yes in the parent of a task, in its children and in the other children of its parent, because this running step may change their text.
+def _reached(item, step, tasks):
+    """The parent of a task, its children and the other children of its parent, whose text this running step may change outside of an attempt that covers both."""
+    return [name for name in _family(item["parent_task"] or item["task_id"], tasks) if name != item["task_id"]
+            and not _covers(tasks[name], item["parent_step"], item) and not _covers(item, step, tasks[name])]
 
-    This is written before the state of the task is, so that after a crash in between the user is asked again.
+
+def _end_yes(names, item, step, data, tasks, root):
+    """End the user's yes in these tasks, and with the yes of a parent the one of each child for a step that waits for it, because both are for the attempt of that step.
+
+    Every end of a yes goes through here. `item` is the task that a command changes, with `data` for its event, and the command
+    writes it after this. The other tasks are written here, a child before its parent, so that after a crash in between the user
+    is asked again. Their event names the task and its step, or no step when the task was reopened while none ran.
     """
-    for name in _family(item["parent_task"] or item["task_id"], tasks):
-        other, data = tasks[name], {"by_task": item["task_id"], "by_step": step}
-        same_attempt = _covers(other, item["parent_step"], item) or _covers(item, step, other)
-        if name != item["task_id"] and set(policy.USER_ONLY) & set(other["approvals"]) and policy.any_step_needs_yes(other) and not same_attempt:
-            mutate(name, lambda s: policy.end_yes(s, data), "approval_ended", data=data, root=root)
+    children = [name for name, other in tasks.items() if other["parent_task"] in names and policy.needs_yes(_step(tasks[other["parent_task"]], other["parent_step"]))]
+    for name in dict.fromkeys([*children, *names]):
+        if name == item["task_id"]:
+            policy.end_yes(item, data)
+        elif set(policy.USER_ONLY) & set(tasks[name]["approvals"]) and policy.any_step_needs_yes(tasks[name]):
+            by = {"by_task": item["task_id"], "by_step": step}
+            mutate(name, lambda s: policy.end_yes(s, by), "approval_ended", data=by, root=root)
 
 
 def check_text_stands(item, root=None):
@@ -485,8 +495,8 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         state["current_phase"]=step
         # A yes is for one attempt on the text as it stands. It ends with an attempt that failed, and when another step starts that may change the text.
         ends_yes = action == "fail" if policy.needs_yes(selected) else action == "start" and edits and policy.any_step_needs_yes(state)
-        if ends_yes: policy.end_yes(state, data)
-        if action == "start" and edits: _end_yes_around(state, step, tasks, root)
+        reached = _reached(state, step, tasks) if action == "start" and edits else []
+        _end_yes([*reached, task_id] if ends_yes else reached, state, step, data, tasks, root)
         if action=="fail":
             state["known_failures"].append({"step":step,"note":note,"at":now()})
             if "failures_since_reopen" not in state:
@@ -582,15 +592,14 @@ def reopen(task_id, reason, root=None):
         if s["status"] not in ("blocked", "closed"): raise ValueError("Task is already active")
         if s["parent_task"]: policy.check_lineage(tasks[s["parent_task"]], s["parent_step"], [x for x in tasks.values() if x["task_id"] != task_id and x["status"] in ("active", "blocked")])
         if others := rivals(s, tasks): raise policy.PolicyConflict(f"Task {others[0]} for the same request can still run. Close it first, or plan the request again with --supersedes {others[0]}")
-        # A task that was closed in the middle of an edit goes on with it from here, without another start.
-        if edits := _running_edits(s): _end_yes_around(s, edits[0], tasks, root)
         s["status"] = "active"
         s["block_reason"] = None
         s["failures_since_reopen"] = {}
         for key, value in s["step_status"].items():
             if value == "blocked": s["step_status"][key] = "pending"
-        # Nobody knows what happened to the text while the task did not run.
-        policy.end_yes(s, data)
+        # Nobody knows what happened to the text while the task did not run, and an edit that was running goes on from here without another start.
+        edits = _running_edits(s)
+        _end_yes([task_id, *(name for step in edits for name in _reached(s, step, tasks))], s, next(iter(edits), None), data, tasks, root)
     with tasks_lock(root):
         tasks = every(root)
         return mutate(task_id, change, "reopened", data=data, root=root)
