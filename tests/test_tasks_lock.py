@@ -360,6 +360,20 @@ class VanishingTests(LockCase):
                     link.unlink()
         self.assertEqual(self.cli("step", "start", other, "polish"), (0, ""))
 
+    @unittest.expectedFailure
+    def test_a_state_with_the_id_of_another_task_is_an_error_and_hides_no_task(self):
+        for label, change in (("whole", lambda item: None), ("damaged", lambda item: item.pop("task_type") and None)):
+            misfiled, other = self.task(), self.task(text="edit")
+            state.mutate(misfiled, lambda item: change(item) or item.update(task_id=other))
+            for command in (("status",), ("retro",), ("step", "start", other, "polish")):
+                with self.subTest(state=label, command=command[0]):
+                    code, error = self.cli(*command)
+                    self.assertEqual(code, 1)
+                    self.assertIn(str(state.task_dir(misfiled)), error)
+            shutil.rmtree(state.task_dir(misfiled))
+            with self.subTest(state=label):
+                self.assertEqual(self.cli("step", "start", other, "polish"), (0, ""))
+
     def test_an_entry_beside_the_tasks_that_is_no_folder_or_has_no_state_is_no_task(self):
         task, tasks = self.task(text="edit"), self.state / "tasks"
         (tasks / ".DS_Store").write_text("x")
