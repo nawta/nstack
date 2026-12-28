@@ -345,7 +345,6 @@ class VanishingTests(LockCase):
                     self.assertEqual(self.cli(*command)[0], 1)
             shutil.rmtree(folder)
 
-    @unittest.expectedFailure
     def test_a_folder_of_a_task_that_is_there_and_cannot_be_searched_is_an_error(self):
         other, folder, link = self.task(text="edit"), state.task_dir(self.task()), self.state / "tasks/20261228-000000-abcdef"
         for command in (("status",), ("retro",), ("step", "start", other, "polish")):

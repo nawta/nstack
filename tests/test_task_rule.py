@@ -1084,7 +1084,6 @@ class FamilyYesTests(RuleCase):
             self.assertTrue(self.holds(child))
         self.assertFalse(self.holds(parent))
 
-    @unittest.expectedFailure
     def test_no_attempt_of_a_parent_ends_and_no_parent_is_reopened_while_the_folder_of_its_child_cannot_be_searched(self):
         for lead_up, command, way_back in (((START_PARENT_POLISH,), FAIL_PARENT_POLISH, ("yes", START_PARENT_POLISH)), ((START_PARENT_POLISH, CLOSE_PARENT), REOPEN_PARENT, ("yes",))):
             parent, child = self.parent_and_child_for_its_paid_step_with_a_yes_each()

@@ -3,6 +3,7 @@ import fcntl
 import json
 import os
 import shutil
+import stat
 import time
 import uuid
 from contextlib import contextmanager
@@ -137,16 +138,24 @@ def get(task_id, root=None):
     return json.loads(path.read_text())
 
 
+@contextmanager
+def _left_out_when_gone(path):
+    try:
+        yield
+    except FileNotFoundError:
+        if os.path.lexists(path): raise
+
+
 def every(root=None):
     """The state of every saved task, by task id."""
-    states = {}
-    for path in ((Path(root) if root else state_root()) / "tasks").glob("*/state.json"):
-        try:
-            item = json.loads(path.read_text())
-        except FileNotFoundError:
-            if os.path.lexists(path): raise
-            continue
-        states[item["task_id"]] = item
+    states, tasks = {}, (Path(root) if root else state_root()) / "tasks"
+    with _left_out_when_gone(tasks):
+        for folder in tasks.iterdir():
+            with _left_out_when_gone(folder):
+                if not stat.S_ISDIR(folder.stat().st_mode): continue
+                with _left_out_when_gone(folder / "state.json"):
+                    item = json.loads((folder / "state.json").read_text())
+                    states[item["task_id"]] = item
     return states
 
 
