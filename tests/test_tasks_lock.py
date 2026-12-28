@@ -345,6 +345,32 @@ class VanishingTests(LockCase):
                     self.assertEqual(self.cli(*command)[0], 1)
             shutil.rmtree(folder)
 
+    @unittest.expectedFailure
+    def test_a_folder_of_a_task_that_is_there_and_cannot_be_searched_is_an_error(self):
+        other, folder, link = self.task(text="edit"), state.task_dir(self.task()), self.state / "tasks/20261228-000000-abcdef"
+        for command in (("status",), ("retro",), ("step", "start", other, "polish")):
+            for closed in (folder, folder.parent):
+                with self.subTest(closed=closed.name, command=command[0]):
+                    with self.unsearchable(closed):
+                        self.assertEqual(self.cli(*command)[0], 1)
+            with self.subTest(case="a link that leads nowhere", command=command[0]):
+                link.symlink_to(self.root / "disk that is away")
+                try:
+                    self.assertEqual(self.cli(*command)[0], 1)
+                finally:
+                    link.unlink()
+        self.assertEqual(self.cli("step", "start", other, "polish"), (0, ""))
+
+    def test_an_entry_beside_the_tasks_that_is_no_folder_or_has_no_state_is_no_task(self):
+        task, tasks = self.task(text="edit"), self.state / "tasks"
+        (tasks / ".DS_Store").write_text("x")
+        (tasks / "a link to a file").symlink_to(tasks / ".DS_Store")
+        (tasks / "20261228-000000-abcdef").mkdir()
+        self.assertEqual([item["task_id"] for item in json.loads(WritingCase.cli(self, "status", "--json")[1])], [task])
+        self.assertEqual(self.cli("step", "start", task, "polish"), (0, ""))
+        shutil.rmtree(tasks)
+        self.assertEqual(json.loads(WritingCase.cli(self, "status", "--json")[1]), [])
+
 
 class InputTests(LockCase):
     """A command reads what it was given before it takes the lock, and takes everything about the task under it."""

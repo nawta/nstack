@@ -1,6 +1,9 @@
 """The one rule for which task may work: every command that works asks it, and a writing child edits only what the step of its parent may edit."""
+import contextlib
 import itertools
 import json
+import os
+import stat
 import subprocess
 import threading
 import time
@@ -107,6 +110,17 @@ class RuleCase(WritingCase):
 
     def folder(self, task):
         return self.root / "experiment" / task
+
+    @contextlib.contextmanager
+    def unsearchable(self, folder):
+        if os.geteuid() == 0:
+            self.skipTest("root searches every folder")
+        mode = stat.S_IMODE(folder.stat().st_mode)
+        folder.chmod(0)
+        try:
+            yield
+        finally:
+            folder.chmod(mode)
 
     def repository(self):
         for args in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "x"]):
@@ -1069,6 +1083,21 @@ class FamilyYesTests(RuleCase):
             self.assertEqual(self.call((), command, parent), (0, ""))
             self.assertTrue(self.holds(child))
         self.assertFalse(self.holds(parent))
+
+    @unittest.expectedFailure
+    def test_no_attempt_of_a_parent_ends_and_no_parent_is_reopened_while_the_folder_of_its_child_cannot_be_searched(self):
+        for lead_up, command, way_back in (((START_PARENT_POLISH,), FAIL_PARENT_POLISH, ("yes", START_PARENT_POLISH)), ((START_PARENT_POLISH, CLOSE_PARENT), REOPEN_PARENT, ("yes",))):
+            parent, child = self.parent_and_child_for_its_paid_step_with_a_yes_each()
+            for earlier in lead_up:
+                self.assertEqual(self.call((), earlier, parent), (0, ""))
+            before = self.files(parent)
+            with self.subTest(command=command[:2]):
+                with self.unsearchable(state.task_dir(child)):
+                    code, error = self.call((), command, parent)
+                self.assertEqual(code, 1)
+                self.assertIn(f"Permission denied: '{state.task_dir(child) / 'state.json'}'", error)
+                self.assertEqual(self.files(parent), before)
+                self.check_the_child_is_asked_again_after(command, *way_back, family=(parent, child))
 
     def test_a_crash_while_the_attempt_of_a_parent_ends_leaves_no_yes_of_the_child_without_the_one_of_the_parent(self):
         for broken, child_holds in (("child", True), ("parent", False)):
