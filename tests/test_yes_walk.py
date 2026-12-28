@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import NamedTuple
 from unittest.mock import patch
 
-from nstack import cli, registry, state
+from nstack import cli, policy, registry, state
 from nstack.adapters import gbrain
 from tests import yes_rule
 from tests.test_task_rule import RuleCase
@@ -42,6 +42,15 @@ FAMILIES = {
 class CommandForBoth(NamedTuple):
     for_the_rule: Command
     for_the_command_line: tuple[str, ...]
+
+
+class OnDisk(NamedTuple):
+    status: str
+    block_reason: str
+    steps: tuple[str, ...]
+    failures: tuple[int, ...]
+    has_an_approval: bool
+    approval_counts: bool
 
 
 class Walk(NamedTuple):
@@ -106,19 +115,17 @@ class YesWalkTests(RuleCase):
         def what_decides(name, text):
             item, steps = json.loads(text), members[name].steps
             failures = tuple(min(item["failures_since_reopen"].get(step, 0), 2) for step in steps)
-            return item["status"], str(item["block_reason"]), tuple(item["step_status"][step] for step in steps), failures, "paid_api" in item["approvals"]
+            return OnDisk(item["status"], str(item["block_reason"]), tuple(item["step_status"][step] for step in steps), failures, "paid_api" in item["approvals"], policy.approved(item, "paid_api"))
 
-        def holds_a_yes(name):
-            return what_decides(name, disk[name])[-1]
+        def without_the_reasons_that_tell_no_states_apart(record, found):
+            return record._replace(yes=frozenset((name, Ended("it ended") if isinstance(yes, Ended) and not found[name].has_an_approval else yes) for name, yes in record.yes))
 
-        def without_the_reasons_that_tell_no_states_apart(record):
-            return record._replace(yes=frozenset((name, Ended("it ended") if isinstance(yes, Ended) and not holds_a_yes(name) else yes) for name, yes in record.yes))
+        def state_to_visit(disk, record):
+            found = {name: what_decides(name, text) for name, text in disk.items()}
+            return tuple(found.values()), without_the_reasons_that_tell_no_states_apart(record, found)
 
-        def now():
-            return tuple(what_decides(name, text) for name, text in disk.items()), record
-
-        disk, record, ran, paid_starts, shortest = read(), Record(), 0, 0, {}
-        queue, seen = collections.deque([(disk, record, ())]), {now()}
+        disk, ran, paid_starts, shortest = read(), 0, 0, {}
+        queue, seen = collections.deque([(disk, Record(), ())]), {state_to_visit(disk, Record())}
         while queue and len(seen) < most_states:
             before, record_before, way = queue.popleft()
             for command, typed in commands:
@@ -141,11 +148,11 @@ class YesWalkTests(RuleCase):
                     if isinstance(yes, Ended):
                         shortest.setdefault(f"{command.task} started {command.step_or_approval} on a yes that no longer stands: {yes.why}", (*way, command))
                 for name, yes in record.yes:
-                    if isinstance(yes, Stands) and not holds_a_yes(name):
+                    if isinstance(yes, Stands) and not what_decides(name, disk[name]).approval_counts:
                         shortest.setdefault(f"{command} ended the yes of {name}, which stands", (*way, command))
-                record = without_the_reasons_that_tell_no_states_apart(record)
-                if now() not in seen:
-                    seen.add(now())
+                reached = state_to_visit(disk, record)
+                if reached not in seen:
+                    seen.add(reached)
                     queue.append((disk, record, (*way, command)))
         for folder in folders.values():
             shutil.rmtree(folder)
