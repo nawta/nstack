@@ -6,6 +6,7 @@ import subprocess
 import sys
 import threading
 import time
+import unittest
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 from unittest.mock import patch
@@ -310,6 +311,45 @@ class EffectTests(LockCase):
                 self.cli("lock", "release", "gpu:0")
 
 
+class VanishingTests(LockCase):
+    """A command that could not save a new task whole removes its folder. Another command may have listed the task by then and not yet read it."""
+
+    def gone_when_read(self, name):
+        """The folder of a new task, and a patch that removes this folder when somebody opens the named file in it."""
+        folder, read = state.task_dir(self.task()), Path.read_text
+
+        def late(path, *args, **options):
+            if path == folder / name:
+                shutil.rmtree(folder, ignore_errors=True)
+            return read(path, *args, **options)
+
+        return folder, patch.object(Path, "read_text", late)
+
+    @unittest.expectedFailure
+    def test_no_command_stumbles_over_a_task_that_is_gone_when_it_is_read(self):
+        other = self.task(text="edit")
+        polish = ("plan", "Polish its first line", "--type", "prose-polish", "--reading", json.dumps(least("prose-polish")))
+        for file, command in (("state.json", ("status",)), ("events.jsonl", ("status",)), ("state.json", ("retro",)), ("state.json", ("resume", other)), ("state.json", ("lock", "acquire", "gpu:0", "--task", other)),
+                              ("state.json", ("step", "start", other, "polish")), ("state.json", (*polish, "--child-of", other, "--step", "polish"))):
+            folder, vanishes = self.gone_when_read(file)
+            with self.subTest(file=file, command=command[0]):
+                with vanishes:
+                    code, out, error = WritingCase.cli(self, *command, "--json")
+                self.assertEqual((code, error, folder.exists()), (0, "", False))
+                if command == ("status",):
+                    self.assertIn(other, [item["task_id"] for item in json.loads(out)])
+
+    def test_a_state_that_is_there_and_cannot_be_read_is_an_error(self):
+        other = self.task(text="edit")
+        for label, damage in (("half a state", lambda path: path.write_text("{")), ("a link that leads nowhere", lambda path: path.unlink() or path.symlink_to(self.root / "disk that is away"))):
+            folder = state.task_dir(self.task())
+            damage(folder / "state.json")
+            for command in (("status",), ("retro",), ("step", "start", other, "polish")):
+                with self.subTest(case=label, command=command[0]):
+                    self.assertEqual(self.cli(*command)[0], 1)
+            shutil.rmtree(folder)
+
+
 class InputTests(LockCase):
     """A command reads what it was given before it takes the lock, and takes everything about the task under it."""
 
@@ -442,5 +482,4 @@ class InputTests(LockCase):
 
 
 if __name__ == "__main__":
-    import unittest
     unittest.main()
