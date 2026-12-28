@@ -360,7 +360,6 @@ class VanishingTests(LockCase):
                     link.unlink()
         self.assertEqual(self.cli("step", "start", other, "polish"), (0, ""))
 
-    @unittest.expectedFailure
     def test_a_state_with_the_id_of_another_task_is_an_error_and_hides_no_task(self):
         for label, change in (("whole", lambda item: None), ("damaged", lambda item: item.pop("task_type") and None)):
             misfiled, other = self.task(), self.task(text="edit")

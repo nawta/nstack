@@ -155,7 +155,8 @@ def every(root=None):
                 if not stat.S_ISDIR(folder.stat().st_mode): continue
                 with _left_out_when_gone(folder / "state.json"):
                     item = json.loads((folder / "state.json").read_text())
-                    states[item["task_id"]] = item
+                    if item["task_id"] != folder.name: raise ValueError(f"The folder {folder} holds the state of another task, {item['task_id']}")
+                    states[folder.name] = item
     return states
 
 
