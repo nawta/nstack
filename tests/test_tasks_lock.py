@@ -335,6 +335,24 @@ class VanishingTests(LockCase):
                 if command == ("status",):
                     self.assertIn(other, [item["task_id"] for item in json.loads(out)])
 
+    def gone_after_the_listing(self):
+        folder, iterdir = state.task_dir(self.task()), Path.iterdir
+
+        def listed(path):
+            entries = list(iterdir(path))
+            if path == folder.parent:
+                shutil.rmtree(folder, ignore_errors=True)
+            return iter(entries)
+
+        return folder, patch.object(Path, "iterdir", listed)
+
+    def test_no_command_stumbles_over_a_task_whose_folder_is_gone_right_after_the_listing(self):
+        other = self.task(text="edit")
+        for command in (("status",), ("retro",), ("step", "start", other, "polish")):
+            folder, vanishes = self.gone_after_the_listing()
+            with self.subTest(command=command[0]), vanishes:
+                self.assertEqual((self.cli(*command), folder.exists()), ((0, ""), False))
+
     def test_a_state_that_is_there_and_cannot_be_read_is_an_error(self):
         other = self.task(text="edit")
         for label, damage in (("half a state", lambda path: path.write_text("{")), ("a link that leads nowhere", lambda path: path.unlink() or path.symlink_to(self.root / "disk that is away"))):
