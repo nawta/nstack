@@ -312,10 +312,7 @@ class EffectTests(LockCase):
 
 
 class VanishingTests(LockCase):
-    """A command that could not save a new task whole removes its folder. Another command may have listed the task by then and not yet read it."""
-
     def gone_when_read(self, name):
-        """The folder of a new task, and a patch that removes this folder when somebody opens the named file in it."""
         folder, read = state.task_dir(self.task()), Path.read_text
 
         def late(path, *args, **options):

@@ -1,12 +1,3 @@
-"""Walk the commands on a family of tasks, and hold each command against the rule for the user's yes to a step that hands text to another model.
-
-The rule stands here a second time and reads nothing of `nstack/`. It keeps its own record of the commands that were accepted,
-and FAMILIES says by hand which steps edit and which are paid. So it finds an event after which NStack should have ended a yes
-and did not, and an event after which NStack ended a yes that stands.
-
-python3 -m tests.test_yes_walk            the walk of the test suite, with what it saw
-python3 -m tests.test_yes_walk 20000      up to 20000 states of each family
-"""
 import collections
 import functools
 import json
@@ -31,7 +22,6 @@ class Step(NamedTuple):
 
 
 class Member(NamedTuple):
-    """A task of a family: the step of the parent that it works for, its steps that edit or are paid, and what it is planned from."""
     works_for: str | None
     steps: dict
     kind: str
@@ -58,25 +48,21 @@ FAMILIES = {
 
 
 class Record(NamedTuple):
-    """The steps that run, the tasks that are closed, and for each task that was given a yes why it no longer stands, or None while it stands."""
     running: frozenset = frozenset()
     closed: frozenset = frozenset()
     yes: frozenset = frozenset()
 
 
 def after(members, record, action, task, step):
-    """The record after an accepted command. A yes is for one attempt on the text as it stands."""
     running, closed, yes = set(record.running), set(record.closed), dict(record.yes)
 
     def works_for(name, step):
         return task == PARENT and members[name].works_for == step
 
     def in_the_attempt_of(step):
-        """The tasks whose yes is for this attempt: the task of a paid step, and the child that works for this step."""
         return [name for name in members if members[task].steps[step].paid and (name == task or works_for(name, step))]
 
     def changed_by(step):
-        """The tasks whose text this step may change, outside of the attempt that their yes is for."""
         above = members[task].works_for
         within_the_parent = above and members[PARENT].steps[above].paid and (PARENT, above) in running
         return [name for name in members if members[task].steps[step].edits and name not in in_the_attempt_of(step) and not (name == PARENT and within_the_parent)]
@@ -135,7 +121,6 @@ class YesWalkTests(RuleCase):
             state.mutate(self.ids[name], leave_the_steps_to_walk)
 
     def commands(self, members):
-        """Each command as the rule reads it, and as a host types it. A forced start is a start that does not wait for the steps before it."""
         for name, member in members.items():
             task = self.ids[name]
             yield ("approve", name, "paid_api"), ("approve", task, "paid_api", "--by", "user")
@@ -147,7 +132,6 @@ class YesWalkTests(RuleCase):
             yield ("reopen", name), ("reopen", task, "--reason", "x")
 
     def walk(self, members, most_states):
-        """Run every command in every state, breadth-first."""
         self.plan_family(members)
         folders = {name: state.task_dir(task) for name, task in self.ids.items()}
         parser = cli.parser()
@@ -194,7 +178,6 @@ class YesWalkTests(RuleCase):
                 for name, why in record.yes:
                     if why is None and not holds_a_yes(name):
                         shortest.setdefault(f"{' '.join(command)} ended the yes of {name}, which stands", (*way, command))
-                # The reason tells two states apart only while the task still holds the yes.
                 record = record._replace(yes=frozenset((name, why if why is None or holds_a_yes(name) else "it ended") for name, why in record.yes))
                 if now() not in seen:
                     seen.add(now())

@@ -850,7 +850,6 @@ class ChildTests(RuleCase):
         self.assertIn("already has an active or blocked child", error)
 
 
-# What a parent goes through in the tests of the yes of its child.
 START, FAIL, CLOSE, REOPEN = ("step", "start", TASK, "polish"), ("step", "fail", TASK, "polish"), ("close", TASK, "--reason", "later"), ("reopen", TASK, "--reason", "go on")
 
 
@@ -904,7 +903,6 @@ class FamilyYesTests(RuleCase):
         return child
 
     def both_with_a_yes(self):
-        """A parent whose polish waits with its yes, and a child for this step whose polish waits with a yes of its own."""
         parent = self.task(text="edit", document="paper", **self.PAID)
         self.over(parent, "rubric")
         self.assertEqual(self.yes(parent), (0, ""))
@@ -913,7 +911,6 @@ class FamilyYesTests(RuleCase):
         return parent, child
 
     def child_for_the_draft(self):
-        """A writing parent whose draft waits for no yes, and a child for this step whose polish has one."""
         parent = self.task("paper-draft", text="edit", polish="edit", figures="design", **self.PAID)
         self.over(parent, "rubric", "claims")
         child = self.child(parent, "draft", "paper-draft", text="edit", polish="propose", **self.PAID)[1]
@@ -922,7 +919,6 @@ class FamilyYesTests(RuleCase):
         return parent, child
 
     def disk_full_for(self, task):
-        """A disk that takes no state of this task."""
         write = state._write
 
         def fail(directory, value):
@@ -933,7 +929,6 @@ class FamilyYesTests(RuleCase):
         return patch.object(state, "_write", fail)
 
     def check_the_child_is_asked_again_after(self, *commands, family=None, by_step="polish"):
-        """Let the parent go through these commands, the last of which let the child work again, and hold that the yes of the child from before counts no more."""
         parent, child = family or self.both_with_a_yes()
         for command in commands:
             self.assertEqual(self.yes(parent) if command == "yes" else self.cli(*(parent if x == TASK else x for x in command)), (0, ""))
