@@ -1,6 +1,6 @@
 # Writing plan record
 
-These commands were run on 2026-12-27 in a throwaway Git repository with a temporary home folder. Three writing skills were linked into `~/.claude/skills/` from checkouts at the pinned commits: paper-writing, yomiyasu and humanizer_academic. No skill ran and no host agent took part. A script ran the commands that the `/nstack` skill tells a host agent to run, with readings that were written beforehand. The output is from the CLI. `TASK` and `NEW` stand for task ids, and long lines are shortened.
+These commands were run on 2026-12-27 in a throwaway Git repository with a temporary home folder. After the pin of paper-writing had moved, `nstack doctor` and the plans whose invocations of that skill stand here were run again on 2026-12-29. Three writing skills were linked into `~/.claude/skills/` from checkouts at the pinned commits: paper-writing, yomiyasu and humanizer_academic. No skill ran and no host agent took part. A script ran the commands that the `/nstack` skill tells a host agent to run, with readings that were written beforehand. The output is from the CLI. `TASK` and `NEW` stand for task ids, and long lines are shortened.
 
 ## What is installed
 

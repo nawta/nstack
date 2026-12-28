@@ -35,7 +35,7 @@ NSTACK_UPSTREAM_GSTACK=/path/to/gstack NSTACK_UPSTREAM_PSTACK=/path/to/cursor-pl
   python3 -m unittest tests.test_upstream_paths -v
 ```
 
-The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTACK_UPSTREAM_YOMIYASU`, `NSTACK_UPSTREAM_HUMANIZER`, `NSTACK_UPSTREAM_HUMANIZER_ACADEMIC` and `NSTACK_UPSTREAM_FIGURES4PAPERS`. The test also compares the license of each writing skill with its checkout, and runs four scripts of paper-writing as the plan names them: the rubric at each stage, the question check, the record and the packet. It sends nothing and starts no other program. Only the checkouts that you name are checked.
+The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTACK_UPSTREAM_YOMIYASU`, `NSTACK_UPSTREAM_HUMANIZER`, `NSTACK_UPSTREAM_HUMANIZER_ACADEMIC` and `NSTACK_UPSTREAM_FIGURES4PAPERS`. The test also compares the license of each writing skill with its checkout, and runs five scripts of paper-writing as the plan names them: the rubric at each stage, the question check, the empty concern sheet, the record and the packet. It sends nothing and starts no other program. Only the checkouts that you name are checked.
 
 ## Common changes
 

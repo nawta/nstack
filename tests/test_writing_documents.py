@@ -149,6 +149,23 @@ SAID = {
         (ANALYSIS, "In a plan the panel is a step of its own before the record and runs once."),
         (ANALYSIS, "with a confidence interval only where the authors, the venue, the plan or the method ask for one. A reporter adds no adjusted value of their own"),
     ),
+    "the concern sheet and the database of trends": (
+        (README, "which puts the source check, the outline, the open questions and the open concerns into one record."),
+        (README, "The agent keeps the records, the question sheet and the concern sheet outside the folder of the paper."),
+        (README, "A full review, a panel, the record of `paper-improve` and the concern table of a revision fill in a sheet that says which of them your draft leaves open."),
+        (README, "The order says what to read first and forecasts no decision."),
+        (README, "The database is a file of the installed copy, so it is as recent as that copy, and a look into it sends nothing."),
+        (LOG, "- Fill in the concern sheet of paper-writing in a review, in a panel, in the record of a draft that is improved in rounds and in the concern table of a revision."),
+        (ARCHITECTURE, "with the sheet of the questions step and the concern sheet."),
+        (ARCHITECTURE, "In a `paper-improve`, the record step fills it in, or goes on with the sheet of the panel step, so that the first record holds it."),
+        (ARCHITECTURE, "The invocation of each of these steps, and that of the rounds, keeps the sheet outside the folder of the paper."),
+        (ARCHITECTURE, "The three entries list its files under `needs`."),
+        (ARCHITECTURE, "| D29 | The concern sheet has no step of its own. The panel, the review, the record of a draft and the concern table of a revision fill it in |"),
+        (SECURITY, "(`rubric.py`, `preflight.py`, `layout.py`, `questions.py`, `concerns.py`, `validate.py` and `panel.py`)"),
+        (ANALYSIS, "It imports the scripts of all its checks, so a copy without `concerns.py` or `panel.py` checks no draft at all."),
+        (ANALYSIS, "Before the first record it fills in a question sheet and a concern sheet, and it brings both up to date in each round."),
+        (ANALYSIS, "So the numbers of an installed copy can be newer than the pin, and nothing in the registry or in a plan repeats one of them."),
+    ),
 }
 
 
