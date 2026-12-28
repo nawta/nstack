@@ -945,7 +945,7 @@ class FamilyYesTests(RuleCase):
             with self.subTest(step=step):
                 parent = self.engineering(kind)
                 self.assertEqual(self.yes(parent), (0, ""))
-                child = self.paid_child(parent,step, text)
+                child = self.paid_child(parent, step, text)
                 self.assertEqual(self.yes(child), (0, ""))
                 self.assertEqual(self.cli("step", "start", parent, step), (0, ""))
                 self.assertEqual(self.cli("step", "start", child, "polish")[0], code)
@@ -961,7 +961,7 @@ class FamilyYesTests(RuleCase):
         parent = self.engineering("feature")
         for step in ("implement", "verify"):
             self.assertEqual(self.cli("step", "start", parent, step, "--force", "--note", "x"), (0, ""))
-        child, other = self.paid_child(parent,"implement"), self.child(parent, "verify", "bug-fix")[1]
+        child, other = self.paid_child(parent, "implement"), self.child(parent, "verify", "bug-fix")[1]
         self.assertEqual(self.yes(child), (0, ""))
         self.assertEqual(self.cli("step", "start", other, "fix"), (0, ""))
         self.assertEqual(self.cli("step", "start", child, "polish")[0], 3)
@@ -972,7 +972,7 @@ class FamilyYesTests(RuleCase):
             with self.subTest(step=step):
                 parent = self.engineering(kind)
                 self.assertEqual(self.cli("step", "start", parent, step), (0, ""))
-                child = self.paid_child(parent,step, text)
+                child = self.paid_child(parent, step, text)
                 self.assertEqual(self.yes(child), (0, ""))
                 self.assertEqual(self.cli("close", parent, "--reason", "later"), (0, ""))
                 self.assertEqual(self.cli("reopen", parent, "--reason", "go on"), (0, ""))
@@ -981,7 +981,7 @@ class FamilyYesTests(RuleCase):
     def test_a_step_whose_owner_the_registry_does_not_know_counts_as_one_that_may_change_files(self):
         parent = self.engineering("feature", implement="nobody.known")
         self.assertEqual(self.child(parent, "implement", text="edit", document="paper", **self.PAID)[0], 2)
-        child = self.paid_child(parent,"implement", "propose")
+        child = self.paid_child(parent, "implement", "propose")
         self.assertEqual(self.yes(child), (0, ""))
         self.assertEqual(self.cli("step", "start", parent, "implement"), (0, ""))
         self.assertEqual(self.cli("step", "start", child, "polish")[0], 3)

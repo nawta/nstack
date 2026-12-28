@@ -73,6 +73,8 @@ def check_lineage(parent, step, active_children):
 def check_stamp(plan, request):
     """Refuse to save a writing plan that another version built, or that was changed after `router.build_plan` had rendered its steps."""
     if plan["task_type"] not in reading.FIELDS and not plan.get("reading"):
+        if named := [step["id"] for step in plan["steps"] if "side_effects" in step]:
+            raise PolicyConflict(f"Step {named[0]} of this plan names its side effects, as only the steps of a writing plan do, and this plan is no writing plan, so it is not saved. Plan the request again")
         return
     stamp = plan.get("stamp") or {}
     if stamp.get("rules") != reading.RULES:

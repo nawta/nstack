@@ -253,7 +253,6 @@ class SaveTests(RuleCase):
         self.assertNotIn("stamp", plan)
         self.assertIsNone(state.save(plan, "Look at the pipeline")["rules"])
 
-    @unittest.expectedFailure
     def test_a_plan_without_a_stamp_is_not_saved_when_a_step_names_its_side_effects(self):
         for way in (state.save, state.create):
             plan = router.build_plan("Look at the pipeline", None, self.found, "claude", {"type": "feature", "state_root": self.state})
