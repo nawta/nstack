@@ -272,19 +272,24 @@ def _covers(parent, step, child):
     return (child["parent_task"], child["parent_step"]) == (parent["task_id"], step) and _in_attempt(parent, step)
 
 
-def _reached(item, step, tasks):
+def _relatives_whose_text_may_change(item, step, tasks):
     return [name for name in _family(item["parent_task"] or item["task_id"], tasks) if name != item["task_id"]
             and not _covers(tasks[name], item["parent_step"], item) and not _covers(item, step, tasks[name])]
 
 
-def _end_yes(names, item, step, data, tasks, root):
+def _children_of_steps_that_need_a_yes_first(names, tasks):
     children = [name for name, other in tasks.items() if other["parent_task"] in names and policy.needs_yes(_step(tasks[other["parent_task"]], other["parent_step"]))]
-    for name in dict.fromkeys([*children, *names]):
-        if name == item["task_id"]:
-            policy.end_yes(item, data)
-        elif set(policy.USER_ONLY) & set(tasks[name]["approvals"]) and policy.any_step_needs_yes(tasks[name]):
+    return list(dict.fromkeys([*children, *names]))
+
+
+def _end_yes(names, item, step, data, tasks, root):
+    in_order_of_writes = _children_of_steps_that_need_a_yes_first(names, tasks)
+    for name in in_order_of_writes:
+        if name != item["task_id"] and set(policy.USER_ONLY) & set(tasks[name]["approvals"]) and policy.any_step_needs_yes(tasks[name]):
             by = {"by_task": item["task_id"], "by_step": step}
             mutate(name, lambda s: policy.end_yes(s, by), "approval_ended", data=by, root=root)
+    if item["task_id"] in in_order_of_writes:
+        policy.end_yes(item, data)
 
 
 def check_text_stands(item, root=None):
@@ -495,8 +500,8 @@ def step_transition(task_id, action, step, note=None, root=None, no_changes=Fals
         state["current_phase"]=step
         # A yes is for one attempt on the text as it stands. It ends with an attempt that failed, and when another step starts that may change the text.
         ends_yes = action == "fail" if policy.needs_yes(selected) else action == "start" and edits and policy.any_step_needs_yes(state)
-        reached = _reached(state, step, tasks) if action == "start" and edits else []
-        _end_yes([*reached, task_id] if ends_yes else reached, state, step, data, tasks, root)
+        relatives = _relatives_whose_text_may_change(state, step, tasks) if action == "start" and edits else []
+        _end_yes([*relatives, task_id] if ends_yes else relatives, state, step, data, tasks, root)
         if action=="fail":
             state["known_failures"].append({"step":step,"note":note,"at":now()})
             if "failures_since_reopen" not in state:
@@ -597,7 +602,9 @@ def reopen(task_id, reason, root=None):
         for key, value in s["step_status"].items():
             if value == "blocked": s["step_status"][key] = "pending"
         edits = _running_edits(s)
-        _end_yes([*_family(task_id, tasks), *(name for step in edits for name in _reached(s, step, tasks))], s, next(iter(edits), None), data, tasks, root)
+        first_running_edit = next(iter(edits), None)
+        whose_yes_ends = [*_family(task_id, tasks), *(name for step in edits for name in _relatives_whose_text_may_change(s, step, tasks))]
+        _end_yes(whose_yes_ends, s, first_running_edit, data, tasks, root)
     with tasks_lock(root):
         tasks = every(root)
         return mutate(task_id, change, "reopened", data=data, root=root)
