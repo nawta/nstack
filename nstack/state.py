@@ -283,7 +283,7 @@ def _end_yes(names, item, step, data, tasks, root):
 
     Every end of a yes goes through here. `item` is the task that a command changes, with `data` for its event, and the command
     writes it after this. The other tasks are written here, a child before its parent, so that after a crash in between the user
-    is asked again. Their event names the task and its step, or no step when the task was reopened while none ran.
+    is asked again. Their event names the task and its step, or no step when the task was reopened while no edit ran.
     """
     children = [name for name, other in tasks.items() if other["parent_task"] in names and policy.needs_yes(_step(tasks[other["parent_task"]], other["parent_step"]))]
     for name in dict.fromkeys([*children, *names]):
@@ -603,9 +603,9 @@ def reopen(task_id, reason, root=None):
         s["failures_since_reopen"] = {}
         for key, value in s["step_status"].items():
             if value == "blocked": s["step_status"][key] = "pending"
-        # Nobody knows what happened to the text while the task did not run, and an edit that was running goes on from here without another start.
+        # Nobody knows what happened to the text while the task did not run, and no child of it could work either. An edit that was running goes on from here without another start.
         edits = _running_edits(s)
-        _end_yes([task_id, *(name for step in edits for name in _reached(s, step, tasks))], s, next(iter(edits), None), data, tasks, root)
+        _end_yes([*_family(task_id, tasks), *(name for step in edits for name in _reached(s, step, tasks))], s, next(iter(edits), None), data, tasks, root)
     with tasks_lock(root):
         tasks = every(root)
         return mutate(task_id, change, "reopened", data=data, root=root)

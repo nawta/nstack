@@ -1010,7 +1010,6 @@ class FamilyYesTests(RuleCase):
         self.assertEqual(self.cli("step", "start", child, "polish")[0], 3)
         self.assertEqual(state.events(child)[-1]["data"].get("by_task"), other)
 
-    @unittest.expectedFailure
     def test_the_yes_of_a_child_ends_when_its_engineering_parent_is_reopened(self):
         for (kind, step, text, code), runs in itertools.product(self.ENGINEERING, (False, True)):
             with self.subTest(step=step, runs=runs):
@@ -1021,7 +1020,6 @@ class FamilyYesTests(RuleCase):
                 self.assertEqual(self.yes(child), (0, ""))
                 self.check_the_child_is_asked_again_after(CLOSE, REOPEN, family=(parent, child), by_step=step if runs and code else None)
 
-    @unittest.expectedFailure
     def test_the_yes_of_a_child_for_a_step_without_a_gate_ends_when_its_writing_parent_is_reopened(self):
         self.check_the_child_is_asked_again_after(CLOSE, REOPEN, family=self.child_for_the_draft(), by_step=None)
 
@@ -1072,7 +1070,6 @@ class FamilyYesTests(RuleCase):
                 self.assertEqual(self.cli("step", "fail", parent, "polish"), (0, ""))
                 self.assertEqual((self.holds(parent), self.holds(child)), (False, False))
 
-    @unittest.expectedFailure
     def test_a_crash_while_a_parent_is_reopened_leaves_no_child_that_works_on_a_yes_from_before(self):
         for broken, child_holds in (("child", True), ("parent", False)):
             parent, child = self.child_for_the_draft()
