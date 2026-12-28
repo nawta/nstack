@@ -118,7 +118,7 @@ COVERS_TOO = {"figure_design": ("figure_drawing",), "draft_improvement": ("prose
 # The number of the rules that a writing plan is checked against: the fields and the tables above, the checks here and in
 # `policy.check_child`, and what the workflows, the registry and the router put into its steps. Raise it with every change
 # after which a new plan allows less than a saved one. A task with another number does no work.
-RULES = 10
+RULES = 11
 # What a caller adds to a plan after it was built.
 ADDED = ("stamp", "supersedes", "task_id")
 # The values that let a step edit files, and what the step may then change. A step names its field as `grant` in the workflow file.
