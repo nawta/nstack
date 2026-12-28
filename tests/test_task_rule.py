@@ -1062,6 +1062,17 @@ class FamilyYesTests(RuleCase):
                 self.assertEqual(self.cli("step", "fail", parent, "polish"), (0, ""))
                 self.assertEqual((self.holds(parent), self.holds(child)), (False, False))
 
+    def test_a_crash_while_a_step_of_another_child_starts_leaves_no_yes_of_a_child_without_the_one_of_the_parent(self):
+        parent, other = self.drafting()
+        self.assertEqual(self.cli("step", "start", parent, "polish", "--force", "--note", "x"), (0, ""))
+        child = self.paid_child(parent, "polish")
+        self.assertEqual(self.yes(child), (0, ""))
+        with self.disk_full_for(child):
+            self.assertEqual(self.cli("step", "start", other, "draft")[0], 1)
+        self.assertEqual((self.holds(parent), self.holds(child)), (True, True))
+        self.assertEqual(self.cli("step", "start", other, "draft"), (0, ""))
+        self.assertEqual((self.holds(parent), self.holds(child)), (False, False))
+
     def test_a_parent_and_its_child_keep_a_yes_each_in_one_attempt(self):
         parent, child = self.both_with_a_yes()
         for task in (parent, child):
