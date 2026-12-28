@@ -1,13 +1,12 @@
 """Summarize completed workflows and write reviewable change proposals."""
 import copy
 import difflib
-import json
 import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import config, policy
+from . import config, policy, state
 from .paths import repo_root, state_root
 
 
@@ -21,14 +20,12 @@ def report(since=30, write=False, root=None):
                                     "failed_then_retried": Counter(), "blocked_causes": Counter(),
                                     "approval_waits": Counter(), "durations": defaultdict(list), "known_failures": Counter(),
                                     "step_presence": Counter()})
-    for path in (base / "tasks").glob("*/state.json"):
-        item = json.loads(path.read_text())
+    for item in state.every(base).values():
         if item.get("status") not in ("done", "closed", "blocked"): continue
         stamp = datetime.fromisoformat(item.get("updated_at", item["created_at"]))
         if stamp < cutoff: continue
         group = workflows[item["task_type"]]; group["tasks"] += 1
-        events_path = path.parent / "events.jsonl"
-        events = [json.loads(x) for x in events_path.read_text().splitlines()] if events_path.exists() else []
+        events = state.events(item["task_id"], base)
         starts = {}; failed = set()
         for step in item.get("selected_skills", []): group["step_presence"][step["id"]] += 1
         explicit_skips = {event.get("step") for event in events if event["type"] == "step_skip"}

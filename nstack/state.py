@@ -138,9 +138,16 @@ def get(task_id, root=None):
 
 
 def every(root=None):
-    """The state of every saved task, by task id."""
-    states = [json.loads(path.read_text()) for path in ((Path(root) if root else state_root()) / "tasks").glob("*/state.json")]
-    return {item["task_id"]: item for item in states}
+    """The state of every saved task, by task id. A new task that `_store` took away after it was listed here is left out. A state that is there and cannot be read raises."""
+    states = {}
+    for path in ((Path(root) if root else state_root()) / "tasks").glob("*/state.json"):
+        try:
+            item = json.loads(path.read_text())
+        except FileNotFoundError:
+            if os.path.lexists(path): raise
+            continue
+        states[item["task_id"]] = item
+    return states
 
 
 def request_id(request):
@@ -531,8 +538,9 @@ def approve(task_id,action,by,note=None,root=None):
 
 
 def events(task_id,root=None):
-    path=task_dir(task_id,root)/"events.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    try: text=(task_dir(task_id,root)/"events.jsonl").read_text()
+    except FileNotFoundError: return []
+    return [json.loads(line) for line in text.splitlines()]
 
 
 def prerequisites(steps, step):
@@ -568,11 +576,9 @@ def summary(task_id,root=None):
 
 
 def list_tasks(hours=24,root=None):
-    folder=(Path(root) if root else state_root())/"tasks"
-    if not folder.exists(): return []
     result=[]
-    for path in folder.glob("*/state.json"):
-        state=json.loads(path.read_text()); ev=events(state["task_id"],root)
+    for state in every(root).values():
+        ev=events(state["task_id"],root)
         stamp=ev[-1]["ts"] if ev else state["updated_at"]
         stale=state["status"]=="active" and (datetime.now(timezone.utc)-datetime.fromisoformat(stamp)).total_seconds()>hours*3600
         result.append({"task_id":state["task_id"],"task_type":state["task_type"],"status":state["status"],"stale":stale,"updated_at":stamp})

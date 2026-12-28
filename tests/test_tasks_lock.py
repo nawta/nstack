@@ -325,7 +325,6 @@ class VanishingTests(LockCase):
 
         return folder, patch.object(Path, "read_text", late)
 
-    @unittest.expectedFailure
     def test_no_command_stumbles_over_a_task_that_is_gone_when_it_is_read(self):
         other = self.task(text="edit")
         polish = ("plan", "Polish its first line", "--type", "prose-polish", "--reading", json.dumps(least("prose-polish")))
