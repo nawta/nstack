@@ -322,11 +322,13 @@ project builds it and without shell escape. ...
 The record then describes the draft before anything is changed, with what came of the panel, and the rounds measure against it:
 
 ```text
-Run python3 ".../.claude/skills/paper-writing/scripts/validate.py" <main.tex> --sheet <sheet of the questions step> --json <record>, with
---root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel read the paper. Leave out the
-input that you do not have, and a PDF that is older than the source. ... With --baseline <earlier record> it also prints what differs.
-Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing
-of that check is compared. Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record. ...
+Run python3 ".../.claude/skills/paper-writing/scripts/validate.py" <main.tex> --sheet <sheet of the questions step> --concerns <concern
+sheet> --json <record>, with --root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel
+read the paper. Fill in the concern sheet before that, as references/concerns.md of the same skill says. concerns.py in the same folder
+writes an empty one with --new <concern sheet>. If the panel step filled one in, go on with that one. Leave out the input that you do not
+have, and a PDF that is older than the source. ... With --baseline <earlier record> it also prints what differs. Exit 1 means that a
+check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is
+compared. Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record. ...
 ```
 
 A type without a panel refuses the same wish:

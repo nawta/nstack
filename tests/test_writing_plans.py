@@ -456,16 +456,24 @@ class RoundsTests(PlanCase):
         for host, found in (("claude", self.found), ("cursor", self.detect("cursor"))):
             yield self.active(self.plan("paper-improve", host=host, found=found, **changes))
 
-    def test_the_record_and_the_sheet_stay_out_of_the_folder_of_the_paper_whoever_makes_them(self):
+    def test_the_records_and_the_sheets_stay_out_of_the_folder_of_the_paper_whoever_makes_them(self):
         for text in ("propose", "edit"):
             for steps in self.plans(text=text):
                 with self.subTest(text=text, owner=steps["record"]["owner"]):
-                    self.assertIn("Keep the record outside the folder of the paper.", steps["record"]["brief"])
-                    self.assertIn("The manuscript and its folder are unchanged, and the record is not in that folder.", steps["record"]["done_when"])
-                    self.assertIn("Keep the records and the sheet outside that folder too.", steps["improve"]["brief"])
+                    self.assertIn("Keep the record and the concern sheet outside the folder of the paper.", steps["record"]["brief"])
+                    self.assertIn("The manuscript and its folder are unchanged, and neither the record nor the concern sheet is in that folder.", steps["record"]["done_when"])
+                    self.assertIn("Keep the records and the sheets outside that folder too.", steps["improve"]["brief"])
         steps = self.active(self.build("paper-improve", text="edit"))
-        self.assertIn("keep it where you like outside the folder of the paper", steps["record"]["invoke"])
-        self.assertIn("so keep them outside the folder of the paper", steps["improve"]["invoke"])
+        self.assertIn("The record and the concern sheet are your own working files, so keep them where you like outside the folder of the paper.", steps["record"]["invoke"])
+        self.assertIn("Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper.", steps["improve"]["invoke"])
+
+    def test_the_rounds_work_from_the_open_questions_and_the_open_concerns_of_the_record(self):
+        for steps in self.plans(text="edit"):
+            with self.subTest(owner=steps["improve"]["owner"]):
+                self.assertIn("with the sheet of the questions step, the concern sheet and, if a panel read the paper, the folder of the panel step,", steps["record"]["brief"])
+                self.assertIn("the record, the questions, the concerns and, if a panel read the paper, the points of the panel step,", steps["improve"]["brief"])
+                self.assertIn("bring both sheets up to date, and measure again", steps["improve"]["brief"])
+                self.assertIn("A passage that was added answers an open question or an open concern from the paper's own material,", " ".join(steps["improve"]["done_when"]))
 
     def test_the_draft_is_measured_before_it_is_changed_and_the_rounds_end(self):
         for steps in self.plans(text="edit"):

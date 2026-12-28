@@ -599,11 +599,11 @@
     ],
     "done_when": [
       "The record describes the draft as it stands, before anything is changed. The report names the file of the record.",
-      "Each check has a row: the source, the outline, the questions, the layout and the panel. The row says that the check ran, that it was left out and which input it lacked, or that it could not run and why.",
+      "Each check has a row: the source, the outline, the questions, the concerns, the layout and the panel. The row says that the check ran, that it was left out and which input it lacked, or that it could not run and why.",
       "The exit code of the script is recorded: 0 means that every check with its input ran, 1 means that one could not run on the input that it got, such as a draft that includes a file which is not there, 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record. A check that could not run says nothing about the draft.",
       "What the checks found is a list of places to read, each with its place in the draft. Nothing in it is called a defect before the passage was read, and no count is called a score or a forecast.",
       "If the script is missing or wrote no record, the step reports the record as unavailable, names the cause, and labels what was looked up by hand as manual.",
-      "The manuscript and its folder are unchanged, and the record is not in that folder."
+      "The manuscript and its folder are unchanged, and neither the record nor the concern sheet is in that folder."
     ],
     "owners": [
       "wstack.paper-writing.record",
@@ -620,7 +620,7 @@
       "At most three rounds ran. Each of them has a record outside the folder of the paper that was compared with the record before it, and the first one was compared with the record of the draft as it stood. A check that did not run in both of two records is named, because nothing of it was compared. Without the script, the report says how each round was measured by hand.",
       "Each item that a round took up has a decision: changed, left as it is with the reason, or a question to the authors.",
       "The changes are listed in the order of the paper, each with its reason, and each says whether the meaning is unchanged, narrower or for the authors to decide.",
-      "Every number, unit, name, technical term, citation key, label and quotation is as before, and each claim states the same with the same strength. A passage that was added answers an open question from the paper's own material, and the list of changes names the source. What needs any other fact is a question to the authors.",
+      "Every number, unit, name, technical term, citation key, label and quotation is as before, and each claim states the same with the same strength. A passage that was added answers an open question or an open concern from the paper's own material, and the list of changes names the source. What needs any other fact is a question to the authors.",
       "No passage was changed to lower a count, to reach a range or to please a model, and a change with no other effect was taken back.",
       "The report gives the counts that each round changed, says what the draft already does well, and calls no count a score or a forecast.",
       "The original can be recovered: it is kept beside the result, or the change is a diff."
