@@ -850,7 +850,7 @@ class ChildTests(RuleCase):
         self.assertIn("already has an active or blocked child", error)
 
 
-START, FAIL, CLOSE, REOPEN = ("step", "start", TASK, "polish"), ("step", "fail", TASK, "polish"), ("close", TASK, "--reason", "later"), ("reopen", TASK, "--reason", "go on")
+START_PARENT_POLISH, FAIL_PARENT_POLISH, CLOSE_PARENT, REOPEN_PARENT = ("step", "start", TASK, "polish"), ("step", "fail", TASK, "polish"), ("close", TASK, "--reason", "later"), ("reopen", TASK, "--reason", "go on")
 
 
 class EngineeringStep(NamedTuple):
@@ -902,7 +902,7 @@ class FamilyYesTests(RuleCase):
         self.over(child, "rubric")
         return child
 
-    def both_with_a_yes(self):
+    def parent_and_child_for_its_paid_step_with_a_yes_each(self):
         parent = self.task(text="edit", document="paper", **self.PAID)
         self.over(parent, "rubric")
         self.assertEqual(self.yes(parent), (0, ""))
@@ -910,7 +910,7 @@ class FamilyYesTests(RuleCase):
         self.assertEqual(self.yes(child), (0, ""))
         return parent, child
 
-    def child_for_the_draft(self):
+    def parent_and_child_for_its_draft_with_a_yes_to_the_child(self):
         parent = self.task("paper-draft", text="edit", polish="edit", figures="design", **self.PAID)
         self.over(parent, "rubric", "claims")
         child = self.child(parent, "draft", "paper-draft", text="edit", polish="propose", **self.PAID)[1]
@@ -929,7 +929,7 @@ class FamilyYesTests(RuleCase):
         return patch.object(state, "_write", fail)
 
     def check_the_child_is_asked_again_after(self, *commands, family=None, by_step="polish"):
-        parent, child = family or self.both_with_a_yes()
+        parent, child = family or self.parent_and_child_for_its_paid_step_with_a_yes_each()
         for command in commands:
             self.assertEqual(self.yes(parent) if command == "yes" else self.cli(*(parent if x == TASK else x for x in command)), (0, ""))
         code, error = self.cli("step", "start", child, "polish")
@@ -964,7 +964,7 @@ class FamilyYesTests(RuleCase):
         self.assertEqual([self.yes(parent), self.cli("gate", "check", parent, "polish"), self.cli("step", "start", parent, "polish")], [(0, "")] * 3)
 
     def test_a_parent_or_another_child_that_starts_to_edit_ends_the_yes_of_a_child(self):
-        parent, child = self.child_for_the_draft()
+        parent, child = self.parent_and_child_for_its_draft_with_a_yes_to_the_child()
         polish = ("step", "start", child, "polish")
         self.assertEqual(self.cli("step", "start", parent, "draft"), (0, ""))
         self.assertEqual((self.cli(*polish)[0], state.events(child)[-1]["data"]["by_task"]), (3, parent))
@@ -1013,10 +1013,10 @@ class FamilyYesTests(RuleCase):
                     self.assertEqual(self.cli("step", "start", parent, step), (0, ""))
                 child = self.paid_child(parent, step, text)
                 self.assertEqual(self.yes(child), (0, ""))
-                self.check_the_child_is_asked_again_after(CLOSE, REOPEN, family=(parent, child), by_step=step if runs and code else None)
+                self.check_the_child_is_asked_again_after(CLOSE_PARENT, REOPEN_PARENT, family=(parent, child), by_step=step if runs and code else None)
 
     def test_the_yes_of_a_child_for_a_step_without_a_gate_ends_when_its_writing_parent_is_reopened(self):
-        self.check_the_child_is_asked_again_after(CLOSE, REOPEN, family=self.child_for_the_draft(), by_step=None)
+        self.check_the_child_is_asked_again_after(CLOSE_PARENT, REOPEN_PARENT, family=self.parent_and_child_for_its_draft_with_a_yes_to_the_child(), by_step=None)
 
     def test_a_step_whose_owner_the_registry_does_not_know_counts_as_one_that_may_change_files(self):
         parent = self.engineering("feature", implement="nobody.known")
@@ -1035,28 +1035,28 @@ class FamilyYesTests(RuleCase):
         self.assertEqual(self.yes(task)[0], 3)
 
     def test_the_yes_of_a_child_ends_when_the_attempt_of_its_parent_fails(self):
-        self.check_the_child_is_asked_again_after(START, FAIL, "yes", START)
+        self.check_the_child_is_asked_again_after(START_PARENT_POLISH, FAIL_PARENT_POLISH, "yes", START_PARENT_POLISH)
 
     def test_the_yes_of_a_child_ends_when_its_parent_is_reopened_in_the_middle_of_the_attempt(self):
-        self.check_the_child_is_asked_again_after(START, CLOSE, REOPEN, "yes")
+        self.check_the_child_is_asked_again_after(START_PARENT_POLISH, CLOSE_PARENT, REOPEN_PARENT, "yes")
 
     def test_the_yes_of_a_child_ends_when_its_parent_is_reopened_before_the_attempt(self):
-        self.check_the_child_is_asked_again_after(CLOSE, REOPEN, "yes", START, by_step=None)
+        self.check_the_child_is_asked_again_after(CLOSE_PARENT, REOPEN_PARENT, "yes", START_PARENT_POLISH, by_step=None)
 
     def test_the_yes_of_a_child_ends_when_its_parent_failed_twice_and_is_reopened(self):
-        self.check_the_child_is_asked_again_after(START, FAIL, "yes", START, FAIL, REOPEN, "yes", START)
+        self.check_the_child_is_asked_again_after(START_PARENT_POLISH, FAIL_PARENT_POLISH, "yes", START_PARENT_POLISH, FAIL_PARENT_POLISH, REOPEN_PARENT, "yes", START_PARENT_POLISH)
 
     def test_an_approval_that_no_step_of_a_child_waits_for_outlives_the_attempt_and_the_reopening_of_its_parent(self):
         parent, child = self.polishing()
         self.assertEqual(self.yes(child), (0, ""))
-        for command in (START, FAIL, CLOSE, REOPEN):
+        for command in (START_PARENT_POLISH, FAIL_PARENT_POLISH, CLOSE_PARENT, REOPEN_PARENT):
             self.assertEqual(self.call((), command, parent), (0, ""))
             self.assertTrue(self.holds(child))
         self.assertFalse(self.holds(parent))
 
     def test_a_crash_while_the_attempt_of_a_parent_ends_leaves_no_yes_of_the_child_without_the_one_of_the_parent(self):
         for broken, child_holds in (("child", True), ("parent", False)):
-            parent, child = self.both_with_a_yes()
+            parent, child = self.parent_and_child_for_its_paid_step_with_a_yes_each()
             self.assertEqual(self.cli("step", "start", parent, "polish"), (0, ""))
             with self.subTest(broken=broken):
                 with self.disk_full_for({"child": child, "parent": parent}[broken]):
@@ -1067,7 +1067,7 @@ class FamilyYesTests(RuleCase):
 
     def test_a_crash_while_a_parent_is_reopened_leaves_no_child_that_works_on_a_yes_from_before(self):
         for broken, child_holds in (("child", True), ("parent", False)):
-            parent, child = self.child_for_the_draft()
+            parent, child = self.parent_and_child_for_its_draft_with_a_yes_to_the_child()
             self.assertEqual(self.cli("close", parent, "--reason", "later"), (0, ""))
             with self.subTest(broken=broken):
                 with self.disk_full_for({"child": child, "parent": parent}[broken]):
@@ -1088,7 +1088,7 @@ class FamilyYesTests(RuleCase):
         self.assertEqual((self.holds(parent), self.holds(child)), (False, False))
 
     def test_a_parent_and_its_child_keep_a_yes_each_in_one_attempt(self):
-        parent, child = self.both_with_a_yes()
+        parent, child = self.parent_and_child_for_its_paid_step_with_a_yes_each()
         for task in (parent, child):
             self.assertEqual(self.cli("step", "start", task, "polish"), (0, ""))
         for task in (child, parent):
