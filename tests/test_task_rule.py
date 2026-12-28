@@ -805,6 +805,13 @@ class ChildTests(RuleCase):
         code, error = self.cli("step", "start", child, "panel")
         self.assertEqual(code, 3)
         self.assertIn(f"nstack approve {parent} paid_api --by user. A yes is for one attempt, so one for an earlier attempt does not count", error)
+        say_yes(parent)
+        self.assertEqual(self.cli("step", "start", parent, "panel"), (0, ""))
+        code, error = self.cli("step", "start", child, "panel")
+        self.assertEqual(code, 3)
+        self.assertIn(f"nstack approve {child} paid_api --by user", error)
+        say_yes(child)
+        self.assertEqual(self.cli("step", "start", child, "panel"), (0, ""))
 
     def test_an_attempt_that_runs_can_be_ended_after_its_task_lost_the_right_to_work(self):
         def parent_step(parent, child): state.step_transition(parent, "skip", "polish")
