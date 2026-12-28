@@ -253,6 +253,15 @@ class SaveTests(RuleCase):
         self.assertNotIn("stamp", plan)
         self.assertIsNone(state.save(plan, "Look at the pipeline")["rules"])
 
+    @unittest.expectedFailure
+    def test_a_plan_without_a_stamp_is_not_saved_when_a_step_names_its_side_effects(self):
+        for way in (state.save, state.create):
+            plan = router.build_plan("Look at the pipeline", None, self.found, "claude", {"type": "feature", "state_root": self.state})
+            self.step(plan, "implement")["side_effects"] = []
+            with self.subTest(way=way.__name__), self.assertRaisesRegex(policy.PolicyConflict, "names its side effects"):
+                way(plan, "Look at the pipeline")
+        self.assertEqual(state.every(), {})
+
     def test_the_other_checks_of_a_child_hold_here_too(self):
         parent = self.task(text="edit", target="abstract.tex")
         for label, plan in (("another target", self.built(text="edit", target="appendix.tex")), ("more work", self.built(text="rebuild", use=["humanizer_academic"], target="abstract.tex")),
