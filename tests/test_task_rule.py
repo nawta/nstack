@@ -849,6 +849,10 @@ class ChildTests(RuleCase):
         self.assertIn("already has an active or blocked child", error)
 
 
+# What a parent goes through in the tests of the yes of its child.
+START, FAIL, CLOSE, REOPEN = ("step", "start", TASK, "polish"), ("step", "fail", TASK, "polish"), ("close", TASK, "--reason", "later"), ("reopen", TASK, "--reason", "go on")
+
+
 class EngineeringStep(NamedTuple):
     task_type: str
     step: str
@@ -897,6 +901,28 @@ class FamilyYesTests(RuleCase):
         child = self.child(parent, step, text=text, document="paper", **self.PAID)[1]
         self.over(child, "rubric")
         return child
+
+    def both_with_a_yes(self):
+        """A parent whose polish waits with its yes, and a child for this step whose polish waits with a yes of its own."""
+        parent = self.task(text="edit", document="paper", **self.PAID)
+        self.over(parent, "rubric")
+        self.assertEqual(self.yes(parent), (0, ""))
+        child = self.paid_child(parent, "polish")
+        self.assertEqual(self.yes(child), (0, ""))
+        return parent, child
+
+    def check_the_child_is_asked_again_after(self, *commands):
+        """Let the parent go through these commands, the last of which let the child work again, and hold that the yes of the child from before counts no more."""
+        parent, child = self.both_with_a_yes()
+        for command in commands:
+            self.assertEqual(self.yes(parent) if command == "yes" else self.cli(*(parent if x == TASK else x for x in command)), (0, ""))
+        code, error = self.cli("step", "start", child, "polish")
+        self.assertEqual(code, 3)
+        self.assertIn(f"nstack approve {child} paid_api --by user", error)
+        self.assertFalse(self.holds(child))
+        ended = [event["data"] for event in state.events(child) if event["type"] == "approval_ended"]
+        self.assertEqual([(data["by_task"], data["ended_approvals"]["paid_api"]["note"]) for data in ended], [(parent, "the text as it stands")])
+        self.assertEqual([self.yes(child), self.cli("step", "start", child, "polish")], [(0, "")] * 2)
 
     def test_a_child_that_starts_to_edit_ends_the_yes_of_its_parent(self):
         parent = self.task("paper-draft", text="edit", polish="edit", **self.PAID)
@@ -994,13 +1020,24 @@ class FamilyYesTests(RuleCase):
         self.assertFalse(self.holds(task))
         self.assertEqual(self.yes(task)[0], 3)
 
+    @unittest.expectedFailure
+    def test_the_yes_of_a_child_ends_when_the_attempt_of_its_parent_fails(self):
+        self.check_the_child_is_asked_again_after(START, FAIL, "yes", START)
+
+    @unittest.expectedFailure
+    def test_the_yes_of_a_child_ends_when_its_parent_is_reopened_in_the_middle_of_the_attempt(self):
+        self.check_the_child_is_asked_again_after(START, CLOSE, REOPEN, "yes")
+
+    @unittest.expectedFailure
+    def test_the_yes_of_a_child_ends_when_its_parent_is_reopened_before_the_attempt(self):
+        self.check_the_child_is_asked_again_after(CLOSE, REOPEN, "yes", START)
+
+    @unittest.expectedFailure
+    def test_the_yes_of_a_child_ends_when_its_parent_failed_twice_and_is_reopened(self):
+        self.check_the_child_is_asked_again_after(START, FAIL, "yes", START, FAIL, REOPEN, "yes", START)
+
     def test_a_parent_and_its_child_keep_a_yes_each_in_one_attempt(self):
-        parent = self.task(text="edit", document="paper", **self.PAID)
-        self.over(parent, "rubric")
-        self.assertEqual(self.yes(parent), (0, ""))
-        child = self.child(parent, "polish", text="edit", document="paper", **self.PAID)[1]
-        self.over(child, "rubric")
-        self.assertEqual(self.yes(child), (0, ""))
+        parent, child = self.both_with_a_yes()
         for task in (parent, child):
             self.assertEqual(self.cli("step", "start", task, "polish"), (0, ""))
         for task in (child, parent):
