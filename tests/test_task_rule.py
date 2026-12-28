@@ -986,6 +986,14 @@ class FamilyYesTests(RuleCase):
         self.assertEqual(self.cli("step", "start", parent, "implement"), (0, ""))
         self.assertEqual(self.cli("step", "start", child, "polish")[0], 3)
 
+    def test_a_step_that_the_plan_skips_has_its_gate_all_the_same(self):
+        task = self.task("paper-improve", text="edit")
+        self.over(task, "rubric", "questions", "record")
+        self.assertEqual((self.saved(task, "panel")["status"], self.saved(task, "panel")["gates"]), ("skipped", []))
+        self.assertEqual([self.yes(task), self.cli("step", "start", task, "improve")], [(0, "")] * 2)
+        self.assertFalse(self.holds(task))
+        self.assertEqual(self.yes(task)[0], 3)
+
     def test_a_parent_and_its_child_keep_a_yes_each_in_one_attempt(self):
         parent = self.task(text="edit", document="paper", **self.PAID)
         self.over(parent, "rubric")
