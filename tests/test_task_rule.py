@@ -1046,6 +1046,15 @@ class FamilyYesTests(RuleCase):
     def test_the_yes_of_a_child_ends_when_its_parent_failed_twice_and_is_reopened(self):
         self.check_the_child_is_asked_again_after(START_PARENT_POLISH, FAIL_PARENT_POLISH, "yes", START_PARENT_POLISH, FAIL_PARENT_POLISH, REOPEN_PARENT, "yes", START_PARENT_POLISH)
 
+    def test_the_yes_of_a_child_ends_when_its_engineering_parent_failed_twice_and_is_reopened(self):
+        parent = self.engineering("feature")
+        child = self.paid_child(parent, "implement")
+        start, fail = ("step", "start", TASK, "implement"), ("step", "fail", TASK, "implement")
+        for command in (start, fail, start):
+            self.assertEqual(self.call((), command, parent), (0, ""))
+        self.assertEqual(self.yes(child), (0, ""))
+        self.check_the_child_is_asked_again_after(fail, REOPEN_PARENT, family=(parent, child), by_step=None)
+
     def test_an_approval_that_no_step_of_a_child_waits_for_outlives_the_attempt_and_the_reopening_of_its_parent(self):
         parent, child = self.polishing()
         self.assertEqual(self.yes(child), (0, ""))

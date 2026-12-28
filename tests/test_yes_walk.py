@@ -2,6 +2,7 @@ import ast
 import collections
 import functools
 import json
+import math
 import os
 import shutil
 import sys
@@ -18,10 +19,11 @@ from tests.yes_rule import PARENT, Command, Ended, Member, Record, Stands, Step,
 
 CHILD, SECOND = "CHILD", "SECOND"
 MORE_STATES = None
+EVERY_STATE = math.inf
 
 
 class Family(NamedTuple):
-    states_in_the_suite: int
+    states_in_the_suite: float
     members: dict[str, Member]
 
 
@@ -33,7 +35,7 @@ FAMILIES = {
         PARENT: Member(None, {"draft": Step(edits=True, paid=False), "polish": Step(edits=True, paid=True)}, "paper-draft", {"text": "edit", "polish": "edit", **PAID}),
         CHILD: POLISH._replace(parent_step="polish"),
         SECOND: Member("draft", {"draft": Step(edits=True, paid=False), "polish": Step(edits=False, paid=True)}, "paper-draft", {"text": "edit", "polish": "propose", **PAID})}),
-    "a writing child under an engineering parent": Family(300, {
+    "a writing child under an engineering parent": Family(EVERY_STATE, {
         PARENT: Member(None, {"implement": Step(edits=True, paid=False)}, "feature", {}),
         CHILD: POLISH._replace(parent_step="implement")}),
 }
@@ -54,14 +56,14 @@ class OnDisk(NamedTuple):
 
 
 class Walk(NamedTuple):
-    states: int
+    states_found: int
+    states_with_every_command_run: int
     commands: int
     paid_starts: int
-    saw_every_state: bool
     shortest_way_to: dict
 
     def __str__(self):
-        lines = [f"{self.states} states ({'all' if self.saw_every_state else 'there are more'}), {self.commands} commands, {self.paid_starts} starts of a paid step, {len(self.shortest_way_to)} violations"]
+        lines = [f"{self.states_found} states found, every command run in {self.states_with_every_command_run} of them, {self.commands} commands, {self.paid_starts} starts of a paid step, {len(self.shortest_way_to)} violations"]
         for violation, way in self.shortest_way_to.items():
             lines += [f"  {violation}", *(f"      {command}" for command in way)]
         return "\n".join(lines)
@@ -124,7 +126,7 @@ class YesWalkTests(RuleCase):
             found = {name: what_decides(name, text) for name, text in disk.items()}
             return tuple(found.values()), without_the_reasons_that_tell_no_states_apart(record, found)
 
-        disk, ran, paid_starts, shortest = read(), 0, 0, {}
+        disk, ran_every_command, ran, paid_starts, shortest = read(), 0, 0, 0, {}
         queue, seen = collections.deque([(disk, Record(), ())]), {state_to_visit(disk, Record())}
         while queue and len(seen) < most_states:
             before, record_before, way = queue.popleft()
@@ -154,9 +156,10 @@ class YesWalkTests(RuleCase):
                 if reached not in seen:
                     seen.add(reached)
                     queue.append((disk, record, (*way, command)))
+            ran_every_command += 1
         for folder in folders.values():
             shutil.rmtree(folder)
-        return Walk(len(seen), ran, paid_starts, not queue, shortest)
+        return Walk(len(seen), ran_every_command, ran, paid_starts, shortest)
 
     def test_a_yes_ends_when_its_attempt_or_its_text_is_over_and_at_no_other_time(self):
         no_sync, no_redaction, one_read = patch.object(os, "fsync", lambda handle: None), patch.object(gbrain, "redact", lambda value: value), patch.object(registry, "load", functools.cache(registry.load))
