@@ -1,3 +1,4 @@
+import ast
 import collections
 import functools
 import json
@@ -5,88 +6,42 @@ import os
 import shutil
 import sys
 import unittest
+from pathlib import Path
 from typing import NamedTuple
 from unittest.mock import patch
 
 from nstack import cli, registry, state
 from nstack.adapters import gbrain
+from tests import yes_rule
 from tests.test_task_rule import RuleCase
+from tests.yes_rule import PARENT, Command, Ended, Member, Record, Stands, Step, expected_after
 
-PARENT, CHILD, SECOND = "PARENT", "CHILD", "SECOND"
+CHILD, SECOND = "CHILD", "SECOND"
 MORE_STATES = None
-
-
-class Step(NamedTuple):
-    edits: bool
-    paid: bool
-
-
-class Member(NamedTuple):
-    works_for: str | None
-    steps: dict
-    kind: str
-    reading: dict
 
 
 class Family(NamedTuple):
     states_in_the_suite: int
-    members: dict
+    members: dict[str, Member]
 
 
 PAID = {"language": "en", "use": ["humanizer_academic"]}
 POLISH = Member(None, {"polish": Step(edits=True, paid=True)}, "prose-polish", {"text": "edit", "document": "paper", **PAID})
 FAMILIES = {
-    "a child for the paid step of its parent": Family(700, {PARENT: POLISH, CHILD: POLISH._replace(works_for="polish")}),
+    "a child for the paid step of its parent": Family(700, {PARENT: POLISH, CHILD: POLISH._replace(parent_step="polish")}),
     "a second child for another step of the parent": Family(400, {
         PARENT: Member(None, {"draft": Step(edits=True, paid=False), "polish": Step(edits=True, paid=True)}, "paper-draft", {"text": "edit", "polish": "edit", **PAID}),
-        CHILD: POLISH._replace(works_for="polish"),
+        CHILD: POLISH._replace(parent_step="polish"),
         SECOND: Member("draft", {"draft": Step(edits=True, paid=False), "polish": Step(edits=False, paid=True)}, "paper-draft", {"text": "edit", "polish": "propose", **PAID})}),
     "a writing child under an engineering parent": Family(300, {
         PARENT: Member(None, {"implement": Step(edits=True, paid=False)}, "feature", {}),
-        CHILD: POLISH._replace(works_for="implement")}),
+        CHILD: POLISH._replace(parent_step="implement")}),
 }
 
 
-class Record(NamedTuple):
-    running: frozenset = frozenset()
-    closed: frozenset = frozenset()
-    yes: frozenset = frozenset()
-
-
-def after(members, record, action, task, step):
-    running, closed, yes = set(record.running), set(record.closed), dict(record.yes)
-
-    def works_for(name, step):
-        return task == PARENT and members[name].works_for == step
-
-    def in_the_attempt_of(step):
-        return [name for name in members if members[task].steps[step].paid and (name == task or works_for(name, step))]
-
-    def changed_by(step):
-        above = members[task].works_for
-        within_the_parent = above and members[PARENT].steps[above].paid and (PARENT, above) in running
-        return [name for name in members if members[task].steps[step].edits and name not in in_the_attempt_of(step) and not (name == PARENT and within_the_parent)]
-
-    def end(names, why):
-        yes.update({name: why for name in names if name in yes})
-
-    if action == "approve" and any(own.paid for own in members[task].steps.values()):
-        yes[task] = None
-    elif action == "start":
-        running.add((task, step))
-        end(changed_by(step), f"{task} started {step}")
-    elif action in ("done", "fail"):
-        running.remove((task, step))
-        end(in_the_attempt_of(step), f"the attempt of {task} at {step} ended")
-    elif action == "close":
-        closed.add(task)
-    elif action == "reopen":
-        goes_on = sorted(name for owner, name in running if owner == task)
-        middle = f" in the middle of {' and '.join(goes_on)}" if goes_on else ""
-        why = f"{task} was reopened after it was {'closed' if task in closed else 'blocked'}{middle}"
-        closed.discard(task)
-        end([*(members if task == PARENT else [task]), *(name for step in goes_on for name in changed_by(step))], why)
-    return Record(frozenset(running), frozenset(closed), frozenset(yes.items()))
+class CommandForBoth(NamedTuple):
+    for_the_rule: Command
+    for_the_command_line: tuple[str, ...]
 
 
 class Walk(NamedTuple):
@@ -99,8 +54,15 @@ class Walk(NamedTuple):
     def __str__(self):
         lines = [f"{self.states} states ({'all' if self.saw_every_state else 'there are more'}), {self.commands} commands, {self.paid_starts} starts of a paid step, {len(self.shortest_way_to)} violations"]
         for violation, way in self.shortest_way_to.items():
-            lines += [f"  {violation}", *(f"      {' '.join(command)}" for command in way)]
+            lines += [f"  {violation}", *(f"      {command}" for command in way)]
         return "\n".join(lines)
+
+
+class YesRuleTests(unittest.TestCase):
+    def test_the_rule_is_stated_without_a_look_at_nstack(self):
+        imports = [node for node in ast.walk(ast.parse(Path(yes_rule.__file__).read_text(encoding="utf-8"))) if isinstance(node, (ast.Import, ast.ImportFrom))]
+        modules = {name for node in imports for name in ([alias.name for alias in node.names] if isinstance(node, ast.Import) else ["." * node.level + (node.module or "")])}
+        self.assertEqual({name for name in modules if name.split(".")[0] not in sys.stdlib_module_names}, set())
 
 
 class YesWalkTests(RuleCase):
@@ -114,7 +76,7 @@ class YesWalkTests(RuleCase):
 
         for name, member in members.items():
             if name != PARENT:
-                code, self.ids[name], error = self.child(self.ids[PARENT], member.works_for, member.kind, **member.reading)
+                code, self.ids[name], error = self.child(self.ids[PARENT], member.parent_step, member.kind, **member.reading)
                 self.assertEqual((code, error), (0, ""))
             else:
                 self.ids[name] = self.task(member.kind, **member.reading) if member.reading else self.engineering(member.kind)
@@ -123,19 +85,19 @@ class YesWalkTests(RuleCase):
     def commands(self, members):
         for name, member in members.items():
             task = self.ids[name]
-            yield ("approve", name, "paid_api"), ("approve", task, "paid_api", "--by", "user")
+            yield CommandForBoth(Command("approve", name, "paid_api"), ("approve", task, "paid_api", "--by", "user"))
             for step in member.steps:
-                yield ("start", name, step), ("step", "start", task, step, "--force", "--note", "x")
-                yield ("done", name, step), ("step", "done", task, step, "--unverified", "--note", "x")
-                yield ("fail", name, step), ("step", "fail", task, step)
-            yield ("close", name), ("close", task, "--reason", "x")
-            yield ("reopen", name), ("reopen", task, "--reason", "x")
+                yield CommandForBoth(Command("start", name, step), ("step", "start", task, step, "--force", "--note", "x"))
+                yield CommandForBoth(Command("done", name, step), ("step", "done", task, step, "--unverified", "--note", "x"))
+                yield CommandForBoth(Command("fail", name, step), ("step", "fail", task, step))
+            yield CommandForBoth(Command("close", name), ("close", task, "--reason", "x"))
+            yield CommandForBoth(Command("reopen", name), ("reopen", task, "--reason", "x"))
 
     def walk(self, members, most_states):
         self.plan_family(members)
         folders = {name: state.task_dir(task) for name, task in self.ids.items()}
         parser = cli.parser()
-        commands = [(command, parser.parse_args(typed)) for command, typed in self.commands(members)]
+        commands = [(both.for_the_rule, parser.parse_args(both.for_the_command_line)) for both in self.commands(members)]
 
         def read():
             return {name: (folder / "state.json").read_text() for name, folder in folders.items()}
@@ -148,6 +110,9 @@ class YesWalkTests(RuleCase):
 
         def holds_a_yes(name):
             return what_decides(name, disk[name])[-1]
+
+        def without_the_reasons_that_tell_no_states_apart(record):
+            return record._replace(yes=frozenset((name, Ended("it ended") if isinstance(yes, Ended) and not holds_a_yes(name) else yes) for name, yes in record.yes))
 
         def now():
             return tuple(what_decides(name, text) for name, text in disk.items()), record
@@ -169,16 +134,16 @@ class YesWalkTests(RuleCase):
                     self.assertEqual(read(), before, f"{command} was refused and changed something")
                     continue
                 disk = {name: before[name] if text == before[name] else text for name, text in read().items()}
-                action, task, step = (*command, None)[:3]
-                record = after(members, record_before, action, task, step)
-                if action == "start" and members[task].steps[step].paid:
+                record = expected_after(members, record_before, command)
+                if command.action == "start" and members[command.task].steps[command.step_or_approval].paid:
                     paid_starts += 1
-                    if why := dict(record_before.yes).get(task, "nobody gave one"):
-                        shortest.setdefault(f"{task} started {step} on a yes that no longer stands: {why}", (*way, command))
-                for name, why in record.yes:
-                    if why is None and not holds_a_yes(name):
-                        shortest.setdefault(f"{' '.join(command)} ended the yes of {name}, which stands", (*way, command))
-                record = record._replace(yes=frozenset((name, why if why is None or holds_a_yes(name) else "it ended") for name, why in record.yes))
+                    yes = dict(record_before.yes).get(command.task, Ended("nobody gave one"))
+                    if isinstance(yes, Ended):
+                        shortest.setdefault(f"{command.task} started {command.step_or_approval} on a yes that no longer stands: {yes.why}", (*way, command))
+                for name, yes in record.yes:
+                    if isinstance(yes, Stands) and not holds_a_yes(name):
+                        shortest.setdefault(f"{command} ended the yes of {name}, which stands", (*way, command))
+                record = without_the_reasons_that_tell_no_states_apart(record)
                 if now() not in seen:
                     seen.add(now())
                     queue.append((disk, record, (*way, command)))
