@@ -446,9 +446,29 @@ class QuestionTests(PlanCase):
             self.assertIn("Its question sheet and its records are your own working files, so keep them outside the folder of the paper.", self.active(self.build("prose-polish", text=text, document="paper"))[step]["invoke"])
 
     def test_the_steps_after_the_questions_work_from_them(self):
-        self.assertIn("Take the open questions from the questions step, and fill in no second sheet", self.active(self.build("paper-review"))["review"]["brief"])
+        self.assertIn("Take the open questions from the questions step, and fill in no second sheet of questions.", self.active(self.build("paper-review"))["review"]["brief"])
         for polish, step in (("edit", "polish"), ("feedback", "polish_feedback")):
             self.assertIn("The questions step has the questions that they leave open", self.active(self.build("paper-draft", polish=polish))[step]["brief"])
+
+
+class ConcernSheetTests(PlanCase):
+    def test_each_step_that_works_with_the_sheet_keeps_it_out_of_the_folder_of_the_paper(self):
+        for host in ("claude", "codex"):
+            self.install(*WRITING, host=host)
+            found = self.detect(host)
+            for kind, changes, expected in (("paper-review", {"panel": ["claude"]}, {"panel", "review"}), ("paper-improve", {"panel": ["claude"]}, {"panel", "record", "improve"}),
+                                            ("paper-revision", {"manuscript": "revise", "figures": "design", "reply": "draft"}, {"concerns"}), ("paper-draft", {"polish": "propose"}, set())):
+                invocations = {name: step["invoke"] for name, step in self.active(self.plan(kind, host=host, found=found, **changes)).items()}
+                with self.subTest(host=host, kind=kind):
+                    self.assertEqual({name for name, invoke in invocations.items() if "concern sheet" in invoke}, expected)
+                for name in expected:
+                    with self.subTest(host=host, kind=kind, step=name):
+                        self.assertRegex(invocations[name], r"concern sheet (?:is|are|and its records are) your own working files?, so keep (?:it|them)(?: where you like)? outside the folder of the paper\.")
+
+    def test_a_step_after_a_panel_goes_on_with_the_sheet_of_the_panel(self):
+        for kind, step in (("paper-review", "review"), ("paper-improve", "record")):
+            with self.subTest(kind=kind):
+                self.assertIn("If the panel step filled one in, go on with that one.", self.active(self.build(kind, panel=["claude"]))[step]["invoke"])
 
 
 class RoundsTests(PlanCase):

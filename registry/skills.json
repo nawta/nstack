@@ -2846,7 +2846,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested."
+    "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested. For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py, which reads the skill's own database."
   },
   {
     "id": "wstack.paper-writing.polish",
@@ -3382,7 +3382,8 @@
       "venue or field"
     ],
     "outputs": [
-      "prioritised findings"
+      "prioritised findings",
+      "kinds of concern that the draft leaves open"
     ],
     "permissions": [
       "network_read",
@@ -3393,8 +3394,8 @@
       "Findings carry a priority, a location, evidence, a fix and a check."
     ],
     "invoke": {
-      "claude": "{skill} Use the review mode.",
-      "codex": "{skill} Use the review mode.",
+      "claude": "{skill} Use the review mode. Its concern sheet is your own working file, so keep it outside the folder of the paper. If the panel step filled one in, go on with that one.",
+      "codex": "{skill} Use the review mode. Its concern sheet is your own working file, so keep it outside the folder of the paper. If the panel step filled one in, go on with that one.",
       "cursor": null
     },
     "status": {
@@ -3402,7 +3403,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode review. May look up public bibliographic records. By itself the mode also runs layout.py on a draft PDF and reads the exemplars, which are measured from other papers, so the invocation leaves this to the layout and compare steps. For a full audit it also fills in the question sheet, and the brief leaves that to the questions step."
+    "notes": "Upstream mode review. May look up public bibliographic records. By itself the mode also runs layout.py on a draft PDF and reads the exemplars, which are measured from other papers, so the invocation leaves this to the layout and compare steps. For a full audit it also fills in the question sheet, and the brief leaves that to the questions step. For such an audit it fills in the concern sheet too. For what is new it counts the terms of the title in accepted papers with trends.py, which reads the skill's own database."
   },
   {
     "id": "wstack.paper-writing.revision",
@@ -3492,7 +3493,8 @@
       "manuscript versions"
     ],
     "outputs": [
-      "concern table"
+      "concern table",
+      "concern sheet"
     ],
     "permissions": [
       "network_read",
@@ -3503,8 +3505,8 @@
       "Every reviewer concern has an ID, an action and a status."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode for the concern table only.",
-      "codex": "{skill} Use the revision mode for the concern table only.",
+      "claude": "{skill} Use the revision mode for the concern table and the concern sheet only. The concern sheet is your own working file, so keep it outside the folder of the paper.",
+      "codex": "{skill} Use the revision mode for the concern table and the concern sheet only. The concern sheet is your own working file, so keep it outside the folder of the paper.",
       "cursor": null
     },
     "status": {
@@ -3512,7 +3514,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "The concern table step of the upstream revision mode, run on its own."
+    "notes": "The concern table step of the upstream revision mode, run on its own. The table holds each single request, and the concern sheet says which kinds of concern they raise. concerns.py looks up what the concern sheet quotes of each review and of the draft."
   },
   {
     "id": "wstack.paper-writing.response",
@@ -3795,7 +3797,8 @@
     ],
     "outputs": [
       "review of each model",
-      "points that two or three reviews make, each with a decision"
+      "points that two or three reviews make, each with a decision",
+      "concern sheet with a quote of each reviewer"
     ],
     "permissions": [
       "network_read",
@@ -3807,8 +3810,8 @@
       "Each reviewer has a status, and each point that two or three of them make has a decision."
     ],
     "invoke": {
-      "claude": "{skill} Use the panel mode for the user's own paper, in a new folder for this panel",
-      "codex": "{skill} Use the panel mode for the user's own paper, in a new folder for this panel",
+      "claude": "{skill} Use the panel mode for the user's own paper, in a new folder for this panel. Its concern sheet is your own working file, so keep it outside the folder of the paper",
+      "codex": "{skill} Use the panel mode for the user's own paper, in a new folder for this panel. Its concern sheet is your own working file, so keep it outside the folder of the paper",
       "cursor": null
     },
     "status": {
@@ -3816,7 +3819,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode panel. panel.py run --send hands the paper to the command line of each reviewer that --reviewer names, of Claude, Codex or Gemini, in a temporary folder that holds the packet alone, so every use needs the paid_api approval. Without a reviewer it sends nothing, and it takes no switch that is cut short. --model REVIEWER=MODEL and --effort REVIEWER=LEVEL say how a reviewer runs, also in a probe. Without them each command line uses its own default. Codex then runs without reasoning effort, so the invocation gives it one. Codex gets no shell and no tool that opens a file, so the pictures of the pages are attached to its prompt. Before it sends, it checks one copy of the packet and its prompt again. It refuses a packet or a prompt that was changed after the command packet wrote it, and one with a sign of the authors in its text, in the words of its pages or in its prompt, or with a comment in a Markdown draft, unless --as-is was given when the packet was made. It does not ask a reviewer again that wrote a review of this packet, or whose earlier run ended without a record, because that one may have the paper. The table calls it unsettled. A new packet is the way to another review. The upstream allows a panel only for the authors' own paper, and has the user asked before each sending of each version. A command line that is missing is listed as unavailable, and the others still run.",
+    "notes": "Upstream mode panel. panel.py run --send hands the paper to the command line of each reviewer that --reviewer names, of Claude, Codex or Gemini, in a temporary folder that holds the packet alone, so every use needs the paid_api approval. Without a reviewer it sends nothing, and it takes no switch that is cut short. --model REVIEWER=MODEL and --effort REVIEWER=LEVEL say how a reviewer runs, also in a probe. Without them each command line uses its own default. Codex then runs without reasoning effort, so the invocation gives it one. Codex gets no shell and no tool that opens a file, so the pictures of the pages are attached to its prompt. Before it sends, it checks one copy of the packet and its prompt again. It refuses a packet or a prompt that was changed after the command packet wrote it, and one with a sign of the authors in its text, in the words of its pages or in its prompt, or with a comment in a Markdown draft, unless --as-is was given when the packet was made. It does not ask a reviewer again that wrote a review of this packet, or whose earlier run ended without a record, because that one may have the paper. The table calls it unsettled. A new packet is the way to another review. The upstream allows a panel only for the authors' own paper, and has the user asked before each sending of each version. A command line that is missing is listed as unavailable, and the others still run. The mode also fills in the concern sheet with a quote of each reviewer, and concerns.py looks the quotes up in the folder of the panel.",
     "needs": [
       "skills/paper-writing/references/reporting.md",
       "skills/paper-writing/references/concerns.md",

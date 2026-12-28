@@ -233,7 +233,8 @@ if it stays missing, report the check as unavailable
 If the user adds "do not compare it with other papers", the reading has `"layout": "no"` too, and neither comparison is in the plan. The invocation of every step then says so, because the upstream modes would use the measurements of award papers without being asked:
 
 ```text
-/paper-writing Use the review mode. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers,
+/paper-writing Use the review mode. Its concern sheet is your own working file, so keep it outside the folder of the paper. If the panel
+step filled one in, go on with that one. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers,
 such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py. Return the result in
 your answer and change no file.
 ```

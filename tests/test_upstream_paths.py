@@ -409,17 +409,23 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "panel", "If panel.py is missing or makes no packet, send nothing"),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-improve", "panel", "If panel.py is missing or makes no packet, send nothing"),
             ("references/questions.md", "Check a quote with a formula, and a draft with conditionals, by eye.", "paper-review", "questions", "0 means that the script found no fault in the sheet, 1 means faults in the sheet, 2 means a wrong call. A sheet with faults says nothing about the draft. A quote with a formula, and every quote from a LaTeX draft with conditionals, was also checked by eye, because the script can take such a quote for right when it is not."),
+            ("references/review.md", "For a full audit, fill in the concern sheet of [Concerns](concerns.md) from what the steps above found", "paper-review", "review", "Its concern sheet is your own working file, so keep it outside the folder of the paper."),
+            ("references/panel.md", "and fill in the concern sheet, with a quote of each reviewer who raises a class.", "paper-review", "review", "If the panel step filled one in, go on with that one."),
+            *(("references/panel.md", "and fill in the concern sheet, with a quote of each reviewer who raises a class.", kind, "panel", "Its concern sheet is your own working file, so keep it outside the folder of the paper.") for kind in ("paper-review", "paper-improve")),
+            ("references/revision.md", "To see which kinds of concern the reviews raise, fill in the concern sheet of [Concerns](concerns.md), with a quote of each reviewer", "paper-revision", "concerns",
+             "Use the revision mode for the concern table and the concern sheet only."),
             ("references/reporting.md", "Do not ask for an interval that neither the authors, the venue, the analysis plan nor the method asks for", "paper-review", "review", "only when the request, the authors, the venue, the analysis plan or the method asks for one, as a claim of equivalence does."),
             ("references/reporting.md", "Add no adjusted value of your own.", "paper-review", "review", "The review adds no adjusted value of its own."),
             ("references/reporting.md", "and for the check of normality where the test assumes one", "paper-review", "review", "checked for the assessment of normality where the test assumes it,"),
         ):
-            step = next(item for item in router.build_plan("the request", None, found, "claude", {"type": kind, "reading": least(kind, panel=["claude"])})["steps"] if item["id"] == step)
+            given = least(kind, **({"panel": ["claude"]} if kind in reading.PANELS else {}))
+            step = next(item for item in router.build_plan("the request", None, found, "claude", {"type": kind, "reading": given})["steps"] if item["id"] == step)
             with self.subTest(file=file, words=words):
                 self.assertIn(words, " ".join([step["invoke"], step["brief"], *step["done_when"]]))
                 if checkout:
                     self.assertIn(says, (Path(checkout) / "skills/paper-writing" / file).read_text())
 
-    def test_the_registry_says_of_the_panel_what_the_pinned_pages_say(self):
+    def test_the_registry_says_the_same_as_the_pinned_pages(self):
         checkout = os.environ.get(variable("paper-writing"))
         notes = {**{entry["id"].rsplit(".", 1)[1]: "; ".join([*entry["inputs"], entry["notes"]]) for entry in ENTRIES if entry.get("upstream") == "paper-writing"}, "upstream": PINS["paper-writing"]["notes"]}
         for file, says, entry, words in (
@@ -459,6 +465,11 @@ class UpstreamPathTests(unittest.TestCase):
              "It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel."),
             ("scripts/validate.py", 'else "of the PDF that --pdf names" if made_from == panel.mark_of(args.pdf.read_bytes()) else "of another file than the one that --pdf names")', "record", "With --pdf it also says whether the panel read that very file,"),
             ("scripts/validate.py", 'note = ("of a file for which its packet gave no valid mark" if not panel.is_mark(made_from)', "record", "or that the packet holds no valid mark of the file that it was made from."),
+            ("references/writing.md", "A sentence that says an area grows or is neglected needs a count and its source. [Trends](trends.md) gives the count of titles at a venue", "write", "For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py,"),
+            ("references/review.md", "`trends.py --title \"...\" --venue VENUE` shows how the terms of the title moved in the venue's accepted papers", "review", "For what is new it counts the terms of the title in accepted papers with trends.py,"),
+            *(("references/trends.md", '[trends.json](trends.json) holds the database, and `python3 "$SKILL/scripts/trends.py"` reads it.', entry, "with trends.py, which reads the skill's own database.") for entry in ("write", "review")),
+            ("references/panel.md", "`concerns.py --check concerns.json --draft main.tex --panel DIR` looks the quotes up", "panel", "The mode also fills in the concern sheet with a quote of each reviewer, and concerns.py looks the quotes up in the folder of the panel."),
+            ("references/revision.md", "and check it with `concerns.py --check concerns.json --draft main.tex --review R1=review1.txt --review R2=review2.txt`", "concerns", "concerns.py looks up what the concern sheet quotes of each review and of the draft."),
             ("references/panel.md", "`packet` sends nothing. `run --send` sends the paper", "upstream", "panel.py run --send, with a --reviewer for each model, is the one command that sends a paper to other models."),
         ):
             with self.subTest(entry=entry, words=words):
