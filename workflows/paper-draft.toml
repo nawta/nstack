@@ -1,0 +1,73 @@
+name = "paper-draft"
+description = "Draft or revise a paper or a section"
+# A step waits for the steps in `requires` and for all that those wait for, also when one between them is skipped.
+# The edits come first and the checks read the edited text. Only the questions come before the polishing, which works from them.
+# `grant` is the field of the host's reading that lets this step edit files, and `when` lists the values of fields for which
+# a step is in the plan.
+[[steps]]
+id = "rubric"
+capability = "field_rubric"
+requires = []
+brief = "Pick the primary field from the request, the paper's .paper-writing.json, the venue or the main claim, and record its criteria and the checklist of the stage for the later steps."
+[[steps]]
+id = "claims"
+capability = "claim_evidence"
+requires = ["rubric"]
+brief = "List the key claims in scope and find the evidence for each in the manuscript, tables, figures and logs."
+[[steps]]
+id = "draft"
+capability = "manuscript_writing"
+grant = "text"
+requires = ["claims"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Write or revise the requested part from the claim table."
+[[steps]]
+id = "figure_design"
+capability = "figure_design"
+grant = "figures"
+requires = ["draft"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Design or change the figures or captions that the request names. For a plot, decide what it shows, from which data, and at which path the manuscript includes its image, and do not draw it in this step."
+[[steps]]
+id = "figure_drawing"
+capability = "figure_drawing"
+grant = "figures"
+requires = ["figure_design"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Draw the plots that the design step decided on. Run only the scripts that you wrote or changed for them."
+when = {figures = ["design"]}
+[[steps]]
+id = "questions"
+capability = "question_check"
+requires = ["draft", "figure_design", "figure_drawing"]
+brief = "Find out which of the questions that a paper answers the draft leaves open, and report the ones that this paper needs. If the request names a part of the paper, mark the questions of the other sections as not applicable. Keep the sheet outside the folder of the paper, and also the copy of a draft that no file of the paper holds yet."
+[[steps]]
+id = "polish"
+capability = "prose_polish"
+grant = "polish"
+requires = ["draft", "figure_design", "figure_drawing", "questions"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Polish the passages that the request names, as the earlier steps left them. The questions step has the questions that they leave open."
+[[steps]]
+id = "polish_feedback"
+capability = "prose_feedback"
+requires = ["draft", "figure_design", "figure_drawing", "questions"]
+brief = "Say which of the passages that the request names are worth changing, and why. The questions step has the questions that they leave open. Write no replacement text."
+when = {polish = ["feedback"]}
+[[steps]]
+id = "figures"
+capability = "figure_audit"
+requires = ["draft", "figure_design", "figure_drawing", "polish"]
+brief = "Inspect the figures, tables and captions in scope, starting with the teaser."
+when = {figures = ["design", "propose", "audit"]}
+[[steps]]
+id = "preflight"
+capability = "latex_preflight"
+requires = ["draft", "figure_design", "figure_drawing", "polish"]
+brief = "Look for undefined or duplicate citation keys and labels and leftover notes in the LaTeX source. Limit the report to the files that changed and what they refer to."
+[[steps]]
+id = "layout"
+capability = "layout_comparison"
+requires = ["draft", "figure_design", "figure_drawing", "polish"]
+brief = "Compare the draft PDF with award papers of the same venue or field to find what to inspect. Never change content to reach a number."
+when = {layout = ["yes"]}

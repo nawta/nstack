@@ -1,0 +1,65 @@
+name = "paper-revision"
+description = "Answer reviewers and revise for resubmission"
+[[steps]]
+id = "rubric"
+capability = "field_rubric"
+requires = []
+brief = "Pick the primary field from the request, the paper's .paper-writing.json, the venue or the main claim, and record its criteria and the checklist of the stage for the later steps."
+[[steps]]
+id = "concerns"
+capability = "reviewer_concerns"
+requires = ["rubric"]
+brief = "Split the reviews and the meta-review into single concerns and find the evidence and manuscript location for each."
+[[steps]]
+id = "revise"
+capability = "manuscript_revision"
+grant = "manuscript"
+requires = ["concerns"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Write the changed passages that the concern table calls for. Write no reply to the reviewers and change no figure, table or caption. Ask before running a new experiment."
+[[steps]]
+id = "figure_design"
+capability = "figure_design"
+grant = "figures"
+requires = ["concerns", "revise"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Design or change the figures or captions that the concern table calls for. For a plot, decide what it shows, from which data, and at which path the manuscript includes its image, and do not draw it in this step."
+[[steps]]
+id = "figure_drawing"
+capability = "figure_drawing"
+grant = "figures"
+requires = ["concerns", "figure_design"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Draw the plots that the design step decided on. Run only the scripts that you wrote or changed for them."
+when = {figures = ["design"]}
+[[steps]]
+id = "figures"
+capability = "figure_audit"
+requires = ["concerns", "revise", "figure_design", "figure_drawing"]
+brief = "Inspect the figures, tables and captions in scope, starting with the teaser."
+when = {figures = ["design", "propose", "audit"]}
+[[steps]]
+id = "preflight"
+capability = "latex_preflight"
+requires = ["revise", "figure_design", "figure_drawing"]
+brief = "Look for undefined or duplicate citation keys and labels and leftover notes in the LaTeX source."
+when = {manuscript = ["revise", "propose"]}
+# The three replies are three capabilities, so that each has its own owners and its own done criteria.
+[[steps]]
+id = "response"
+capability = "reviewer_response"
+requires = ["concerns", "revise", "figure_design", "figure_drawing", "figures", "preflight"]
+brief = "Write the reply to the reviewers as separate text, in the format the venue asks for."
+when = {reply = ["draft"]}
+[[steps]]
+id = "response_check"
+capability = "reviewer_response_check"
+requires = ["concerns", "revise", "figure_design", "figure_drawing", "figures", "preflight"]
+brief = "Check the reply that the user already has against the concern table and report what to change. Do not write a new reply."
+when = {reply = ["check"]}
+[[steps]]
+id = "response_rewrite"
+capability = "reviewer_response_rewrite"
+requires = ["concerns", "revise", "figure_design", "figure_drawing", "figures", "preflight"]
+brief = "Rewrite the reply that the user already has, as the request asks. Report the new text and leave the file of the existing reply unchanged."
+when = {reply = ["rewrite"]}

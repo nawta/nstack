@@ -7,14 +7,16 @@ HOSTS = {
 }
 
 
-def render_invoke(skill_entry, host, paths=None):
+def render_invoke(skill_entry, host, paths=None, stage=None):
     if host not in HOSTS:
         raise ValueError(f"Unknown host: {host}")
     value = skill_entry["invoke"].get(host)
     if value is None:
         return None
     paths = paths or {}
-    return value.format(poteto_mode_path=paths.get("poteto_mode", "<installed pstack poteto-mode/SKILL.md>"), playbook_path=paths.get(skill_entry["id"], f"<installed {skill_entry['upstream_path']}>") )
+    entry_path = paths.get(skill_entry["id"], f"<installed {skill_entry['upstream_path']}>")
+    skill = HOSTS[host]["invocation_prefix"] + skill_entry.get("upstream", "")
+    return value.format(poteto_mode_path=paths.get("poteto_mode", "<installed pstack poteto-mode/SKILL.md>"), playbook_path=entry_path, entry_path=entry_path, stage=stage, skill=paths.get(f"skill:{skill_entry.get('upstream')}", skill))
 
 
 def skill_dir(host, scope, home, project_dir=None):

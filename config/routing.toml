@@ -48,3 +48,14 @@ weight = 5
 type = "feature"
 patterns = ['\bimplement', '\bfeature\b', '\bissue\b', '\badd\b', '\bcreate\b', '\bbuild\b', '\bsupport\b', '\bwrite (a|an|the)\b', '\bnew (endpoint|command|option|flag|page|screen)\b', '\bexport\b', '実装', '機能', '追加', '作って', '作成', '対応して', '導入']
 weight = 4
+
+# Cues that a request may be writing work. A type whose cue is found goes into `writing_hint`,
+# which is advice for the host agent. It changes no type, no confidence and no step.
+[writing_hint]
+paper-draft = '\b(papers?|manuscript|thesis|abstract|introduction|related work)\b|論文|原稿|修論|アブスト|イントロ|要旨'
+paper-review = '\b(papers?|manuscript|thesis|submission)\b|論文|原稿|修論'
+paper-figures = '\b(figures?|captions?|teaser)\b|図|キャプション|ティザー'
+paper-revision = '\b(reviewers?|rebuttal|resubmi\w+|meta-?review)\b|査読|再投稿|リバッタル'
+paper-plan = '\b(study|experiment(al)?|research|analysis|statistical)\W+(plan|design|protocol)|\bresearch questions?\b|(研究|実験|分析|解析|調査)(の)?(計画|設計)|リサーチクエスチョン'
+paper-improve = '\b(improv\w*|validat\w*)\b.*\b(papers?|manuscript|thesis|draft)\b|\b(papers?|manuscript|thesis|draft)\b.*\b(improv\w*|validat\w*)\b|(論文|原稿|草稿|修論|ドラフト).*(改善|磨)|(改善|磨).*(論文|原稿|草稿|修論|ドラフト)'
+prose-polish = '\b(polish|brush(ing)? up|proofread|copy-?edit|grammar|prose|humanizer\w*|yomiyasu)\b|推敲|ブラッシュアップ|校正|校閲|添削|文章|英文'

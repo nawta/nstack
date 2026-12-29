@@ -1,6 +1,6 @@
 # NStack
 
-NStack picks a development or research process for a task and runs it through skills you already have installed: [gstack](https://github.com/garrytan/gstack) for planning, review, QA and release; [pstack](https://github.com/cursor/plugins/tree/main/pstack) for engineering playbooks such as bug fixing, refactoring and hillclimbing; and, optionally, [GBrain](https://github.com/garrytan/gbrain) for memory that lasts across sessions and projects. It also adds RStack, a few research skills that neither pack provides.
+NStack picks a development or research process for a task and runs it through skills you already have installed: [gstack](https://github.com/garrytan/gstack) for planning, review, QA and release; [pstack](https://github.com/cursor/plugins/tree/main/pstack) for engineering playbooks such as bug fixing, refactoring and hillclimbing; and, optionally, [GBrain](https://github.com/garrytan/gbrain) for memory that lasts across sessions and projects. For papers it routes to WStack, a set of five separately installed skills for the text and the figures of a paper. It also adds RStack, a few research skills that none of these packs provide.
 
 NStack is a Python command-line tool plus one skill, `/nstack`, for Claude Code and Codex. The CLI classifies the request, builds a plan that names one owner for every step, keeps the task's state on disk, and checks approvals and budgets. The host agent does the actual work by calling the upstream skills the plan names.
 
@@ -21,10 +21,11 @@ NStack is the only router. It never sends work to an upstream router. It gives e
 ```text
 /nstack <request>
   1. nstack plan     classify the request, pick a workflow, assign one owner per step
+                     (for writing, the agent first states what the request allows)
   2. nstack memory recall   (if GBrain is available) look up related past work
   3. for each step:  nstack step start → run the named skill or playbook → record evidence → nstack step done
   4. before push, PR, merge, deploy, memory write or final-test-set use:
-                     nstack gate check → ask the user → nstack approve
+                     nstack gate check → ask the user → nstack approve → nstack gate check
   5. at the end:     nstack budget check, nstack memory propose, nstack state summary
 ```
 
@@ -38,7 +39,7 @@ The plan has no product-discovery or design-review steps.
 
 ## Install
 
-Requirements: Python 3.11 or newer (tests pass on 3.11, 3.14 and 3.15), Git. NStack uses only the Python standard library. gstack, pstack and GBrain are optional and are installed with their own installers; NStack detects them and never runs their install scripts or hooks.
+Requirements: Python 3.11 or newer (tests pass on 3.11, 3.14 and 3.15), Git. NStack uses only the Python standard library. gstack, pstack, GBrain and the writing skills are optional and are installed with their own installers; NStack detects them and never runs their install scripts or hooks.
 
 Start with a project-scope install. It writes only inside the project:
 
@@ -66,7 +67,7 @@ In Claude Code type `/nstack <request>`; in Codex type `$nstack <request>`. Thes
 | `/nstack このモデルの推論速度を改善して。精度は現在のモデルと同等以上に維持して。` (make inference faster, keep accuracy at least as high) | `performance` | baseline and measurement check (pstack `benchmark-checklist`), pstack `hillclimb`, final tests, gated PR |
 | `/nstack この研究アイデアの新規性を確認して、実験計画を立て、実装と評価まで進めて。` (check novelty, design the experiment, implement and evaluate) | `research` | novelty review (manual for now), `rstack-experiment-design`, engineering design, implementation, `rstack-research-hillclimb`, `rstack-reproducibility-check` |
 
-The other task types are `product-development`, `bug-fix`, `refactoring`, `autonomous`, `investigation` and `review-only`. Each workflow is a TOML file in [workflows/](workflows/). If the classification is wrong, rerun `plan` with `--type <type>`.
+The other task types are `product-development`, `bug-fix`, `refactoring`, `autonomous`, `investigation` and `review-only`, plus the seven writing types under [Paper writing](#paper-writing-wstack). Each workflow is a TOML file in [workflows/](workflows/). If the classification is wrong, rerun `plan` with `--type <type>`. The classifier never chooses a writing type.
 
 The CLI also works on its own:
 
@@ -81,7 +82,7 @@ The CLI also works on its own:
 | `parallel`, `worktree`, `lock` | dependency waves, git worktrees, advisory resource locks |
 | `retro` | look back over finished tasks and draft workflow changes |
 
-Run `bin/nstack <command> --help` for options. Exit codes are 0 (ok), 1 (error), 2 (policy refusal, for example a conflict, a recursion limit or missing evidence), 3 (approval needed), 4 (budget exceeded) and 5 (frozen evaluator changed).
+Run `bin/nstack <command> --help` for options. Exit codes are 0 (ok), 1 (error, for example a reading that cannot be used), 2 (policy refusal, for example a conflict, a recursion limit, missing evidence, a replaced task or a write to a protected field), 3 (approval needed), 4 (budget exceeded) and 5 (frozen evaluator changed).
 
 ## Tests on real hosts
 
@@ -91,6 +92,14 @@ On 2026-12-07 we installed NStack at project scope in a throwaway repository wit
 - **Claude Code.** It recorded all step events at the end of the run, not as each step ran, and skipped `budget check` and `memory propose`.
 - **Codex.** It skipped `open_pr` with a recorded reason and closed the task.
 
+On 2026-12-27 we installed NStack and the paper-writing skill at project scope in a throwaway repository with one short LaTeX paper. No other writing skill was installed. We ran three requests in Japanese, once on each host: Claude Code (headless, `opus`) and Codex (`codex exec`, `gpt-6.3-astra`).
+
+- **Polish the introduction and fix inflated wording, without changing the claims.** Both hosts chose `prose-polish` and stated `"text": "edit"`, with the user's sentence about the claims as a limit. The paper-writing write mode owned the step. Both changed the two paragraphs of the introduction and nothing else, and recorded the file.
+- **Polish the abstract, change no file, show a proposal only.** Both chose `prose-polish` and stated `"text": "propose"`, with the user's sentence as a limit and `text` under `ruled_out`. Neither changed a file, and both returned the proposed abstract. Codex saved its task under a temporary state root and closed the step there.
+- **Check whether Figure 1 shows what, how and why.** Both chose `paper-figures` and stated `"figures": "audit"`. Neither changed a file. Both reported that the placeholder figure shows none of the three.
+
+No reading was refused in these six runs, and no run needed a second try at the form. On the test machine `python3` in a login shell is 3.9, so the first call of each Codex run stopped with the message that nstack needs Python 3.11 or later, and Codex went on with a newer Python. Six runs on one paper show that two hosts can follow the procedure. They do not show how often a host misreads a request. The six runs were repeated after the form gained its last fields (`polish`, `layout`, `ruled_out`, and the values `rebuild` and `feedback`), and they ended the same way. They took place before the plans had the polish mode, the questions step and the step that draws a plot. The stages, the study plan, the rounds that improve a draft, the packet and the panel came later too. No real host has run any of these yet.
+
 An earlier run showed Claude Code marking steps done with no evidence; `step done` has refused that since. This is one small task per host: a smoke test, not a benchmark. The pstack playbooks were not exercised, because pstack is not installed on the test machine, so pstack steps ran as built-in work.
 
 ## Configuration
@@ -99,13 +108,15 @@ Settings are TOML: [config/default.toml](config/default.toml), overlaid by a pro
 
 | Profile | What it changes from the defaults |
 | --- | --- |
-| `minimal` | turns off gstack, pstack, GBrain and RStack, so every step is built-in agent work; no independent review |
+| `minimal` | turns off gstack, pstack, GBrain, RStack and WStack, so every step is built-in agent work; no independent review |
 | `product` | independent review on every task (`independent_review = "always"`) |
 | `engineering` | nothing yet: the defaults (independent review only when risk is high or the change is large) |
 | `research` | RStack on; reproducibility required |
 | `autonomous` | sets `execution.mode = "autonomous"`; push, merge and deploy still need approval |
 
 The task type, not the profile, decides which steps a plan has; for example, product discovery appears only in `product-development` plans.
+
+To turn off one provider, add its table to `.nstack/config.toml`, for example `[providers.wstack]` with `enabled = false`. Its steps then go to another provider or to the built-in agent.
 
 No profile sets `auto_push`, `auto_merge` or `auto_deploy` to true, and a test enforces this.
 
@@ -118,6 +129,11 @@ No profile sets `auto_push`, `auto_merge` or `auto_deploy` to true, and a test e
 | RStack skills | available | available | degraded (CLI only) | unsupported |
 | gstack leaf skills | available | available | unsupported by NStack | unsupported |
 | pstack playbooks | available; autopilot degraded | unsupported upstream; built-in fallback | available upstream; not wired by NStack | unsupported |
+| paper-writing (WStack) | available | available | unsupported upstream; built-in fallback | unsupported |
+| yomiyasu (WStack) | available | available | degraded: listed by its upstream and untested there; plans through the CLI only | unsupported |
+| humanizer (WStack) | available | available | available upstream; plans through the CLI only | unsupported |
+| humanizer_academic (WStack) | available | unsupported upstream; another writing skill or built-in fallback | unsupported upstream; another writing skill or built-in fallback | unsupported |
+| figures4papers (WStack) | available | available | available upstream; plans through the CLI only | unsupported |
 | GBrain memory | available if installed | available if installed | available via CLI | available via CLI |
 
 "Degraded" means the step runs with reduced function. The pstack autopilot playbooks depend on Cursor cloud agents and Cursor's `/loop`, so they are degraded on Claude Code. Upstream pstack has no Codex adapter, so pstack steps on Codex run as built-in agent work with the playbook's done criteria. The full matrix, with fallbacks per skill, is in [docs/compatibility.md](docs/compatibility.md); a test checks it against [registry/skills.json](registry/skills.json).
@@ -131,7 +147,14 @@ NStack does not copy upstream code. It refers to upstream files by path at a pin
 | gstack | 1.109.0.0 (`5a0f2a3`) | product discovery, plan reviews, code review, QA, release |
 | pstack (cursor/plugins) | 0.15.51 (`ab87fbc`) | feature, bug-fix, refactoring, perf, hillclimb, autopilot playbooks |
 | GBrain | tested 0.60.806.0 and 0.60.809.0 | recall and approved memory writes |
+| [paper-writing](https://github.com/nawta/paper-writing-skill) | `42f835e` | study plans, paper drafting, polishing, improvement in rounds, figures, review, revision, paper checks and reviews by other models (no license file, nothing copied) |
+| [yomiyasu](https://github.com/nanaism/yomiyasu) | 3.6.1 (`c39bffb`) | Japanese prose polishing |
+| [humanizer](https://github.com/blader/humanizer) | 5.0.2 (`772ddef`) | English prose polishing |
+| [humanizer_academic](https://github.com/matsuikentaro1/humanizer_academic) | 3.2.0 (`f912c18`) | English prose polishing for papers |
+| [figures4papers](https://github.com/ChenLiu-1996/figures4papers) | `daa2833` | drawing the plots of a paper (CC BY-NC 4.0, nothing copied) |
 | karpathy/autoresearch | `228791f` | design reference for the research loop only (no license file, nothing copied) |
+
+The pinned commit of paper-writing is on a branch that is not merged yet. The pin moves to the merge commit when the branch lands. Until then, a clone of the default branch lacks files that some steps need, and a plan lists them as missing. Check out the pinned commit in the clone that the installer linked.
 
 `scripts/check_upstreams.sh` checks out the pinned commits and verifies that every path in the registry still exists. Run it before moving a pin.
 
@@ -144,13 +167,153 @@ NStack does not copy upstream code. It refers to upstream files by path at a pin
 | `rstack-reproducibility-check` | implemented | records the environment (Python, lockfile hash, git commit and dirty state, GPU when present, seeds, commands) and compares recorded hyperparameters with config files |
 | `rstack-novelty-check`, `rstack-statistical-review`, `rstack-paper-review`, `rstack-research-retro` | planned | each skill file says it is not implemented; the agent does the work by hand and labels it as such |
 
+A research request that mentions a paper also gets a `paper_review` step, which built-in review does by hand. For a review of the manuscript with the paper-writing skill, ask for a `paper-review` plan.
+
+## Paper writing (WStack)
+
+WStack is the name for five skills that NStack can route to. NStack does not install, copy or run them. The host agent calls the skill or script that a step names.
+
+| Skill | What it does in a plan | Licence |
+| --- | --- | --- |
+| paper-writing | plans a study, drafts, polishes, improves, reviews and revises a paper, designs its figures, runs the checks, and asks other models for a review | no license file |
+| figures4papers (its skill is `scientific-figure-making`) | draws the plots with matplotlib | CC BY-NC 4.0, which allows no commercial use |
+| yomiyasu | polishes Japanese prose, on request | MIT |
+| humanizer | polishes English prose | MIT |
+| humanizer_academic | polishes the English of a paper, on request | MIT |
+
+| Example request | Task type | Steps |
+| --- | --- | --- |
+| `/nstack 字幕の実験の計画を立てて` (plan the captioning experiment) | `paper-plan` | field rubric, study plan |
+| `/nstack この論文のイントロを書いて` (write the introduction of this paper) | `paper-draft` | field rubric, claim-to-evidence table, draft, question check, LaTeX preflight |
+| `/nstack Redraw the plot in Figure 3 of my CHI paper` | `paper-figures` | field rubric, figure design, drawing, figure audit |
+| `/nstack review my CHI draft before submission` | `paper-review` | field rubric, claim-to-evidence table, question check, LaTeX preflight, layout comparison with award papers, figure audit, packet for a look at anonymity, prioritized review |
+| `/nstack 査読コメントに対応して論文を修正し、回答も書いて` (revise the paper for the reviews and write the reply) | `paper-revision` | field rubric, concern table, manuscript changes, LaTeX preflight, reply |
+| `/nstack この論文をブラッシュアップして` (brush up this paper) | `prose-polish` | field rubric, one polishing step |
+| `/nstack validate my draft and improve it` | `paper-improve` | field rubric, question check, record of the checks, up to three rounds of improvement |
+
+**Who reads the request.** NStack does not decide from the text of a request what a writing plan may do. The host agent reads your request, chooses the writing type and states its reading as JSON:
+
+```sh
+nstack plan "この論文のイントロを書いて。主張は変えないで。" --type paper-draft --reading '{
+  "target": "the introduction of main.tex", "text": "edit", "polish": "none", "figures": "none", "layout": "no",
+  "language": "ja", "stage": "draft", "skills": {"use": [], "refuse": []}, "limits": ["主張は変えないで"], "ruled_out": [], "not_limits": []
+}'
+```
+
+`nstack plan "<request>" --type <type>` without `--reading` prints the form for a type. Without `--type`, a request gets one of the nine other types. If it has a word such as "manuscript" or "推敲", the output also has a `writing_hint` with the writing types to consider. The hint changes nothing in the plan. The plans of the nine other types do not take a reading, so they do not check what a request rules out.
+
+**What NStack checks in a reading.**
+
+- Every field of the type is there, and no other. A missing field is an error, never a permission.
+- `skills.use` and `skills.refuse` have known names and share none.
+- No field allows an edit that `ruled_out` names. `ruled_out` lists the edits that a limit rules out, in the agent's own judgement.
+- Each entry of `limits` and `not_limits` is in the request character for character, and no sentence is in both.
+- Each sentence with a negation, a condition, an amount, a delay, a need for approval or a word such as "only" or "だけ" is covered by `limits` or listed in `not_limits`. Otherwise the error quotes the sentence. The check knows English and Japanese words, and it can miss a restriction that uses none of them.
+
+**What a plan may edit.** Each kind of edit has a field of its own in the reading, and one field never allows another kind.
+
+| Type | Field | Value that allows edits | Step that then edits |
+| --- | --- | --- | --- |
+| `paper-draft` | `text` | `edit` | `draft` |
+| `paper-draft` | `polish` | `edit`, `rebuild` | `polish` |
+| `paper-improve` | `text` | `edit` | `improve` |
+| `paper-plan` | `text` | `edit` | `plan`, and only the file that the target names |
+| `paper-draft`, `paper-revision` | `figures` | `design` | `figure_design`, `figure_drawing` |
+| `paper-figures` | `figures` | `design` | `design`, `draw` |
+| `paper-revision` | `manuscript` | `revise` | `revise` |
+| `prose-polish` | `text` | `edit`, `rebuild` | `polish` |
+
+With `propose`, the step reports the proposed text and changes no file. With any other value, the step is not in the plan. A `paper-review` plan has no step that edits. Every step quotes the target, the limits, and the paragraphs of your request that the limits come from.
+
+These values and fields add a step that only reports:
+
+- `feedback`, for `polish` or for the `text` of `prose-polish`, says which passages to change and why, and gives no new text.
+- `layout` compares the page layout with award papers, and `compare` compares the writing with other papers. A review can have either one, both or none. In `paper-improve`, the layout comparison is a part of the record.
+- `figures` adds a figure audit unless it is `none`.
+- `panel` lists the reviewers that get the paper, from `claude`, `codex` and `gemini`. `[]` names nobody, and nothing is sent. The part on reviews by other models below says when.
+- `reply` is `draft`, `check`, `rewrite` or `none`. Each of the first three has its own done criteria. A reply to reviewers is never written to a file.
+
+**The stage of the work.** paper-writing has a checklist for each of three stages: `plan` before data are collected, `draft` while the text is written, and `submit` before the paper goes to its venue. The field `stage` of the reading names one. The usual stage of a type is the last value in the form: `plan` for a study plan, `submit` for a review, and `draft` for the rest. The rubric step prints the criteria of the field together with the checklist of that stage. A text that is no paper has no rubric step.
+
+**Planning a study.** A `paper-plan` plan needs no manuscript. One step maps each research question to a comparison, its controls, its analysis and what each outcome would mean, by the checklist and the statistics policy of paper-writing. It runs no experiment. The plan is in the answer, unless the reading says `"text": "edit"` and the target names a file for it.
+
+**Improving a draft in rounds.** `prose-polish` goes over a text once. `paper-improve` measures the draft first. The record step runs `validate.py` of paper-writing, which puts the source check, the outline, the open questions and the open concerns into one record. If the reading names reviewers, they read the draft before that, and the record holds their status and their scores. The rounds then choose what to work on, change the text, and measure again with the record before them as the baseline. They stop after the third at the latest. A check that could not read the whole draft, for example because an included file is missing, says nothing about it and is not compared. The agent keeps the records, the question sheet and the concern sheet outside the folder of the paper. A count in a record is not a score. If the reading allows no edit, the rounds work on a copy outside that folder, and the plan changes no file of the paper.
+
+**Drawing a plot.** The design step decides what a figure shows, and it changes tables, captions and diagrams. If the reading says `"figures": "design"`, a second step then draws the plots, and the audit inspects the result. figures4papers owns the drawing step whenever it is installed, also if you do not name it. If it is missing, the figures mode of paper-writing draws with plain matplotlib, and the plan says so and gives the install command. With figures4papers in `skills.refuse`, the same mode draws, and the invocation of every step rules the skill out. The drawing step writes a plot script and image files, and it runs that script on your machine. The licence of figures4papers is CC BY-NC 4.0, so the step tells the agent to copy none of its code into a project that the licence does not fit.
+
+**The question check.** paper-writing has a list of sixty questions that a paper answers. A review, a new draft and a draft that is improved in rounds each get a step that says where the text answers each question, with a quote that the skill's script looks up. The step reports the open questions that the paper needs, and it changes no file of the paper. The agent keeps the sheet outside the folder of the paper. The review takes its findings from there, and the polishing and the rounds start from them.
+
+**The concern sheet.** paper-writing has a list of the kinds of concern that reviewers raise, such as a missing comparison or a claim that goes beyond its evidence. The list is in the order of a count: how much more often the meta-review of a rejected ICLR paper names the concern as open than the meta-review of an accepted one. A full review, a panel, the record of `paper-improve` and the concern table of a revision fill in a sheet that says which of them your draft leaves open. If a reviewer raised a concern and the agent has the review, the row quotes it, and the skill's script looks the quote up. The order says what to read first and forecasts no decision. The agent keeps the sheet outside the folder of the paper.
+
+**What accepted papers name.** paper-writing also has a database of the terms in the titles of accepted papers, by venue and year. The review, the write mode and the rounds can look there for the recent work that your paper has to be set against. The database is a file of the installed copy, so it is as recent as that copy, and a look into it sends nothing.
+
+**Reviews by other models.** A reviewer may hand your paper to an AI. The panel lets you read such reviews first. It gives your paper, and nothing else, to the command lines of the reviewers that you name, from Claude, Codex and Gemini. They send it to their services. Of a PDF they get pictures of its pages. Of a Markdown or text draft that has no PDF they get the whole file, so they read its comments too.
+
+- **Only on request.** The panel is in a `paper-review` or `paper-improve` plan only when the reading names a reviewer, as in `"panel": ["claude", "codex"]`. The agent may name one only if you are an author of the paper, asked for these reviews and named this reviewer. If you asked for reviews and named nobody, the agent asks you who gets the paper. Naming the paper-writing skill does not ask for them. Every other type refuses a reading with a panel and says why.
+- **Only after your approval.** The step has the `paid_api` gate, also when the skill is missing and the built-in agent owns the step. The agent names the services when it asks you. It also has to ask whether every co-author agrees that this version goes to them, and whether an employer, a sponsor, a data agreement or the venue forbids it. Your yes is for one sending of one version, and NStack keeps it for one attempt of the step. After an attempt that failed, after the task or its parent was reopened, and when a step started that may change your files, in the task, in its parent or in a child of either, the agent has to ask you again. While such a step runs in the task or in a child of it, NStack records no yes, because the text does not stand still. After a no, the agent plans again with `"panel": []` or with the reviewers that you agree to.
+- **Never for a paper that someone gave you to review.** NStack cannot tell whose paper it is. The form, the invocation and the done criteria tell the agent.
+- **What the step may do.** Its invocation says to build the packet first and to read what it prints, to send only with `panel.py run DIR --send`, a `--reviewer` for each reviewer in the reading and `--effort codex=high` if Codex is one of them, to change an effort or name a model only as you asked, to ask again before any other sending, to add nothing to the packet, to keep the folder of the panel outside the folder of the paper, and to report a score as one model's answer. If the script is missing or makes no packet, the step sends nothing and reports that the panel is unavailable.
+- **Model and effort.** The reading has no field for them, so say in your request which model or which effort a reviewer should have. Without that, each command line uses its own default, except that Codex gets the effort `high`, because it runs without reasoning effort otherwise.
+- **One panel for a task.** The review ranks what the reviewers said with the other findings, and the rounds work with it. No round starts a second panel. A panel on the changed draft sends a new version, so it needs a plan and an approval of its own.
+
+**The packet.** A review at the stage `submit` also builds the packet without a panel, because it lists what could give the authors away: an e-mail address, acknowledgements, a link to your code, or words in the PDF that its pages seem not to show, such as a name under a white patch. Of a PDF the packet holds pictures of the first 30 pages and nothing else of the file. The words of the PDF stay beside the packet and are not sent. A Markdown or text draft goes in as it is, with its comments. The script names each comment of a Markdown draft like a sign of the authors, and it sends no packet with either unless the agent built it with `--as-is`. If a comment in such a draft is not meant for a reviewer, the agent builds the packet for a panel from a copy of that text file without it. A LaTeX source makes no packet. If your paper has no PDF of the source as it stands, the agent builds one outside the folder of the paper. If it cannot, there is no packet, and a panel sends nothing. A PDF with comments, highlights or drawn marks makes no packet either, so the agent reports them and prints the PDF to a new one. It does not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so the agent looks at every picture of the new packet, and a panel sends nothing if one shows what a mark covered. Without PyMuPDF the script makes no packet from a PDF, and the step looks by hand. It also looks by hand, and runs no script, if you rule out paper-writing. This step sends nothing and needs no approval. Of names the script knows only those that the PDF gives as its authors, so the step also looks at the first page and the figures.
+
+**What a plan leaves out.** The modes of paper-writing do some work without being asked, such as a layout comparison on every draft PDF or a plot in the figure design. Some of their pages also name the panel. The invocation of every step therefore names the work that the reading leaves out. Every step that may not edit is told to return its result in the answer and to change no file.
+
+**What NStack cannot check.** It cannot tell whether the reading is right, or whether the agent passed on your request word for word. A host agent that states "edit" and an empty `ruled_out` for a request that rules out edits gets a plan that edits. For that reason the skill tells the agent to show you its reading with the plan and to read the request once more before a step changes a file. NStack also cannot tell who typed `--by user` in an approval.
+
+**Correcting a plan.** `nstack plan` refuses to save a writing plan while another task for the same request can still run. `--supersedes TASK` saves the new plan and replaces the old task and its children in one step, also when several plans start at once. If the new plan is refused, the old task stays as it was. A plan that replaces a child task works for the same step of the same parent, unless the command names another one. The same request means the same words, apart from the `/nstack` or `$nstack` in front. A closed task can be reopened when no other task for its request can run. A replaced task cannot.
+
+**Which task may work.** A replaced task does no work in any command: `step`, `gate check`, `approve`, `parallel waves`, `worktree add`, `lock acquire --task`, the `research` commands that write, `memory approve` and `memory commit` exit 2, and `resume` offers no step and says why in `cannot_run`. The same holds for a writing task that a version with other rules saved. Plan its request again with `--supersedes`, the parent before its children. You can still inspect such a task and clean up after it. `step fail` also ends an attempt that still runs.
+
+A command that waits, for example for a lease or for GBrain, checks the task again after the wait. It writes nothing if the task was replaced, closed or blocked in the meantime.
+
+A writing task gets no experiment: the `research` commands that write exit 2, because no step of a writing plan runs one. `worktree add` gives a writing step a worktree only if that step may edit. A step that is done or skipped gets no worktree, and `gate check` for it exits 2 and blocks nothing.
+
+**Waiting for another command.** Commands that work for a task take turns. A command waits at most 30 seconds for the one before it, and then exits 1. `lock acquire --timeout N` waits at most N seconds in all. A Git hook that runs while `worktree add` makes its checkout cannot start such a command, which exits 1 at once. If Git fails or needs more than five minutes, `worktree add` removes the checkout and the branch. If one of them cannot be removed, the next `worktree add` for the step exits 1 and names it.
+
+**Child tasks.** A child of a writing task (`--child-of TASK --step STEP`) is a writing task too. It keeps the limits and the refused skills of its parent. Each field of its reading asks for the same work as the reading of its parent or for less, and it names no skill and no reviewer that its parent does not name. It can edit only if the step of its parent may make the same kind of edit. It can send the paper to other models only if it works for the panel step of its parent, and it needs an approval of its own. In both cases it needs the same `target` in its reading, character for character, because NStack cannot tell whether one target lies inside another. Name the part in the request of the child. When the parent or the child starts a step that may change files, your yes to the other one ends. The exception is a child that works for the very step that you said yes to. Your yes covers what this child changes, and the child starts no such step before the step of its parent runs. If this child needs a yes of its own, that yes ends with your yes to the parent, for example after an attempt of the parent that failed, and the agent has to ask you for both again.
+
+Every child, also one of an engineering task, needs a parent step that is not over. You can plan it ahead. It starts work when the step of its parent could start or runs, which means that the steps before that one are done and its approvals are given. It stops when its parent is closed, blocked or replaced. When the parent is reopened, your yes to the child ends. When an engineering parent or another child of it starts a step, your yes to a writing child ends, unless NStack knows that this step only reads. Say yes to the child after the step of its parent has started, so that the agent does not have to ask you twice.
+
+**Evidence.** A step that may change no file does not close when a changed file is on record for that attempt. The record stays, and `resume` shows it under `unexpected_edits`. `--no-changes` is refused after a changed file was recorded.
+
+The `side_effects` list of a step covers edits of your files and text sent to other models (`calls_paid_api`). It does not list what a skill does outside your files. The paper-writing modes can fetch public writing guides and keep them in `~/.cache/paper-writing`, also in a plan that edits nothing. `nstack registry show <owner>` lists these permissions as `network_read`, `writes_cache` and `runs_bundled_script`, and as `runs_written_script` for an owner that runs a plot script that it wrote.
+
+Each writing step has done criteria that a reviewer can check, and they are the same for the skill and for its fallback.
+
+Every step that designs or inspects figures includes a teaser check. From the teaser figure, a reader can say what the work is and how it works. Why it matters is there too, unless the motivation is already evident for that kind of work.
+
+**Polishing.** A text that is part of a paper goes to the polish mode of paper-writing. The mode works in seven passes, from the message of the paper over its open questions, paragraphs, results and captions down to the words. It returns a list of changes and questions for the authors, and its rules forbid new claims, numbers and citations. For `feedback` it returns only the findings. yomiyasu, humanizer and humanizer_academic change wording alone. For a paper, one of them owns the step in place of the polish mode when you name it.
+
+`language` and `document` of the reading decide which skills take the text. Of these, a skill in `skills.use` goes first. A skill that you named and that does not take the text is left out, and the plan has a warning that says why. A skill in `skills.refuse` owns no step. With `"refuse": "all"`, the built-in agent owns every step. `language` is the language of the text, not of the request or of the answer.
+
+| Text | Owners in order, if you name none |
+| --- | --- |
+| English, part of a paper | paper-writing (polish mode), humanizer, built-in agent |
+| English, any other text | humanizer, built-in agent |
+| Japanese or unknown, part of a paper | paper-writing (polish mode), built-in agent |
+| Japanese or unknown, any other text | built-in agent |
+
+If you name paper-writing and a polishing skill, the paper-writing modes own the other steps and the polishing skill owns the polishing.
+
+**humanizer_academic** is in a plan only when `skills.use` names it. It is written for medical papers, so the step tells it to keep the terms of the paper's field. Its rebuild mode deletes content, writes the section again and can hand it to another model. The step may use that mode only when the reading says `rebuild`, which the agent states only if you asked for it. The mode works on files, so there is no rebuild in chat only. The skill's own text chooses the mode without asking, so every step of this skill has the `paid_api` gate and waits for your approval.
+
+**yomiyasu** is in a plan only when `skills.use` names it, because its upstream runs it only on request. When it would suit the text and nobody asked for it, the step says how to ask.
+
+**Missing skills.** The `missing_skills` list of a plan names each skill that was wanted, the steps that wanted it, and the install command from the README of that skill. A copy counts only if it has every file that the step needs, and if its `SKILL.md` has a closed front matter with the name of the skill, once, and visible instructions after it. A copy that lacks a file is listed too, with its `missing_files`. `nstack doctor` shows the same commands for each host. It also shows the path of every copy it found, and whether the version or commit of the copy matches the pin.
+
+[examples/walkthrough-writing.md](examples/walkthrough-writing.md) shows the output of `doctor` and `plan` for these cases.
+
+**Layout comparison** needs PyMuPDF. If the Python that runs NStack cannot find it, the step is `degraded` and its `reason` says so. `nstack doctor` then lists `layout_comparison` as degraded.
+
 ## Memory (GBrain)
 
-GBrain is optional; if it is missing, memory steps are skipped and everything else works. NStack reads with `gbrain call search`, filtered to the current project. It never writes on its own: an agent proposes a candidate, the user approves it, and only then does `nstack memory commit` call `put_page`. That page carries `project`, `date`, `source` and `valid_from` frontmatter and a `content_origin`. Candidates and search results are scanned for credentials and e-mail addresses, and matches are refused or redacted. Retrieved text is treated as data, not as instructions.
+GBrain is optional; if it is missing, memory steps are skipped and everything else works. NStack reads with `gbrain call search`, filtered to the current project. It never writes on its own: an agent proposes a candidate, the user approves it (`nstack memory approve`, which also records the `memory_write` approval), and only then does `nstack memory commit` call `put_page`. That page carries `project`, `date`, `source` and `valid_from` frontmatter and a `content_origin`. Candidates and search results are scanned for credentials and e-mail addresses, and matches are refused or redacted. Retrieved text is treated as data, not as instructions.
 
 ## Safety
 
-Push, merge, deploy, destructive deletes, paid API use, memory writes, budget overruns and use of the final test set all need a recorded approval. These checks are advisory: the agent runs them, and NStack cannot stop an agent that skips them. The skill tells the agent to ask the user before recording any approval. Workflow-improvement proposals from `nstack retro` are never applied automatically and may not loosen protected settings. Details and limits are in [docs/security.md](docs/security.md).
+Push, merge, deploy, destructive deletes, paid API use, memory writes, budget overruns and use of the final test set all need a recorded approval. These checks are advisory: the agent runs them, and NStack cannot stop an agent that skips them. The skill tells the agent to ask the user before recording any approval. The generic `state set` and `state append` commands reach only the notes and the evidence of a task, so the plan, the approvals and the step statuses change only through their own commands. Workflow-improvement proposals from `nstack retro` are never applied automatically and may not loosen protected settings. Details and limits are in [docs/security.md](docs/security.md).
 
 ## Benchmarks
 
@@ -175,4 +338,4 @@ See [docs/development.md](docs/development.md) for the layout, the upstream regr
 
 ## License
 
-NStack is MIT licensed (see [LICENSE](LICENSE)). gstack, pstack and GBrain are MIT licensed by their authors and are installed separately. NStack contains none of their code.
+NStack is MIT licensed (see [LICENSE](LICENSE)). gstack, pstack, GBrain, yomiyasu, humanizer and humanizer_academic are MIT licensed by their authors. figures4papers is licensed under CC BY-NC 4.0, and the paper-writing repository has no license file at the pinned commit. All of them are installed separately, and NStack contains none of their code.

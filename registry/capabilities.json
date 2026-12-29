@@ -29,6 +29,9 @@
       "pstack.playbook.feature",
       "pstack.playbook.refactoring",
       "builtin.implement"
+    ],
+    "evidence": [
+      "modified_files"
     ]
   },
   "debugging": {
@@ -36,6 +39,9 @@
     "owners": [
       "pstack.playbook.bug-fix",
       "builtin.implement"
+    ],
+    "evidence": [
+      "modified_files"
     ]
   },
   "refactoring": {
@@ -43,6 +49,9 @@
     "owners": [
       "pstack.playbook.refactoring",
       "builtin.implement"
+    ],
+    "evidence": [
+      "modified_files"
     ]
   },
   "optimization": {
@@ -50,6 +59,9 @@
     "owners": [
       "pstack.playbook.hillclimb",
       "builtin.implement"
+    ],
+    "evidence": [
+      "modified_files"
     ]
   },
   "measurement_validity": {
@@ -64,6 +76,10 @@
     "owners": [
       "pstack.skill.tdd",
       "builtin.test"
+    ],
+    "evidence": [
+      "test_results",
+      "review_findings"
     ]
   },
   "code_review": {
@@ -79,6 +95,10 @@
       "gstack.review",
       "pstack.skill.interrogate",
       "builtin.review"
+    ],
+    "evidence": [
+      "test_results",
+      "review_findings"
     ]
   },
   "browser_qa": {
@@ -87,6 +107,10 @@
       "gstack.qa",
       "gstack.qa-only",
       "gstack.browse"
+    ],
+    "evidence": [
+      "test_results",
+      "review_findings"
     ]
   },
   "ios_qa": {
@@ -210,6 +234,439 @@
       "pstack.playbook.investigation",
       "pstack.skill.blast-radius",
       "builtin.investigate"
+    ]
+  },
+  "manuscript_review": {
+    "exclusive": false,
+    "owners": [
+      "wstack.paper-writing.review",
+      "builtin.review"
+    ],
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Findings are listed with the most consequential first, each with one priority: P0 for an unsupported conclusion that matters or a verified submission blocker, P1 for a material problem of interpretation or reproducibility, P2 for polish.",
+      "The review states what the paper tested and its strongest defensible finding, and whether the title and abstract match it.",
+      "Every finding has a searchable location (a quoted phrase, or the ID of a figure, table or section), the evidence and its consequence, a concrete fix, and a way to verify the fix.",
+      "Each hypothesis test that a claim rests on is checked for the assessment of normality where the test assumes it, for its p-value and for a named effect size. A missing confidence interval is a finding only when the request, the authors, the venue, the analysis plan or the method asks for one, as a claim of equivalence does. The review adds no adjusted value of its own.",
+      "Missing evidence is marked unknown. The sections, figures and references that were not checked are listed, and no score is turned into a prediction of acceptance.",
+      "The manuscript is unchanged."
+    ]
+  },
+  "field_rubric": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The primary field, the venue and the track are named. Each is marked as stated by the user, read from the paper's .paper-writing.json, taken from the main claim, or assumed.",
+      "The criteria and weights that apply are listed for the five axes: contribution, method, evidence, transparency and presentation.",
+      "A second field, if there is one, adds checks only. Its weights are not counted.",
+      "An unrecognised venue, and any venue rule that was not checked at the official source for this year, is marked unverified.",
+      "The stage of the work is named, with the items of its checklist that fit this work. Without the checklist, the step records that it is unavailable, names what is missing and makes up no items in its place."
+    ],
+    "owners": [
+      "wstack.paper-writing.rubric",
+      "builtin.paper-check"
+    ]
+  },
+  "claim_evidence": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Every key claim in scope, including those of the title, abstract, contribution list and conclusion, has one row. The row gives the claim and its scope, the evidence with a locator (section, figure, table or file), the condition it holds under, the comparison or the alternative explanation, the limitation, the wording that the evidence permits, and the gap.",
+      "Each row is marked as a reported fact, an inference, a plan or unknown.",
+      "A claim without evidence is listed as a gap, with a narrower wording or a visible placeholder. No citation, number, sample size, quotation or experiment is invented.",
+      "The headline numbers of the title, abstract and conclusion agree with the tables, figures and logs they come from, or each disagreement is listed."
+    ],
+    "owners": [
+      "wstack.paper-writing.claims",
+      "builtin.paper-check"
+    ]
+  },
+  "question_check": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Every question of the list has a row that says answered, partial, missing or not applicable. An answered or partial row names the place and quotes the draft, and a partial or not applicable row says why.",
+      "The script looked every quote up in the draft, and its exit code is recorded: 0 means that the script found no fault in the sheet, 1 means faults in the sheet, 2 means a wrong call. A sheet with faults says nothing about the draft. A quote with a formula, and every quote from a LaTeX draft with conditionals, was also checked by eye, because the script can take such a quote for right when it is not.",
+      "Each open question that this paper needs is listed with the place where its answer belongs. It is P1 if a reader cannot check a claim without the answer, and otherwise P2. The sections with no open question are named too.",
+      "A fact that the draft lacks is a question to the authors. No answer comes from anywhere but the draft.",
+      "Without the list of questions or the script, the step records that the check is unavailable, names what is missing and makes up no questions in its place.",
+      "The manuscript and its folder are unchanged, and the sheet is not in that folder."
+    ],
+    "owners": [
+      "wstack.paper-writing.questions",
+      "builtin.paper-check"
+    ]
+  },
+  "manuscript_writing": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "The text covers the scope that was asked for and no more, in the language of the manuscript.",
+      "Every quantitative or comparative statement names its comparator, direction and unit, and matches a row of the claim table.",
+      "Numbers, labels, citation keys and LaTeX commands outside the intended change are the same as before.",
+      "A missing fact is a visible placeholder. Changes of meaning and missing facts are listed after the text, and no editorial note is left in the manuscript."
+    ],
+    "owners": [
+      "wstack.paper-writing.write",
+      "builtin.write"
+    ]
+  },
+  "latex_preflight": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The check names the LaTeX entry point and the files it read.",
+      "If the script ran, its exit code is recorded: 0 means no candidates, 1 means candidates to inspect, 2 means a wrong call. If it did not run, keys, labels and leftover notes were searched by hand and the result is labelled manual.",
+      "Every candidate is listed with file and line: unresolved or duplicate labels and bibliography keys, leftover notes such as TODO or ??, and sources outside the root.",
+      "After a look at the source, each candidate is marked confirmed, false alarm or not inspected. Word hints are suggestions, not defects, and the list is not presented as a clean bill of health.",
+      "With a PDF only, or with no LaTeX source, the step records that source checks are unavailable."
+    ],
+    "owners": [
+      "wstack.paper-writing.preflight",
+      "builtin.paper-check"
+    ]
+  },
+  "layout_comparison": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The length, section shares, figures, tables and wording of the draft PDF are set beside the measured ranges of the award papers of the named venue or field.",
+      "A value outside a range was confirmed on the page before it is reported, and it is a finding only together with the reading problem it causes.",
+      "No range is called a venue rule or tied to acceptance, and nothing is padded or cut to reach a number.",
+      "Without a draft PDF, the script, PyMuPDF, or measurements for the venue or field, the step records that the layout comparison is unavailable, names what is missing and reports no layout values."
+    ],
+    "owners": [
+      "wstack.paper-writing.layout",
+      "builtin.paper-check"
+    ]
+  },
+  "figure_design": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "Each new or changed figure or table has one sentence that a reader should be able to say after seeing it, and the design lets the reader check that sentence.",
+      "Teaser check: the teaser figure (the first figure a reader meets, usually Figure 1), read with its caption, lets a reader say what the work is and how it works. Why it matters is shown or stated too, unless the motivation is already evident for that kind of work; in that case its absence is not a finding. The report says which of the three (what the work is, how it works, why it matters) is missing, or that none is. A paper with no teaser figure is reported as such.",
+      "A new figure comes with its panel order, exact labels, encodings, the data it needs and a draft caption. A value that does not exist yet is a visible placeholder.",
+      "Each new or changed caption names what is compared, under which condition, and what follows from it.",
+      "Numbers, labels and units agree across each changed figure, its caption, the body text and the abstract.",
+      "Figures and text outside the requested scope are the same as before."
+    ],
+    "owners": [
+      "wstack.paper-writing.figures",
+      "builtin.write"
+    ]
+  },
+  "figure_drawing": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "Each plot that the design calls for is an image file at the path that the manuscript includes, and the script that writes it is kept in the project. The script ran to its end, and the report gives the command.",
+      "Every plotted value comes from a file of the project or from a passage that the report names. A value that does not exist yet is not plotted, and none is made up.",
+      "Each plot shows what the design decided: the same data, panels, labels, units and encodings.",
+      "Each image was looked at in its printed size. The labels can be read, no series is told apart by colour alone, and the axis of a bar chart starts at zero or the caption says where it starts.",
+      "If the design has no plot, the report says so and nothing is drawn. If matplotlib or the data are missing, the report names what is missing.",
+      "Captions, tables and text, and the figures outside the requested scope, are the same as before."
+    ],
+    "owners": [
+      "wstack.figures4papers",
+      "wstack.paper-writing.figure-drawing",
+      "builtin.write"
+    ]
+  },
+  "figure_audit": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Teaser check: the teaser figure (the first figure a reader meets, usually Figure 1), read with its caption, lets a reader say what the work is and how it works. Why it matters is shown or stated too, unless the motivation is already evident for that kind of work; in that case its absence is not a finding. The report says which of the three (what the work is, how it works, why it matters) is missing, or that none is. A paper with no teaser figure is reported as such.",
+      "Every figure and table in scope was viewed on the rendered page at its final size, or is listed as not viewed.",
+      "Each figure or table in scope has one sentence that a reader should be able to say after seeing it, and the report says whether the figure lets the reader check that sentence.",
+      "Numbers, labels and units agree across each figure, its caption, the body text and the abstract. Each mismatch is listed with its location.",
+      "Each caption names the comparison and the condition and states the takeaway. Label size, legends, axis ranges, colour use and grayscale legibility are checked, or marked unknown when only the source is available."
+    ],
+    "owners": [
+      "wstack.paper-writing.figure-audit",
+      "builtin.paper-check"
+    ]
+  },
+  "writing_comparison": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Each document is scored on its own, on presentation alone, with a concrete example for every judgement. Technical merit, novelty and reputation stay out of the scores.",
+      "Each reference paper is named with where it came from. A paper that could not be read is not scored, and no reference average is invented for a single draft.",
+      "The report names the largest gaps and at most three before-and-after suggestions, and treats small differences as noise."
+    ],
+    "owners": [
+      "wstack.paper-writing.compare",
+      "builtin.paper-check"
+    ]
+  },
+  "peer_review_session": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The reader gets prompts to answer alone: the main claim in one sentence, the figure that supports it, where confidence first drops, and the result that would change their mind.",
+      "An agenda and an empty record are ready. The record has room for the owner of each open change and for the way to verify it.",
+      "Suggested questions are kept apart from comments made by real readers. Nothing was sent, scheduled or recorded without an explicit request."
+    ],
+    "owners": [
+      "wstack.paper-writing.peer",
+      "builtin.paper-check"
+    ]
+  },
+  "reviewer_concerns": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Every comment is split into single requests with stable IDs that keep who raised them, for example AC-1 or R2-3a.",
+      "Each ID is marked as a decision, a request, a misunderstanding or an optional suggestion, and has a priority. A threat to the main inference comes before polish.",
+      "Each ID has the narrowest sufficient action (clarify, reanalyse existing evidence, run a new experiment, narrow the claim, or rebut with a reason), the evidence that exists now, and a status.",
+      "A plan is recorded as a plan. An ID counts as resolved only when the evidence and the revised passage were both checked."
+    ],
+    "owners": [
+      "wstack.paper-writing.concerns",
+      "builtin.paper-check"
+    ]
+  },
+  "manuscript_revision": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "Each changed passage names the ID it answers, and nothing outside those passages changes.",
+      "New results, numbers and citations come from the supplied files. A change that needs a new experiment stays a plan.",
+      "After a change to a central claim, the abstract, the captions and the conclusion were read again and agree with it."
+    ],
+    "owners": [
+      "wstack.paper-writing.revision",
+      "builtin.write"
+    ]
+  },
+  "reviewer_response": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Every ID of the concern table has a reply that acknowledges the point, states the change or the disagreement, and gives a precise locator in the manuscript.",
+      "Finished wording is used only for work that was verified in the revised text. A promised change reads as a promise.",
+      "The response ends with the gaps that could change the conclusion, in the order to address them."
+    ],
+    "owners": [
+      "wstack.paper-writing.response",
+      "builtin.paper-check"
+    ]
+  },
+  "reviewer_response_check": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Every ID of the concern table is marked as answered, partly answered or missing in the existing reply, with the place in the reply.",
+      "Every statement of the reply about the manuscript was compared with the manuscript. A statement that the text does not support, and a promise that reads as finished work, is a finding.",
+      "The report lists what to change, with the gaps that could change the conclusion first. It contains no new reply, and the existing reply is unchanged."
+    ],
+    "owners": [
+      "wstack.paper-writing.response-check",
+      "builtin.paper-check"
+    ]
+  },
+  "reviewer_response_rewrite": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The report shows the rewritten reply and a list of what changed. The file of the existing reply is unchanged.",
+      "The rewritten reply still answers every ID of the concern table that the existing reply answers. An ID that neither of them answers is listed.",
+      "Every concession, claim, number, citation and locator of the rewritten reply is also in the existing reply or was verified in the manuscript. A promise still reads as a promise.",
+      "The rewritten reply has the length, the tone and the format that the request asks for."
+    ],
+    "owners": [
+      "wstack.paper-writing.response-rewrite",
+      "builtin.paper-check"
+    ]
+  },
+  "prose_polish": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "Every number, unit, date, name, technical term, citation key and quotation of the result is also in the original, and no fact was added.",
+      "Each statement keeps its strength and its role: hedges, conditions, comparisons and negations are the same, and a guess, hearsay or a request stays one.",
+      "LaTeX commands, labels, math, code and link targets are untouched, and so is the text outside the requested scope.",
+      "The result comes with the list of changes and placeholders, and with a question for the writer wherever the meaning could not be decided.",
+      "The original can be recovered: it is kept beside the result, or the change is a diff.",
+      "If the skill has its own check, the result of the check is recorded, or the reason why it did not run."
+    ],
+    "owners": [
+      "wstack.yomiyasu",
+      "wstack.humanizer_academic.rebuild",
+      "wstack.humanizer_academic",
+      "wstack.paper-writing.polish",
+      "wstack.humanizer",
+      "builtin.write"
+    ]
+  },
+  "prose_feedback": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "Every finding quotes the passage, or names the place where something is missing, and says what is hard to read there and why.",
+      "The report holds no replacement text. It can name a kind of change, such as splitting a sentence.",
+      "The findings that matter most to a reader come first. If nothing needs a change, the report says so.",
+      "The text and its file are unchanged."
+    ],
+    "owners": [
+      "wstack.paper-writing.polish-feedback",
+      "wstack.humanizer.feedback",
+      "builtin.paper-check"
+    ]
+  },
+  "study_planning": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "Every research question in scope has a row with the comparison that answers it, what is held constant or balanced and which other explanation that rules out, the analysis, and what each outcome would let the authors conclude, also the outcome against the hypothesis.",
+      "For a hypothesis test, the row names the unit of analysis, the test or model, what is assessed for normality and how, what happens when an assumption fails, the criterion for the p-value with the comparisons that are corrected together, and a named effect size with its direction. A confidence interval is planned only when the request, the venue or the method calls for it.",
+      "An exploratory question says what will be observed and which explanations that tells apart. A qualitative or theoretical question gets no hypothesis test.",
+      "The decisions that have to be settled before data are collected or a model is trained come first. A decision that the authors have not made is a question to them, and no sample size, threshold, approval or result is made up.",
+      "The plan reads as a plan. Nothing in it is reported as done, and no experiment was run."
+    ],
+    "owners": [
+      "wstack.paper-writing.plan",
+      "builtin.write"
+    ]
+  },
+  "draft_record": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The record describes the draft as it stands, before anything is changed. The report names the file of the record.",
+      "Each check has a row: the source, the outline, the questions, the concerns, the layout and the panel. The row says that the check ran, that it was left out and which input it lacked, or that it could not run and why.",
+      "The exit code of the script is recorded: 0 means that every check with its input ran, 1 means that one could not run on the input that it got, such as a draft that includes a file which is not there, 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record. A check that could not run says nothing about the draft.",
+      "What the checks found is a list of places to read, each with its place in the draft. Nothing in it is called a defect before the passage was read, and no count is called a score or a forecast.",
+      "If the script is missing or wrote no record, the step reports the record as unavailable, names the cause, and labels what was looked up by hand as manual.",
+      "The manuscript and its folder are unchanged, and neither the record nor the concern sheet is in that folder."
+    ],
+    "owners": [
+      "wstack.paper-writing.record",
+      "builtin.paper-check"
+    ]
+  },
+  "draft_improvement": {
+    "exclusive": false,
+    "manuscript": "edit",
+    "evidence": [
+      "modified_files"
+    ],
+    "done_when": [
+      "At most three rounds ran. Each of them has a record outside the folder of the paper that was compared with the record before it, and the first one was compared with the record of the draft as it stood. A check that did not run in both of two records is named, because nothing of it was compared. Without the script, the report says how each round was measured by hand.",
+      "Each item that a round took up has a decision: changed, left as it is with the reason, or a question to the authors.",
+      "The changes are listed in the order of the paper, each with its reason, and each says whether the meaning is unchanged, narrower or for the authors to decide.",
+      "Every number, unit, name, technical term, citation key, label and quotation is as before, and each claim states the same with the same strength. A passage that was added answers an open question or an open concern from the paper's own material, and the list of changes names the source. What needs any other fact is a question to the authors.",
+      "No passage was changed to lower a count, to reach a range or to please a model, and a change with no other effect was taken back.",
+      "The report gives the counts that each round changed, says what the draft already does well, and calls no count a score or a forecast.",
+      "The original can be recovered: it is kept beside the result, or the change is a diff."
+    ],
+    "owners": [
+      "wstack.paper-writing.improve",
+      "builtin.write"
+    ]
+  },
+  "review_packet": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The report names the file that was looked at and says whether it is the one that will be submitted.",
+      "If the script ran, its exit code is recorded: 0 means no sign of the authors, 1 means a sign or a comment in a Markdown draft, 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF. Without a packet, addresses, acknowledgements, links to code and the metadata and comments of the PDF were looked up by hand and the result is labelled manual.",
+      "Every line with IDENTITY, LOOK or NOTE is listed and marked as a sign of the authors, a comment that is not meant for a reviewer, harmless or not inspected. If the reviewers of the venue may know the authors, the report says so, and a sign is no finding, but such a comment still is one.",
+      "The first page and the figures were looked at for names, because of names the script knows only those that the PDF gives as its authors.",
+      "Nothing was sent to a model or to a service.",
+      "The manuscript and its folder are unchanged, and the packet is not in that folder."
+    ],
+    "owners": [
+      "wstack.paper-writing.packet",
+      "builtin.paper-check"
+    ]
+  },
+  "blind_panel": {
+    "exclusive": false,
+    "manuscript": "report",
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The paper is the user's own. The report names the services that got it, and says that the user agreed to this sending of this version to them, whether every co-author agrees, and whether an employer, a sponsor, a data agreement or the venue forbids it. A paper that someone was given to review was not sent.",
+      "The packet was built first, and what it printed is reported. It holds the paper and the prompt and nothing else, neither was changed after the script wrote it, and no text for models was added to the paper.",
+      "Each reviewer that the reading names has a row with its status and with the model and the effort that it ran with, and no other got the paper. One that wrote a review has its summary beside the one sentence that a reader should be able to repeat after the paper. One that is unavailable, failed, ran out of time or was left out is listed as that. One that the table calls `unsettled` and one whose run was interrupted may have the paper, and the report says so.",
+      "Each point that two or three reviewers make has a decision: it is right, it rests on a misreading, with what caused it (a misread picture, a fact that the packet lacked or a named sentence), it asks for evidence that a claim depends on, or it is wrong. A point of one reviewer was checked against the paper before it was dropped.",
+      "A score is reported as one model's answer to one prompt. There is no mean of the scores and no forecast.",
+      "Without the script or a packet, nothing was sent, the step records that the panel is unavailable and names what is missing, and no other review stands in its place.",
+      "The manuscript and its folder are unchanged, and the folder of the panel is not in that folder."
+    ],
+    "owners": [
+      "wstack.paper-writing.panel",
+      "builtin.paper-check"
     ]
   }
 }

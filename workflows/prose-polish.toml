@@ -1,0 +1,21 @@
+name = "prose-polish"
+description = "Polish English or Japanese prose without changing what it says"
+[[steps]]
+id = "rubric"
+capability = "field_rubric"
+requires = []
+brief = "Pick the primary field from the request, the paper's .paper-writing.json, the venue or the main claim, and record its criteria and the checklist of the stage for the later steps."
+when = {document = ["paper"]}
+[[steps]]
+id = "polish"
+capability = "prose_polish"
+grant = "text"
+requires = ["rubric"]
+stop_before = ["commit", "open_pr", "push", "merge"]
+brief = "Polish only the text that the request names."
+[[steps]]
+id = "polish_feedback"
+capability = "prose_feedback"
+requires = ["rubric"]
+brief = "Say which passages of the text that the request names are worth changing, and why. Write no replacement text."
+when = {text = ["feedback"]}

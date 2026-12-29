@@ -146,7 +146,7 @@ class RegistryTests(TempCase):
 
     def test_registry_and_cli(self):
         self.assertTrue(registry.validate()["valid"])
-        cmd=[str(ROOT/"bin/nstack"),"plan","Implement this issue","--json"]
+        cmd=[sys.executable,str(ROOT/"bin/nstack"),"plan","Implement this issue","--json"]
         completed=subprocess.run(cmd,cwd=ROOT,env=os.environ.copy(),capture_output=True,text=True)
         self.assertEqual(completed.returncode,0,completed.stderr)
         self.assertIn("task_id",json.loads(completed.stdout))

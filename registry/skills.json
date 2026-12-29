@@ -2022,7 +2022,8 @@
     "capabilities": [
       "code_review",
       "independent_review",
-      "statistical_review"
+      "statistical_review",
+      "manuscript_review"
     ],
     "side_effects": {
       "edits_files": false,
@@ -2672,5 +2673,1862 @@
       "cursor": "available"
     },
     "notes": ""
+  },
+  {
+    "id": "builtin.write",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "manuscript_writing",
+      "manuscript_revision",
+      "figure_design",
+      "figure_drawing",
+      "prose_polish",
+      "study_planning",
+      "draft_improvement"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "request",
+      "source text"
+    ],
+    "outputs": [
+      "edited text"
+    ],
+    "permissions": [
+      "edits_files",
+      "runs_written_script"
+    ],
+    "done_when": [
+      "Only the requested scope changed."
+    ],
+    "invoke": {
+      "claude": "Do the writing directly from the step brief and report what changed",
+      "codex": "Do the writing directly from the step brief and report what changed",
+      "cursor": "Do the writing directly from the step brief and report what changed"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": "Runs a script that it wrote only in the step that draws a plot."
+  },
+  {
+    "id": "builtin.paper-check",
+    "provider": "builtin",
+    "kind": "builtin",
+    "upstream_path": null,
+    "capabilities": [
+      "field_rubric",
+      "claim_evidence",
+      "question_check",
+      "latex_preflight",
+      "layout_comparison",
+      "figure_audit",
+      "writing_comparison",
+      "peer_review_session",
+      "reviewer_concerns",
+      "reviewer_response",
+      "reviewer_response_check",
+      "reviewer_response_rewrite",
+      "prose_feedback",
+      "draft_record",
+      "review_packet",
+      "blind_panel"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "manuscript"
+    ],
+    "outputs": [
+      "findings"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Report the outcome and evidence."
+    ],
+    "invoke": {
+      "claude": "Do this check directly from the step brief and report",
+      "codex": "Do this check directly from the step brief and report",
+      "cursor": "Do this check directly from the step brief and report"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": ""
+  },
+  {
+    "id": "wstack.paper-writing.write",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/writing.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/trends.md",
+      "skills/paper-writing/references/trends.json",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/trends.py"
+    ],
+    "capabilities": [
+      "manuscript_writing"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "manuscript or notes",
+      "evidence for each claim",
+      "venue or field"
+    ],
+    "outputs": [
+      "edited passage",
+      "list of placeholders and changed meanings"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The requested text exists and every claim in it has evidence or a visible placeholder."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the write mode for the requested scope only.",
+      "codex": "{skill} Use the write mode for the requested scope only.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested. For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py, which reads the skill's own database."
+  },
+  {
+    "id": "wstack.paper-writing.polish",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/polish.md",
+    "needs": [
+      "skills/paper-writing/references/writing.md",
+      "skills/paper-writing/references/figures.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py"
+    ],
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "draft of a paper or of a part of it",
+      "venue or field"
+    ],
+    "outputs": [
+      "polished text",
+      "list of changes in the order of the paper",
+      "questions for the authors"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Every change is in the list of changes, and a change that needs a new fact is a question for the authors."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
+      "codex": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode polish: seven passes from the message of the paper down to its words. The last pass runs a polishing skill only when the user asked for one, and in a plan such a skill owns the step itself. The mode measures the draft with outline.py, questions.py and validate.py, which keeps a record of its checks. validate.py also compares the layout when it gets a PDF, and the invocation rules that out.",
+    "suits": {
+      "document": [
+        "paper"
+      ]
+    },
+    "gives_way": true
+  },
+  {
+    "id": "wstack.paper-writing.polish-feedback",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/polish.md",
+    "needs": [
+      "skills/paper-writing/references/writing.md",
+      "skills/paper-writing/references/figures.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py"
+    ],
+    "capabilities": [
+      "prose_feedback"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "draft of a paper or of a part of it",
+      "venue or field"
+    ],
+    "outputs": [
+      "findings by pass, with the place in the draft",
+      "questions for the authors"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Each finding names its pass, the place and the reason, and none holds new text."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the passes of the polish mode to find what is worth changing in the named text, and give only the findings. Write no replacement text. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
+      "codex": "{skill} Use the passes of the polish mode to find what is worth changing in the named text, and give only the findings. Write no replacement text. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode polish, used for its findings alone. The mode itself always hands back new text, so the invocation and the done criteria rule that out.",
+    "suits": {
+      "document": [
+        "paper"
+      ]
+    },
+    "gives_way": true
+  },
+  {
+    "id": "wstack.paper-writing.improve",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/improve.md",
+    "needs": [
+      "skills/paper-writing/references/polish.md",
+      "skills/paper-writing/references/panel.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/trends.md",
+      "skills/paper-writing/references/trends.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/writing.md",
+      "skills/paper-writing/references/figures.md",
+      "skills/paper-writing/references/exemplars.json",
+      "skills/paper-writing/scripts/validate.py",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/trends.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/layout.py"
+    ],
+    "capabilities": [
+      "draft_improvement"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "draft of a paper or of a part of it",
+      "record, question sheet and concern sheet of the draft as it stands",
+      "venue or field"
+    ],
+    "outputs": [
+      "improved text",
+      "record of each round",
+      "list of changes in the order of the paper",
+      "questions for the authors"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Each round has a record, a decision for each item that it took up and the counts that changed."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper",
+      "codex": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode improve: rounds that measure the draft with validate.py, choose what to work on, change it with the passes of the polish mode and measure again, three at most. In a plan the record of the draft as it stands is a step of its own before it, and the invocation leaves the panel to its own step."
+  },
+  {
+    "id": "wstack.paper-writing.plan",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/plan.md",
+    "needs": [
+      "skills/paper-writing/references/statistics.md"
+    ],
+    "capabilities": [
+      "study_planning"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "research questions or study notes",
+      "venue or field"
+    ],
+    "outputs": [
+      "plan of the study by research question",
+      "open decisions for the authors"
+    ],
+    "permissions": [
+      "edits_files",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Every research question in scope has a comparison, controls, an analysis and the conclusion that each outcome would permit."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the plan stage for the named study, which needs no manuscript. Map each research question to a comparison, its controls, its analysis and what each outcome would mean, by references/plan.md and references/statistics.md of the skill. Run no experiment",
+      "codex": "{skill} Use the plan stage for the named study, which needs no manuscript. Map each research question to a comparison, its controls, its analysis and what each outcome would mean, by references/plan.md and references/statistics.md of the skill. Run no experiment",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "The stage plan of the upstream skill, which is a checklist and no mode of its table. For planning alone the upstream reads its own checklist and the criteria of the field, and fetches nothing."
+  },
+  {
+    "id": "wstack.paper-writing.claims",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/writing.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/preflight.py"
+    ],
+    "capabilities": [
+      "claim_evidence"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "manuscript",
+      "results, tables or logs"
+    ],
+    "outputs": [
+      "claim-to-evidence table"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Each key claim has evidence, a limit or a recorded gap."
+    ],
+    "invoke": {
+      "claude": "{skill} Build only the claim ledger from the write mode.",
+      "codex": "{skill} Build only the claim ledger from the write mode.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "The claim ledger step of the upstream write mode, run on its own."
+  },
+  {
+    "id": "wstack.paper-writing.figures",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/figures.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md"
+    ],
+    "capabilities": [
+      "figure_design"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "claim the figure supports",
+      "data or labels"
+    ],
+    "outputs": [
+      "figure plan, artwork source or caption"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Panel order, labels, encodings and caption are specified."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the figures mode for the requested figures and captions.",
+      "codex": "{skill} Use the figures mode for the requested figures and captions.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode figures, used to decide what a figure shows and to make or change tables, captions and diagrams. The drawing of a plot is an entry of its own."
+  },
+  {
+    "id": "wstack.paper-writing.figure-drawing",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/figures.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md"
+    ],
+    "capabilities": [
+      "figure_drawing"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "design of the plot",
+      "data files"
+    ],
+    "outputs": [
+      "plot script",
+      "image files"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script",
+      "runs_written_script"
+    ],
+    "done_when": [
+      "The script ran and wrote the images that the design calls for."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the figures mode to draw the plots that the design step decided on, with plain matplotlib. Write the script, run it and look at the image.",
+      "codex": "{skill} Use the figures mode to draw the plots that the design step decided on, with plain matplotlib. Write the script, run it and look at the image.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "The section of the upstream figures mode on drawing a plot. The mode itself leaves this to figures4papers when that skill is installed, so the entry only stands in for it. Needs matplotlib in the Python that runs the script.",
+    "gives_way": true
+  },
+  {
+    "id": "wstack.paper-writing.figure-audit",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/figures.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md"
+    ],
+    "capabilities": [
+      "figure_audit"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "PDF or figure files",
+      "caption text"
+    ],
+    "outputs": [
+      "figure findings"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Each figure in scope is inspected or listed as not inspected."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the figures mode to inspect the existing figures, tables and captions.",
+      "codex": "{skill} Use the figures mode to inspect the existing figures, tables and captions.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode figures, used for a visual audit."
+  },
+  {
+    "id": "wstack.paper-writing.review",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/review.md",
+    "needs": [
+      "skills/paper-writing/references/writing.md",
+      "skills/paper-writing/references/figures.md",
+      "skills/paper-writing/references/exemplars.md",
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/trends.md",
+      "skills/paper-writing/references/trends.json",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/trends.py"
+    ],
+    "capabilities": [
+      "manuscript_review"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "manuscript or PDF",
+      "venue or field"
+    ],
+    "outputs": [
+      "prioritised findings",
+      "kinds of concern that the draft leaves open"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Findings carry a priority, a location, evidence, a fix and a check."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the review mode. Its concern sheet is your own working file, so keep it outside the folder of the paper. If the panel step filled one in, go on with that one.",
+      "codex": "{skill} Use the review mode. Its concern sheet is your own working file, so keep it outside the folder of the paper. If the panel step filled one in, go on with that one.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode review. May look up public bibliographic records. By itself the mode also runs layout.py on a draft PDF and reads the exemplars, which are measured from other papers, so the invocation leaves this to the layout and compare steps. For a full audit it also fills in the question sheet, and the brief leaves that to the questions step. For such an audit it fills in the concern sheet too. For what is new it counts the terms of the title in accepted papers with trends.py, which reads the skill's own database."
+  },
+  {
+    "id": "wstack.paper-writing.revision",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/revision.md",
+    "capabilities": [
+      "manuscript_revision"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "concern table",
+      "manuscript",
+      "results"
+    ],
+    "outputs": [
+      "revised passages with locations"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Every agreed concern points to a changed passage."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption.",
+      "codex": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode revision, used to edit the manuscript."
+  },
+  {
+    "id": "wstack.paper-writing.concerns",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/revision.md",
+    "needs": [
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py"
+    ],
+    "capabilities": [
+      "reviewer_concerns"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "reviews and meta-review",
+      "manuscript versions"
+    ],
+    "outputs": [
+      "concern table",
+      "concern sheet"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Every reviewer concern has an ID, an action and a status."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the revision mode for the concern table and the concern sheet only. The concern sheet is your own working file, so keep it outside the folder of the paper.",
+      "codex": "{skill} Use the revision mode for the concern table and the concern sheet only. The concern sheet is your own working file, so keep it outside the folder of the paper.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "The concern table step of the upstream revision mode, run on its own. The table holds each single request, and the concern sheet says which kinds of concern they raise. concerns.py looks up what the concern sheet quotes of each review and of the draft."
+  },
+  {
+    "id": "wstack.paper-writing.response",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/revision.md",
+    "capabilities": [
+      "reviewer_response"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "reviews and meta-review",
+      "manuscript versions"
+    ],
+    "outputs": [
+      "reply text"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Every reviewer concern has a reply."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the revision mode to write the reply text from the concern table.",
+      "codex": "{skill} Use the revision mode to write the reply text from the concern table.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode revision, used to draft a reply without manuscript edits, as in a rebuttal."
+  },
+  {
+    "id": "wstack.paper-writing.response-check",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/revision.md",
+    "capabilities": [
+      "reviewer_response_check"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "existing reply",
+      "reviews and meta-review",
+      "manuscript versions"
+    ],
+    "outputs": [
+      "findings on the existing reply"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Every reviewer concern is marked as answered, partly answered or missing in the existing reply."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the revision mode to check the user's existing reply against the concern table. Report what to change and write no new reply.",
+      "codex": "{skill} Use the revision mode to check the user's existing reply against the concern table. Report what to change and write no new reply.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode revision, used to check a reply that the user already has."
+  },
+  {
+    "id": "wstack.paper-writing.response-rewrite",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/revision.md",
+    "capabilities": [
+      "reviewer_response_rewrite"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "existing reply",
+      "reviews and meta-review",
+      "manuscript versions"
+    ],
+    "outputs": [
+      "rewritten reply text",
+      "list of changes"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The rewritten reply still answers every concern that the existing reply answers."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks.",
+      "codex": "{skill} Use the revision mode to rewrite the user's existing reply as the request asks.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode revision, used to change a reply that the user already has, for example to shorten it."
+  },
+  {
+    "id": "wstack.paper-writing.compare",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/comparison.md",
+    "needs": [
+      "skills/paper-writing/references/exemplars.md"
+    ],
+    "capabilities": [
+      "writing_comparison"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "draft",
+      "comparable papers"
+    ],
+    "outputs": [
+      "presentation scores with examples"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Scores cover only papers that were read."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the compare mode against papers the user supplies or can open.",
+      "codex": "{skill} Use the compare mode against papers the user supplies or can open.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode compare. Presentation only; not a judgement of technical merit."
+  },
+  {
+    "id": "wstack.paper-writing.peer",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/peer.md",
+    "capabilities": [
+      "peer_review_session"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "draft",
+      "question for the reader"
+    ],
+    "outputs": [
+      "reading prompts",
+      "agenda",
+      "decision record"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Prompts, agenda and an empty decision record exist."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the peer mode to prepare the session.",
+      "codex": "{skill} Use the peer mode to prepare the session.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode peer. Prepares a meeting between people; sends and schedules nothing."
+  },
+  {
+    "id": "wstack.paper-writing.panel",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/panel.md",
+    "capabilities": [
+      "blind_panel"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": true,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "the PDF that the reviewers of the venue will get, or a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet",
+      "venue"
+    ],
+    "outputs": [
+      "review of each model",
+      "points that two or three reviews make, each with a decision",
+      "concern sheet with a quote of each reviewer"
+    ],
+    "permissions": [
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script",
+      "calls_paid_api"
+    ],
+    "done_when": [
+      "Each reviewer has a status, and each point that two or three of them make has a decision."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the panel mode for the user's own paper, in a new folder for this panel. Its concern sheet is your own working file, so keep it outside the folder of the paper",
+      "codex": "{skill} Use the panel mode for the user's own paper, in a new folder for this panel. Its concern sheet is your own working file, so keep it outside the folder of the paper",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode panel. panel.py run --send hands the paper to the command line of each reviewer that --reviewer names, of Claude, Codex or Gemini, in a temporary folder that holds the packet alone, so every use needs the paid_api approval. Without a reviewer it sends nothing, and it takes no switch that is cut short. --model REVIEWER=MODEL and --effort REVIEWER=LEVEL say how a reviewer runs, also in a probe. Without them each command line uses its own default. Codex then runs without reasoning effort, so the invocation gives it one. Codex gets no shell and no tool that opens a file, so the pictures of the pages are attached to its prompt. Before it sends, it checks one copy of the packet and its prompt again. It refuses a packet or a prompt that was changed after the command packet wrote it, and one with a sign of the authors in its text, in the words of its pages or in its prompt, or with a comment in a Markdown draft, unless --as-is was given when the packet was made. It does not ask a reviewer again that wrote a review of this packet, or whose earlier run ended without a record, because that one may have the paper. The table calls it unsettled. A new packet is the way to another review. The upstream allows a panel only for the authors' own paper, and has the user asked before each sending of each version. A command line that is missing is listed as unavailable, and the others still run. The mode also fills in the concern sheet with a quote of each reviewer, and concerns.py looks the quotes up in the folder of the panel.",
+    "needs": [
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py"
+    ]
+  },
+  {
+    "id": "wstack.paper-writing.rubric",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/rubric.py",
+    "needs": [
+      "skills/paper-writing/references/plan.md",
+      "skills/paper-writing/references/draft.md",
+      "skills/paper-writing/references/submit.md",
+      "skills/paper-writing/references/profiles/cv.json",
+      "skills/paper-writing/references/profiles/general.json",
+      "skills/paper-writing/references/profiles/hci.json",
+      "skills/paper-writing/references/profiles/ml.json",
+      "skills/paper-writing/references/profiles/nlp.json",
+      "skills/paper-writing/references/profiles/robotics.json",
+      "skills/paper-writing/references/profiles/sensing.json",
+      "skills/paper-writing/references/profiles/speech.json"
+    ],
+    "capabilities": [
+      "field_rubric"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "venue, field or .paper-writing.json"
+    ],
+    "outputs": [
+      "field, weights and criteria as JSON",
+      "checklist of the stage"
+    ],
+    "permissions": [
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The field, its criteria and the checklist of the stage are recorded."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" --stage {stage} --venue \"<venue>\", or give --profile <field>, or --config <paper-dir>/.paper-writing.json if that file exists, in place of --venue. It prints the criteria of the field and the checklist of the stage. Use --list alone to see the fields",
+      "codex": "Run python3 \"{entry_path}\" --stage {stage} --venue \"<venue>\", or give --profile <field>, or --config <paper-dir>/.paper-writing.json if that file exists, in place of --venue. It prints the criteria of the field and the checklist of the stage. Use --list alone to see the fields",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.9+ standard library. Reads files and prints; writes nothing."
+  },
+  {
+    "id": "wstack.paper-writing.preflight",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/preflight.py",
+    "capabilities": [
+      "latex_preflight"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "LaTeX entry file"
+    ],
+    "outputs": [
+      "candidate keys, labels, notes and word hints by line"
+    ],
+    "permissions": [
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Each candidate is judged."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" <main.tex>, with --root <dir> if LaTeX is compiled from another folder. Exit 1 means there are candidates to inspect, 2 means a wrong call",
+      "codex": "Run python3 \"{entry_path}\" <main.tex>, with --root <dir> if LaTeX is compiled from another folder. Exit 1 means there are candidates to inspect, 2 means a wrong call",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.9+ standard library. Read-only; does not run TeX."
+  },
+  {
+    "id": "wstack.paper-writing.questions",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/questions.py",
+    "needs": [
+      "skills/paper-writing/references/questions.md",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/scripts/preflight.py"
+    ],
+    "capabilities": [
+      "question_check"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "LaTeX entry file, PDF or text file"
+    ],
+    "outputs": [
+      "open questions by section",
+      "sheet with a quote for each answered question"
+    ],
+    "permissions": [
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The script accepts the sheet, and the open questions that the paper needs are listed."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" --new <sheet> for an empty sheet, or go on with the sheet of an earlier session, and fill it in from the draft as references/questions.md of the same skill says. The sheet is your own working file, so keep it where you like outside the folder of the paper. Then run python3 \"{entry_path}\" --check <sheet> --draft <main.tex>, or give a PDF or a text file as the draft. Exit 1 means faults in the sheet, 2 means a wrong call",
+      "codex": "Run python3 \"{entry_path}\" --new <sheet> for an empty sheet, or go on with the sheet of an earlier session, and fill it in from the draft as references/questions.md of the same skill says. The sheet is your own working file, so keep it where you like outside the folder of the paper. Then run python3 \"{entry_path}\" --check <sheet> --draft <main.tex>, or give a PDF or a text file as the draft. Exit 1 means faults in the sheet, 2 means a wrong call",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.9+ standard library, and PyMuPDF for a PDF. The script writes the empty sheet that --new names and no other file, and it replaces none. The host fills the sheet in. The questions fit a paper that proposes a method and tests it, and the sheet has a status for a question that does not fit."
+  },
+  {
+    "id": "wstack.paper-writing.record",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/validate.py",
+    "needs": [
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/references/questions.json",
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/exemplars.json"
+    ],
+    "capabilities": [
+      "draft_record"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "LaTeX entry file, Markdown or text file",
+      "question sheet",
+      "concern sheet",
+      "folder of a panel that read the paper",
+      "draft PDF and venue for the layout comparison"
+    ],
+    "outputs": [
+      "one table of the checks",
+      "record as JSON",
+      "what differs from an earlier record"
+    ],
+    "permissions": [
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The record exists, and the checks that were left out or could not run are named."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" <main.tex> --sheet <sheet of the questions step> --concerns <concern sheet> --json <record>, with --root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel read the paper. Fill in the concern sheet before that, as references/concerns.md of the same skill says. concerns.py in the same folder writes an empty one with --new <concern sheet>. If the panel step filled one in, go on with that one. Leave out the input that you do not have, and a PDF that is older than the source. The record and the concern sheet are your own working files, so keep them where you like outside the folder of the paper. With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record",
+      "codex": "Run python3 \"{entry_path}\" <main.tex> --sheet <sheet of the questions step> --concerns <concern sheet> --json <record>, with --root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel read the paper. Fill in the concern sheet before that, as references/concerns.md of the same skill says. concerns.py in the same folder writes an empty one with --new <concern sheet>. If the panel step filled one in, go on with that one. Leave out the input that you do not have, and a PDF that is older than the source. The record and the concern sheet are your own working files, so keep them where you like outside the folder of the paper. With --baseline <earlier record> it also prints what differs. Exit 1 means that a check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is compared. Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the checks of the question sheet and of the concern sheet, the layout comparison and a look at a panel, each when it has its input. It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel. With --pdf it also says whether the panel read that very file, or that the packet holds no valid mark of the file that it was made from. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing. concerns.py in the same folder writes the empty concern sheet that --new names, and it replaces none."
+  },
+  {
+    "id": "wstack.paper-writing.layout",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/layout.py",
+    "needs": [
+      "skills/paper-writing/references/exemplars.json"
+    ],
+    "capabilities": [
+      "layout_comparison"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "draft PDF",
+      "venue or field"
+    ],
+    "outputs": [
+      "draft values beside award-paper ranges"
+    ],
+    "permissions": [
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Flagged values are confirmed on the page."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" <paper.pdf> --venue \"<venue>\", or --field <hci|nlp|cv|ml|robotics|speech|sensing> when the venue was not measured",
+      "codex": "Run python3 \"{entry_path}\" <paper.pdf> --venue \"<venue>\", or --field <hci|nlp|cv|ml|robotics|speech|sensing> when the venue was not measured",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Needs PyMuPDF. Read-only; every value is a heuristic read of the PDF.",
+    "python_module": "pymupdf",
+    "module_install": "pip install pymupdf"
+  },
+  {
+    "id": "wstack.paper-writing.packet",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "check",
+    "upstream_path": "skills/paper-writing/scripts/panel.py",
+    "capabilities": [
+      "review_packet"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "the PDF that the reviewers of the venue will get, or a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet"
+    ],
+    "outputs": [
+      "packet as the assistant of a reviewer would get it",
+      "signs of the authors and links to look at"
+    ],
+    "permissions": [
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Each line that the script printed is judged, and nothing was sent."
+    ],
+    "invoke": {
+      "claude": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF",
+      "codex": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.9+ standard library, and PyMuPDF for a PDF. Without PyMuPDF it makes no packet from a PDF. The command packet writes the packet and its prompt into the folder that --out names and sends nothing. The prompt is a part of the packet. The review form of a venue is given to this command as a text file with --form, because no panel sends a prompt that was changed afterwards. Of a PDF the packet holds pictures of the first 30 pages, or of as many as --pages says, and nothing else of the file. A Markdown (.md or .markdown) or text (.txt) draft goes in as it is, so a reviewer reads its comments too, and no file of another kind is taken. The script looks for signs of the authors in the prompt and in every word that a program finds on the pages of the PDF, shown or hidden. It keeps the words of the pages in words.txt beside the packet, which is not sent. Lines with NOTE name what the file holds and its pictures do not. The script knows signs such as an e-mail address and a heading of acknowledgements, and it names each comment in a Markdown draft as one. Of names it knows only those that the PDF gives as its authors. The line on such a name gives the pages that show it, because the list of references can hold it too, or it names the prompt.",
+    "needs": [
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/references/panel.md"
+    ]
+  },
+  {
+    "id": "wstack.yomiyasu",
+    "provider": "wstack",
+    "upstream": "yomiyasu",
+    "kind": "skill",
+    "upstream_path": "skills/yomiyasu/SKILL.md",
+    "needs": [
+      "skills/yomiyasu/scripts/yomiyasu_check.py",
+      "skills/yomiyasu/scripts/yomiyasu_lint.py",
+      "skills/yomiyasu/scripts/yomiyasu_diff.py",
+      "skills/yomiyasu/scripts/markdown_visibility.py",
+      "skills/yomiyasu/references/audience.md",
+      "skills/yomiyasu/references/calques.md",
+      "skills/yomiyasu/references/fact-recovery.md",
+      "skills/yomiyasu/references/fact-recovery-details.md",
+      "skills/yomiyasu/references/gemini-syntax.md",
+      "skills/yomiyasu/references/persona.md",
+      "skills/yomiyasu/references/rephrase-test.md",
+      "skills/yomiyasu/references/review-points.md",
+      "skills/yomiyasu/references/slop-catalog.md",
+      "skills/yomiyasu/references/doc-types/article.md",
+      "skills/yomiyasu/references/doc-types/essay.md",
+      "skills/yomiyasu/references/doc-types/formal.md",
+      "skills/yomiyasu/references/doc-types/incident.md",
+      "skills/yomiyasu/references/doc-types/mail.md",
+      "skills/yomiyasu/references/doc-types/manual.md",
+      "skills/yomiyasu/references/doc-types/minutes.md",
+      "skills/yomiyasu/references/doc-types/paper.md",
+      "skills/yomiyasu/references/doc-types/pr.md",
+      "skills/yomiyasu/references/doc-types/promo.md",
+      "skills/yomiyasu/references/doc-types/proposal.md",
+      "skills/yomiyasu/references/doc-types/script.md",
+      "skills/yomiyasu/references/doc-types/slides.md",
+      "skills/yomiyasu/references/domains/business.md",
+      "skills/yomiyasu/references/domains/essay.md",
+      "skills/yomiyasu/references/domains/tech.md"
+    ],
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "Japanese text"
+    ],
+    "outputs": [
+      "polished text",
+      "change notes and check record"
+    ],
+    "permissions": [
+      "edits_files",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The bundled check ran on the final text, or the reason it did not is stated."
+    ],
+    "invoke": {
+      "claude": "{skill} Polish the requested Japanese text. For a manuscript, use its paper document type",
+      "codex": "{skill} Polish the requested Japanese text. For a manuscript, use its paper document type",
+      "cursor": "{skill} Polish the requested Japanese text. For a manuscript, use its paper document type"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "degraded"
+    },
+    "notes": "Saves the final draft as a new file and check records in .yomiyasu/; replaces the source file only when asked to update it. Runs its own check scripts. Upstream lists Cursor and has not tested it there.",
+    "suits": {
+      "language": [
+        "ja"
+      ]
+    },
+    "only_if_asked": {
+      "reason": "upstream runs yomiyasu only when the user asks for it; name yomiyasu to use it"
+    }
+  },
+  {
+    "id": "wstack.humanizer_academic",
+    "provider": "wstack",
+    "upstream": "humanizer_academic",
+    "kind": "skill",
+    "upstream_path": "SKILL.md",
+    "needs": [
+      "references/reader-clarity.md",
+      "scripts/humanizer_check.py"
+    ],
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": true,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "English manuscript text"
+    ],
+    "outputs": [
+      "edited text",
+      "fidelity check result"
+    ],
+    "permissions": [
+      "edits_files",
+      "runs_bundled_script",
+      "calls_paid_api"
+    ],
+    "done_when": [
+      "Every number, name and citation in the result is in the input."
+    ],
+    "invoke": {
+      "claude": "{skill} Use its method for editing in place, on the named passage only. Do not use its rebuild mode, for which this step has no permission. Use only facts in the manuscript and keep the terms of its field, because the skill is written for medical papers",
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "unsupported"
+    },
+    "notes": "Written for medical papers. Its text chooses rebuild mode by itself for a section that an LLM drafted, and that mode can hand the text to another model, so every use needs the paid_api approval.",
+    "suits": {
+      "document": [
+        "paper"
+      ],
+      "language": [
+        "en"
+      ]
+    },
+    "only_if_asked": {
+      "reason": "the polish mode of paper-writing takes a paper unless the user names another skill; name humanizer_academic to use it"
+    }
+  },
+  {
+    "id": "wstack.humanizer_academic.rebuild",
+    "provider": "wstack",
+    "upstream": "humanizer_academic",
+    "kind": "mode",
+    "upstream_path": "references/rebuild-mode.md",
+    "needs": [
+      "references/reader-clarity.md",
+      "references/writing-rules.md",
+      "scripts/humanizer_check.py",
+      "scripts/build_writer_prompt.py"
+    ],
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": true,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "English manuscript text"
+    ],
+    "outputs": [
+      "rebuilt section",
+      "list of every deletion and changed claim"
+    ],
+    "permissions": [
+      "edits_files",
+      "runs_bundled_script",
+      "calls_paid_api"
+    ],
+    "done_when": [
+      "Every deletion and every changed claim is reported to the author."
+    ],
+    "invoke": {
+      "claude": "{skill} Use its rebuild mode for the named section only, and deliver its change report with every deletion. Keep its working files out of the manuscript folder. Use only facts in the manuscript and keep the terms of its field, because the skill is written for medical papers",
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "unsupported"
+    },
+    "notes": "The upstream mode that deletes redundant content and has the section written again from a list of claims. It works on files (a list of what must stay, the claims and the prompt), so a proposal cannot use it. It can hand the claims to another model after the author agrees.",
+    "suits": {
+      "document": [
+        "paper"
+      ],
+      "language": [
+        "en"
+      ],
+      "grant": [
+        "rebuild"
+      ]
+    }
+  },
+  {
+    "id": "wstack.humanizer",
+    "provider": "wstack",
+    "upstream": "humanizer",
+    "kind": "skill",
+    "upstream_path": "SKILL.md",
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "English text"
+    ],
+    "outputs": [
+      "edited text"
+    ],
+    "permissions": [
+      "edits_files"
+    ],
+    "done_when": [
+      "Quotations, numbers and conclusions match the original."
+    ],
+    "invoke": {
+      "claude": "{skill} Humanize the named passage. Use only facts in the supplied text",
+      "codex": "{skill} Humanize the named passage. Use only facts in the supplied text",
+      "cursor": "{skill} Humanize the named passage. Use only facts in the supplied text"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": "General English prose. Without the 'only facts' limit it may add facts it knows.",
+    "suits": {
+      "language": [
+        "en"
+      ]
+    }
+  },
+  {
+    "id": "wstack.humanizer.feedback",
+    "provider": "wstack",
+    "upstream": "humanizer",
+    "kind": "mode",
+    "upstream_path": "SKILL.md",
+    "capabilities": [
+      "prose_feedback"
+    ],
+    "side_effects": {
+      "edits_files": false,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": true,
+    "orchestrator": false,
+    "inputs": [
+      "English text"
+    ],
+    "outputs": [
+      "passages worth changing, with reasons"
+    ],
+    "permissions": [],
+    "done_when": [
+      "Each finding names the passage and the reason."
+    ],
+    "invoke": {
+      "claude": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text",
+      "codex": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text",
+      "cursor": "{skill} Review only: point to the passages of the named text that are worth changing and explain why. Write no replacement text"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": "The upstream request type 'Review only'. yomiyasu and humanizer_academic describe no feedback without a rewrite.",
+    "suits": {
+      "language": [
+        "en"
+      ]
+    }
+  },
+  {
+    "id": "wstack.figures4papers",
+    "provider": "wstack",
+    "upstream": "figures4papers",
+    "kind": "skill",
+    "upstream_path": "scientific-figure-making/SKILL.md",
+    "needs": [
+      "scientific-figure-making/references/api.md",
+      "scientific-figure-making/references/common-patterns.md",
+      "scientific-figure-making/references/demos.md",
+      "scientific-figure-making/references/design-theory.md",
+      "scientific-figure-making/references/tutorials.md"
+    ],
+    "capabilities": [
+      "figure_drawing"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "design of the plot",
+      "data files"
+    ],
+    "outputs": [
+      "plot script",
+      "image files"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "runs_written_script"
+    ],
+    "done_when": [
+      "The script ran and wrote the images that the design calls for."
+    ],
+    "invoke": {
+      "claude": "{skill} Draw the plots that the design step decided on. Write the script, run it and look at the image. The licence of this skill is CC BY-NC 4.0, so copy none of its code into a project that the licence does not fit",
+      "codex": "{skill} Draw the plots that the design step decided on. Write the script, run it and look at the image. The licence of this skill is CC BY-NC 4.0, so copy none of its code into a project that the licence does not fit",
+      "cursor": "{skill} Draw the plots that the design step decided on. Write the script, run it and look at the image. The licence of this skill is CC BY-NC 4.0, so copy none of its code into a project that the licence does not fit"
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "available"
+    },
+    "notes": "The skill scientific-figure-making for matplotlib plots. It ships no script: its text describes the helpers that the agent writes, and links to example scripts on GitHub. Needs matplotlib in the Python that runs the script. Not for diagrams, maps or interactive plots."
   }
 ]

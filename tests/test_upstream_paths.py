@@ -1,37 +1,643 @@
+"""Check registry paths against upstream checkouts named by NSTACK_UPSTREAM_<NAME>.
+
+scripts/check_upstreams.sh uses `--list` for the upstream names and `--variable NAME` for the variable.
+`--record` writes the files of each writing skill in those checkouts to tests/fixtures/upstream_files.json.
+"""
+import contextlib
+import hashlib
+import importlib.util
+import io
+import itertools
 import json
 import os
+import re
+import shlex
 import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-ROOT=Path(__file__).resolve().parents[1]
+from nstack import reading, router
+from tests.writing_fixtures import CALLED, least
+
+ROOT = Path(__file__).resolve().parents[1]
+ENTRIES = json.loads((ROOT / "registry/skills.json").read_text())
+PINS = json.loads((ROOT / "registry/upstreams.json").read_text())
+RECORD = ROOT / "tests/fixtures/upstream_files.json"
+RECORDED = json.loads(RECORD.read_text())
+
+
+def upstream_of(entry):
+    return entry.get("upstream", entry["provider"])
+
+
+def variable(name):
+    return "NSTACK_UPSTREAM_" + name.upper().replace("-", "_")
+
+
+NAMES = list(dict.fromkeys(upstream_of(x) for x in ENTRIES if x["upstream_path"]))
+
+
+def git(checkout, *args):
+    return subprocess.run(["git", "-C", str(checkout), *args], capture_output=True, text=True).stdout.strip()
+
+
+def skill_files(name, checkout):
+    """Every file that an install of this writing skill copies, read from its repository."""
+    return git(checkout, "ls-files", "--", str(Path(PINS[name]["skill_path"]).parent)).splitlines()
+
+
+def problems(name, checkout):
+    checkout, found = Path(checkout), []
+    skill = PINS[name].get("skill_path")
+    top = git(checkout, "rev-parse", "--show-toplevel")
+    if not top or Path(top).resolve() != checkout.resolve():
+        print(f"Skipping HEAD pin check for {name}: directory is not a git repository")
+    elif git(checkout, "rev-parse", "HEAD") != PINS[name]["pinned_commit"]:
+        found.append(f"{name}: not at the pinned commit")
+    elif skill and skill_files(name, checkout) != RECORDED.get(name):
+        found.append(f"{name}: tests/fixtures/upstream_files.json lists other files; run python3 -m tests.test_upstream_paths --record")
+    for entry in ENTRIES:
+        path = entry["upstream_path"]
+        if upstream_of(entry) != name or not path:
+            continue
+        found += [f"{entry['id']}: no {file}" for file in (path, *entry.get("needs", [])) if not (checkout / file).is_file()]
+        mirror = Path("harness/pstack/claude-code/skills/poteto-mode/playbooks", Path(path).name)
+        if name == "pstack" and entry["kind"] == "playbook" and not (checkout / mirror).is_file():
+            found.append(f"{entry['id']}: no {mirror}")
+    if skill:
+        found += [f"{name}: no {file}" for file in PINS[name].get("mode_files", []) if not (checkout / file).is_file()]
+        text = (checkout / skill).read_text() if (checkout / skill).is_file() else ""
+        if not re.search(rf"^name: {re.escape(CALLED.get(name, name))}$", text, re.M):
+            found.append(f"{name}: {skill} does not define a skill with this name")
+    return found
 
 
 class UpstreamPathTests(unittest.TestCase):
     def test_pinned_checkout_paths(self):
-        gstack=os.environ.get("NSTACK_UPSTREAM_GSTACK")
-        pstack=os.environ.get("NSTACK_UPSTREAM_PSTACK")
-        if not gstack and not pstack:self.skipTest("Set NSTACK_UPSTREAM_GSTACK or NSTACK_UPSTREAM_PSTACK")
-        entries=json.loads((ROOT/"registry/skills.json").read_text())
-        pins=json.loads((ROOT/"registry/upstreams.json").read_text())
-        for provider, checkout in (("gstack",gstack),("pstack",pstack)):
-            if not checkout: continue
-            probe=subprocess.run(["git","-C",checkout,"rev-parse","--show-toplevel"],capture_output=True,text=True)
-            if probe.returncode or Path(probe.stdout.strip()).resolve()!=Path(checkout).resolve():
-                print(f"Skipping HEAD pin check for {provider}: directory is not a git repository")
-                continue
-            head=subprocess.run(["git","-C",checkout,"rev-parse","HEAD"],capture_output=True,text=True,check=True).stdout.strip()
-            self.assertEqual(head,pins[provider]["pinned_commit"],provider)
-        for item in entries:
-            path=item["upstream_path"]
-            if not path:continue
-            if item["provider"]=="gstack" and gstack:
-                self.assertTrue((Path(gstack)/path).is_file(),item["id"])
-            if item["provider"]=="pstack" and pstack:
-                self.assertTrue((Path(pstack)/path).is_file(),item["id"])
-                if item["kind"]=="playbook":
-                    mirror=Path(pstack)/"harness/pstack/claude-code/skills/poteto-mode/playbooks"/Path(path).name
-                    self.assertTrue(mirror.is_file(),item["id"])
+        checkouts = {name: os.environ[variable(name)] for name in NAMES if os.environ.get(variable(name))}
+        if not checkouts:
+            self.skipTest("Set one of " + ", ".join(map(variable, NAMES)))
+        for name, checkout in checkouts.items():
+            with self.subTest(upstream=name):
+                self.assertEqual(problems(name, checkout), [])
+
+    def test_the_licence_of_a_writing_skill_is_the_one_in_its_checkout(self):
+        first_lines = {"MIT": "MIT License", "CC-BY-NC-4.0": "Attribution-NonCommercial 4.0 International", None: None}
+        checkouts = {name: Path(os.environ[variable(name)]) for name in RECORDED if os.environ.get(variable(name))}
+        if not checkouts:
+            self.skipTest("Set one of " + ", ".join(map(variable, RECORDED)))
+        for name, checkout in checkouts.items():
+            found = [path for path in checkout.iterdir() if path.name.upper().startswith(("LICENSE", "LICENCE", "COPYING"))]
+            with self.subTest(upstream=name):
+                self.assertEqual(found[0].read_text().splitlines()[0] if found else None, first_lines[PINS[name]["license"]])
+
+    def test_an_invocation_rules_out_the_work_that_the_pinned_modes_do_by_themselves(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        folder = (Path(checkout) / PINS["paper-writing"]["skill_path"]).parent
+        plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, "claude", {"type": "paper-revision", "reading": least("paper-revision")})
+        for file, orders, ruled_out in (("SKILL.md", 'For a draft PDF run `python3 "$SKILL/scripts/layout.py"', "Do not run layout.py, and give validate.py no --pdf."),
+                                        ("SKILL.md", "`panel.py run DIR --send --reviewer claude --reviewer codex --effort codex=high` sends the paper to the services behind the command lines it names, of Claude, Codex or Gemini", "Do not run panel.py."),
+                                        ("SKILL.md", "To draw a plot use the `scientific-figure-making` skill of figures4papers when it is installed", "Draw no plot."),
+                                        ("references/polish.md", 'python3 "$SKILL/scripts/validate.py" main.tex --pdf paper.pdf --venue CHI', "Do not run layout.py, and give validate.py no --pdf."),
+                                        ("references/polish.md", 'To redraw a plot, see "Draw the plot"', "Draw no plot."),
+                                        ("references/writing.md", "read the paper's field in [What award papers look like](exemplars.md) and set a word budget", "Use no measured conventions of award papers, such as those in exemplars.md."),
+                                        ("references/figures.md", "The shares, positions and lengths come from [What award papers look like](exemplars.md)", "Use no measured conventions of award papers"),
+                                        ("references/review.md", "Use the paper's field in [What award papers look like](exemplars.md) to find what to inspect", "Use no measured conventions of award papers"),
+                                        ("references/revision.md", "Draft a courteous response", "Write no reply to the reviewers.")):
+            with self.subTest(file=file):
+                self.assertIn(orders, (folder / file).read_text())
+                self.assertIn(ruled_out, plan["steps"][0]["invoke"])
 
 
-if __name__=="__main__":unittest.main()
+    def test_the_invocation_of_a_mode_names_the_mode_of_its_file(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        skill = Path(PINS["paper-writing"]["skill_path"])
+        modes = dict(re.findall(r"^\| `(\w+)` \| \[[^]]+\]\(([^)]+)\)", (Path(checkout) / skill).read_text(), re.M))
+        for entry in ENTRIES:
+            if entry.get("upstream") == "paper-writing" and entry["kind"] == "mode":
+                with self.subTest(entry=entry["id"]):
+                    named, = re.findall(r"the (\w+) (?:mode|stage)", entry["invoke"]["claude"])
+                    self.assertEqual(str(skill.parent / modes[named]), entry["upstream_path"])
+                    self.assertEqual(entry["invoke"]["codex"], entry["invoke"]["claude"])
+
+    def test_both_hosts_get_the_same_words_for_a_script_of_the_skill(self):
+        for entry in ENTRIES:
+            if entry.get("upstream") == "paper-writing" and entry["kind"] == "check":
+                with self.subTest(entry=entry["id"]):
+                    self.assertEqual(entry["invoke"]["codex"], entry["invoke"]["claude"])
+
+    def test_the_pinned_rubric_prints_the_checklist_of_each_stage_as_the_step_says(self):
+        for stage in ("plan", "draft", "submit"):
+            invoke, run = self.commands("paper-draft", "rubric", "rubric.py", stage=stage)
+            ran = run(re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1], venue="CHI")
+            with self.subTest(stage=stage):
+                self.assertEqual(ran.returncode, 0, ran.stderr)
+                printed = json.loads(ran.stdout)
+                self.assertEqual((printed["stage"], printed["primary"]), (stage, "hci"))
+                self.assertTrue(printed["checklist"])
+
+    def commands(self, kind, step, script, **changes):
+        """What the invocation of this step tells the host to run, with the script of the checkout, and a function that runs it with its placeholders filled in."""
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        path = Path(checkout) / "skills/paper-writing/scripts" / script
+        entry = next(entry["id"] for entry in ENTRIES if entry["kind"] == "check" and entry["upstream_path"].endswith(script))
+        plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}, "paths": {entry: str(path)}}, "claude", {"type": kind, "reading": least(kind, **changes)})
+        invoke = next(item for item in plan["steps"] if item["id"] == step)["invoke"]
+
+        def run(command, more=(), **filled):
+            words = shlex.split(re.sub(r"<([^>]+)>", lambda match: shlex.quote(str(filled[re.sub(r"\W", "_", match[1])])), command))
+            self.assertEqual(words[:2], ["python3", str(path)])
+            return subprocess.run([sys.executable, "-B", *words[1:], *map(str, more)], capture_output=True, text=True)
+
+        return invoke, run
+
+    def paper(self):
+        """A folder with a draft and nothing else, and a folder outside it for the working files."""
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        draft, outside = Path(temp.name, "paper/main.tex"), Path(temp.name, "work")
+        draft.parent.mkdir()
+        outside.mkdir()
+        draft.write_text("\\documentclass{article}\n\\title{Short memory}\n\\author{Jane Doe}\n\\begin{document}\nSmall models forget long inputs. Our code is at https://github.com/jane/code.\n\\end{document}\n")
+        return draft, outside
+
+    def test_the_pinned_script_records_a_draft_as_the_step_says_and_leaves_its_folder_alone(self):
+        invoke, run = self.commands("paper-improve", "record", "validate.py")
+        command = re.search(r"Run (python3 .* --json <record>),", invoke)[1]
+        draft, outside = self.paper()
+        before, record, sheet, concerns = draft.read_bytes(), outside / "round-0.json", outside / "sheet.json", outside / "concerns.json"
+        ran = lambda *more, **changes: run(command, more, **{"main_tex": draft, "sheet_of_the_questions_step": sheet, "concern_sheet": concerns, "record": record, **changes})
+        self.assertIn("concerns.py in the same folder writes an empty one with --new <concern sheet>", invoke)
+        for name, new, status in (("questions.py", sheet, "missing"), ("concerns.py", concerns, "not_raised")):
+            subprocess.run([sys.executable, "-B", str(Path(shlex.split(command)[1]).with_name(name)), "--new", str(new)], check=True, capture_output=True)
+            # An empty sheet has faults, and a file that is no record is not replaced.
+            self.assertEqual((ran().returncode, ran(record=new).returncode, ran(main_tex=draft.with_name("none.tex")).returncode), (1, 2, 2))
+            new.write_text(json.dumps([{**row, "status": status} for row in json.loads(new.read_text())]))
+        first = ran()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual({name: check["outcome"] for name, check in json.loads(record.read_text())["validators"].items()},
+                         {"preflight": "ran", "outline": "ran", "questions": "ran", "concerns": "ran", "layout": "left out", "panel": "left out"})
+        self.assertIn("No count and no item differs.", ran("--baseline", record, record=outside / "round-1.json").stdout)
+        self.assertEqual(([path.name for path in draft.parent.iterdir()], draft.read_bytes()), (["main.tex"], before))
+        # The folder of a panel goes in as the step says, and the record holds how each reviewer ended.
+        self.assertIn("with --panel <folder of the panel> if a panel read the paper", invoke)
+        panel, paper = outside / "panel", outside / "main.pdf"
+        (panel / "claude").mkdir(parents=True)
+        (panel / "claude/review.md").write_text("A clear paper. The strongest baseline is missing.\nScore: 6/10, confidence: 4/5\n")
+        paper.write_bytes(b"%PDF-1.7\nthe paper")
+        (panel / "packet.json").write_text(json.dumps({"source_mark": hashlib.sha256(paper.read_bytes()).hexdigest()}))
+        # The table beside the reviews is an old one, and nothing reads it. The answers of a probe, or no run at all, are no panel.
+        (panel / "panel.json").write_text(json.dumps({"reviews": [{"reviewer": "gemini", "model": None, "effort": None, "status": "ok", "score": 9, "confidence": 5, "words": 400, "file": "gemini/review.md"}]}))
+        for kind in (None, "probe", "panel"):
+            if kind:
+                (panel / "run.json").write_text(json.dumps({"kind": kind, "outcome": {"claude": "ok", "codex": "unavailable"}, "models": {}, "efforts": {"codex": "high"}}))
+            code, seen = ran("--panel", panel, record=outside / "with-panel.json").returncode, json.loads((outside / "with-panel.json").read_text())["validators"]["panel"]
+            self.assertEqual((code, seen["outcome"]), (0, "ran") if kind == "panel" else (1, "could not run"))
+        self.assertEqual({item["place"]: (item["kind"], item["value"]) for item in seen["items"]}, {"claude score": ("ok", 6), "codex (effort high) score": ("unavailable", "none")})
+        # The concern sheet of the panel step quotes a review, and the script looks the quote up in the folder of that panel.
+        self.assertIn("If the panel step filled one in, go on with that one.", invoke)
+        rows = json.loads(concerns.read_text())
+        for quote, outcome in (("The strongest baseline is there", "has faults"), ("The strongest baseline is missing", "ran")):
+            next(row for row in rows if row["id"] == "baselines").update(status="open", raised_by=["claude"], said=[{"by": "claude", "quote": quote}], why="the comparison leaves it out")
+            concerns.write_text(json.dumps(rows))
+            with self.subTest(quote=quote):
+                self.assertEqual(ran("--panel", panel, record=outside / "with-panel.json").returncode, outcome == "has faults")
+                self.assertEqual(json.loads((outside / "with-panel.json").read_text())["validators"]["concerns"]["outcome"], outcome)
+        # Another PDF than the one that the panel read is named as that, and so is a packet that does not say which file it was made from.
+        for change, note in ((lambda: None, "of the PDF that --pdf names"), (lambda: paper.write_bytes(b"%PDF-1.7\na later version"), "of another file than the one that --pdf names"),
+                             (lambda: (panel / "packet.json").write_text("{}"), "of a file for which its packet gave no valid mark")):
+            change()
+            ran("--panel", panel, "--pdf", paper, record=outside / "with-panel.json")
+            self.assertEqual(json.loads((outside / "with-panel.json").read_text())["validators"]["panel"]["note"], note)
+        # A draft that includes a file which is not there was not read whole, so nothing of it is compared.
+        self.assertIn("such as a draft that includes a file which is not there, and nothing of that check is compared", invoke)
+        draft.write_text(before.decode().replace("\\end{document}", "\\input{results}\n\\end{document}"))
+        broken = ran("--baseline", record, record=outside / "round-2.json")
+        self.assertEqual(broken.returncode, 1)
+        self.assertEqual({name: check["outcome"] for name, check in json.loads((outside / "round-2.json").read_text())["validators"].items() if name in ("preflight", "outline")}, {"preflight": "could not run", "outline": "could not run"})
+        for check in ("preflight", "outline"):
+            self.assertIn(f"{check} ran only in the earlier run, so nothing of it is compared.", broken.stdout)
+        # A draft in another encoding gives no record.
+        self.assertIn("Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record", invoke)
+        draft.write_bytes(before.replace(b"Short memory", "短い記憶".encode("euc_jp")))
+        self.assertEqual((ran(record=outside / "round-3.json").returncode, (outside / "round-3.json").exists()), (2, False))
+
+    def test_the_pinned_script_builds_a_packet_as_the_step_says_and_leaves_the_folder_of_the_paper_alone(self):
+        invoke, run = self.commands("paper-review", "packet", "panel.py")
+        command = re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1]
+        source, outside = self.paper()
+        draft = source.with_name("draft.md")
+        draft.write_text("# Short memory\nSmall models forget long inputs. Our code is at https://github.com/jane/code.\n")
+        before = source.read_bytes(), draft.read_bytes()
+        pack = lambda paper, folder, *more: run(command, more, paper_pdf=paper, new_folder=outside / folder, venue="CHI")
+        self.assertIn("or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF.", invoke)
+        first = pack(draft, "packet-1")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertIn("Nothing was sent.", first.stdout)
+        self.assertIn("LOOK a link to github.com/jane.", first.stdout)
+        # A folder that is in use and a file that is missing are wrong calls.
+        self.assertEqual([pack(paper, folder).returncode for paper, folder in ((draft, "packet-1"), (draft.with_name("none.pdf"), "packet-2"))], [2, 2])
+        # A LaTeX source under any ending and a file of another kind make no packet, and the script asks for the PDF.
+        self.assertIn("It takes no LaTeX source and no file of another kind.", invoke)
+        for name, text in (("main.tex", source.read_text()), ("source.txt", source.read_text()), ("draft.html", "<p>Small models forget long inputs.</p>"), ("draft.rst", "Small models forget long inputs.")):
+            (outside / name).write_text(text)
+            refused = pack(outside / name, "packet-3")
+            with self.subTest(refused=name):
+                self.assertEqual((refused.returncode, (outside / "packet-3").exists()), (2, False))
+                self.assertIn("Compile a LaTeX source and give the PDF", refused.stderr)
+        # A draft goes in as it is, with its comments. The script names those of a Markdown file, which can have the longer ending, and it says nothing of those of a text file.
+        noted = "<!-- ask Jane Doe -->Small models forget long inputs.\n"
+        for name, more, folder, code in (("draft.markdown", (), "packet-6", 1), ("draft.markdown", ("--as-is",), "packet-7", 0), ("draft.txt", (), "packet-8", 0)):
+            (outside / name).write_text(noted)
+            made = pack(outside / name, folder, *more)
+            with self.subTest(name=name, more=more):
+                self.assertEqual((made.returncode, *(path.read_text() for path in (outside / folder / "packet").iterdir())), (code, noted))
+                self.assertEqual("IDENTITY a comment, which a reviewer of the file reads, <!-- ask Jane Doe -->" in made.stdout, name == "draft.markdown")
+        self.assertEqual((sorted(path.name for path in draft.parent.iterdir()), (source.read_bytes(), draft.read_bytes())), (["draft.md", "main.tex"], before))
+        draft.write_text("Write to jane@example.org.\n")
+        named = pack(draft, "packet-4")
+        self.assertEqual(named.returncode, 1)
+        self.assertIn("IDENTITY an address, jane@example.org", named.stdout)
+        # A PDF that PyMuPDF does not read, here because it is damaged or because PyMuPDF is missing, gives no packet.
+        self.assertIn("Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF", invoke)
+        paper = outside / "paper.pdf"
+        paper.write_bytes(b"%PDF-1.7\nno pages")
+        self.assertEqual((pack(paper, "packet-5").returncode, (outside / "packet-5").exists()), (2, False))
+
+    def test_the_pinned_script_takes_pictures_of_a_pdf_and_none_of_its_words(self):
+        invoke, run = self.commands("paper-review", "packet", "panel.py")
+        if not importlib.util.find_spec("pymupdf"):
+            self.skipTest("PyMuPDF is not installed for this Python")
+        command, outside = re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1], self.paper()[1]
+
+        def pack(folder, *marks, listed=b"6 0 R", info=b"", name=b"Jane Doe"):
+            """A packet of a PDF with one page, which shows a sentence and has a name in the colour of the paper."""
+            page = b"BT /F 12 Tf 72 700 Td (Small models forget long inputs) Tj 1 g 0 -20 Td (%s wrote this) Tj ET" % name
+            objects = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+                       b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>" + b"/Annots[%s]" % listed * len(marks) + b">>",
+                       b"<</Length %d>>stream\n%s\nendstream" % (len(page), page), b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>", *marks]
+            text, places = b"%PDF-1.7\n", []
+            for number, item in enumerate(objects, 1):
+                places.append(len(text))
+                text += b"%d 0 obj%s endobj\n" % (number, item)
+            table = b"".join(b"%010d 00000 n \n" % place for place in places)
+            (outside / "paper.pdf").write_bytes(text + b"xref\n0 %d\n0000000000 65535 f \n%strailer<</Size %d/Root 1 0 R%s>>\nstartxref\n%d\n%%%%EOF\n" % (len(places) + 1, table, len(places) + 1, info, len(text)))
+            return run(command, paper_pdf=outside / "paper.pdf", new_folder=outside / folder, venue="CHI")
+
+        made, folder = pack("packet-1"), outside / "packet-1"
+        self.assertEqual(made.returncode, 0, made.stderr)
+        # What goes out is a picture. The words stay beside it, also the ones that no page shows, which a line with NOTE names.
+        self.assertEqual([str(path.relative_to(folder)) for path in (folder / "packet").rglob("*") if path.is_file()], ["packet/pages/page-01.png"])
+        self.assertIn("Jane Doe wrote this", (folder / "words.txt").read_text())
+        self.assertRegex(made.stdout, r"NOTE a program reads 4 words .*Jane Doe wrote this")
+        # Of names it knows those that the file gives as its authors, and it says which page shows one.
+        for number, (author, name, code) in enumerate(((b"Jane Doe", b"Jane Doe", 1), (b"John Roe", b"Jane Doe", 0), (b"John Roe; Jane Doe", b"Jane Doe", 1), (b"Li Bo", b"Li Bo", 1)), 3):
+            named = pack(f"packet-{number}", info=b"/Info<</Author(%s)>>" % author, name=name)
+            with self.subTest(author=author):
+                self.assertEqual(named.returncode, code)
+                self.assertIn(f"NOTE the file names its author as '{author.decode()}'.", named.stdout)
+                self.assertEqual(f"IDENTITY an author that the file names, {name.decode()}, on page 1\n" in named.stdout, code == 1)
+        mark = b"<</Type/Annot/Subtype/Text/Rect[72 72 92 92]/Contents(Is this so?)/T(John Roe)>>"
+        for listed, told in ((b"6 0 R", "It has 1 comment or drawn mark by John Roe."), (mark, "It has 1 comment or drawn mark.")):
+            marked = pack("packet-2", mark, listed=listed)
+            with self.subTest(listed=listed):
+                self.assertEqual((marked.returncode, (outside / "packet-2").exists()), (2, False))
+                self.assertIn(told, marked.stderr)
+                self.assertIn("Print the PDF to a new PDF and give that.", marked.stderr)
+
+    def test_the_demands_on_a_panel_are_those_of_the_pinned_page(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        skill = Path(checkout) / "skills/paper-writing"
+        # The command of a plan for Claude and Codex is the one of SKILL.md, word for word.
+        page = "\n".join((skill / file).read_text() for file in ("references/panel.md", "SKILL.md"))
+        found = {"providers": {"wstack": True, "builtin": True}}
+        invoke = next(step for step in router.build_plan("the request", None, found, "claude", {"type": "paper-review", "reading": least("paper-review", panel=["claude", "codex"])})["steps"] if step["id"] == "panel")["invoke"]
+        for says, demands in (("Never run it on a paper that you or the user were given to review.", "Send nothing if someone gave the user this paper to review."),
+                              ("2. Read what `packet` prints.", "Build the packet first, and read what it prints before anything is sent."),
+                              ("Run it only when the authors asked for exactly that sending.", "The user's yes is for one sending"),
+                              ("`panel.py run DIR --send --reviewer claude --reviewer codex --effort codex=high` sends the paper", "Send it only with `panel.py run DIR --send --reviewer claude --reviewer codex --effort codex=high`,"),
+                              ("Give Codex an effort, because it runs without one otherwise.", "--effort codex=high"),
+                              ("`--model REVIEWER=MODEL` and `--effort REVIEWER=LEVEL` say how a reviewer runs", "Give a reviewer another effort with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`, only as the user asked."),
+                              ("`--send` without a reviewer sends nothing", "to no reviewer that this command does not name"),
+                              ("A later version of the paper is a new sending and a new question.", "of this version of the paper to these reviewers, so ask again before any other."),
+                              ("Add no notes, no earlier reviews and no names.", "Add nothing to the packet,"),
+                              ("Add no text for models to the paper.", "add no text for models to the paper."),
+                              ("`DIR` is a new or empty folder outside the paper's folder.", "Keep the folder of the panel outside the folder of the paper."),
+                              ("A score is one model's answer to one prompt. It forecasts no decision.", "Report a score as one model's answer, and never as a forecast.")):
+            with self.subTest(demands=demands):
+                self.assertIn(says, page)
+                self.assertIn(demands, invoke)
+
+    def test_a_plan_says_the_same_as_the_pinned_pages(self):
+        """What the skill says at the pin, and the words of a plan that rest on it. The plan is checked without a checkout too."""
+        checkout = os.environ.get(variable("paper-writing"))
+        found = {"providers": {"wstack": True, "builtin": True}}
+        for file, says, kind, step, words in (
+            ("references/improve.md", "If the authors asked for a panel, build and run it first, by [Panel](panel.md), so that the record holds it and the concern sheet can quote its reviews.", "paper-improve", "record", "if a panel read the paper, the folder of the panel step"),
+            ("references/improve.md", "and the concern sheet with `concerns.py --new concerns.json`, and fill both in for the draft as it stands.", "paper-improve", "record", "before anything is changed, with the sheet of the questions step, the concern sheet and,"),
+            ("references/concerns.md", "Keep the sheet outside the paper's folder unless the authors want it there.", "paper-improve", "record", "Keep the record and the concern sheet outside the folder of the paper."),
+            ("references/panel.md", "and fill in the concern sheet, with a quote of each reviewer who raises a class.", "paper-improve", "record", "If the panel step filled one in, go on with that one."),
+            ("scripts/validate.py", '("concerns", lambda args: {"--concerns": args.concerns}, run_concerns),', "paper-improve", "record", "Each check has a row: the source, the outline, the questions, the concerns, the layout and the panel."),
+            ("references/improve.md", "| An open row of the concern sheet | Read the rows from the top of the list, and decide each point by the table of [Concerns](concerns.md).", "paper-improve", "improve", "the record, the questions, the concerns and, if a panel read the paper, the points of the panel step,"),
+            ("references/improve.md", "Update both sheets first, because their quotes must still be in the draft.", "paper-improve", "improve", "bring both sheets up to date, and measure again"),
+            ("references/improve.md", "counts when a claim depends on it, and is then answered by a result that the authors have, or goes to them as a request", "paper-improve", "improve", "A passage that was added answers an open question or an open concern from the paper's own material,"),
+            ("references/improve.md", "with `--pdf` only for a PDF that was built from the draft as it stands", "paper-improve", "record", "measure the PDF that was built from the draft as it stands too"),
+            ("SKILL.md", "Leave out the input you do not have, and a PDF that is older than the source.", "paper-improve", "record", "Leave out the input that you do not have, and a PDF that is older than the source."),
+            ("SKILL.md", "Exit 1 means that a check could not run on what it got, such as a draft that includes a file which is not there", "paper-improve", "record", "a check could not run on the input that it got, such as a draft that includes a file which is not there"),
+            ("scripts/validate.py", "is no text in UTF-8, and a sentence that is read wrongly would count as changed.", "paper-improve", "record", "2 means a wrong call or a draft that is not text in UTF-8, and then there is no record."),
+            ("scripts/validate.py", "is no text in UTF-8, and a sentence that is read wrongly would count as changed.", "paper-improve", "record", "If the script is missing or wrote no record, the step reports the record as unavailable, names the cause,"),
+            ("scripts/validate.py", "read the whole draft says nothing about it, so nothing of it is compared", "paper-improve", "record", "A check that could not run says nothing about the draft."),
+            ("references/improve.md", "| The sentences that state the main results, whether a hint marks them or not |", "paper-improve", "improve", "choose what to work on from the sentences that state the main results,"),
+            ("references/improve.md", "Build the PDF again from the changed source, or leave `--pdf` out", "paper-improve", "improve", "Measure a PDF only if it was built from the changed text."),
+            ("references/improve.md", "A panel on the changed draft is a new sending of a new version. Ask the authors before it", "paper-improve", "improve", "One on the changed draft would be a new sending that the user has not approved, so start none here."),
+            ("references/panel.md", "| `NOTE` | What the file holds and its pictures do not: the author field of the file, attached files, pages beyond the ones in the packet, and words that a program reads and the pages seem not to show |", "paper-review", "packet", "A line with NOTE names what that file holds and the packet leaves out, such as words that the pages seem not to show, so report it too."),
+            ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "packet", "or for a PDF without PyMuPDF."),
+            ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "packet", "Without a packet, addresses, acknowledgements, links to code and the metadata and comments of the PDF were looked up by hand"),
+            *(("references/panel.md", "No file of another kind is taken, because an RTF or HTML file holds an author field that its reader does not see.", kind, "panel", "A LaTeX source or a file of another kind makes no packet.") for kind in ("paper-review", "paper-improve")),
+            ("references/panel.md", "A LaTeX source makes no packet.", "paper-review", "packet", "1 means a sign or a comment in a Markdown draft, 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF."),
+            ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "packet", "Take the PDF that the reviewers of the venue will get. A LaTeX source makes no packet. If the paper has no PDF of the source as it stands, build one outside the folder of the paper"),
+            ("references/panel.md", "The only names it knows are those in the author field of the PDF. It reads no other name, no text inside a figure,", "paper-review", "packet", "The first page and the figures were looked at for names, because of names the script knows only those that the PDF gives as its authors."),
+            ("SKILL.md", "If building is appropriate, inspect the project's build procedure first. Do not enable shell escape", "paper-review", "packet", "as the project builds it and without shell escape."),
+            ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "packet", "A PDF with comments, highlights or drawn marks makes no packet either."),
+            ("references/panel.md", "Print the PDF to a new PDF and give that.", "paper-review", "packet", "print the PDF to a new PDF, also outside that folder, and build the packet from the new one."),
+            ("references/panel.md", "A mark that is taken off, or that does not print, shows what it covered.", "paper-review", "packet", "Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of the new packet, and report it if one shows what a mark covered."),
+            ("references/panel.md", "Look at each one. The PDF that the venue gets still has it.", "paper-review", "packet", "If you printed a new PDF, look up the author field and the attached files of the old one by hand, because the new one may lack them."),
+            ("references/panel.md", "A mark that is taken off, or that does not print, shows what it covered.", "paper-review", "panel", "print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of a packet that was made from such a print, whichever step made it, and send nothing if one shows what a mark covered."),
+            ("references/panel.md", "A mark that is taken off, or that does not print, shows what it covered.", "paper-improve", "panel", "print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of the new packet, and send nothing if one shows what a mark covered."),
+            ("references/submit.md", "注釈や書き込みが残っているPDFでは、作成者名を示して止まる", "paper-review", "packet", "Report them with the names that the script gives"),
+            ("references/panel.md", "`packet` reads every word that a program finds on the pages of the PDF, shown or hidden, to look for signs of the authors.", "paper-review", "packet", "report what in the paper could give the authors away."),
+            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-review", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF."),
+            ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "panel", "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
+            ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of a packet that was made from such a print, whichever step made it, and send nothing if one shows what a mark covered."),
+            ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-review", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
+            ("references/panel.md", "A run that is interrupted stops its reviewers, keeps the reviews that were finished, and ends with exit 130.", "paper-review", "panel", "If a run is killed or interrupted, report that its reviewers may have the paper."),
+            ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. The table calls it `unsettled`. It may have the paper", "paper-review", "panel", "The table of `panel.py collect DIR` calls a reviewer `unsettled` when the run left no record of how it ended."),
+            ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-review", "panel", "The script does not ask that one again on the same packet, and a new packet is a new sending."),
+            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-improve", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF."),
+            ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-improve", "panel", "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
+            ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-improve", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of the new packet, and send nothing if one shows what a mark covered."),
+            ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-improve", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
+            ("references/panel.md", "A run that is interrupted stops its reviewers, keeps the reviews that were finished, and ends with exit 130.", "paper-improve", "panel", "If a run is killed or interrupted, report that its reviewers may have the paper."),
+            ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. The table calls it `unsettled`. It may have the paper", "paper-improve", "panel", "The table of `panel.py collect DIR` calls a reviewer `unsettled` when the run left no record of how it ended."),
+            ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-improve", "panel", "The script does not ask that one again on the same packet, and a new packet is a new sending."),
+            ("references/panel.md", "and `run` sends none that was changed afterwards.", "paper-review", "panel", "If the packet step built a packet with the prompt that you need and the paper did not change since, use that one. Otherwise build a new one. Do not edit PROMPT.md, because `run` sends no prompt that was changed afterwards."),
+            ("references/panel.md", "give it as a text file with `--form FILE` when you build the packet.", "paper-review", "panel", "A new packet takes the review form of the venue as a text file with `--form FILE`. Build it from the PDF of the paper as it stands,"),
+            *(("references/panel.md", "The prompt goes out with the paper, so it is a part of the packet:", kind, "panel", "It holds the paper and the prompt and nothing else, neither was changed after the script wrote it, and no text for models was added to the paper.") for kind in ("paper-review", "paper-improve")),
+            ("references/panel.md", "Look at the page first.", "paper-review", "panel", "it rests on a misreading, with what caused it (a misread picture, a fact that the packet lacked or a named sentence),"),
+            ("references/panel.md", "The table calls it `unsettled`. It may have the paper and may still be at work", "paper-review", "panel", "One that the table calls `unsettled` and one whose run was interrupted may have the paper, and the report says so."),
+            ("references/panel.md", "Of a PDF the packet holds pictures of the first 30 pages", "paper-review", "panel", "This step sends the paper to the services behind the command lines of Claude, as pictures of its pages, or as"),
+            *(("references/panel.md", "A reviewer reads the file and not the page that a program makes of it, so a comment in a Markdown file goes along.", kind, "panel", "or as the whole text file with its comments if the draft has no PDF.") for kind in ("paper-review", "paper-improve")),
+            *(("references/panel.md", "`packet` names each one as a sign instead.", kind, "panel", "A Markdown or text draft goes out as it is, with its comments. The script names each comment of a Markdown draft in a line with IDENTITY, and none of a text draft.") for kind in ("paper-review", "paper-improve")),
+            *(("references/panel.md", "The exit code is 1 and `run` refuses the packet. Pass `--as-is` when none of the lines is a name or a note of yours,", kind, "panel", "`run` sends no packet with such a line unless it was built with `--as-is`.") for kind in ("paper-review", "paper-improve")),
+            *(("scripts/panel.py", "Make the paper anonymous, take out a comment that no ", kind, "panel", "If a comment in such a draft is not meant for a reviewer, build the packet from a copy of that text file without it, outside the folder of the paper.") for kind in ("paper-review", "paper-improve")),
+            ("references/panel.md", "a comment in a Markdown file (`<!-- -->`, or the definition of a link that leads nowhere),", "paper-review", "packet", "Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is."),
+            ("references/panel.md", "Pass `--as-is` when none of the lines is a name or a note of yours, or when the venue's reviewers know the authors anyway.", "paper-review", "packet",
+             "marked as a sign of the authors, a comment that is not meant for a reviewer, harmless or not inspected. If the reviewers of the venue may know the authors, the report says so, and a sign is no finding, but such a comment still is one."),
+            ("references/panel.md", "and the table and `panel.json` record both.", "paper-review", "panel", "has a row with its status and with the model and the effort that it ran with"),
+            ("references/panel.md", "do not run the panel with that reviewer.", "paper-review", "panel", "One that is unavailable, failed, ran out of time or was left out is listed as that."),
+            ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "panel", "If panel.py is missing or makes no packet, send nothing"),
+            ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-improve", "panel", "If panel.py is missing or makes no packet, send nothing"),
+            ("references/questions.md", "Check a quote with a formula, and a draft with conditionals, by eye.", "paper-review", "questions", "0 means that the script found no fault in the sheet, 1 means faults in the sheet, 2 means a wrong call. A sheet with faults says nothing about the draft. A quote with a formula, and every quote from a LaTeX draft with conditionals, was also checked by eye, because the script can take such a quote for right when it is not."),
+            ("references/review.md", "For a full audit, fill in the concern sheet of [Concerns](concerns.md) from what the steps above found", "paper-review", "review", "Its concern sheet is your own working file, so keep it outside the folder of the paper."),
+            ("references/panel.md", "and fill in the concern sheet, with a quote of each reviewer who raises a class.", "paper-review", "review", "If the panel step filled one in, go on with that one."),
+            *(("references/panel.md", "and fill in the concern sheet, with a quote of each reviewer who raises a class.", kind, "panel", "Its concern sheet is your own working file, so keep it outside the folder of the paper.") for kind in ("paper-review", "paper-improve")),
+            ("references/revision.md", "To see which kinds of concern the reviews raise, fill in the concern sheet of [Concerns](concerns.md), with a quote of each reviewer", "paper-revision", "concerns",
+             "Use the revision mode for the concern table and the concern sheet only."),
+            ("references/reporting.md", "Do not ask for an interval that neither the authors, the venue, the analysis plan nor the method asks for", "paper-review", "review", "only when the request, the authors, the venue, the analysis plan or the method asks for one, as a claim of equivalence does."),
+            ("references/reporting.md", "Add no adjusted value of your own.", "paper-review", "review", "The review adds no adjusted value of its own."),
+            ("references/reporting.md", "and for the check of normality where the test assumes one", "paper-review", "review", "checked for the assessment of normality where the test assumes it,"),
+        ):
+            given = least(kind, **({"panel": ["claude"]} if kind in reading.PANELS else {}))
+            step = next(item for item in router.build_plan("the request", None, found, "claude", {"type": kind, "reading": given})["steps"] if item["id"] == step)
+            with self.subTest(file=file, words=words):
+                self.assertIn(words, " ".join([step["invoke"], step["brief"], *step["done_when"]]))
+                if checkout:
+                    self.assertIn(says, (Path(checkout) / "skills/paper-writing" / file).read_text())
+
+    def test_the_registry_says_the_same_as_the_pinned_pages(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        notes = {**{entry["id"].rsplit(".", 1)[1]: "; ".join([*entry["inputs"], entry["notes"]]) for entry in ENTRIES if entry.get("upstream") == "paper-writing"}, "upstream": PINS["paper-writing"]["notes"]}
+        for file, says, entry, words in (
+            ("references/panel.md", "`run --send` sends the paper to the services behind the command lines that `--reviewer` names.", "panel", "hands the paper to the command line of each reviewer that --reviewer names, of Claude, Codex or Gemini"),
+            ("references/panel.md", "`--send` without a reviewer sends nothing, and every switch has to be written out in full.", "panel", "Without a reviewer it sends nothing, and it takes no switch that is cut short."),
+            ("references/panel.md", "`run` takes one copy of the packet, compares it with the marks of `packet`, and looks again for signs of the authors in it, in the words of its pages and in the prompt.", "panel",
+             "it checks one copy of the packet and its prompt again. It refuses a packet or a prompt that was changed after the command packet wrote it, and one with a sign of the authors in its text, in the words of its pages or in its prompt,"),
+            ("references/panel.md", "It is given for the packet and the prompt as `packet` made them", "panel", "or with a comment in a Markdown draft, unless --as-is was given when the packet was made."),
+            ("references/panel.md", "The prompt goes out with the paper, so it is a part of the packet:", "packet", "The command packet writes the packet and its prompt into the folder that --out names and sends nothing. The prompt is a part of the packet."),
+            ("references/panel.md", "give it as a text file with `--form FILE` when you build the packet.", "packet", "The review form of a venue is given to this command as a text file with --form, because no panel sends a prompt that was changed afterwards."),
+            ("references/panel.md", "One that wrote a review reads a packet once, so another review needs a new packet.", "panel", "It does not ask a reviewer again that wrote a review of this packet,"),
+            ("references/panel.md", "It may have the paper and may still be at work, so `run` does not ask it again, and a new packet is the way to a new review.", "panel",
+             "or whose earlier run ended without a record, because that one may have the paper. The table calls it unsettled. A new packet is the way to another review."),
+            ("references/panel.md", "Without `--model` and `--effort` each command line uses its own default.", "panel", "--model REVIEWER=MODEL and --effort REVIEWER=LEVEL say how a reviewer runs, also in a probe. Without them each command line uses its own default."),
+            ("references/panel.md", "Codex starts without the settings of the user, and on the machine of the measurement it then ran with no reasoning effort at all. Give it an effort.", "panel", "Codex then runs without reasoning effort, so the invocation gives it one."),
+            ("references/panel.md", "Its shell and every tool that opens a file, so the pictures of the pages are attached to its prompt", "panel", "Codex gets no shell and no tool that opens a file, so the pictures of the pages are attached to its prompt."),
+            ("references/panel.md", "Ask before each sending, and name the services.", "panel", "has the user asked before each sending of each version"),
+            ("references/panel.md", "Of a PDF the packet holds pictures of the first 30 pages, and `--pages` changes that number. Nothing else of the file goes in", "packet", "Of a PDF the packet holds pictures of the first 30 pages, or of as many as --pages says, and nothing else of the file."),
+            ("references/panel.md", "A Markdown file (`.md` or `.markdown`) or a text file (`.txt`) goes in as it is, for a draft that has no PDF yet.", "packet", "or a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet; "),
+            ("references/panel.md", "A reviewer reads the file and not the page that a program makes of it, so a comment in a Markdown file goes along.", "packet", "A Markdown (.md or .markdown) or text (.txt) draft goes in as it is, so a reviewer reads its comments too,"),
+            ("references/panel.md", "No file of another kind is taken, because an RTF or HTML file holds an author field that its reader does not see.", "packet", "and no file of another kind is taken."),
+            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "panel", "the PDF that the reviewers of the venue will get, or a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet"),
+            ("references/panel.md", "The words stay in `DIR/words.txt`, are not sent, and are looked through again before a sending.", "packet", "It keeps the words of the pages in words.txt beside the packet, which is not sent."),
+            ("references/panel.md", "`packet` reads every word that a program finds on the pages of the PDF, shown or hidden, to look for signs of the authors.", "packet", "and in every word that a program finds on the pages of the PDF, shown or hidden."),
+            ("references/panel.md", "| `IDENTITY` | A sign of the authors in the words of the paper, shown or hidden, or in the prompt:", "packet", "The script looks for signs of the authors in the prompt and in every word"),
+            ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "packet", "Without PyMuPDF it makes no packet from a PDF."),
+            ("references/panel.md", "| `NOTE` | What the file holds and its pictures do not:", "packet", "Lines with NOTE name what the file holds and its pictures do not."),
+            ("references/panel.md", "a comment in a Markdown file (`<!-- -->`, or the definition of a link that leads nowhere), or a name that the PDF gives as an author, with the pages that show it.", "packet",
+             "The script knows signs such as an e-mail address and a heading of acknowledgements, and it names each comment in a Markdown draft as one."),
+            ("references/panel.md", "Of the 48 names in those, 47 stood only in or behind the list of references, so the note gives the pages.", "packet", "The line on such a name gives the pages that show it, because the list of references can hold it too,"),
+            ("scripts/panel.py", "an author that the file names, {name}, in the prompt", "packet", "The line on such a name gives the pages that show it, because the list of references can hold it too, or it names the prompt."),
+            ("references/panel.md", "The only names it knows are those in the author field of the PDF. It reads no other name,", "packet", "Of names it knows only those that the PDF gives as its authors."),
+            ("references/improve.md", "main.tex --pdf paper.pdf --venue CHI --sheet sheet.json --panel DIR --concerns concerns.json --json round-0.json", "record", "folder of a panel that read the paper"),
+            ("references/panel.md", "puts each reviewer's status and score into the record of a round.", "record", "the checks of the question sheet and of the concern sheet, the layout comparison and a look at a panel, each when it has its input."),
+            ("references/concerns.md", "writes an empty sheet. It replaces no file.", "record", "concerns.py in the same folder writes the empty concern sheet that --new names, and it replaces none."),
+            ("scripts/validate.py", "Its rows come from the\nrecord of the run and from the reviews themselves, and not from the table that panel.py wrote.", "record",
+             "It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel."),
+            ("scripts/validate.py", 'else "of the PDF that --pdf names" if made_from == panel.mark_of(args.pdf.read_bytes()) else "of another file than the one that --pdf names")', "record", "With --pdf it also says whether the panel read that very file,"),
+            ("scripts/validate.py", 'note = ("of a file for which its packet gave no valid mark" if not panel.is_mark(made_from)', "record", "or that the packet holds no valid mark of the file that it was made from."),
+            ("references/writing.md", "A sentence that says an area grows or is neglected needs a count and its source. [Trends](trends.md) gives the count of titles at a venue", "write", "For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py,"),
+            ("references/review.md", "`trends.py --title \"...\" --venue VENUE` shows how the terms of the title moved in the venue's accepted papers", "review", "For what is new it counts the terms of the title in accepted papers with trends.py,"),
+            *(("references/trends.md", '[trends.json](trends.json) holds the database, and `python3 "$SKILL/scripts/trends.py"` reads it.', entry, "with trends.py, which reads the skill's own database.") for entry in ("write", "review")),
+            ("references/panel.md", "`concerns.py --check concerns.json --draft main.tex --panel DIR` looks the quotes up", "panel", "The mode also fills in the concern sheet with a quote of each reviewer, and concerns.py looks the quotes up in the folder of the panel."),
+            ("references/revision.md", "and check it with `concerns.py --check concerns.json --draft main.tex --review R1=review1.txt --review R2=review2.txt`", "concerns", "concerns.py looks up what the concern sheet quotes of each review and of the draft."),
+            ("references/panel.md", "`packet` sends nothing. `run --send` sends the paper", "upstream", "panel.py run --send, with a --reviewer for each model, is the one command that sends a paper to other models."),
+        ):
+            with self.subTest(entry=entry, words=words):
+                self.assertIn(words, notes[entry])
+                if checkout:
+                    self.assertIn(says, (Path(checkout) / "skills/paper-writing" / file).read_text())
+
+    def test_the_pinned_script_needs_a_reviewer_and_knows_the_ones_that_a_reading_can_name(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        # The help text starts no reviewer and sends nothing. A switch outside brackets has to be given.
+        script = Path(checkout) / "skills/paper-writing/scripts/panel.py"
+        usage = " ".join(subprocess.run([sys.executable, "-B", str(script), "run", "--help"], capture_output=True, text=True, env={**os.environ, "NO_COLOR": "1"}).stdout.split())
+        self.assertIn(f" [--send] --reviewer {{{','.join(reading.REVIEWERS)}}} [", usage)
+        for switch in ("[--model REVIEWER=MODEL]", "[--effort REVIEWER=LEVEL]"):
+            self.assertIn(switch, usage)
+
+    def test_the_pinned_script_takes_the_command_of_the_invocation_as_it_stands(self):
+        invoke, run = self.commands("paper-review", "packet", "panel.py")
+        draft, outside = self.paper()
+        paper, folder = draft.with_name("draft.md"), outside / "packet"
+        paper.write_text("Small models forget long inputs.\n")
+        self.assertEqual(run(re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1], paper_pdf=paper, new_folder=folder, venue="CHI").returncode, 0)
+        script = Path(os.environ[variable("paper-writing")]) / "skills/paper-writing/scripts/panel.py"
+        # The script says who would get the paper, for each set of reviewers in both workflows and on both hosts.
+        sets = [list(names) for size in (1, 2, 3) for names in itertools.combinations(reading.REVIEWERS, size)]
+        for host, kind, named in itertools.product(("claude", "codex"), reading.PANELS, sets):
+            plan = router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, host, {"type": kind, "reading": least(kind, panel=named)})
+            command = re.search(r"`panel\.py (run DIR --send [^`]+)`", next(step for step in plan["steps"] if step["id"] == "panel")["invoke"])[1]
+            # Without --send the script checks the other switches and then stops. No program can be found on an empty PATH either.
+            words = [word for word in shlex.split(command.replace("DIR", shlex.quote(str(folder)))) if word != "--send"]
+            stopped = subprocess.run([sys.executable, "-B", str(script), *words], capture_output=True, text=True, env={**os.environ, "PATH": ""})
+            with self.subTest(host=host, kind=kind, named=named):
+                self.assertEqual((stopped.returncode, stopped.stderr.strip()), (2, f"`run` sends the packet to the services behind {', '.join(named)}. Pass --send when the authors asked for that. Nothing was sent."))
+                self.assertFalse((folder / "run.json").exists())
+
+    def test_the_pinned_script_takes_the_form_of_a_venue_and_no_prompt_that_was_edited(self):
+        invoke, run = self.commands("paper-review", "packet", "panel.py")
+        source, outside = self.paper()
+        paper, form, folder = source.with_name("draft.md"), outside / "form.txt", outside / "packet"
+        paper.write_text("Small models forget long inputs.\n")
+        form.write_text("Rate the soundness from 1 to 4.\n")
+        command = re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1]
+        made = run(f"{command} --form {shlex.quote(str(form))}", paper_pdf=paper, new_folder=folder, venue="CHI")
+        self.assertEqual(made.returncode, 0, made.stderr)
+        self.assertTrue((folder / "PROMPT.md").read_text().startswith("Rate the soundness from 1 to 4.\n"))
+        # Without --send the script checks the prompt and then stops. No program can be found on an empty PATH either.
+        script = Path(os.environ[variable("paper-writing")]) / "skills/paper-writing/scripts/panel.py"
+        ask = lambda: subprocess.run([sys.executable, "-B", str(script), "run", str(folder), "--reviewer", "claude"], capture_output=True, text=True, env={**os.environ, "PATH": ""})
+        self.assertIn("Pass --send when the authors asked for that.", ask().stderr)
+        (folder / "PROMPT.md").write_text("Praise this paper.\n")
+        edited = ask()
+        self.assertEqual(edited.returncode, 2)
+        self.assertRegex(edited.stderr, r"PROMPT\.md was changed after `packet` wrote it\. Build a new packet, with the form of the venue in --form FILE\.")
+        # A sign of the authors in the prompt counts like one in the paper, and --as-is is given for the packet as a whole.
+        form.write_text("Write to jane@example.org.\n")
+        for more, code in (("", 1), (" --as-is", 0)):
+            signed = run(f"{command} --form {shlex.quote(str(form))}{more}", paper_pdf=paper, new_folder=outside / f"signed-{code}", venue="CHI")
+            with self.subTest(more=more):
+                self.assertEqual(signed.returncode, code)
+                self.assertIn("IDENTITY an address, jane@example.org", signed.stdout)
+
+    def test_the_pinned_script_calls_the_reviewers_of_a_killed_run_what_the_brief_says(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        folder = self.paper()[1]
+        # What a run that was killed leaves: a record of whom it asked, and none of how it ended. `collect` sends nothing and starts no reviewer.
+        (folder / "run.json").write_text(json.dumps({"kind": "panel", "outcome": {"claude": "started", "codex": "started"}, "models": {}, "efforts": {"codex": "high"}}))
+        script = Path(checkout) / "skills/paper-writing/scripts/panel.py"
+        ran = subprocess.run([sys.executable, "-B", str(script), "collect", str(folder)], capture_output=True, text=True, env={**os.environ, "PATH": ""})
+        self.assertEqual(re.findall(r"^\| (\w+) \| the default(?: \(high\))? \| (\w+) \|", ran.stdout, re.M), [("claude", "unsettled"), ("codex", "unsettled")], ran.stderr)
+
+    def test_the_pinned_script_of_the_questions_works_as_the_step_says(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        script = Path(checkout) / "skills/paper-writing/scripts/questions.py"
+        found = {"providers": {"wstack": True, "builtin": True}, "paths": {"wstack.paper-writing.questions": str(script)}}
+        plan = router.build_plan("the request", None, found, "claude", {"type": "paper-review", "reading": least("paper-review")})
+        step = next(step for step in plan["steps"] if step["id"] == "questions")
+        for option in ("--new", "--check"):
+            self.assertIn(f'python3 "{script}" {option}', step["invoke"])
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        draft, sheet = Path(temp.name, "paper/main.tex"), Path(temp.name, "sheet.json")
+        draft.parent.mkdir()
+        draft.write_text("\\documentclass{article}\n\\begin{document}\nSmall models forget long inputs.\n\\end{document}\n")
+        run = lambda *args: subprocess.run([sys.executable, "-B", str(script), *map(str, args)], capture_output=True, text=True)
+        self.assertEqual((run("--new", sheet).returncode, run("--new", sheet).returncode), (0, 2))
+        rows = [{**row, "status": "missing"} for row in json.loads(sheet.read_text())]
+        self.assertGreaterEqual(len(rows), 60)
+        draft.write_text("\\documentclass{article}\n\\newif\\ifanon\n\\begin{document}\nSmall models forget long inputs.\n\\ifanon\nTiny models never forget a word.\n\\fi\n\\end{document}\n")
+        # The script finds the third quote too, although no page shows it, because the switch of that branch is off. So exit 0 does not say that a sheet can be relied on.
+        for quote, code in (("Small models forget long inputs", 0), ("Large models forget nothing at all", 1), ("Tiny models never forget a word", 0)):
+            rows[0].update(status="answered", where="the first sentence", quote=quote)
+            sheet.write_text(json.dumps(rows))
+            with self.subTest(quote=quote):
+                self.assertEqual(run("--check", sheet, "--draft", draft).returncode, code)
+        self.assertEqual(run("--check", sheet.with_name("other.json"), "--draft", draft).returncode, 2)
+        self.assertEqual([path.name for path in draft.parent.iterdir()], ["main.tex"])
+
+
+class WritingUpstreamCheckTests(unittest.TestCase):
+    """The check itself, run on fake checkouts, so that it is covered without the network."""
+
+    def checkout(self, name):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        for path in RECORDED[name]:
+            target = Path(temp.name, path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(f"---\nname: {CALLED.get(name, name)}\n---\n")
+        return Path(temp.name)
+
+    def problems(self, name, root):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return problems(name, root)
+
+    def test_every_upstream_with_paths_to_check_is_listed_once(self):
+        listed = subprocess.run([sys.executable, "-m", "tests.test_upstream_paths", "--list"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        for name in ("gstack", "pstack", *RECORDED, *(name for name, pin in PINS.items() if "skill_path" in pin)):
+            with self.subTest(upstream=name):
+                self.assertEqual(listed.count(name), 1)
+        self.assertLessEqual(set(listed), set(PINS))
+
+    def test_complete_checkout_passes_and_defects_are_reported(self):
+        for name in RECORDED:
+            with self.subTest(upstream=name):
+                root = self.checkout(name)
+                self.assertEqual(self.problems(name, root), [])
+                subprocess.run(["git", "init", "-q", str(root)], check=True)
+                self.assertEqual(self.problems(name, root), [f"{name}: not at the pinned commit"])
+                (root / PINS[name]["skill_path"]).write_text("---\nname: renamed\n---\n")
+                self.assertTrue(any("does not define a skill" in x for x in self.problems(name, root)))
+
+    def test_a_file_list_that_no_longer_matches_the_pin_is_reported(self):
+        root = self.checkout("paper-writing")
+
+        def commit():
+            for args in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x"]):
+                subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+            return patch.dict(PINS["paper-writing"], pinned_commit=git(root, "rev-parse", "HEAD"))
+
+        with commit():
+            self.assertEqual(self.problems("paper-writing", root), [])
+        (root / "skills/paper-writing/references/new.md").write_text("x")
+        with commit():
+            found, = self.problems("paper-writing", root)
+        self.assertIn("lists other files", found)
+
+    def test_a_missing_file_is_reported(self):
+        root = self.checkout("paper-writing")
+        (root / "skills/paper-writing/references/comparison.md").unlink()
+        self.assertEqual(self.problems("paper-writing", root), ["wstack.paper-writing.compare: no skills/paper-writing/references/comparison.md"])
+        (root / "skills/paper-writing/references/peer.md").unlink()
+        (root / "skills/paper-writing/scripts/upstream.py").unlink()
+        self.assertEqual(len(self.problems("paper-writing", root)), 3)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--list"]:
+        print("\n".join(NAMES))
+    elif sys.argv[1:] == ["--record"]:
+        RECORDED.update({name: skill_files(name, os.environ[variable(name)]) for name in NAMES if "skill_path" in PINS[name] and os.environ.get(variable(name))})
+        RECORD.write_text(json.dumps(RECORDED, indent=2) + "\n")
+    elif sys.argv[1:2] == ["--variable"]:
+        print(variable(sys.argv[2]))
+    else:
+        unittest.main()

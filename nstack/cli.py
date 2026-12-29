@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import budget, config, policy, registry, research, router, state
+from . import budget, config, policy, reading, registry, research, router, state
 from .paths import home as default_home
 
 
@@ -18,7 +18,7 @@ def parser():
     p=RedactingArgumentParser(prog="nstack")
     sub=p.add_subparsers(dest="command",required=True)
     def js(x): x.add_argument("--json",action="store_true")
-    q=sub.add_parser("plan");q.add_argument("request");q.add_argument("--type");q.add_argument("--profile");q.add_argument("--host",choices=registry.HOSTS,default="claude");q.add_argument("--child-of");q.add_argument("--step");q.add_argument("--no-save",action="store_true");js(q)
+    q=sub.add_parser("plan");q.add_argument("request");q.add_argument("--type");q.add_argument("--reading",metavar="JSON|@FILE",help="what the user asked for, as a writing type needs it; leave it out to print the form for the type");q.add_argument("--profile");q.add_argument("--host",choices=registry.HOSTS,default="claude");q.add_argument("--child-of");q.add_argument("--step");q.add_argument("--supersedes",metavar="TASK",help="close this task for good and save the new plan in its place");q.add_argument("--no-save",action="store_true");js(q)
     q=sub.add_parser("classify");q.add_argument("request");js(q)
     for name in ("status","show","resume","checkpoint","close","reopen"):
         q=sub.add_parser(name)
@@ -38,7 +38,7 @@ def parser():
         z=ss.add_parser(name);z.add_argument("task");z.add_argument("step");z.add_argument("--note");js(z)
         if name=="start":z.add_argument("--force",action="store_true")
         if name=="done":z.add_argument("--no-changes",action="store_true");z.add_argument("--unverified",action="store_true")
-    q=sub.add_parser("approve");q.add_argument("task");q.add_argument("action",choices=policy.ACTIONS);q.add_argument("--by",required=True);q.add_argument("--note");js(q)
+    q=sub.add_parser("approve");q.add_argument("task");q.add_argument("action",choices=policy.ACTIONS);q.add_argument("--by",required=True,help="who said yes; paid_api takes only 'user'");q.add_argument("--note");js(q)
     q=sub.add_parser("gate");ss=q.add_subparsers(dest="action",required=True);z=ss.add_parser("check");z.add_argument("task");z.add_argument("step");js(z)
     q=sub.add_parser("budget");ss=q.add_subparsers(dest="action",required=True)
     z=ss.add_parser("record");z.add_argument("task");z.add_argument("values",nargs="+");js(z)
@@ -88,7 +88,7 @@ def parser():
     for name in ("acquire","release","status"):
         z=ss.add_parser(name);js(z)
         if name!="status":z.add_argument("name")
-        if name=="acquire":z.add_argument("--timeout",type=float,default=0);z.add_argument("--task")
+        if name=="acquire":z.add_argument("--timeout",type=float,help="how many seconds the whole command may wait");z.add_argument("--task")
     q=sub.add_parser("retro");q.add_argument("--since",type=int,default=30);q.add_argument("--write",action="store_true");js(q)
     return p
 
@@ -112,23 +112,21 @@ def run(args):
         from .classify import classify
         return classify(args.request),0
     if cmd=="plan":
-        if bool(args.child_of)!=bool(args.step):raise ValueError("--child-of and --step must be used together")
-        parent=None
-        if args.child_of:
-            parent=state.get(args.child_of)
-            policy.check_lineage(parent,args.step,[state.get(x["task_id"]) for x in state.list_tasks() if x["status"] in ("active","blocked")])
-        plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type})
+        if (args.child_of is None)!=(args.step is None):raise ValueError("--child-of and --step must be used together")
+        if args.supersedes is not None:state.get(args.supersedes)
+        tasks=state.every() if args.child_of is not None or args.supersedes is not None else {}
+        parent_id,parent_step=state.lineage(args.child_of,args.step,tasks,args.supersedes)
+        parent=state.check_parent(parent_id,parent_step,tasks,[args.supersedes]) if parent_id is not None else None
+        plan=router.build_plan(args.request,args.profile,host=args.host,overrides={"type":args.type,"reading":None if args.reading is None else reading.load(args.reading),"parent":parent})
         if any(isinstance(w,dict) and "policy_conflicts" in w for w in plan["warnings"]):return plan,2
-        if args.no_save:return plan,0
-        created=state.create_child(plan,args.request,args.child_of,args.step) if args.child_of else state.create(plan,args.request)
-        created["resource_budget"]["limits"]=config.load(args.profile)["budget"]
-        created["resource_budget"]["unmeasured"]=[key for key,limit_key in budget.KEYS.items() if key in ("gpu_hours","api_usd","tokens") and created["resource_budget"]["limits"].get(limit_key,0)>0]
-        state.mutate(created["task_id"],lambda x:x["resource_budget"].update(created["resource_budget"]),"budget_initialized")
-        settings=config.load(args.profile)
-        for action in ("push","merge","deploy"):
-            if settings["execution"].get("auto_"+action):
-                state.approve(created["task_id"],action,"config",f"execution.auto_{action}=true")
-        plan["task_id"]=created["task_id"]
+        if args.no_save:
+            if parent:policy.check_child(plan,parent,parent_step)
+            return plan,0
+        if args.supersedes:plan["supersedes"]=args.supersedes
+        settings=config.load(args.profile);limits=settings["budget"]
+        unmeasured=[key for key in ("gpu_hours","api_usd","tokens") if limits.get(budget.KEYS[key],0)>0]
+        approvals={action:f"execution.auto_{action}=true" for action in ("push","merge","deploy") if settings["execution"].get("auto_"+action)}
+        plan["task_id"]=state.save(plan,args.request,parent_id,parent_step,{"limits":limits,"unmeasured":unmeasured},approvals)["task_id"]
         return plan,0
     if cmd=="status":return state.list_tasks(config.load()["execution"]["stale_task_hours"]),0
     if cmd=="show":return state.get(args.task),0
@@ -146,12 +144,15 @@ def run(args):
     if cmd=="gate":
         def check(item):
             missing = policy.gate_check(item,args.step)
+            state.permit(item,during=("active","blocked","closed") if missing else ("active","blocked"))
+            policy.check_live(item,args.step)
+            if set(missing) & set(policy.USER_ONLY):state.check_text_stands(item)
             if item["status"] == "active" and missing:
                 item.update(status="blocked",block_reason={"kind":"gate","step":args.step})
             elif item["status"] == "blocked" and item.get("block_reason") == {"kind":"gate","step":args.step} and not missing:
                 item.update(status="active",block_reason=None)
             return missing
-        missing=state.mutate(args.task,check,"gate_checked",args.step)
+        with state.tasks_lock():missing=state.mutate(args.task,check,"gate_checked",args.step)
         return {"approved":not missing,"missing":missing},3 if missing else 0
     if cmd=="budget":
         if args.action=="record":
@@ -161,12 +162,12 @@ def run(args):
                 if not sep:raise ValueError(f"Expected key=value: {part}")
                 values[key]=float(value)
             return budget.record(args.task,values),0
-        result=budget.check(args.task)
-        if result["exceeded"]:
-            def block(s):
-                if s["status"] != "closed": s.update(status="blocked",block_reason={"kind":"budget","step":s.get("current_phase")})
-            state.mutate(args.task,block,"budget_exceeded",data={"exceeded":result["exceeded"]})
-            state.checkpoint(args.task,"budget exceeded")
+        def block(s):
+            if s["status"] != "closed": s.update(status="blocked",block_reason={"kind":"budget","step":s.get("current_phase")})
+        with state.tasks_lock():
+            result=budget.check(args.task)
+            if result["exceeded"]:state.mutate(args.task,block,"budget_exceeded",data={"exceeded":result["exceeded"]})
+        if result["exceeded"]:state.checkpoint(args.task,"budget exceeded")
         return result,4 if result["exceeded"] else 0
     if cmd=="registry":
         if args.action=="validate":return registry.validate(),0
@@ -236,13 +237,16 @@ def main(argv=None):
     except policy.PolicyConflict as error:
         from .adapters.gbrain import redact
         print(f"Policy refusal: {redact(str(error))}",file=sys.stderr);return 2
+    except policy.ApprovalRequired as error:
+        from .adapters.gbrain import redact
+        print(f"nstack: {redact(str(error))}",file=sys.stderr);return 3
     except research.ResearchError as error:
         from .adapters.gbrain import redact
         print(f"nstack: {redact(str(error))}",file=sys.stderr);return error.code
     except (state.EvidenceError, state.StepDependencyError) as error:
         from .adapters.gbrain import redact
         print(f"nstack: {redact(str(error))}",file=sys.stderr);return 2
-    except (ValueError,KeyError,FileNotFoundError,NotImplementedError,json.JSONDecodeError) as error:
+    except (ValueError,KeyError,OSError,NotImplementedError) as error:
         from .adapters.gbrain import redact
         print(f"nstack: {redact(str(error))}",file=sys.stderr);return 1
 

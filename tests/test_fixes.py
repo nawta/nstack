@@ -34,7 +34,7 @@ def refreeze_worker(task, queue, barrier):
 
 def child_worker(root, parent, plan, queue):
     try:
-        state.create_child(plan, "child", parent, "work", root)
+        state.save(plan, "child", parent, "work", root=root)
         queue.put("ok")
     except policy.PolicyConflict:
         queue.put("refused")
@@ -151,7 +151,7 @@ class FixTests(unittest.TestCase):
         child = next(x for x in state.list_tasks() if x["task_id"] != parent)
         state.mutate(child["task_id"], lambda s: s.update(status="blocked"))
         with self.assertRaisesRegex(policy.PolicyConflict, "nstack close"):
-            state.create_child(self.plan, "third", parent, "work")
+            state.save(self.plan, "third", parent, "work")
 
     def test_w4_project_dir_and_missing_playbook(self):
         with patch.object(registry, "detect_availability", return_value={"providers": {"gstack": False, "pstack": False, "gbrain": False, "builtin": True, "rstack": True}}) as detect:

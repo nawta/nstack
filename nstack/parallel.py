@@ -1,12 +1,14 @@
 """Dependency waves, worktrees, and advisory resource leases."""
-import fcntl
 import fnmatch
 import json
 import os
 import re
+import shutil
+import signal
 import subprocess
+import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext, suppress
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -14,6 +16,8 @@ from . import config, state
 from .paths import home, state_root
 
 STALE_HOURS = 12
+# How many seconds Git may run, together with its hooks.
+GIT_SECONDS = 300
 
 
 def _overlap(left, right):
@@ -26,11 +30,11 @@ def _overlap(left, right):
 
 
 def waves(task, files_json=None):
-    steps = state.get(task)["selected_skills"]
     mapping = json.loads(Path(files_json).read_text()) if files_json else {}
-    ids = [s["id"] for s in steps if s["status"] != "skipped"]
-    deps = {s["id"]: set(s.get("requires", [])) & set(ids) for s in steps if s["id"] in ids}
-    if any(x not in ids for x in mapping): raise ValueError("Unknown step in files mapping")
+    with state.working(task) as item: steps = item["selected_skills"]
+    ids = [s["id"] for s in steps if s["id"] not in state.over(item)]
+    deps = {name: set(state.prerequisites(steps, name)) for name in ids}
+    if any(x not in item["step_status"] for x in mapping): raise ValueError("Unknown step in files mapping")
     result = []; remaining = set(ids)
     cap = config.load()["execution"]["max_parallel_agents"]
     if cap < 1: raise ValueError("max_parallel_agents must be positive")
@@ -45,10 +49,23 @@ def waves(task, files_json=None):
     return {"waves": result}
 
 
-def _git(*args, cwd=None):
-    p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
-    if p.returncode: raise ValueError(p.stderr.strip() or "git failed")
-    return p.stdout.strip()
+def git(*args, cwd=None):
+    """What Git prints. When it does not finish in time, its hooks end with it.
+
+    The output goes to files, because a program that a hook leaves in the background would keep a pipe open.
+    """
+    with tempfile.TemporaryFile("w+") as out, tempfile.TemporaryFile("w+") as errors:
+        process = subprocess.Popen(["git", *args], cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=errors, start_new_session=True)
+        try:
+            code = process.wait(GIT_SECONDS)
+        except BaseException as error:
+            with suppress(OSError): os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+            if not isinstance(error, subprocess.TimeoutExpired): raise
+            raise ValueError(f"git {' '.join(args[:2])} did not finish within {GIT_SECONDS} seconds") from None
+        out.seek(0); errors.seek(0)
+        if code: raise ValueError(errors.read().strip() or "git failed")
+        return out.read().strip()
 
 
 def _worktree(task, step):
@@ -58,15 +75,26 @@ def _worktree(task, step):
 
 
 def worktree_add(task, step, base=None):
-    item = state.get(task)
-    if step not in item["step_status"]: raise ValueError(f"Unknown step: {step}")
-    path = _worktree(task, step)
-    if path.exists(): raise ValueError(f"Worktree already exists: {path}")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    branch = f"nstack/{task}/{step}"
-    _git("worktree", "add", str(path), "-b", branch, base or "HEAD", cwd=state_root().parent)
-    state.mutate(task, lambda s: s.setdefault("worktrees", {}).update({step: str(path)}), "worktree_add", step, {"path": str(path)})
-    return {"path": str(path), "branch": branch}
+    with state.working(task, writes=step):
+        path, branch, repository = _worktree(task, step), f"nstack/{task}/{step}", state_root().parent
+        # Neither is there before, so whatever is there after a failure comes from this command.
+        if path.exists(): raise ValueError(f"Worktree already exists: {path}")
+        if git("branch", "--list", branch, cwd=repository): raise ValueError(f"Branch already exists: {branch}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            git("worktree", "add", str(path), "-b", branch, base or "HEAD", cwd=repository)
+            state.mutate(task, lambda s: s.setdefault("worktrees", {}).update({step: str(path)}), "worktree_add", step, {"path": str(path)})
+        except BaseException:
+            _discard(path, branch, repository)
+            raise
+        return {"path": str(path), "branch": branch}
+
+
+def _discard(path, branch, repository):
+    """Remove what `git worktree add` made before it failed. Git can fail after the checkout, for example in a hook, and it removes nothing when it is stopped."""
+    shutil.rmtree(path, ignore_errors=True)
+    for command in (("worktree", "remove", "--force", "--force", str(path)), ("branch", "-D", branch)):
+        with suppress(ValueError): git(*command, cwd=repository)  # An error says that Git had not come this far.
 
 
 def worktree_list(task):
@@ -74,12 +102,17 @@ def worktree_list(task):
 
 
 def worktree_remove(task, step):
-    path = state.get(task).get("worktrees", {}).get(step)
-    if not path: raise ValueError(f"No worktree for step: {step}")
-    if _git("status", "--porcelain", cwd=path): raise ValueError("Worktree has uncommitted changes")
-    _git("worktree", "remove", path, cwd=state_root().parent)
-    state.mutate(task, lambda s: s["worktrees"].pop(step), "worktree_remove", step)
-    return {"removed": path}
+    with state.tasks_lock():
+        path, repository = worktree_list(task).get(step), state_root().parent
+        if not path: raise ValueError(f"No worktree for step: {step}")
+        # The folder of a checkout can be gone while Git still lists it. After a run that stopped halfway, Git may not list it any more.
+        if Path(path).exists() and git("status", "--porcelain", cwd=path): raise ValueError("Worktree has uncommitted changes")
+        try:
+            git("worktree", "remove", path, cwd=repository)
+        except ValueError:
+            if Path(path).exists() or f"worktree {path}" in git("worktree", "list", "--porcelain", cwd=repository).splitlines(): raise
+        state.mutate(task, lambda s: s["worktrees"].pop(step), "worktree_remove", step)
+        return {"removed": path}
 
 
 def _lock_path(name):
@@ -87,6 +120,9 @@ def _lock_path(name):
         raise ValueError("Invalid lock name")
     path = home() / ".nstack" / "locks" / f"{name}.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
+    root = state_root()
+    if path.name.lower() == state.tasks_file().name and root.exists() and root.samefile(path.parent):
+        raise ValueError(f"A lease cannot have the name {name}, because {path} is the lock of the tasks")
     return path
 
 
@@ -101,58 +137,59 @@ def _live(info):
     except (ValueError, KeyError, ProcessLookupError, PermissionError): return False
 
 
+def _holder(handle):
+    handle.seek(0)
+    return json.loads(handle.read() or "{}")
+
+
+def _set_holder(handle, info=None):
+    handle.seek(0); handle.truncate()
+    if info: handle.write(json.dumps(info))
+    handle.flush()
+
+
+def _this_process(task, mode):
+    return {"pid": os.getpid(), "task": task, "timestamp": datetime.now(timezone.utc).isoformat(), "mode": mode}
+
+
 @contextmanager
 def held_lock(name, timeout=0, task=None):
     """A real process-scoped fcntl lock for code that holds the context open."""
-    path = _lock_path(name); deadline = time.monotonic() + timeout
-    with path.open("a+") as handle:
-        while True:
-            try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() >= deadline: raise ValueError(f"Lock busy: {name}")
-                time.sleep(0.05)
-        handle.seek(0)
-        old = json.loads(handle.read() or "{}")
+    with state.flock(_lock_path(name), timeout, f"Lock busy: {name}") as handle:
+        old = _holder(handle)
         if _live(old) and old.get("pid") != os.getpid():
-            fcntl.flock(handle, fcntl.LOCK_UN)
             raise ValueError(f"Lock leased by pid {old['pid']}: {name}")
-        info = {"pid": os.getpid(), "task": task, "timestamp": datetime.now(timezone.utc).isoformat(), "mode": "process"}
-        handle.seek(0);handle.truncate();handle.write(json.dumps(info));handle.flush()
+        info = _this_process(task, "process")
+        _set_holder(handle, info)
         try: yield info
-        finally:
-            handle.seek(0);handle.truncate();handle.flush()
-            fcntl.flock(handle, fcntl.LOCK_UN)
+        finally: _set_holder(handle)
 
 
-def lock_acquire(name, timeout=0, task=None):
-    """CLI lease: advisory metadata; release explicitly or after staleness."""
-    path = _lock_path(name); deadline = time.monotonic() + timeout
+def lock_acquire(name, timeout=None, task=None):
+    """CLI lease: advisory metadata; release explicitly or after staleness. The task is a label, and one that names a saved task has to be able to work, also after the wait.
+
+    A given timeout covers every wait of this command. Without one, it does not wait for the lease.
+    """
+    saved = state.every().get(task) if task else None
+    if saved: state.permit(saved)
+    path = _lock_path(name); deadline = time.monotonic() + (timeout or 0)
+    left = lambda: max(0, deadline - time.monotonic())
     while True:
-        with path.open("a+") as handle:
-            try: fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                if time.monotonic() >= deadline: raise ValueError(f"Lock busy: {name}")
-                time.sleep(0.05);continue
-            handle.seek(0); old = json.loads(handle.read() or "{}")
+        with state.flock(path, left(), f"Lock busy: {name}") as handle:
+            old = _holder(handle)
             if not _live(old):
-                info = {"pid": os.getpid(), "task": task, "timestamp": datetime.now(timezone.utc).isoformat(), "mode": "cli_lease"}
-                handle.seek(0);handle.truncate();handle.write(json.dumps(info));handle.flush()
-                fcntl.flock(handle, fcntl.LOCK_UN)
+                with state.working(task, timeout=None if timeout is None else left()) if saved else nullcontext():
+                    info = _this_process(task, "cli_lease")
+                    _set_holder(handle, info)
                 return {"name": name, "holder": info, "advisory": True}
-            fcntl.flock(handle, fcntl.LOCK_UN)
-        if time.monotonic() >= deadline: raise ValueError(f"Lock leased by pid {old['pid']}: {name}")
+        if not left(): raise ValueError(f"Lock leased by pid {old['pid']}: {name}")
         time.sleep(0.05)
 
 
 def lock_release(name):
-    path = _lock_path(name)
-    with path.open("a+") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        handle.seek(0); old = json.loads(handle.read() or "{}")
-        handle.seek(0);handle.truncate();handle.flush()
-        fcntl.flock(handle, fcntl.LOCK_UN)
+    with state.flock(_lock_path(name)) as handle:
+        old = _holder(handle)
+        _set_holder(handle)
     return {"released": name, "previous_holder": old}
 
 

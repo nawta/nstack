@@ -1,6 +1,6 @@
 # Roadmap
 
-The phases follow the NStack design brief. Each row is sized to become one GitHub issue. "Done" means the repository has the implementation and tests for it as of 0.1.0 (2026-12-07). "Partial" says what is missing. "Planned" means nothing is implemented yet.
+The phases follow the NStack design brief. Each row is sized to become one GitHub issue. "Done" means the repository has the implementation and tests for it as of 0.1.0 (2026-12-07) or the unreleased changes in `CHANGELOG.md`. "Partial" says what is missing. "Planned" means nothing is implemented yet.
 
 | Phase | Done | Partial | Planned |
 | --- | --- | --- | --- |

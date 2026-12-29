@@ -153,14 +153,23 @@ def approve(task, candidate_id, by):
         if not candidate:
             raise ValueError("Candidate not found")
         candidate["status"] = "approved"
-    state.mutate(task, change, "memory_approved")
+        s["approvals"]["memory_write"] = {"by": by, "at": state.now(), "note": f"candidate {candidate_id}"}
+    with state.working(task, during=("active", "blocked")):
+        state.mutate(task, change, "memory_approved")
     return {"approved": True, "candidate_id": candidate_id}
+
+
+def _approved(item, candidate_id):
+    candidate = next((x for x in item.get("memory_candidates", []) if x["id"] == candidate_id), None)
+    return candidate if candidate and candidate["status"] == "approved" and item["approvals"].get("memory_write", {}).get("by") == "user" else None
 
 
 def commit(task, candidate_id, update=False, reason=None, cfg=None):
     cfg = cfg or config.load()
-    candidate = next((x for x in state.get(task).get("memory_candidates", []) if x["id"] == candidate_id), None)
-    if not candidate or candidate["status"] != "approved":
+    item = state.get(task)
+    state.permit(item)
+    candidate = _approved(item, candidate_id)
+    if not candidate:
         return {"available": False, "reason": "candidate requires approval"}
     if not cfg["memory"]["enabled"] or cfg["memory"]["write_policy"] != "explicit":
         return {"available": False, "reason": "memory policy disallows write"}
@@ -185,9 +194,13 @@ def commit(task, candidate_id, update=False, reason=None, cfg=None):
     params = {"slug": slug, "content": front + candidate["body"], "content_origin": candidate["origin"]}
     if exists:
         params.update(expected_revision=page["revision"], reason=reason)
-    result = call("put_page", params)
-    if result["available"]:
-        state.mutate(task, lambda s: next(x for x in s["memory_candidates"] if x["id"] == candidate_id).update(status="committed", slug=slug, result=result["data"]), "memory_committed")
+    # The answer about the page can take long enough for the task or the candidate to change.
+    with state.working(task) as item:
+        if not _approved(item, candidate_id):
+            return {"available": False, "reason": "candidate requires approval"}
+        result = call("put_page", params)
+        if result["available"]:
+            state.mutate(task, lambda s: next(x for x in s["memory_candidates"] if x["id"] == candidate_id).update(status="committed", slug=slug, result=result["data"]), "memory_committed")
     return {**result, "slug": slug}
 
 
