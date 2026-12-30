@@ -84,7 +84,7 @@ SAID = {
     "what a packet holds and what is refused": (
         (README, "or words in the PDF that its pages seem not to show, such as a name under a white patch."),
         (README, "Of names the script knows only those that the PDF gives as its authors, so the step also looks at the first page and the figures."),
-        (README, "From a damaged PDF, and without PyMuPDF from any PDF, the script makes no packet, and the step looks by hand."),
+        (README, "From a damaged PDF the script makes no packet, so the agent exports the PDF anew. Without PyMuPDF it makes none from any PDF, and the step looks by hand."),
         (README, "If the script is missing or makes no packet, the step sends nothing and reports that the panel is unavailable."),
         (ARCHITECTURE, "It also reports what the file holds and the packet leaves out, such as words that the pages seem not to show."),
         (ARCHITECTURE, "Without PyMuPDF there is no packet of a PDF, and the step looks by hand."),
@@ -112,7 +112,7 @@ SAID = {
         (ARCHITECTURE, "- Neither step takes a LaTeX source. NStack looks at no file of the paper, so a plan has the same steps when the target is a LaTeX draft without a PDF."),
         (ARCHITECTURE, "The briefs of both steps have the host build the PDF outside the folder of the paper, as the project builds it."),
         (ARCHITECTURE, "If that fails, the packet step looks by hand, and the panel sends nothing and is reported as unavailable."),
-        (ARCHITECTURE, "A PDF with comments, highlights or drawn marks makes no packet either, and the briefs ask for a print of it to a new PDF, because a mark that is taken off shows what it covered. A mark that does not print shows it too, so they also ask for a look at every picture of the new packet."),
+        (ARCHITECTURE, "A PDF with comments, highlights, drawn marks or form fields makes no packet either, and the briefs ask for a print of it to a new PDF, because a mark that is taken off shows what it covered. A mark that does not print shows it too, so they also ask for a look at every picture of the new packet."),
         (ARCHITECTURE, "its invocation has the command with a `--reviewer` for each of them and an effort for Codex."),
         (ARCHITECTURE, "- `validate.py` puts a row for each reviewer of the panel into the record. It reads them from the record of the run and from the reviews, and not from `panel.json`. That sends nothing."),
         (ARCHITECTURE, "send it only with `panel.py run DIR --send`, a `--reviewer` for each reviewer that the reading names and an effort for Codex, change an effort or name a model only as the user asked, ask the user again"),
