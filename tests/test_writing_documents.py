@@ -171,7 +171,7 @@ SAID = {
         (ARCHITECTURE, "The invocation of each of these steps, and that of the rounds, keeps the sheet outside the folder of the paper."),
         (ARCHITECTURE, "The entries of these modes list its files under `needs`."),
         (ARCHITECTURE, "| D29 | The concern sheet has no step of its own. The panel, the review, the record of a draft and the concern table of a revision fill it in |"),
-        (SECURITY, "(`rubric.py`, `preflight.py`, `layout.py`, `questions.py`, `concerns.py`, `changes.py`, `validate.py` and `panel.py`)"),
+        (SECURITY, "(`rubric.py`, `preflight.py`, `layout.py`, `questions.py`, `concerns.py`, `changes.py`, `wording.py`, `validate.py` and `panel.py`)"),
         (ANALYSIS, "It imports the scripts of all its checks, so a copy without `concerns.py`, `wording.py` or `panel.py` checks no draft at all."),
         (ANALYSIS, "Before the first record it fills in a question sheet and a concern sheet, and it brings both up to date in each round."),
         (ANALYSIS, "So the numbers of an installed copy can be newer than the pin, and nothing in the registry or in a plan repeats one of them."),
@@ -242,6 +242,15 @@ class DocumentTests(WritingCase):
             if kind == "paper-improve":
                 brief, = [block.removesuffix(" ...") for block in blocks if block.startswith("Build the packet from the PDF")]
                 self.assertIn(brief, self.step(plan, "panel")["brief"])
+
+    def test_the_walkthrough_quotes_whole_invocations_of_the_modes(self):
+        self.install("paper-writing")
+        text = (ROOT / WALKTHROUGH).read_text(encoding="utf-8")
+        blocks = [" ".join(block.split()) for block in re.findall(r"```text\n(.*?)\n```", text, re.S)]
+        for kind, step, given in (("paper-review", "review", {}), ("prose-polish", "polish", {"text": "edit", "document": "paper", "language": "en"}), ("prose-polish", "polish", {"text": "plain", "document": "paper", "language": "en"})):
+            with self.subTest(kind=kind, reading=given):
+                self.assertIn(self.step(self.plan(kind, target="main.tex", **given), step)["invoke"], blocks)
+        self.assertIn(json.dumps(self.step(self.plan("paper-draft"), "draft")["invoke"]), text)
 
     def test_the_walkthrough_quotes_the_refusal_of_a_panel_in_another_type(self):
         text = " ".join((ROOT / WALKTHROUGH).read_text(encoding="utf-8").split())

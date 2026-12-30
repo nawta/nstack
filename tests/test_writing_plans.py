@@ -167,10 +167,14 @@ def editing_steps(kind, said):
 # The sentences that end the invocation of every step, whoever owns it, and when each of them is there: by the type of the
 # plan, the reading and the step. The modes of paper-writing do all but the last thing without being asked.
 NO_FILE = "Return the result in your answer and change no file."
+# The owners that read a draft by the rates of wording.py: the modes that read plain.md, and the record of every check.
+BY_RATES = {PAPER + name for name in ("write", "claims", "plain", "polish", "polish-feedback", "improve", "review", "record")}
 SENTENCES = {
     "Do not run layout.py, and give validate.py no --pdf.": lambda kind, said, step: step != "layout" and not (step in ("record", "improve") and said["layout"] == "yes"),
-    "Use no measured conventions of award papers, such as those in exemplars.md.": lambda kind, said, step: said.get("layout") != "yes",
-    "Do not compare the writing with other papers.": lambda kind, said, step: said.get("compare") != "yes",
+    "Use no measured conventions of award papers, such as those in exemplars.md.": lambda kind, said, step: said.get("layout") != "yes" and said["owner"] not in BY_RATES,
+    "Use no measured conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read again.": lambda kind, said, step: said.get("layout") != "yes" and said["owner"] in BY_RATES,
+    "Do not compare the writing with other papers.": lambda kind, said, step: said.get("compare") != "yes" and said["owner"] not in BY_RATES,
+    "Do not compare the writing with other papers, except by the rates of wording.py.": lambda kind, said, step: said.get("compare") != "yes" and said["owner"] in BY_RATES,
     "Draw no plot.": lambda kind, said, step: step not in ("draw", "figure_drawing"),
     "Do not use the scientific-figure-making skill.": lambda kind, said, step: said["refuse"] == ["figures4papers"],
     "Do not use the paper-writing skill or its scripts.": lambda kind, said, step: said["refuse"] == ["paper-writing"],
@@ -341,7 +345,7 @@ class ContractTests(PlanCase):
                     # The stage changes one sentence of one step, so one reading of each type goes through the stages.
                     for stage in fields["stage"] if said.items() <= LEAST[kind].items() else [USUAL[kind]]:
                         for name, step in self.active(self.plan(kind, host=host, found=found, stage=stage, **skills, **said)).items():
-                            yield kind, {"refuse": [], "panel": [], "stage": stage, **skills, **said}, name, step
+                            yield kind, {"refuse": [], "panel": [], "stage": stage, "owner": step["owner"], **skills, **said}, name, step
 
     def test_every_invocation_rules_out_what_the_reading_leaves_out_on_every_host(self):
         for host in registry.HOSTS:
@@ -358,7 +362,8 @@ class ContractTests(PlanCase):
                     self.fail(f"{'is not' if expected else 'is'} there for {len(readings)} readings, such as {readings[0]}")
             with self.subTest(host=host):
                 self.assertEqual(kinds, set(WRITING_TYPES))
-                self.assertEqual(seen, dict.fromkeys(SENTENCES, {True, False}))
+                # Cursor has no paper-writing, so none of its steps runs wording.py.
+                self.assertEqual(seen, {sentence: {False} if host == "cursor" and "wording.py" in sentence else {True, False} for sentence in SENTENCES})
 
     def test_the_rest_of_an_invocation_asks_for_nothing_else_on_every_host(self):
         capabilities = set()
