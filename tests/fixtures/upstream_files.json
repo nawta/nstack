@@ -2,6 +2,7 @@
   "paper-writing": [
     "skills/paper-writing/SKILL.md",
     "skills/paper-writing/agents/openai.yaml",
+    "skills/paper-writing/references/changes.md",
     "skills/paper-writing/references/comparison.md",
     "skills/paper-writing/references/concerns.json",
     "skills/paper-writing/references/concerns.md",
@@ -12,6 +13,7 @@
     "skills/paper-writing/references/improve.md",
     "skills/paper-writing/references/panel.md",
     "skills/paper-writing/references/peer.md",
+    "skills/paper-writing/references/plain.md",
     "skills/paper-writing/references/plan.md",
     "skills/paper-writing/references/polish.md",
     "skills/paper-writing/references/profiles/cv.json",
@@ -32,8 +34,13 @@
     "skills/paper-writing/references/trends.json",
     "skills/paper-writing/references/trends.md",
     "skills/paper-writing/references/upstream.lock.json",
+    "skills/paper-writing/references/wording.json",
     "skills/paper-writing/references/writing.md",
+    "skills/paper-writing/scripts/changes.py",
     "skills/paper-writing/scripts/concerns.py",
+    "skills/paper-writing/scripts/facts.py",
+    "skills/paper-writing/scripts/files.py",
+    "skills/paper-writing/scripts/hiding.py",
     "skills/paper-writing/scripts/layout.py",
     "skills/paper-writing/scripts/outline.py",
     "skills/paper-writing/scripts/panel.py",
@@ -42,7 +49,8 @@
     "skills/paper-writing/scripts/rubric.py",
     "skills/paper-writing/scripts/trends.py",
     "skills/paper-writing/scripts/upstream.py",
-    "skills/paper-writing/scripts/validate.py"
+    "skills/paper-writing/scripts/validate.py",
+    "skills/paper-writing/scripts/wording.py"
   ],
   "yomiyasu": [
     "skills/yomiyasu/LICENSE",

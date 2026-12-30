@@ -84,12 +84,12 @@ SAID = {
     "what a packet holds and what is refused": (
         (README, "or words in the PDF that its pages seem not to show, such as a name under a white patch."),
         (README, "Of names the script knows only those that the PDF gives as its authors, so the step also looks at the first page and the figures."),
-        (README, "Without PyMuPDF the script makes no packet from a PDF, and the step looks by hand."),
+        (README, "From a damaged PDF the script makes no packet, so the agent exports the PDF anew. Without PyMuPDF it makes none from any PDF, and the step looks by hand."),
         (README, "If the script is missing or makes no packet, the step sends nothing and reports that the panel is unavailable."),
         (ARCHITECTURE, "It also reports what the file holds and the packet leaves out, such as words that the pages seem not to show."),
         (ARCHITECTURE, "Without PyMuPDF there is no packet of a PDF, and the step looks by hand."),
         (MATRIX, "A packet from a PDF needs PyMuPDF, also for a panel. Without it, the script makes none."),
-        (WALKTHROUGH, "It takes no LaTeX source and no file of another kind. ... Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF."),
+        (WALKTHROUGH, "It takes no LaTeX source and no file of another kind. ... Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn marks or form fields, for a damaged PDF, or for a PDF without PyMuPDF."),
     ),
     "what the sixth review of the panel changed": (
         (README, "Of a PDF they get pictures of its pages. Of a Markdown or text draft that has no PDF they get the whole file, so they read its comments too."),
@@ -100,7 +100,7 @@ SAID = {
         (README, "The words of the PDF stay beside the packet and are not sent. A Markdown or text draft goes in as it is, with its comments. The script names each comment of a Markdown draft like a sign of the authors, and it sends no packet with either unless the agent built it with `--as-is`."),
         (README, "If a comment in such a draft is not meant for a reviewer, the agent builds the packet for a panel from a copy of that text file without it."),
         (README, "A LaTeX source makes no packet. If your paper has no PDF of the source as it stands, the agent builds one outside the folder of the paper. If it cannot, there is no packet, and a panel sends nothing."),
-        (README, "A PDF with comments, highlights or drawn marks makes no packet either, so the agent reports them and prints the PDF to a new one. It does not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so the agent looks at every picture of the new packet, and a panel sends nothing if one shows what a mark covered."),
+        (README, "A PDF with comments, highlights, drawn marks or form fields makes no packet either, so the agent reports them and prints the PDF to a new one. It does not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so the agent looks at every picture of the new packet, and a panel sends nothing if one shows what a mark covered."),
         (LOG, "They get pictures of the pages of its PDF, or a draft without a PDF as it is, with its comments."),
         (LOG, "and report what in the paper could give the authors away."),
         (LOG, "The packet is made from the PDF of the paper, or from a Markdown (`.md` or `.markdown`) or text (`.txt`) draft that has none, and never from a LaTeX source or a file of another kind."),
@@ -112,7 +112,7 @@ SAID = {
         (ARCHITECTURE, "- Neither step takes a LaTeX source. NStack looks at no file of the paper, so a plan has the same steps when the target is a LaTeX draft without a PDF."),
         (ARCHITECTURE, "The briefs of both steps have the host build the PDF outside the folder of the paper, as the project builds it."),
         (ARCHITECTURE, "If that fails, the packet step looks by hand, and the panel sends nothing and is reported as unavailable."),
-        (ARCHITECTURE, "A PDF with comments, highlights or drawn marks makes no packet either, and the briefs ask for a print of it to a new PDF, because a mark that is taken off shows what it covered. A mark that does not print shows it too, so they also ask for a look at every picture of the new packet."),
+        (ARCHITECTURE, "A PDF with comments, highlights, drawn marks or form fields makes no packet either, and the briefs ask for a print of it to a new PDF, because a mark that is taken off shows what it covered. A mark that does not print shows it too, so they also ask for a look at every picture of the new packet."),
         (ARCHITECTURE, "its invocation has the command with a `--reviewer` for each of them and an effort for Codex."),
         (ARCHITECTURE, "- `validate.py` puts a row for each reviewer of the panel into the record. It reads them from the record of the run and from the reviews, and not from `panel.json`. That sends nothing."),
         (ARCHITECTURE, "send it only with `panel.py run DIR --send`, a `--reviewer` for each reviewer that the reading names and an effort for Codex, change an effort or name a model only as the user asked, ask the user again"),
@@ -126,7 +126,7 @@ SAID = {
         (ANALYSIS, "and exits 1 when the paper has a sign of its authors, for which it also takes a comment in a Markdown file."),
         (ANALYSIS, "It takes a PDF, or a Markdown (`.md` or `.markdown`) or text (`.txt`) file, which goes in as it is, with its comments. Of a PDF the packet holds pictures of the first 30 pages, or of as many as `--pages` says."),
         (ANALYSIS, "The words of the PDF stay in `words.txt`, which is not sent. The prompt is a part of the packet, and `--form` gives it the review form of a venue as a text file."),
-        (ANALYSIS, "It exits 2 and makes no packet for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, and for a PDF without PyMuPDF."),
+        (ANALYSIS, "It exits 2 and makes no packet for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn marks or form fields, for a damaged PDF, and for a PDF without PyMuPDF."),
         (ANALYSIS, "`--model` and `--effort` say how a reviewer runs. Codex runs without reasoning effort unless it is given one, and it gets no tool that opens a file, so the pictures are attached to its prompt."),
         (ANALYSIS, "`run` checks one copy of the packet and its prompt again before it sends. It refuses a packet or a prompt that was changed, and a sign of the authors in the text, in the words of the pages or in the prompt, unless `--as-is` was given when the packet was made."),
         (ANALYSIS, "It does not ask a reviewer again that wrote a review of the packet, or whose run left no record of its end. The table calls such a reviewer `unsettled`."),
@@ -149,8 +149,18 @@ SAID = {
         (ANALYSIS, "In a plan the panel is a step of its own before the record and runs once."),
         (ANALYSIS, "with a confidence interval only where the authors, the venue, the plan or the method ask for one. A reporter adds no adjusted value of their own"),
     ),
+    "the changes to a draft that a person has read": (
+        (README, "take a copy of its text files before the first edit, which the skill calls a reading."),
+        (README, "The agent keeps them outside the folder of the paper, and nothing is sent. If another skill or the built-in agent owns the step, it works without this record."),
+        (LOG, "The invocation of the step says so, and keeps the copies that the script takes of the draft outside the folder of the paper."),
+        (ARCHITECTURE, "The invocations of the five entries name the script and its page, and keep the readings and the sheets outside the folder of the paper."),
+        (ARCHITECTURE, "Only `undo` writes into the draft, and the invocation of a step that may not edit rules that out with every other change of a file."),
+        (MATRIX, "A copy of paper-writing from before the pin lacks `changes.py` and `wording.py`. The steps of its write, plain, polish, improve, review and revision modes and the record of a draft then go to the next owner until the copy is updated."),
+        (ANALYSIS, "`undo` puts the text of the reading back for the rows that are named, and no other command writes into the draft"),
+        (ANALYSIS, "`validate.py` runs it for every draft, so a record has a row for the wording."),
+    ),
     "the concern sheet and the database of trends": (
-        (README, "which puts the source check, the outline, the open questions and the open concerns into one record."),
+        (README, "which puts the source check, the outline, the wording, the open questions and the open concerns into one record."),
         (README, "The agent keeps the records, the question sheet and the concern sheet outside the folder of the paper."),
         (README, "A full review, a panel, the record of `paper-improve` and the concern table of a revision fill in a sheet that says which of them your draft leaves open."),
         (README, "The order says what to read first and forecasts no decision."),
@@ -159,10 +169,10 @@ SAID = {
         (ARCHITECTURE, "with the sheet of the questions step and the concern sheet."),
         (ARCHITECTURE, "In a `paper-improve`, the record step fills it in, or goes on with the sheet of the panel step, so that the first record holds it."),
         (ARCHITECTURE, "The invocation of each of these steps, and that of the rounds, keeps the sheet outside the folder of the paper."),
-        (ARCHITECTURE, "The three entries list its files under `needs`."),
+        (ARCHITECTURE, "The entries of these modes list its files under `needs`."),
         (ARCHITECTURE, "| D29 | The concern sheet has no step of its own. The panel, the review, the record of a draft and the concern table of a revision fill it in |"),
-        (SECURITY, "(`rubric.py`, `preflight.py`, `layout.py`, `questions.py`, `concerns.py`, `validate.py` and `panel.py`)"),
-        (ANALYSIS, "It imports the scripts of all its checks, so a copy without `concerns.py` or `panel.py` checks no draft at all."),
+        (SECURITY, "(`rubric.py`, `preflight.py`, `layout.py`, `questions.py`, `concerns.py`, `changes.py`, `wording.py`, `validate.py` and `panel.py`)"),
+        (ANALYSIS, "It imports the scripts of all its checks, so a copy without `concerns.py`, `wording.py` or `panel.py` checks no draft at all."),
         (ANALYSIS, "Before the first record it fills in a question sheet and a concern sheet, and it brings both up to date in each round."),
         (ANALYSIS, "So the numbers of an installed copy can be newer than the pin, and nothing in the registry or in a plan repeats one of them."),
     ),
@@ -232,6 +242,15 @@ class DocumentTests(WritingCase):
             if kind == "paper-improve":
                 brief, = [block.removesuffix(" ...") for block in blocks if block.startswith("Build the packet from the PDF")]
                 self.assertIn(brief, self.step(plan, "panel")["brief"])
+
+    def test_the_walkthrough_quotes_whole_invocations_of_the_modes(self):
+        self.install("paper-writing")
+        text = (ROOT / WALKTHROUGH).read_text(encoding="utf-8")
+        blocks = [" ".join(block.split()) for block in re.findall(r"```text\n(.*?)\n```", text, re.S)]
+        for kind, step, given in (("paper-review", "review", {}), ("prose-polish", "polish", {"text": "edit", "document": "paper", "language": "en"}), ("prose-polish", "polish", {"text": "plain", "document": "paper", "language": "en"})):
+            with self.subTest(kind=kind, reading=given):
+                self.assertIn(self.step(self.plan(kind, target="main.tex", **given), step)["invoke"], blocks)
+        self.assertIn(json.dumps(self.step(self.plan("paper-draft"), "draft")["invoke"]), text)
 
     def test_the_walkthrough_quotes_the_refusal_of_a_panel_in_another_type(self):
         text = " ".join((ROOT / WALKTHROUGH).read_text(encoding="utf-8").split())

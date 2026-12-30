@@ -3,6 +3,7 @@
 scripts/check_upstreams.sh uses `--list` for the upstream names and `--variable NAME` for the variable.
 `--record` writes the files of each writing skill in those checkouts to tests/fixtures/upstream_files.json.
 """
+import ast
 import contextlib
 import hashlib
 import importlib.util
@@ -12,6 +13,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +22,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from nstack import reading, router
+from nstack.adapters import wstack
 from tests.writing_fixtures import CALLED, least
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -185,7 +188,7 @@ class UpstreamPathTests(unittest.TestCase):
         first = ran()
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertEqual({name: check["outcome"] for name, check in json.loads(record.read_text())["validators"].items()},
-                         {"preflight": "ran", "outline": "ran", "questions": "ran", "concerns": "ran", "layout": "left out", "panel": "left out"})
+                         {"preflight": "ran", "outline": "ran", "wording": "ran", "questions": "ran", "concerns": "ran", "layout": "left out", "panel": "left out"})
         self.assertIn("No count and no item differs.", ran("--baseline", record, record=outside / "round-1.json").stdout)
         self.assertEqual(([path.name for path in draft.parent.iterdir()], draft.read_bytes()), (["main.tex"], before))
         # The folder of a panel goes in as the step says, and the record holds how each reviewer ended.
@@ -268,7 +271,7 @@ class UpstreamPathTests(unittest.TestCase):
         self.assertEqual(named.returncode, 1)
         self.assertIn("IDENTITY an address, jane@example.org", named.stdout)
         # A PDF that PyMuPDF does not read, here because it is damaged or because PyMuPDF is missing, gives no packet.
-        self.assertIn("Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF", invoke)
+        self.assertIn("Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn marks or form fields, for a damaged PDF, or for a PDF without PyMuPDF", invoke)
         paper = outside / "paper.pdf"
         paper.write_bytes(b"%PDF-1.7\nno pages")
         self.assertEqual((pack(paper, "packet-5").returncode, (outside / "packet-5").exists()), (2, False))
@@ -307,8 +310,9 @@ class UpstreamPathTests(unittest.TestCase):
                 self.assertIn(f"NOTE the file names its author as '{author.decode()}'.", named.stdout)
                 self.assertEqual(f"IDENTITY an author that the file names, {name.decode()}, on page 1\n" in named.stdout, code == 1)
         mark = b"<</Type/Annot/Subtype/Text/Rect[72 72 92 92]/Contents(Is this so?)/T(John Roe)>>"
-        for listed, told in ((b"6 0 R", "It has 1 comment or drawn mark by John Roe."), (mark, "It has 1 comment or drawn mark.")):
-            marked = pack("packet-2", mark, listed=listed)
+        field = b"<</Type/Annot/Subtype/Widget/FT/Tx/T(name)/Rect[72 72 92 92]>>"
+        for held, listed, told in ((mark, b"6 0 R", "It has 1 comment or drawn mark by John Roe."), (mark, mark, "It has 1 comment or drawn mark."), (field, b"6 0 R", "It has 1 form field.")):
+            marked = pack("packet-2", held, listed=listed)
             with self.subTest(listed=listed):
                 self.assertEqual((marked.returncode, (outside / "packet-2").exists()), (2, False))
                 self.assertIn(told, marked.stderr)
@@ -348,7 +352,10 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/improve.md", "and the concern sheet with `concerns.py --new concerns.json`, and fill both in for the draft as it stands.", "paper-improve", "record", "before anything is changed, with the sheet of the questions step, the concern sheet and,"),
             ("references/concerns.md", "Keep the sheet outside the paper's folder unless the authors want it there.", "paper-improve", "record", "Keep the record and the concern sheet outside the folder of the paper."),
             ("references/panel.md", "and fill in the concern sheet, with a quote of each reviewer who raises a class.", "paper-improve", "record", "If the panel step filled one in, go on with that one."),
-            ("scripts/validate.py", '("concerns", lambda args: {"--concerns": args.concerns}, run_concerns),', "paper-improve", "record", "Each check has a row: the source, the outline, the questions, the concerns, the layout and the panel."),
+            ("scripts/validate.py", '("wording", lambda args: {}, run_wording),\n    ("questions", lambda args: {"--sheet": args.sheet}, run_questions),\n    ("concerns", lambda args: {"--concerns": args.concerns}, run_concerns),', "paper-improve", "record", "Each check has a row: the source, the outline, the wording, the questions, the concerns, the layout and the panel."),
+            ("scripts/wording.py", "then the lines of the patterns whose\nrate in the draft is above the upper quartile of those papers.", "paper-review", "review", "such as those in exemplars.md, except the rates by which wording.py picks the lines to read again."),
+            ("references/plain.md", "For an English draft they say how the draft stands beside the award papers of its field.", "paper-improve", "improve", "Do not compare the writing with other papers, except by the rates of wording.py."),
+            ("scripts/validate.py", "`wording` sets an English draft beside the award\npapers of --venue or --field", "paper-improve", "record", "Do not compare the writing with other papers, except by the rates of wording.py."),
             ("references/improve.md", "| An open row of the concern sheet | Read the rows from the top of the list, and decide each point by the table of [Concerns](concerns.md).", "paper-improve", "improve", "the record, the questions, the concerns and, if a panel read the paper, the points of the panel step,"),
             ("references/improve.md", "Update both sheets first, because their quotes must still be in the draft.", "paper-improve", "improve", "bring both sheets up to date, and measure again"),
             ("references/improve.md", "counts when a claim depends on it, and is then answered by a result that the authors have, or goes to them as a request", "paper-improve", "improve", "A passage that was added answers an open question or an open concern from the paper's own material,"),
@@ -365,11 +372,12 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "packet", "or for a PDF without PyMuPDF."),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "packet", "Without a packet, addresses, acknowledgements, links to code and the metadata and comments of the PDF were looked up by hand"),
             *(("references/panel.md", "No file of another kind is taken, because an RTF or HTML file holds an author field that its reader does not see.", kind, "panel", "A LaTeX source or a file of another kind makes no packet.") for kind in ("paper-review", "paper-improve")),
-            ("references/panel.md", "A LaTeX source makes no packet.", "paper-review", "packet", "1 means a sign or a comment in a Markdown draft, 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF."),
+            ("references/panel.md", "A LaTeX source makes no packet.", "paper-review", "packet", "1 means a sign or a comment in a Markdown draft, 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn marks or form fields, for a damaged PDF, or for a PDF without PyMuPDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "packet", "Take the PDF that the reviewers of the venue will get. A LaTeX source makes no packet. If the paper has no PDF of the source as it stands, build one outside the folder of the paper"),
             ("references/panel.md", "The only names it knows are those in the author field of the PDF. It reads no other name, no text inside a figure,", "paper-review", "packet", "The first page and the figures were looked at for names, because of names the script knows only those that the PDF gives as its authors."),
             ("SKILL.md", "If building is appropriate, inspect the project's build procedure first. Do not enable shell escape", "paper-review", "packet", "as the project builds it and without shell escape."),
-            ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "packet", "A PDF with comments, highlights or drawn marks makes no packet either."),
+            ("references/panel.md", "A PDF with comments, highlights, drawn marks or form fields makes no packet.", "paper-review", "packet", "A PDF with comments, highlights, drawn marks or form fields makes no packet either, and a damaged one makes none until it is exported anew, also outside that folder."),
+            *(("references/panel.md", "Export the PDF anew and give that.", kind, step, words) for kind, step, words in (("paper-review", "packet", "a damaged one makes none until it is exported anew"), *((kind, "panel", "If the PDF is damaged, it makes no packet, so export it anew outside that folder,") for kind in ("paper-review", "paper-improve")))),
             ("references/panel.md", "Print the PDF to a new PDF and give that.", "paper-review", "packet", "print the PDF to a new PDF, also outside that folder, and build the packet from the new one."),
             ("references/panel.md", "A mark that is taken off, or that does not print, shows what it covered.", "paper-review", "packet", "Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of the new packet, and report it if one shows what a mark covered."),
             ("references/panel.md", "Look at each one. The PDF that the venue gets still has it.", "paper-review", "packet", "If you printed a new PDF, look up the author field and the attached files of the old one by hand, because the new one may lack them."),
@@ -379,14 +387,14 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "`packet` reads every word that a program finds on the pages of the PDF, shown or hidden, to look for signs of the authors.", "paper-review", "packet", "report what in the paper could give the authors away."),
             ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-review", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "panel", "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
-            ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-review", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of a packet that was made from such a print, whichever step made it, and send nothing if one shows what a mark covered."),
+            ("references/panel.md", "A PDF with comments, highlights, drawn marks or form fields makes no packet.", "paper-review", "panel", "If the PDF is damaged, it makes no packet, so export it anew outside that folder, and if it has comments, highlights, drawn marks or form fields, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of a packet that was made from such a print, whichever step made it, and send nothing if one shows what a mark covered."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-review", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
             ("references/panel.md", "A run that is interrupted stops its reviewers, keeps the reviews that were finished, and ends with exit 130.", "paper-review", "panel", "If a run is killed or interrupted, report that its reviewers may have the paper."),
             ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. The table calls it `unsettled`. It may have the paper", "paper-review", "panel", "The table of `panel.py collect DIR` calls a reviewer `unsettled` when the run left no record of how it ended."),
             ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-review", "panel", "The script does not ask that one again on the same packet, and a new packet is a new sending."),
             ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-improve", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-improve", "panel", "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
-            ("references/panel.md", "A PDF with comments, highlights or drawn marks makes no packet.", "paper-improve", "panel", "If the PDF has comments, highlights or drawn marks, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of the new packet, and send nothing if one shows what a mark covered."),
+            ("references/panel.md", "A PDF with comments, highlights, drawn marks or form fields makes no packet.", "paper-improve", "panel", "If the PDF is damaged, it makes no packet, so export it anew outside that folder, and if it has comments, highlights, drawn marks or form fields, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of the new packet, and send nothing if one shows what a mark covered."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-improve", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
             ("references/panel.md", "A run that is interrupted stops its reviewers, keeps the reviews that were finished, and ends with exit 130.", "paper-improve", "panel", "If a run is killed or interrupted, report that its reviewers may have the paper."),
             ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. The table calls it `unsettled`. It may have the paper", "paper-improve", "panel", "The table of `panel.py collect DIR` calls a reviewer `unsettled` when the run left no record of how it ended."),
@@ -572,6 +580,95 @@ class UpstreamPathTests(unittest.TestCase):
                 self.assertEqual(run("--check", sheet, "--draft", draft).returncode, code)
         self.assertEqual(run("--check", sheet.with_name("other.json"), "--draft", draft).returncode, 2)
         self.assertEqual([path.name for path in draft.parent.iterdir()], ["main.tex"])
+
+
+class NeededFilesTests(unittest.TestCase):
+    """What the entries of paper-writing need, against the pages and the scripts of the pinned checkout."""
+
+    def setUp(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        if not checkout:
+            self.skipTest("Set " + variable("paper-writing"))
+        self.checkout = Path(checkout)
+        self.entries = [entry for entry in ENTRIES if entry.get("upstream") == "paper-writing"]
+        self.needed = {entry["id"]: frozenset(wstack.needed(entry, PINS["paper-writing"])[1:]) for entry in self.entries}
+
+    def folder(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        return Path(temp.name)
+
+    def test_a_mode_needs_every_page_that_the_skill_has_it_read(self):
+        skill = Path(PINS["paper-writing"]["skill_path"])
+        cells = re.findall(r"^\| `\w+` \| (\[[^|]+) \|", (self.checkout / skill).read_text(), re.M)
+        rows = {pages[0]: set(pages) for pages in ([str(skill.parent / page) for page in re.findall(r"\]\(([^)]+)\)", cell)] for cell in cells)}
+        for entry in self.entries:
+            if entry["kind"] == "mode":
+                with self.subTest(entry=entry["id"]):
+                    self.assertLessEqual(rows[entry["upstream_path"]], self.needed[entry["id"]])
+
+    def test_an_entry_needs_every_script_that_its_own_scripts_import(self):
+        def imports(script):
+            """The scripts beside this one that it imports, also inside a function."""
+            nodes = list(ast.walk(ast.parse((self.checkout / script).read_text(encoding="utf-8"))))
+            modules = {name.name for node in nodes if isinstance(node, ast.Import) for name in node.names} | {node.module for node in nodes if isinstance(node, ast.ImportFrom)}
+            return {str(Path(script).with_name(f"{module}.py")) for module in modules if (self.checkout / script).with_name(f"{module}.py").is_file()}
+
+        for entry, files in self.needed.items():
+            for script in sorted(file for file in files if file.endswith(".py")):
+                with self.subTest(entry=entry, script=script):
+                    self.assertLessEqual(imports(script), files)
+
+    def test_the_scripts_run_in_a_copy_that_holds_only_what_an_entry_needs(self):
+        for files in set(self.needed.values()):
+            root = self.folder()
+            for file in files:
+                (root / file).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(self.checkout / file, root / file)
+            draft = root / "paper/main.tex"
+            draft.parent.mkdir()
+            draft.write_text("\\documentclass{article}\n\\begin{document}\nWe utilized a buffer of 4 lines.\n\\end{document}\n")
+            for script, more in (("changes.py", ("mark", draft, "--readings", root / "readings")), ("wording.py", (draft, "--venue", "CHI")), ("validate.py", (draft, "--venue", "CHI"))):
+                path = f"skills/paper-writing/scripts/{script}"
+                if path in files:
+                    ran = subprocess.run([sys.executable, "-B", str(root / path), *map(str, more)], capture_output=True, text=True)
+                    with self.subTest(entries=[entry for entry, needed in self.needed.items() if needed == files], script=script):
+                        self.assertEqual(ran.returncode, 0, ran.stderr)
+
+    def test_the_pinned_script_accounts_for_a_change_and_only_its_undo_writes_into_the_draft(self):
+        root = self.folder()
+        draft, readings, sheet = root / "paper/main.tex", root / "work/readings", root / "work/changes-1.json"
+        draft.parent.mkdir()
+        readings.parent.mkdir()
+        first = "\\documentclass{article}\n\\begin{document}\nWe utilized a buffer of 4 lines.\n\\end{document}\n"
+        draft.write_text(first)
+        script = self.checkout / "skills/paper-writing/scripts/changes.py"
+        run = lambda command, *more: subprocess.run([sys.executable, "-B", str(script), command, str(draft), "--readings", str(readings), *map(str, more)], capture_output=True, text=True).returncode
+        self.assertEqual(run("mark"), 0)
+        edited = first.replace("utilized", "used")
+        draft.write_text(edited)
+        self.assertEqual((run("sheet", "--json", sheet), run("check", "--sheet", sheet)), (0, 1))
+        rows = json.loads(sheet.read_text())
+        rows["rows"][0].update(why="wording `utilize`, says no more than use", meaning="unchanged")
+        sheet.write_text(json.dumps(rows))
+        self.assertEqual((run("check", "--sheet", sheet), draft.read_text()), (0, edited))
+        self.assertEqual((run("undo", "--sheet", sheet, 1), draft.read_text()), (0, first))
+        self.assertEqual([path.name for path in draft.parent.iterdir()], ["main.tex"])
+
+    def test_an_entry_that_edits_a_draft_says_of_its_changes_what_the_pinned_pages_say(self):
+        outside = "Keep the readings and the sheets outside of the paper's folder unless the authors want them there"
+        for entry, file, says, words in (
+            ("polish", "references/polish.md", "Before the first edit take a reading of the draft with `changes.py mark`", "Before the first edit take a reading of the draft with changes.py,"),
+            ("plain", "references/plain.md", "Before the first edit take a reading of the draft with `changes.py mark`", "Before the first edit take a reading of the draft with changes.py,"),
+            ("improve", "references/improve.md", "Take a reading of the draft with `changes.py mark` before the first edit", "Before the first edit take a reading of the draft with changes.py,"),
+            ("revision", "references/revision.md", "Take a reading of the submitted version with `changes.py mark` before the first edit, and account for every change by [Changes](changes.md)", "Before the first edit take a reading of the draft with changes.py,"),
+            ("write", "SKILL.md", "Once a person has read the draft, change only what has a reason, and account for every change with", "If a person has read the draft, take a reading of it with changes.py before the first edit,"),
+            *((entry, "references/changes.md", outside, "Keep the readings and the sheets of changes outside that folder too.") for entry in ("polish", "improve")),
+            *((entry, "references/changes.md", outside, "The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.") for entry in ("plain", "revision", "write")),
+        ):
+            with self.subTest(entry=entry, file=file):
+                self.assertIn(says, (self.checkout / "skills/paper-writing" / file).read_text())
+                self.assertIn(words, next(item for item in self.entries if item["id"] == f"wstack.paper-writing.{entry}")["invoke"]["claude"])
 
 
 class WritingUpstreamCheckTests(unittest.TestCase):

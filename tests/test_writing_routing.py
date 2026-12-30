@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from nstack import cli, policy, registry, router, state
+from nstack import cli, policy, reading, registry, router, state
 from nstack.classify import TYPES, WRITING_TYPES
 from tests.writing_fixtures import ROOT, WRITING, WritingCase, least, put_skill
 
@@ -227,7 +227,7 @@ class CriteriaTests(WritingCase):
                   "draft_improvement": ("At most three rounds", "a question to the authors", "calls no count a score", "to please a model"),
                   "review_packet": ("0 means no sign of the authors", "1 means a sign or a comment in a Markdown draft", "2 means that there is no packet", "labelled manual", "of names the script knows only those that the PDF gives as its authors", "Nothing was sent"),
                   "blind_panel": ("The paper is the user's own", "every co-author agrees", "was not sent", "The packet was built first", "no text for models", "one model's answer", "no forecast", "unavailable", "no other review stands in its place"),
-                  "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Word hints are suggestions, not defects", "unavailable"),
+                  "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Hints are suggestions, not defects", "unavailable"),
                   "layout_comparison": ("confirmed on the page", "PyMuPDF", "unavailable"),
                   "manuscript_review": ("P0", "P1", "P2", "its p-value and for a named effect size", "A missing confidence interval is a finding only when", "no adjusted value of its own", "The manuscript is unchanged."),
                   "study_planning": ("what is assessed for normality", "the criterion for the p-value", "a named effect size", "A confidence interval is planned only when", "gets no hypothesis test"),
@@ -311,12 +311,17 @@ class HostProcedureTests(unittest.TestCase):
         planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
         for words in (*WRITING_TYPES, "word for word", "whether or not `classification.writing_hint` names it", "Fill it in from the user's own words", "Allow an edit only if the user asked for a change to a file or a text in place",
                       "ask the user or take the value that changes nothing", "add `--supersedes TASK`", "Leave out the `/nstack` or `$nstack` that calls this skill", '`"text": "edit"` with `"polish": "propose"`',
-                      "Name in `ruled_out` every edit that a limit rules out", "To brush up or polish text that exists is `prose-polish`, also for a whole paper", "To validate a draft and improve it, in up to three rounds that measure it and change it, is `paper-improve`", "`scientific-figure-making` has the name of its repository, `figures4papers`"):
+                      "Name in `ruled_out` every edit that a limit rules out", "To brush up or polish text that exists is `prose-polish`, also for a whole paper, and so is to make it read less like a model wrote it",
+                      "A request to polish the new text too, or to make it read less like a model wrote it, stays `paper-draft`, because a `prose-polish` plan has no step that drafts", "To rewrite a text only so that it reads less like a model wrote it is `prose-polish`", "To validate a draft and improve it, in up to three rounds that measure it and change it, is `paper-improve`", "`scientific-figure-making` has the name of its repository, `figures4papers`"):
             with self.subTest(words=words):
                 self.assertIn(words, planning)
         self.assertIn("Before a writing step changes a file, read the request once more", self.TEXT)
         self.assertIn("A sheet of questions, a record of the checks, the folder of a panel or another working file of your own goes outside the folder of the paper", self.TEXT)
         self.assertIn("In a step that draws a plot, run only the scripts that you wrote or changed for it", self.TEXT)
+
+    def test_plain_is_stated_only_in_the_fields_that_take_it(self):
+        fields = " and ".join(f"`{field}` in a `{kind}`" for kind, given in reading.FIELDS.items() for field, values in given.items() if "plain" in values)
+        self.assertIn(f"asks for no other polishing, state `plain` in place of `edit` in the field for the polish, which is {fields}. For such wording in chat only, state `propose` in that field.", self.TEXT)
 
     def test_consent_comes_in_the_order_that_the_command_line_accepts(self):
         gate = self.TEXT.split("\n5. ")[1].split("\n6. ")[0]

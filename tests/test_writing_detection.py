@@ -9,38 +9,49 @@ from nstack import install, registry
 from tests.writing_fixtures import CALLED, WRITING, WritingCase, put_skill
 
 BRUSH_UP = {"polish", "polish-feedback"}
-MODES = {"plan", "improve", "panel", "write", "claims", *BRUSH_UP, "figures", "figure-drawing", "figure-audit", "review", "revision", "concerns", "response", "response-check", "response-rewrite", "compare", "peer"}
+WRITES = {"write", "claims"}
+REVISES = {"revision", "concerns", "response", "response-check", "response-rewrite"}
+MODES = {"plan", "plain", "improve", "panel", *WRITES, *BRUSH_UP, "figures", "figure-drawing", "figure-audit", "review", *REVISES, "compare", "peer"}
 # The entries that work with the questions that a paper answers.
-ASKS = {"write", "claims", "review", "questions", "improve", *BRUSH_UP}
+ASKS = {*WRITES, "review", "questions", "improve", *BRUSH_UP}
 # The entries that run validate.py, which imports the scripts of all its checks.
 MEASURES = {"record", "improve", *BRUSH_UP}
+# The entries whose pages account for every change to a draft that a person has read. changes.py imports facts.py, files.py and hiding.py,
+# reads the wording with wording.py, and takes a function each from questions.py, outline.py and preflight.py.
+ACCOUNTS = {*WRITES, "plain", "improve", *BRUSH_UP, *REVISES}
+# The entries that run wording.py, or a script that imports it. It takes the fields from layout.py and rubric.py, and the prose from outline.py.
+WORDS = {"review", *MEASURES, *ACCOUNTS}
 # The entries that run panel.py, which takes PyMuPDF from layout.py and nothing from another script.
 PACKS = {"packet", "panel"}
-# The entries that work with the concern sheet. The other steps of a revision work from the concern table and need none.
-CONCERNS = {"improve", "review", "panel", "concerns", "record"}
-# The entries that import concerns.py, which imports panel.py and questions.py and reads a LaTeX draft with outline.py and preflight.py.
+# The entries that work with the concern sheet.
+CONCERNS = {"improve", "review", "panel", "record", *REVISES}
+# The entries that import concerns.py, which imports panel.py and questions.py.
 IMPORTS_CONCERNS = CONCERNS | MEASURES
+# The entries that run questions.py, or a script that imports it. It reads a LaTeX draft with outline.py and preflight.py, and a PDF with layout.py.
+IMPORTS_QUESTIONS = ASKS | IMPORTS_CONCERNS | ACCOUNTS
 # The entries whose page sends the host to the database of trends: for a sentence on how an area grows, for the terms of a title and for the closest work.
-TRENDS = {"write", "review", "improve"}
+TRENDS = {*WRITES, "review", "improve"}
 PROFILES = ("cv", "general", "hci", "ml", "nlp", "robotics", "sensing", "speech")
 # The entries that stop working without each script or reference file, from the text and code of the pinned upstreams:
 # the mode table and the commands in SKILL.md, the links between the reference files, and what each script opens.
 USED_BY = {
     "paper-writing": {
-        # questions.py and outline.py take the text of a LaTeX draft from preflight.py.
-        "scripts/rubric.py": MODES | {"rubric"}, "scripts/preflight.py": {"preflight", *ASKS, *IMPORTS_CONCERNS}, "scripts/layout.py": {"layout", *IMPORTS_CONCERNS, *PACKS}, "scripts/upstream.py": MODES,
-        "scripts/questions.py": {*ASKS, *IMPORTS_CONCERNS}, "scripts/outline.py": IMPORTS_CONCERNS, "scripts/validate.py": MEASURES, "scripts/panel.py": {*PACKS, *IMPORTS_CONCERNS},
+        "scripts/rubric.py": MODES | {"rubric", "record"}, "scripts/preflight.py": {"preflight", *IMPORTS_QUESTIONS}, "scripts/layout.py": {"layout", *IMPORTS_QUESTIONS, *PACKS}, "scripts/upstream.py": MODES,
+        "scripts/questions.py": IMPORTS_QUESTIONS, "scripts/outline.py": IMPORTS_QUESTIONS, "scripts/validate.py": MEASURES, "scripts/panel.py": {*PACKS, *IMPORTS_CONCERNS},
         "scripts/concerns.py": IMPORTS_CONCERNS, **{f"references/concerns.{kind}": CONCERNS for kind in ("md", "json")},
+        "references/changes.md": ACCOUNTS, **{f"scripts/{name}.py": ACCOUNTS for name in ("changes", "facts", "hiding")}, "scripts/files.py": {"record", *ACCOUNTS},
+        **{file: WORDS for file in ("scripts/wording.py", "references/wording.json")}, "references/plain.md": {*WRITES, "plain", "review", "improve", *BRUSH_UP},
         **{file: TRENDS for file in ("scripts/trends.py", "references/trends.md", "references/trends.json")},
         # rubric.py prints the checklist of the stage, and the text that every mode reads first names the statistics policy.
         **{f"references/{stage}.md": MODES | {"rubric"} for stage in ("plan", "draft", "submit")}, "references/statistics.md": MODES,
         "references/improve.md": {"improve"}, "references/panel.md": {"improve", *PACKS},
         "references/upstream.lock.json": MODES, "references/exemplars.json": {"layout", "record", "improve"},
-        "references/questions.md": ASKS, "references/questions.json": {*ASKS, "record"}, "references/reporting.md": {"write", "claims", "review", "improve", "panel", *BRUSH_UP}, "references/polish.md": {"improve", *BRUSH_UP},
-        "references/exemplars.md": {"write", "claims", "figures", "figure-drawing", "figure-audit", "review", "compare"},
-        "references/writing.md": {"write", "claims", "review", "improve", *BRUSH_UP}, "references/figures.md": {"figures", "figure-drawing", "figure-audit", "review", "improve", *BRUSH_UP}, "references/review.md": {"review"},
-        "references/revision.md": {"revision", "concerns", "response", "response-check", "response-rewrite"}, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},
-        **{f"references/profiles/{field}.json": MODES | {"rubric"} for field in PROFILES},
+        "references/questions.md": ASKS, "references/questions.json": {*ASKS, "record"}, "references/reporting.md": {*WRITES, "plain", "review", "improve", "panel", *BRUSH_UP}, "references/polish.md": {"improve", *BRUSH_UP},
+        "references/exemplars.md": {*WRITES, "figures", "figure-drawing", "figure-audit", "review", "compare"},
+        "references/writing.md": {*WRITES, "review", "improve", *BRUSH_UP}, "references/figures.md": {"figures", "figure-drawing", "figure-audit", "review", "improve", *BRUSH_UP}, "references/review.md": {"review"},
+        "references/revision.md": REVISES, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},
+        # validate.py looks the field of a venue up.
+        **{f"references/profiles/{field}.json": MODES | {"rubric", "record"} for field in PROFILES},
     },
     "yomiyasu": {
         # The check script has its own word lists for when references/lists/ is missing, and the hook is an option that the user sets up.
@@ -368,7 +379,7 @@ class RegistryValidationTests(unittest.TestCase):
 
     def test_side_effects_follow_the_upstream_text(self):
         edits = {x["id"] for x in self.KNOWN if x["side_effects"]["edits_files"]}
-        self.assertEqual(edits, {"wstack.paper-writing.plan", "wstack.paper-writing.improve", "wstack.paper-writing.write", "wstack.paper-writing.polish", "wstack.paper-writing.figures", "wstack.paper-writing.figure-drawing", "wstack.paper-writing.revision", "wstack.figures4papers", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic", "wstack.humanizer_academic.rebuild"})
+        self.assertEqual(edits, {"wstack.paper-writing.plan", "wstack.paper-writing.improve", "wstack.paper-writing.write", "wstack.paper-writing.polish", "wstack.paper-writing.plain", "wstack.paper-writing.figures", "wstack.paper-writing.figure-drawing", "wstack.paper-writing.revision", "wstack.figures4papers", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic", "wstack.humanizer_academic.rebuild"})
         for entry in registry.query(provider="wstack"):
             with self.subTest(entry=entry["id"]):
                 self.assertFalse(entry["orchestrator"])

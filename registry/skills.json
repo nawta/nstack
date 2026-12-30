@@ -2798,9 +2798,19 @@
       "skills/paper-writing/references/reporting.md",
       "skills/paper-writing/references/trends.md",
       "skills/paper-writing/references/trends.json",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/preflight.py",
-      "skills/paper-writing/scripts/trends.py"
+      "skills/paper-writing/scripts/trends.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "manuscript_writing"
@@ -2837,8 +2847,8 @@
       "The requested text exists and every claim in it has evidence or a visible placeholder."
     ],
     "invoke": {
-      "claude": "{skill} Use the write mode for the requested scope only.",
-      "codex": "{skill} Use the write mode for the requested scope only.",
+      "claude": "{skill} Use the write mode for the requested scope only. If a person has read the draft, take a reading of it with changes.py before the first edit, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
+      "codex": "{skill} Use the write mode for the requested scope only. If a person has read the draft, take a reading of it with changes.py before the first edit, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
       "cursor": null
     },
     "status": {
@@ -2846,7 +2856,85 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested. For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py, which reads the skill's own database."
+    "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested. For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py, which reads the skill's own database. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft."
+  },
+  {
+    "id": "wstack.paper-writing.plain",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/plain.md",
+    "needs": [
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/scripts/wording.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/layout.py"
+    ],
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "draft of a paper or of a part of it, in English or Japanese",
+      "venue or field"
+    ],
+    "outputs": [
+      "text in plain wording",
+      "list of changes with the reason for each"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Every change names what it found in its sentence, and each line that was left as it is has its reason."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the plain mode for the named text only. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
+      "codex": "{skill} Use the plain mode for the named text only. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode plain: only the wording changes, by the patterns of wording.py and the rules of its page. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft.",
+    "suits": {
+      "document": [
+        "paper"
+      ],
+      "language": [
+        "en",
+        "ja"
+      ],
+      "grant": [
+        "plain"
+      ]
+    },
+    "gives_way": true
   },
   {
     "id": "wstack.paper-writing.polish",
@@ -2860,13 +2948,21 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/validate.py",
       "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
-      "skills/paper-writing/scripts/layout.py"
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "prose_polish"
@@ -2903,8 +2999,8 @@
       "Every change is in the list of changes, and a change that needs a new fact is a question for the authors."
     ],
     "invoke": {
-      "claude": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
-      "codex": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
+      "claude": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too.",
+      "codex": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too.",
       "cursor": null
     },
     "status": {
@@ -2912,7 +3008,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode polish: seven passes from the message of the paper down to its words. The last pass runs a polishing skill only when the user asked for one, and in a plan such a skill owns the step itself. The mode measures the draft with outline.py, questions.py and validate.py, which keeps a record of its checks. validate.py also compares the layout when it gets a PDF, and the invocation rules that out.",
+    "notes": "Upstream mode polish: seven passes from the message of the paper down to its words. The last pass runs a polishing skill only when the user asked for one, and in a plan such a skill owns the step itself. The mode measures the draft with outline.py, questions.py and validate.py, which keeps a record of its checks. validate.py also compares the layout when it gets a PDF, and the invocation rules that out. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft.",
     "suits": {
       "document": [
         "paper"
@@ -2932,13 +3028,21 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/validate.py",
       "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
-      "skills/paper-writing/scripts/layout.py"
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "prose_feedback"
@@ -3009,6 +3113,9 @@
       "skills/paper-writing/references/writing.md",
       "skills/paper-writing/references/figures.md",
       "skills/paper-writing/references/exemplars.json",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/validate.py",
       "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/trends.py",
@@ -3016,7 +3123,12 @@
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
-      "skills/paper-writing/scripts/layout.py"
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "draft_improvement"
@@ -3055,8 +3167,8 @@
       "Each round has a record, a decision for each item that it took up and the counts that changed."
     ],
     "invoke": {
-      "claude": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper",
-      "codex": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper",
+      "claude": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too.",
+      "codex": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too.",
       "cursor": null
     },
     "status": {
@@ -3064,7 +3176,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode improve: rounds that measure the draft with validate.py, choose what to work on, change it with the passes of the polish mode and measure again, three at most. In a plan the record of the draft as it stands is a step of its own before it, and the invocation leaves the panel to its own step."
+    "notes": "Upstream mode improve: rounds that measure the draft with validate.py, choose what to work on, change it with the passes of the polish mode and measure again, three at most. In a plan the record of the draft as it stands is a step of its own before it, and the invocation leaves the panel to its own step. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft."
   },
   {
     "id": "wstack.paper-writing.plan",
@@ -3129,8 +3241,21 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/trends.md",
+      "skills/paper-writing/references/trends.json",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/questions.py",
-      "skills/paper-writing/scripts/preflight.py"
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/trends.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "claim_evidence"
@@ -3353,13 +3478,16 @@
       "skills/paper-writing/references/concerns.json",
       "skills/paper-writing/references/trends.md",
       "skills/paper-writing/references/trends.json",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/layout.py",
-      "skills/paper-writing/scripts/trends.py"
+      "skills/paper-writing/scripts/trends.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "manuscript_review"
@@ -3411,6 +3539,23 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/revision.md",
+    "needs": [
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
+    ],
     "capabilities": [
       "manuscript_revision"
     ],
@@ -3445,8 +3590,8 @@
       "Every agreed concern points to a changed passage."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption.",
-      "codex": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption.",
+      "claude": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
+      "codex": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
       "cursor": null
     },
     "status": {
@@ -3454,7 +3599,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode revision, used to edit the manuscript."
+    "notes": "Upstream mode revision, used to edit the manuscript. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft."
   },
   {
     "id": "wstack.paper-writing.concerns",
@@ -3465,12 +3610,19 @@
     "needs": [
       "skills/paper-writing/references/concerns.md",
       "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/layout.py",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
-      "skills/paper-writing/scripts/preflight.py"
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "reviewer_concerns"
@@ -3522,6 +3674,23 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/revision.md",
+    "needs": [
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
+    ],
     "capabilities": [
       "reviewer_response"
     ],
@@ -3571,6 +3740,23 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/revision.md",
+    "needs": [
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
+    ],
     "capabilities": [
       "reviewer_response_check"
     ],
@@ -3621,6 +3807,23 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/revision.md",
+    "needs": [
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
+    ],
     "capabilities": [
       "reviewer_response_rewrite"
     ],
@@ -3918,7 +4121,7 @@
       "LaTeX entry file"
     ],
     "outputs": [
-      "candidate keys, labels, notes and word hints by line"
+      "candidate keys, labels and notes, and sentences to read again, by line"
     ],
     "permissions": [
       "runs_bundled_script"
@@ -3947,7 +4150,9 @@
     "needs": [
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
-      "skills/paper-writing/scripts/preflight.py"
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/layout.py"
     ],
     "capabilities": [
       "question_check"
@@ -4006,7 +4211,19 @@
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/concerns.md",
       "skills/paper-writing/references/concerns.json",
-      "skills/paper-writing/references/exemplars.json"
+      "skills/paper-writing/references/exemplars.json",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/references/profiles/cv.json",
+      "skills/paper-writing/references/profiles/general.json",
+      "skills/paper-writing/references/profiles/hci.json",
+      "skills/paper-writing/references/profiles/ml.json",
+      "skills/paper-writing/references/profiles/nlp.json",
+      "skills/paper-writing/references/profiles/robotics.json",
+      "skills/paper-writing/references/profiles/sensing.json",
+      "skills/paper-writing/references/profiles/speech.json",
+      "skills/paper-writing/scripts/wording.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/rubric.py"
     ],
     "capabilities": [
       "draft_record"
@@ -4052,7 +4269,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the checks of the question sheet and of the concern sheet, the layout comparison and a look at a panel, each when it has its input. It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel. With --pdf it also says whether the panel read that very file, or that the packet holds no valid mark of the file that it was made from. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing. concerns.py in the same folder writes the empty concern sheet that --new names, and it replaces none."
+    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the look at the wording, the checks of the question sheet and of the concern sheet, the layout comparison and a look at a panel, each when it has its input. It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel. With --pdf it also says whether the panel read that very file, or that the packet holds no valid mark of the file that it was made from. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing. concerns.py in the same folder writes the empty concern sheet that --new names, and it replaces none."
   },
   {
     "id": "wstack.paper-writing.layout",
@@ -4142,8 +4359,8 @@
       "Each line that the script printed is judged, and nothing was sent."
     ],
     "invoke": {
-      "claude": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF",
-      "codex": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF",
+      "claude": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn marks or form fields, for a damaged PDF, or for a PDF without PyMuPDF",
+      "codex": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn marks or form fields, for a damaged PDF, or for a PDF without PyMuPDF",
       "cursor": null
     },
     "status": {

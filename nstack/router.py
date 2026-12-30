@@ -35,15 +35,19 @@ PANEL_DEMANDS = (
     "Keep the folder of the panel outside the folder of the paper.",
     "Report a score as one model's answer, and never as a forecast.",
 )
+# The files that have a step read a draft by the rates of wording.py: the page of the plain mode, and the script that runs every check of a draft.
+READS_BY_RATES = {"skills/paper-writing/references/plain.md", "skills/paper-writing/scripts/validate.py"}
 PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, if there is one, and review_findings records it."
 
 
-def _bounds(kind, facts, capability, edits):
+def _bounds(kind, facts, capability, owner, edits):
     """The sentences that end the invocation of every step of a writing plan, whoever owns the step and on every host.
 
     The modes of paper-writing do some work that nobody asked them for. Each sentence rules out one piece of it, unless the
     reading asks for it or the step is the one that does it. The step of the panel also gets the demands of its upstream.
+    wording.py picks the lines of an English draft to read again by the rates of award papers, so a step that runs it keeps them.
     """
+    by_rates = not READS_BY_RATES.isdisjoint((owner["upstream_path"], *owner.get("needs", [])))
     measures = capability in ("draft_record", "draft_improvement")
     refused = facts["skills"]["refuse"]
     packet = capability == "review_packet" and "paper-writing" not in refused
@@ -51,8 +55,8 @@ def _bounds(kind, facts, capability, edits):
     return [sentence for sentence, allowed in (
         # A plan with the layout comparison has one step for the script, or it has the comparison in the record of its checks.
         ("Do not run layout.py, and give validate.py no --pdf.", capability == "layout_comparison" or measures and facts["layout"] == "yes"),
-        ("Use no measured conventions of award papers, such as those in exemplars.md.", facts.get("layout") == "yes"),
-        ("Do not compare the writing with other papers.", facts.get("compare") == "yes"),
+        ("Use no measured conventions of award papers, such as those in exemplars.md" + (", except the rates by which wording.py picks the lines to read again." if by_rates else "."), facts.get("layout") == "yes"),
+        ("Do not compare the writing with other papers" + (", except by the rates of wording.py." if by_rates else "."), facts.get("compare") == "yes"),
         # A plan that may change figures has one step that draws.
         ("Draw no plot.", capability == "figure_drawing"),
         *((sentence, name not in refused) for name, sentence in reading.RULED_OUT.items()),
@@ -212,14 +216,14 @@ def build_plan(request, profile=None, availability=None, host="claude", override
                 status = "skipped"; reason = "Reviewer is not independent of implementation provider"
             brief += " Report-only; do not edit files."
         if spec.get("manuscript") and status != "skipped":
-            brief += EDITS_FILES.format(reading.SCOPES.get(raw["capability"]) or reading.SCOPES[raw["grant"]]) if edits else PROPOSES if proposes else REPORT_ONLY
+            brief += EDITS_FILES.format(next(reading.SCOPES[name] for name in (raw["capability"], grant, raw["grant"]) if name in reading.SCOPES)) if edits else PROPOSES if proposes else REPORT_ONLY
             brief += TARGET.format(facts["target"])
             for words, texts in ((LIMITS, facts["limits"]), (AROUND, facts["around"])):
                 if texts:
                     brief += words.format("; ".join(f'"{text}"' for text in texts))
             if invoke:
                 stage = [STAGE.format(facts["stage"])] if raw["capability"] == "field_rubric" else []
-                invoke = " ".join([invoke.rstrip(".") + ".", *stage, *_bounds(kind, facts, raw["capability"], edits)])
+                invoke = " ".join([invoke.rstrip(".") + ".", *stage, *_bounds(kind, facts, raw["capability"], owner, edits)])
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
             notes = [f"{skill['id']} not used: {problem(skill)}" for skill in passed_over]
             for skill in passed_over:

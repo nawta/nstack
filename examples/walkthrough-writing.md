@@ -1,6 +1,6 @@
 # Writing plan record
 
-These commands were run on 2026-12-27 in a throwaway Git repository with a temporary home folder. After the pin of paper-writing had moved, `nstack doctor` and the plans whose invocations of that skill stand here were run again on 2026-12-29. Three writing skills were linked into `~/.claude/skills/` from checkouts at the pinned commits: paper-writing, yomiyasu and humanizer_academic. No skill ran and no host agent took part. A script ran the commands that the `/nstack` skill tells a host agent to run, with readings that were written beforehand. The output is from the CLI. `TASK` and `NEW` stand for task ids, and long lines are shortened.
+These commands were run on 2026-12-27 in a throwaway Git repository with a temporary home folder. After the pin of paper-writing had moved, `nstack doctor` and the plans whose invocations of that skill stand here were run again on 2026-12-30. Three writing skills were linked into `~/.claude/skills/` from checkouts at the pinned commits: paper-writing, yomiyasu and humanizer_academic. No skill ran and no host agent took part. A script ran the commands that the `/nstack` skill tells a host agent to run, with readings that were written beforehand. The output is from the CLI. `TASK` and `NEW` stand for task ids, and long lines are shortened.
 
 ## What is installed
 
@@ -11,7 +11,7 @@ $ nstack doctor --project-dir . --json
 "paper-writing": {
   "supported": true, "installed": true,
   "copies": [{"scope": "user", "path": ".../.claude/skills/paper-writing/SKILL.md",
-              "version": null, "commit": "42f835e9d527...", "matches_pin": true}],
+              "version": null, "commit": "f1ce2862c18d...", "matches_pin": true}],
   "invocation": "/paper-writing", "missing_files": []
 },
 "humanizer": {
@@ -38,7 +38,7 @@ $ nstack plan "この論文のイントロを書いて。主張は変えない�
 nstack: A paper-draft plan needs --reading '<json>' or --reading @<file>: a JSON object with what the user asked for. Give every field.
   "target": "..." the text, figure or file to work on, such as "the introduction of paper/main.tex"
   "text": "edit": the user asked for a change to a file or to a text in place | "propose": report the new text and change no file
-  "polish": "edit": the user asked to polish the text in its file, besides the draft | "rebuild": ... | "feedback": ... | "propose": ... | "none": ...
+  "polish": "edit": the user asked to polish the text in its file, besides the draft | "plain": ... | "rebuild": ... | "feedback": ... | "propose": ... | "none": ...
   "figures": "design": ... | "propose": ... | "audit": ... | "none": leave the figures out
   "layout": "yes": compare the page layout with award papers; ... | "no": the work is on a part of a paper, or the user ruled out ...
   "language": "en": the text to work on is English | "ja": it is Japanese | "other": ...
@@ -160,7 +160,7 @@ With `--supersedes TASK`, the new plan is saved as `NEW`, and the draft step is 
 {
   "id": "draft",
   "owner": "wstack.paper-writing.write",
-  "invoke": "/paper-writing Use the write mode for the requested scope only. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py. Return the result in your answer and change no file.",
+  "invoke": "/paper-writing Use the write mode for the requested scope only. If a person has read the draft, take a reading of it with changes.py before the first edit, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read again. Do not compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not run panel.py. Return the result in your answer and change no file.",
   "brief": "Write or revise the requested part from the claim table. The user did not allow this step to edit. Report the proposed text and leave every file unchanged. Work on: the introduction of main.tex. The user set these limits: \"主張は変えないで\". Around them the user wrote: \"この論文のイントロを書いて。主張は変えないで\".",
   "side_effects": [],
   "evidence": ["review_findings"]
@@ -219,8 +219,8 @@ The packet step is there because the stage is `submit`. It builds what the assis
 Run python3 ".../.claude/skills/paper-writing/scripts/panel.py" packet <paper.pdf> --out <new folder> --venue "<venue>", or give a
 Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of
 another kind. ... Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means
-that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn
-marks, or for a PDF without PyMuPDF. ... Run only the packet command of panel.py, which sends nothing. ...
+that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn
+marks or form fields, for a damaged PDF, or for a PDF without PyMuPDF. ... Run only the packet command of panel.py, which sends nothing. ...
 ```
 
 The layout step is degraded because PyMuPDF was not installed. Its `reason` says so:
@@ -230,13 +230,13 @@ wstack.paper-writing.layout needs pymupdf, which .../python3.14 cannot import (p
 if it stays missing, report the check as unavailable
 ```
 
-If the user adds "do not compare it with other papers", the reading has `"layout": "no"` too, and neither comparison is in the plan. The invocation of every step then says so, because the upstream modes would use the measurements of award papers without being asked:
+If the user adds "do not compare it with other papers", the reading has `"layout": "no"` too, and neither comparison is in the plan. The invocation of every step then says so, because the upstream modes would use the measurements of award papers without being asked. The review keeps the rates by which `wording.py` picks the lines of an English draft to read again:
 
 ```text
 /paper-writing Use the review mode. Its concern sheet is your own working file, so keep it outside the folder of the paper. If the panel
 step filled one in, go on with that one. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers,
-such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py. Return the result in
-your answer and change no file.
+such as those in exemplars.md, except the rates by which wording.py picks the lines to read again. Do not compare the writing with other
+papers, except by the rates of wording.py. Draw no plot. Do not run panel.py. Return the result in your answer and change no file.
 ```
 
 ## A plot
@@ -273,8 +273,23 @@ For "Brush up my paper", the type is `prose-polish`, and the reading has `"text"
 
 ```text
 /paper-writing Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep
-them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award
-papers, such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py.
+them outside the folder of the paper. Before the first edit take a reading of the draft with changes.py, and account for every change
+with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too. Do not
+run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md, except the
+rates by which wording.py picks the lines to read again. Do not compare the writing with other papers, except by the rates of
+wording.py. Draw no plot. Do not run panel.py.
+```
+
+What `changes.py` calls a reading is a copy of the text files of the draft, and not the reading of your request. When the step is over, the agent hands over every change with its number and its reason, and you can have one taken back by its number.
+
+For "Make my draft in main.tex read less like a model wrote it" and for 「main.tex の原稿からAIっぽい言い回しを直して」 (the same in Japanese), `writing_hint` names `prose-polish` too, and the reading has `"text": "plain"`. The step goes to `wstack.paper-writing.plain`, and its brief says "Change only the wording of the text":
+
+```text
+/paper-writing Use the plain mode for the named text only. Before the first edit take a reading of the draft with changes.py, and
+account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own
+working files, so keep them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured
+conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read again. Do not
+compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not run panel.py.
 ```
 
 ## Improving a paper in rounds, with a panel

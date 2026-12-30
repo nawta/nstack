@@ -13,8 +13,8 @@ from tests.writing_fixtures import least
 
 # The work that each value stands for, from the most to the least. A value covers itself and what stands after it in one of these lines.
 LINES = {
-    "text": ["rebuild edit propose feedback none"],
-    "polish": ["rebuild edit propose feedback none"],
+    "text": ["rebuild edit plain propose feedback none"],
+    "polish": ["rebuild edit plain propose feedback none"],
     "manuscript": ["revise propose none"],
     "figures": ["design propose audit none"],
     # A new reply is not a changed version of the old one.
@@ -85,6 +85,8 @@ class CoversTests(RuleCase):
             # What a polishing plan calls `text`, a draft calls `polish`.
             ("paper-draft", {"polish": "edit"}, "polish", "prose-polish", {"text": "edit"}, True),
             ("paper-draft", {"text": "edit", "polish": "propose"}, "polish", "prose-polish", {"text": "edit"}, False),
+            ("paper-draft", {"polish": "edit", "language": "en"}, "polish", "prose-polish", {"text": "plain", "language": "en"}, True),
+            ("paper-draft", {"text": "edit", "polish": "plain", "language": "en"}, "polish", "prose-polish", {"text": "edit", "language": "en"}, False),
             ("paper-draft", {"polish": "rebuild", **academic}, "polish", "prose-polish", {"text": "rebuild", **academic}, True),
             ("prose-polish", {}, "polish", "paper-draft", {"polish": "propose"}, True),
             ("prose-polish", feedback, "polish_feedback", "paper-draft", {"polish": "propose"}, False),
