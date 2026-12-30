@@ -24,9 +24,8 @@ def classify(request, override=None):
     routing = tomllib.loads((repo_root() / "config/routing.toml").read_text(encoding="utf-8"))
     scores = {name: 0 for name in TYPES}
     matched = []
-    judged = re.sub(routing["wording"], "", request, flags=re.I)
     for rule in routing["rules"]:
-        hits = [p for p in rule["patterns"] if re.search(p, judged, re.I)]
+        hits = [p for p in rule["patterns"] if re.search(p, request, re.I)]
         if hits:
             scores[rule["type"]] += rule["weight"] * len(hits)
             matched.append({"type": rule["type"], "patterns": hits, "weight": rule["weight"]})

@@ -56,27 +56,6 @@ class EngineeringPlanTests(unittest.TestCase):
             with self.subTest(request=request):
                 self.assertNotIn("writing_hint", classify(request))
 
-    def test_a_request_to_mend_such_wording_is_no_bug_fix(self):
-        for request in ("main.tex の原稿からAIっぽい言い回しを直して", "原稿のAIっぽい表現を自然に直して", "論文のAI臭い文章を修正して", "AIっぽさを直して", "モデルが書いたような言い回しだけ直してください",
-                        "イントロのLLMっぽい文章を自然な日本語に直して", "AIっぽい文章を人が書いたように直して", "AIっぽい表現を片っ端から直して", "AIっぽい文を短く区切って直して", "AIっぽい部分は元のニュアンス残しつつ直して",
-                        "AIっぽい表現は読みにくいので直して", "AIっぽい書き方は読者に嫌われるから直して", "AIっぽい表現は明日提出なので直して", "AIっぽい文章を中学生でも分かるように直して", "AIっぽい文章を直してくれない？", "AIっぽい文章を直してもらえますか"):
-            with self.subTest(request=request):
-                found = classify(request)
-                self.assertEqual((found["task_type"], found["confidence"], found["matched_rules"]), ("investigation", "none", []))
-        # Between the text and the verb stands what a program does with the text, or the verb asks for nothing.
-        for request in ("AIっぽい文章だけエラーになるので直して", "AIっぽい文章は検出できないので直して", "LLMっぽい表現は警告が出ないから直して", "AIっぽさだけ計算されないため修正して", "AIっぽい文章は表示が不自然なので直して", "AIっぽい文章は長いと落ちるので直して", "AIっぽい文章だけ選ばれないので直して",
-                        "AIっぽい文章だけ落ちるの早く直して", "AIっぽい文章だけ文字化け直して", "AIっぽい文章だけ保存されない！直して", "AIっぽい文章だけ固まります直して", "AIっぽい文章も検出できるように直して",
-                        "AIっぽい文章を直してもスコアが変わらない", "校正ツールがAIっぽい文章を直してくれないので調べて", "AIっぽい文章を直して保存すると消える"):
-            with self.subTest(request=request):
-                self.assertEqual(classify(request)["task_type"], "bug-fix")
-        # A reason that the pattern does not know leaves the class as it was, and the hint names the type.
-        found = classify("AIっぽい英語はおかしいから直して")
-        self.assertEqual((found["task_type"], found["writing_hint"]), ("bug-fix", ["prose-polish"]))
-        # The object of the verb is code, or the request names a fault too.
-        for request in ("AIっぽい文章を検出する機能を直して", "モデルが書いたようなコードを直して", "AIっぽい画面を直して", "言い回しを変換する関数を直して", "AIっぽい言い回しを直して、ビルドのエラーも直して", "AIっぽい文章を直してと頼むと落ちるバグを直して"):
-            with self.subTest(request=request):
-                self.assertEqual(classify(request)["task_type"], "bug-fix")
-
     def test_the_flat_form_of_an_availability_record_gives_the_same_plan(self):
         with tempfile.TemporaryDirectory() as folder:
             paths = playbooks(folder)
