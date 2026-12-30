@@ -336,7 +336,7 @@
       "The check names the LaTeX entry point and the files it read.",
       "If the script ran, its exit code is recorded: 0 means no candidates, 1 means candidates to inspect, 2 means a wrong call. If it did not run, keys, labels and leftover notes were searched by hand and the result is labelled manual.",
       "Every candidate is listed with file and line: unresolved or duplicate labels and bibliography keys, leftover notes such as TODO or ??, and sources outside the root.",
-      "After a look at the source, each candidate is marked confirmed, false alarm or not inspected. Word hints are suggestions, not defects, and the list is not presented as a clean bill of health.",
+      "After a look at the source, each candidate is marked confirmed, false alarm or not inspected. Hints are suggestions, not defects, and the list is not presented as a clean bill of health.",
       "With a PDF only, or with no LaTeX source, the step records that source checks are unavailable."
     ],
     "owners": [
@@ -599,7 +599,7 @@
     ],
     "done_when": [
       "The record describes the draft as it stands, before anything is changed. The report names the file of the record.",
-      "Each check has a row: the source, the outline, the questions, the concerns, the layout and the panel. The row says that the check ran, that it was left out and which input it lacked, or that it could not run and why.",
+      "Each check has a row: the source, the outline, the wording, the questions, the concerns, the layout and the panel. The row says that the check ran, that it was left out and which input it lacked, or that it could not run and why.",
       "The exit code of the script is recorded: 0 means that every check with its input ran, 1 means that one could not run on the input that it got, such as a draft that includes a file which is not there, 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record. A check that could not run says nothing about the draft.",
       "What the checks found is a list of places to read, each with its place in the draft. Nothing in it is called a defect before the passage was read, and no count is called a score or a forecast.",
       "If the script is missing or wrote no record, the step reports the record as unavailable, names the cause, and labels what was looked up by hand as manual.",
@@ -638,7 +638,7 @@
     ],
     "done_when": [
       "The report names the file that was looked at and says whether it is the one that will be submitted.",
-      "If the script ran, its exit code is recorded: 0 means no sign of the authors, 1 means a sign or a comment in a Markdown draft, 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF. Without a packet, addresses, acknowledgements, links to code and the metadata and comments of the PDF were looked up by hand and the result is labelled manual.",
+      "If the script ran, its exit code is recorded: 0 means no sign of the authors, 1 means a sign or a comment in a Markdown draft, 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn marks or form fields, for a damaged PDF, or for a PDF without PyMuPDF. Without a packet, addresses, acknowledgements, links to code and the metadata and comments of the PDF were looked up by hand and the result is labelled manual.",
       "Every line with IDENTITY, LOOK or NOTE is listed and marked as a sign of the authors, a comment that is not meant for a reviewer, harmless or not inspected. If the reviewers of the venue may know the authors, the report says so, and a sign is no finding, but such a comment still is one.",
       "The first page and the figures were looked at for names, because of names the script knows only those that the PDF gives as its authors.",
       "Nothing was sent to a model or to a service.",

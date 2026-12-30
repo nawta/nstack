@@ -2798,9 +2798,19 @@
       "skills/paper-writing/references/reporting.md",
       "skills/paper-writing/references/trends.md",
       "skills/paper-writing/references/trends.json",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/preflight.py",
-      "skills/paper-writing/scripts/trends.py"
+      "skills/paper-writing/scripts/trends.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "manuscript_writing"
@@ -2860,13 +2870,21 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/validate.py",
       "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
-      "skills/paper-writing/scripts/layout.py"
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "prose_polish"
@@ -2932,13 +2950,21 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/validate.py",
       "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
-      "skills/paper-writing/scripts/layout.py"
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "prose_feedback"
@@ -3009,6 +3035,9 @@
       "skills/paper-writing/references/writing.md",
       "skills/paper-writing/references/figures.md",
       "skills/paper-writing/references/exemplars.json",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/validate.py",
       "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/trends.py",
@@ -3016,7 +3045,12 @@
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
-      "skills/paper-writing/scripts/layout.py"
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "draft_improvement"
@@ -3129,8 +3163,21 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/trends.md",
+      "skills/paper-writing/references/trends.json",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/questions.py",
-      "skills/paper-writing/scripts/preflight.py"
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/trends.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "claim_evidence"
@@ -3353,13 +3400,16 @@
       "skills/paper-writing/references/concerns.json",
       "skills/paper-writing/references/trends.md",
       "skills/paper-writing/references/trends.json",
+      "skills/paper-writing/references/plain.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
       "skills/paper-writing/scripts/preflight.py",
       "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/layout.py",
-      "skills/paper-writing/scripts/trends.py"
+      "skills/paper-writing/scripts/trends.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "manuscript_review"
@@ -3411,6 +3461,23 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/revision.md",
+    "needs": [
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
+    ],
     "capabilities": [
       "manuscript_revision"
     ],
@@ -3465,12 +3532,19 @@
     "needs": [
       "skills/paper-writing/references/concerns.md",
       "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
       "skills/paper-writing/scripts/concerns.py",
       "skills/paper-writing/scripts/panel.py",
       "skills/paper-writing/scripts/layout.py",
       "skills/paper-writing/scripts/questions.py",
       "skills/paper-writing/scripts/outline.py",
-      "skills/paper-writing/scripts/preflight.py"
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
     ],
     "capabilities": [
       "reviewer_concerns"
@@ -3522,6 +3596,23 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/revision.md",
+    "needs": [
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
+    ],
     "capabilities": [
       "reviewer_response"
     ],
@@ -3571,6 +3662,23 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/revision.md",
+    "needs": [
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
+    ],
     "capabilities": [
       "reviewer_response_check"
     ],
@@ -3621,6 +3729,23 @@
     "upstream": "paper-writing",
     "kind": "mode",
     "upstream_path": "skills/paper-writing/references/revision.md",
+    "needs": [
+      "skills/paper-writing/references/concerns.md",
+      "skills/paper-writing/references/concerns.json",
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/scripts/concerns.py",
+      "skills/paper-writing/scripts/panel.py",
+      "skills/paper-writing/scripts/layout.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/wording.py"
+    ],
     "capabilities": [
       "reviewer_response_rewrite"
     ],
@@ -3918,7 +4043,7 @@
       "LaTeX entry file"
     ],
     "outputs": [
-      "candidate keys, labels, notes and word hints by line"
+      "candidate keys, labels and notes, and sentences to read again, by line"
     ],
     "permissions": [
       "runs_bundled_script"
@@ -3947,7 +4072,9 @@
     "needs": [
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
-      "skills/paper-writing/scripts/preflight.py"
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/layout.py"
     ],
     "capabilities": [
       "question_check"
@@ -4006,7 +4133,19 @@
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/concerns.md",
       "skills/paper-writing/references/concerns.json",
-      "skills/paper-writing/references/exemplars.json"
+      "skills/paper-writing/references/exemplars.json",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/references/profiles/cv.json",
+      "skills/paper-writing/references/profiles/general.json",
+      "skills/paper-writing/references/profiles/hci.json",
+      "skills/paper-writing/references/profiles/ml.json",
+      "skills/paper-writing/references/profiles/nlp.json",
+      "skills/paper-writing/references/profiles/robotics.json",
+      "skills/paper-writing/references/profiles/sensing.json",
+      "skills/paper-writing/references/profiles/speech.json",
+      "skills/paper-writing/scripts/wording.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/rubric.py"
     ],
     "capabilities": [
       "draft_record"
@@ -4052,7 +4191,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the checks of the question sheet and of the concern sheet, the layout comparison and a look at a panel, each when it has its input. It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel. With --pdf it also says whether the panel read that very file, or that the packet holds no valid mark of the file that it was made from. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing. concerns.py in the same folder writes the empty concern sheet that --new names, and it replaces none."
+    "notes": "Python 3.9+ standard library, and PyMuPDF for the layout comparison. Runs the source check, the outline, the look at the wording, the checks of the question sheet and of the concern sheet, the layout comparison and a look at a panel, each when it has its input. It reads the panel from the record of its run and from the reviews, and not from panel.json, so the answers of a probe count as no panel. With --pdf it also says whether the panel read that very file, or that the packet holds no valid mark of the file that it was made from. The script writes the record that --json names, replaces an earlier record and no other file, and sends nothing. concerns.py in the same folder writes the empty concern sheet that --new names, and it replaces none."
   },
   {
     "id": "wstack.paper-writing.layout",
@@ -4142,8 +4281,8 @@
       "Each line that the script printed is judged, and nothing was sent."
     ],
     "invoke": {
-      "claude": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF",
-      "codex": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn marks, or for a PDF without PyMuPDF",
+      "claude": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn marks or form fields, for a damaged PDF, or for a PDF without PyMuPDF",
+      "codex": "Run python3 \"{entry_path}\" packet <paper.pdf> --out <new folder> --venue \"<venue>\", or give a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of another kind. The new folder is your own working folder, so keep it outside the folder of the paper. references/panel.md of the same skill says what the lines with IDENTITY, LOOK and NOTE mean. Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn marks or form fields, for a damaged PDF, or for a PDF without PyMuPDF",
       "cursor": null
     },
     "status": {

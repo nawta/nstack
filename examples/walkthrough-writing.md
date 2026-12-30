@@ -1,6 +1,6 @@
 # Writing plan record
 
-These commands were run on 2026-12-27 in a throwaway Git repository with a temporary home folder. After the pin of paper-writing had moved, `nstack doctor` and the plans whose invocations of that skill stand here were run again on 2026-12-29. Three writing skills were linked into `~/.claude/skills/` from checkouts at the pinned commits: paper-writing, yomiyasu and humanizer_academic. No skill ran and no host agent took part. A script ran the commands that the `/nstack` skill tells a host agent to run, with readings that were written beforehand. The output is from the CLI. `TASK` and `NEW` stand for task ids, and long lines are shortened.
+These commands were run on 2026-12-27 in a throwaway Git repository with a temporary home folder. After the pin of paper-writing had moved, `nstack doctor` and the plans whose invocations of that skill stand here were run again on 2026-12-30. Three writing skills were linked into `~/.claude/skills/` from checkouts at the pinned commits: paper-writing, yomiyasu and humanizer_academic. No skill ran and no host agent took part. A script ran the commands that the `/nstack` skill tells a host agent to run, with readings that were written beforehand. The output is from the CLI. `TASK` and `NEW` stand for task ids, and long lines are shortened.
 
 ## What is installed
 
@@ -11,7 +11,7 @@ $ nstack doctor --project-dir . --json
 "paper-writing": {
   "supported": true, "installed": true,
   "copies": [{"scope": "user", "path": ".../.claude/skills/paper-writing/SKILL.md",
-              "version": null, "commit": "42f835e9d527...", "matches_pin": true}],
+              "version": null, "commit": "f1ce2862c18d...", "matches_pin": true}],
   "invocation": "/paper-writing", "missing_files": []
 },
 "humanizer": {
@@ -219,8 +219,8 @@ The packet step is there because the stage is `submit`. It builds what the assis
 Run python3 ".../.claude/skills/paper-writing/scripts/panel.py" packet <paper.pdf> --out <new folder> --venue "<venue>", or give a
 Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet in place of the PDF. It takes no LaTeX source and no file of
 another kind. ... Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is. Exit 2 means
-that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights or drawn
-marks, or for a PDF without PyMuPDF. ... Run only the packet command of panel.py, which sends nothing. ...
+that there is no packet, after a wrong call, for a LaTeX source or a file of another kind, for a PDF with comments, highlights, drawn
+marks or form fields, for a damaged PDF, or for a PDF without PyMuPDF. ... Run only the packet command of panel.py, which sends nothing. ...
 ```
 
 The layout step is degraded because PyMuPDF was not installed. Its `reason` says so:
@@ -276,6 +276,8 @@ For "Brush up my paper", the type is `prose-polish`, and the reading has `"text"
 them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award
 papers, such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py.
 ```
+
+"Make my draft read less like a model wrote it" gets the same plan, because no field of the form tells the two requests apart. The polish mode reads the same rules for its passes on sentences and on language. The mode `plain` of paper-writing, which does nothing else, is in no plan.
 
 ## Improving a paper in rounds, with a panel
 
