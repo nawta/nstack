@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from nstack import cli, policy, registry, router, state
+from nstack import cli, policy, reading, registry, router, state
 from nstack.classify import TYPES, WRITING_TYPES
 from tests.writing_fixtures import ROOT, WRITING, WritingCase, least, put_skill
 
@@ -311,12 +311,17 @@ class HostProcedureTests(unittest.TestCase):
         planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
         for words in (*WRITING_TYPES, "word for word", "whether or not `classification.writing_hint` names it", "Fill it in from the user's own words", "Allow an edit only if the user asked for a change to a file or a text in place",
                       "ask the user or take the value that changes nothing", "add `--supersedes TASK`", "Leave out the `/nstack` or `$nstack` that calls this skill", '`"text": "edit"` with `"polish": "propose"`',
-                      "Name in `ruled_out` every edit that a limit rules out", "To brush up or polish text that exists is `prose-polish`, also for a whole paper, and so is to make it read less like a model wrote it", "asks for no other polishing, state `plain` in place of `edit`", "To validate a draft and improve it, in up to three rounds that measure it and change it, is `paper-improve`", "`scientific-figure-making` has the name of its repository, `figures4papers`"):
+                      "Name in `ruled_out` every edit that a limit rules out", "To brush up or polish text that exists is `prose-polish`, also for a whole paper, and so is to make it read less like a model wrote it",
+                      "A request to polish the new text too, or to make it read less like a model wrote it, stays `paper-draft`, because a `prose-polish` plan has no step that drafts", "To rewrite a text only so that it reads less like a model wrote it is `prose-polish`", "To validate a draft and improve it, in up to three rounds that measure it and change it, is `paper-improve`", "`scientific-figure-making` has the name of its repository, `figures4papers`"):
             with self.subTest(words=words):
                 self.assertIn(words, planning)
         self.assertIn("Before a writing step changes a file, read the request once more", self.TEXT)
         self.assertIn("A sheet of questions, a record of the checks, the folder of a panel or another working file of your own goes outside the folder of the paper", self.TEXT)
         self.assertIn("In a step that draws a plot, run only the scripts that you wrote or changed for it", self.TEXT)
+
+    def test_plain_is_stated_only_in_the_fields_that_take_it(self):
+        fields = " and ".join(f"`{field}` in a `{kind}`" for kind, given in reading.FIELDS.items() for field, values in given.items() if "plain" in values)
+        self.assertIn(f"asks for no other polishing, state `plain` in place of `edit` in the field for the polish, which is {fields}. For such wording in chat only, state `propose` in that field.", self.TEXT)
 
     def test_consent_comes_in_the_order_that_the_command_line_accepts(self):
         gate = self.TEXT.split("\n5. ")[1].split("\n6. ")[0]
