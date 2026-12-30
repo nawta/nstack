@@ -46,6 +46,26 @@ class EngineeringPlanTests(unittest.TestCase):
         self.assertNotIn("writing_hint", classify("Validate the input and improve the latency of the parser"))
         self.assertNotIn("writing_hint", classify("Fix the abstract of my paper", "bug-fix"))
 
+    def test_a_request_for_wording_that_reads_less_like_a_model_gets_the_hint_of_the_type_with_that_value(self):
+        for request in ("Make my draft in main.tex read less like a model wrote it", "Make the abstract sound less like it was written by an AI", "Remove the AI-sounding phrases from main.tex", "Take the machine wording out of my draft",
+                        "main.tex の原稿からAIっぽい言い回しを直して", "原稿のAIっぽい表現を自然に直して", "main.texのAIっぽさを消して", "モデルが書いたような英語を直して", "イントロのAI語を書き直して"):
+            with self.subTest(request=request):
+                self.assertIn("prose-polish", classify(request)["writing_hint"])
+        # What a request says of code or of a picture is no wording of a text.
+        for request in ("AIっぽいアイコンを作って", "AIっぽいUIを直して", "Make the loader read the file like a stream", "機械学習のコードを直して", "Fix the crash in parser.py when the file is empty"):
+            with self.subTest(request=request):
+                self.assertNotIn("writing_hint", classify(request))
+
+    def test_a_request_to_mend_such_wording_is_no_bug_fix(self):
+        for request in ("main.tex の原稿からAIっぽい言い回しを直して", "原稿のAIっぽい表現を自然に直して", "論文のAI臭い文章を修正して", "AIっぽさを直して", "モデルが書いたような言い回しだけ直してください"):
+            with self.subTest(request=request):
+                found = classify(request)
+                self.assertEqual((found["task_type"], found["confidence"], found["matched_rules"]), ("investigation", "none", []))
+        # The object of the verb is code, or the request names a fault too.
+        for request in ("AIっぽい文章を検出する機能を直して", "モデルが書いたようなコードを直して", "AIっぽい画面を直して", "言い回しを変換する関数を直して", "AIっぽい言い回しを直して、ビルドのエラーも直して", "AIっぽい文章を直してと頼むと落ちるバグを直して"):
+            with self.subTest(request=request):
+                self.assertEqual(classify(request)["task_type"], "bug-fix")
+
     def test_the_flat_form_of_an_availability_record_gives_the_same_plan(self):
         with tempfile.TemporaryDirectory() as folder:
             paths = playbooks(folder)

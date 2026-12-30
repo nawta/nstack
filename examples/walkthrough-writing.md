@@ -282,7 +282,7 @@ wording.py. Draw no plot. Do not run panel.py.
 
 What `changes.py` calls a reading is a copy of the text files of the draft, and not the reading of your request. When the step is over, the agent hands over every change with its number and its reason, and you can have one taken back by its number.
 
-For "Make my draft in main.tex read less like a model wrote it", the reading has `"text": "plain"`. The step goes to `wstack.paper-writing.plain`, and its brief says "Change only the wording of the text":
+For "Make my draft in main.tex read less like a model wrote it" and for 「main.tex の原稿からAIっぽい言い回しを直して」 (the same in Japanese), `writing_hint` names `prose-polish` too, and the reading has `"text": "plain"`. The step goes to `wstack.paper-writing.plain`, and its brief says "Change only the wording of the text":
 
 ```text
 /paper-writing Use the plain mode for the named text only. Before the first edit take a reading of the draft with changes.py, and

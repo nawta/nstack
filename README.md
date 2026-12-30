@@ -189,6 +189,7 @@ WStack is the name for five skills that NStack can route to. NStack does not ins
 | `/nstack review my CHI draft before submission` | `paper-review` | field rubric, claim-to-evidence table, question check, LaTeX preflight, layout comparison with award papers, figure audit, packet for a look at anonymity, prioritized review |
 | `/nstack 査読コメントに対応して論文を修正し、回答も書いて` (revise the paper for the reviews and write the reply) | `paper-revision` | field rubric, concern table, manuscript changes, LaTeX preflight, reply |
 | `/nstack この論文をブラッシュアップして` (brush up this paper) | `prose-polish` | field rubric, one polishing step |
+| `/nstack Make my draft in main.tex read less like a model wrote it` | `prose-polish` | field rubric, one step that changes only the wording |
 | `/nstack validate my draft and improve it` | `paper-improve` | field rubric, question check, record of the checks, up to three rounds of improvement |
 
 **Who reads the request.** NStack does not decide from the text of a request what a writing plan may do. The host agent reads your request, chooses the writing type and states its reading as JSON:
@@ -200,7 +201,7 @@ nstack plan "この論文のイントロを書いて。主張は変えないで�
 }'
 ```
 
-`nstack plan "<request>" --type <type>` without `--reading` prints the form for a type. Without `--type`, a request gets one of the nine other types. If it has a word such as "manuscript" or "推敲", the output also has a `writing_hint` with the writing types to consider. The hint changes nothing in the plan. The plans of the nine other types do not take a reading, so they do not check what a request rules out.
+`nstack plan "<request>" --type <type>` without `--reading` prints the form for a type. Without `--type`, a request gets one of the nine other types. If it has a word such as "manuscript" or "推敲", or a phrase such as "read less like a model wrote it", the output also has a `writing_hint` with the writing types to consider. The hint changes nothing in the plan. The plans of the nine other types do not take a reading, so they do not check what a request rules out.
 
 **What NStack checks in a reading.**
 

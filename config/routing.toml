@@ -4,6 +4,10 @@
 # does not match "prefix". When nothing matches, the type is "investigation"
 # (read-only) with confidence "none", and the agent should confirm the type.
 
+# "AIっぽい言い回しを直して" asks for other wording and for no bug fix, so what this pattern finds is taken out of a request
+# before the rules read it. The rest of the request counts as before.
+wording = '(AI|LLM|GPT|モデル|機械)((っぽ|くさ|臭)さ|臭|((っぽ|くさ|臭)い|が書いた(よう|みたい)な)(言い回し|表現|文章?|言葉|書き方|英語|日本語|ところ|箇所|部分))(を|は|も|だけ)[^を、。\n]{0,12}(直|修正)して'
+
 [[rules]]
 type = "autonomous"
 patterns = ['\bovernight\b', '\bautonomous(ly)?\b', 'while i sleep', 'land the stack', 'without me', '自律', '寝て', '寝る', '放置']
@@ -58,4 +62,4 @@ paper-figures = '\b(figures?|captions?|teaser)\b|図|キャプション|ティ�
 paper-revision = '\b(reviewers?|rebuttal|resubmi\w+|meta-?review)\b|査読|再投稿|リバッタル'
 paper-plan = '\b(study|experiment(al)?|research|analysis|statistical)\W+(plan|design|protocol)|\bresearch questions?\b|(研究|実験|分析|解析|調査)(の)?(計画|設計)|リサーチクエスチョン'
 paper-improve = '\b(improv\w*|validat\w*)\b.*\b(papers?|manuscript|thesis|draft)\b|\b(papers?|manuscript|thesis|draft)\b.*\b(improv\w*|validat\w*)\b|(論文|原稿|草稿|修論|ドラフト).*(改善|磨)|(改善|磨).*(論文|原稿|草稿|修論|ドラフト)'
-prose-polish = '\b(polish|brush(ing)? up|proofread|copy-?edit|grammar|prose|humanizer\w*|yomiyasu)\b|推敲|ブラッシュアップ|校正|校閲|添削|文章|英文'
+prose-polish = '\b(polish|brush(ing)? up|proofread|copy-?edit|grammar|prose|humanizer\w*|yomiyasu)\b|\b(reads?|sounds?)\b.{0,30}\b(like|as if)\b.{0,30}\b(AI|LLM|model|machine|robot|chatbot|chatgpt)\b|\b(AI|LLM|machine)[- ](sounding|wording|phrasing)\b|推敲|ブラッシュアップ|校正|校閲|添削|文章|英文|言い回し|AI語|(AI|LLM|GPT|モデル|機械)(臭|くさ|っぽ(さ|い(表現|文|言葉|書き方|英語|日本語|ところ|箇所|部分))|が書いた(よう|みたい))'

@@ -99,7 +99,9 @@ Without `--type`, the classifier assigns one of nine task types:
 
 It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement`, `unattended`, `paper`, `has_spec`). It uses keyword and pattern rules in `config/routing.toml`, so a user can edit them. Every classification records the rules that matched, so the agent can see why. `--type` overrides it.
 
-The seven writing types, `paper-draft`, `paper-improve`, `paper-review`, `paper-figures`, `paper-revision`, `paper-plan` and `prose-polish`, are reached only through `--type`. When a request has a word that suggests writing work, such as "manuscript" or "推敲", the result also has a `writing_hint` with the candidate types. It is advice for the host agent. It is not precise, and it changes no type, no confidence and no step. A request to improve or validate a paper gets the hint `paper-improve`, and one to polish it or brush it up gets `prose-polish`. The upstream has a mode for each of the two.
+A request such as 「main.tex の原稿からAIっぽい言い回しを直して」 (mend the wording that sounds like an AI) is no bug fix, although 「直して」 is a word for one. The pattern `wording` in the same file finds such a phrase, and the classifier takes it out of the request before the rules read it. The rest still counts, so the request is a bug fix if it also names an error.
+
+The seven writing types, `paper-draft`, `paper-improve`, `paper-review`, `paper-figures`, `paper-revision`, `paper-plan` and `prose-polish`, are reached only through `--type`. When a request has a word that suggests writing work, such as "manuscript" or "推敲", the result also has a `writing_hint` with the candidate types. It is advice for the host agent. It is not precise, and it changes no type, no confidence and no step. A request to improve or validate a paper gets the hint `paper-improve`, and one to polish it, to brush it up or to make it read less like a model wrote it gets `prose-polish`. The upstream has a mode for each of the three.
 
 ### The host's reading of a writing request (`nstack/reading.py`)
 
