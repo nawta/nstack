@@ -2847,8 +2847,8 @@
       "The requested text exists and every claim in it has evidence or a visible placeholder."
     ],
     "invoke": {
-      "claude": "{skill} Use the write mode for the requested scope only.",
-      "codex": "{skill} Use the write mode for the requested scope only.",
+      "claude": "{skill} Use the write mode for the requested scope only. If a person has read the draft, take a reading of it with changes.py before the first edit, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
+      "codex": "{skill} Use the write mode for the requested scope only. If a person has read the draft, take a reading of it with changes.py before the first edit, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
       "cursor": null
     },
     "status": {
@@ -2856,7 +2856,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested. For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py, which reads the skill's own database."
+    "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested. For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py, which reads the skill's own database. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft."
   },
   {
     "id": "wstack.paper-writing.polish",
@@ -2921,8 +2921,8 @@
       "Every change is in the list of changes, and a change that needs a new fact is a question for the authors."
     ],
     "invoke": {
-      "claude": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
-      "codex": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper.",
+      "claude": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too.",
+      "codex": "{skill} Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep them outside the folder of the paper. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too.",
       "cursor": null
     },
     "status": {
@@ -2930,7 +2930,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode polish: seven passes from the message of the paper down to its words. The last pass runs a polishing skill only when the user asked for one, and in a plan such a skill owns the step itself. The mode measures the draft with outline.py, questions.py and validate.py, which keeps a record of its checks. validate.py also compares the layout when it gets a PDF, and the invocation rules that out.",
+    "notes": "Upstream mode polish: seven passes from the message of the paper down to its words. The last pass runs a polishing skill only when the user asked for one, and in a plan such a skill owns the step itself. The mode measures the draft with outline.py, questions.py and validate.py, which keeps a record of its checks. validate.py also compares the layout when it gets a PDF, and the invocation rules that out. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft.",
     "suits": {
       "document": [
         "paper"
@@ -3089,8 +3089,8 @@
       "Each round has a record, a decision for each item that it took up and the counts that changed."
     ],
     "invoke": {
-      "claude": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper",
-      "codex": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper",
+      "claude": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too.",
+      "codex": "{skill} Use the improve mode for the named text only, from the record of the earlier step and for at most three rounds. Its question sheet, its concern sheet and its records are your own working files, so keep them outside the folder of the paper. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too.",
       "cursor": null
     },
     "status": {
@@ -3098,7 +3098,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode improve: rounds that measure the draft with validate.py, choose what to work on, change it with the passes of the polish mode and measure again, three at most. In a plan the record of the draft as it stands is a step of its own before it, and the invocation leaves the panel to its own step."
+    "notes": "Upstream mode improve: rounds that measure the draft with validate.py, choose what to work on, change it with the passes of the polish mode and measure again, three at most. In a plan the record of the draft as it stands is a step of its own before it, and the invocation leaves the panel to its own step. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft."
   },
   {
     "id": "wstack.paper-writing.plan",
@@ -3512,8 +3512,8 @@
       "Every agreed concern points to a changed passage."
     ],
     "invoke": {
-      "claude": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption.",
-      "codex": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption.",
+      "claude": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
+      "codex": "{skill} Use the revision mode for the agreed manuscript changes only. Change no figure, table or caption. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
       "cursor": null
     },
     "status": {
@@ -3521,7 +3521,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode revision, used to edit the manuscript."
+    "notes": "Upstream mode revision, used to edit the manuscript. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft."
   },
   {
     "id": "wstack.paper-writing.concerns",

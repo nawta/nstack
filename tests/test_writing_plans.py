@@ -471,6 +471,40 @@ class ConcernSheetTests(PlanCase):
                 self.assertIn("If the panel step filled one in, go on with that one.", self.active(self.build(kind, panel=["claude"]))[step]["invoke"])
 
 
+class ChangesTests(PlanCase):
+    ACCOUNT = "and account for every change with it, as references/changes.md of the same skill says."
+    TAKE = f"Before the first edit take a reading of the draft with changes.py, {ACCOUNT}"
+    # The modes that edit a draft, each with a plan for it, its step and what its invocation says of the changes.
+    SAYS = (
+        ("prose-polish", {"document": "paper"}, "text", "polish", f"{TAKE} Keep the readings and the sheets of changes outside that folder too."),
+        ("paper-draft", {}, "polish", "polish", f"{TAKE} Keep the readings and the sheets of changes outside that folder too."),
+        ("paper-improve", {}, "text", "improve", f"{TAKE} Keep the readings and the sheets of changes outside that folder too."),
+        ("paper-revision", {}, "manuscript", "revise", f"{TAKE} The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper."),
+        ("paper-draft", {}, "text", "draft", f"If a person has read the draft, take a reading of it with changes.py before the first edit, {ACCOUNT} "
+                                             "The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper."),
+    )
+
+    def test_a_step_that_edits_a_draft_says_how_its_changes_are_accounted_for(self):
+        for host in ("claude", "codex"):
+            self.install(*WRITING, host=host)
+            found = self.detect(host)
+            for kind, changes, field, step, says in self.SAYS:
+                for value in ("propose", "revise" if field == "manuscript" else "edit"):
+                    with self.subTest(host=host, kind=kind, step=step, value=value):
+                        self.assertIn(says, self.active(self.plan(kind, host=host, found=found, **changes, **{field: value}))[step]["invoke"])
+
+    def test_a_step_that_only_reports_and_an_owner_without_the_script_say_nothing_of_it(self):
+        everything = {"paper-review": {"layout": "yes", "compare": "yes", "session": "yes", "panel": ["claude"]}, "paper-revision": {"manuscript": "revise", "figures": "design", "reply": "draft"},
+                      "paper-draft": {"text": "edit", "polish": "feedback", "figures": "design", "layout": "yes"}, "paper-improve": {"text": "edit", "panel": ["claude"]}, "paper-plan": {"text": "edit"}}
+        for kind, changes in everything.items():
+            named = {name for name, step in self.active(self.build(kind, **changes)).items() if "changes.py" in step["invoke"]}
+            with self.subTest(kind=kind):
+                self.assertEqual(named, {step for other, _, _, step, _ in self.SAYS if other == kind} - {"polish"})
+        for changes in ({"use": ["humanizer"], "language": "en"}, {"refuse": ["paper-writing"]}):
+            with self.subTest(reading=changes):
+                self.assertNotIn("changes.py", self.active(self.build("prose-polish", text="edit", document="paper", **changes))["polish"]["invoke"])
+
+
 class RoundsTests(PlanCase):
     def plans(self, **changes):
         for host, found in (("claude", self.found), ("cursor", self.detect("cursor"))):

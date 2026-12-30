@@ -160,7 +160,7 @@ With `--supersedes TASK`, the new plan is saved as `NEW`, and the draft step is 
 {
   "id": "draft",
   "owner": "wstack.paper-writing.write",
-  "invoke": "/paper-writing Use the write mode for the requested scope only. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py. Return the result in your answer and change no file.",
+  "invoke": "/paper-writing Use the write mode for the requested scope only. If a person has read the draft, take a reading of it with changes.py before the first edit, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py. Return the result in your answer and change no file.",
   "brief": "Write or revise the requested part from the claim table. The user did not allow this step to edit. Report the proposed text and leave every file unchanged. Work on: the introduction of main.tex. The user set these limits: \"主張は変えないで\". Around them the user wrote: \"この論文のイントロを書いて。主張は変えないで\".",
   "side_effects": [],
   "evidence": ["review_findings"]
@@ -273,9 +273,13 @@ For "Brush up my paper", the type is `prose-polish`, and the reading has `"text"
 
 ```text
 /paper-writing Use the polish mode for the named text only. Its question sheet and its records are your own working files, so keep
-them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award
-papers, such as those in exemplars.md. Do not compare the writing with other papers. Draw no plot. Do not run panel.py.
+them outside the folder of the paper. Before the first edit take a reading of the draft with changes.py, and account for every change
+with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too. Do not
+run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md. Do not
+compare the writing with other papers. Draw no plot. Do not run panel.py.
 ```
+
+What `changes.py` calls a reading is a copy of the text files of the draft, and not the reading of your request. When the step is over, the agent hands over every change with its number and its reason, and you can have one taken back by its number.
 
 "Make my draft read less like a model wrote it" gets the same plan, because no field of the form tells the two requests apart. The polish mode reads the same rules for its passes on sentences and on language. The mode `plain` of paper-writing, which does nothing else, is in no plan.
 

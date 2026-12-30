@@ -631,6 +631,40 @@ class NeededFilesTests(unittest.TestCase):
                     with self.subTest(entries=[entry for entry, needed in self.needed.items() if needed == files], script=script):
                         self.assertEqual(ran.returncode, 0, ran.stderr)
 
+    def test_the_pinned_script_accounts_for_a_change_and_only_its_undo_writes_into_the_draft(self):
+        root = self.folder()
+        draft, readings, sheet = root / "paper/main.tex", root / "work/readings", root / "work/changes-1.json"
+        draft.parent.mkdir()
+        readings.parent.mkdir()
+        first = "\\documentclass{article}\n\\begin{document}\nWe utilized a buffer of 4 lines.\n\\end{document}\n"
+        draft.write_text(first)
+        script = self.checkout / "skills/paper-writing/scripts/changes.py"
+        run = lambda command, *more: subprocess.run([sys.executable, "-B", str(script), command, str(draft), "--readings", str(readings), *map(str, more)], capture_output=True, text=True).returncode
+        self.assertEqual(run("mark"), 0)
+        edited = first.replace("utilized", "used")
+        draft.write_text(edited)
+        self.assertEqual((run("sheet", "--json", sheet), run("check", "--sheet", sheet)), (0, 1))
+        rows = json.loads(sheet.read_text())
+        rows["rows"][0].update(why="wording `utilize`, says no more than use", meaning="unchanged")
+        sheet.write_text(json.dumps(rows))
+        self.assertEqual((run("check", "--sheet", sheet), draft.read_text()), (0, edited))
+        self.assertEqual((run("undo", "--sheet", sheet, 1), draft.read_text()), (0, first))
+        self.assertEqual([path.name for path in draft.parent.iterdir()], ["main.tex"])
+
+    def test_an_entry_that_edits_a_draft_says_of_its_changes_what_the_pinned_pages_say(self):
+        outside = "Keep the readings and the sheets outside of the paper's folder unless the authors want them there"
+        for entry, file, says, words in (
+            ("polish", "references/polish.md", "Before the first edit take a reading of the draft with `changes.py mark`", "Before the first edit take a reading of the draft with changes.py,"),
+            ("improve", "references/improve.md", "Take a reading of the draft with `changes.py mark` before the first edit", "Before the first edit take a reading of the draft with changes.py,"),
+            ("revision", "references/revision.md", "Take a reading of the submitted version with `changes.py mark` before the first edit, and account for every change by [Changes](changes.md)", "Before the first edit take a reading of the draft with changes.py,"),
+            ("write", "SKILL.md", "Once a person has read the draft, change only what has a reason, and account for every change with", "If a person has read the draft, take a reading of it with changes.py before the first edit,"),
+            *((entry, "references/changes.md", outside, "Keep the readings and the sheets of changes outside that folder too.") for entry in ("polish", "improve")),
+            *((entry, "references/changes.md", outside, "The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.") for entry in ("revision", "write")),
+        ):
+            with self.subTest(entry=entry, file=file):
+                self.assertIn(says, (self.checkout / "skills/paper-writing" / file).read_text())
+                self.assertIn(words, next(item for item in self.entries if item["id"] == f"wstack.paper-writing.{entry}")["invoke"]["claude"])
+
 
 class WritingUpstreamCheckTests(unittest.TestCase):
     """The check itself, run on fake checkouts, so that it is covered without the network."""
