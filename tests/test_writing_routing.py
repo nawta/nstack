@@ -311,7 +311,7 @@ class HostProcedureTests(unittest.TestCase):
         planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
         for words in (*WRITING_TYPES, "word for word", "whether or not `classification.writing_hint` names it", "Fill it in from the user's own words", "Allow an edit only if the user asked for a change to a file or a text in place",
                       "ask the user or take the value that changes nothing", "add `--supersedes TASK`", "Leave out the `/nstack` or `$nstack` that calls this skill", '`"text": "edit"` with `"polish": "propose"`',
-                      "Name in `ruled_out` every edit that a limit rules out", "To brush up or polish text that exists is `prose-polish`, also for a whole paper", "To validate a draft and improve it, in up to three rounds that measure it and change it, is `paper-improve`", "`scientific-figure-making` has the name of its repository, `figures4papers`"):
+                      "Name in `ruled_out` every edit that a limit rules out", "To brush up or polish text that exists is `prose-polish`, also for a whole paper, and so is to make it read less like a model wrote it", "asks for no other polishing, state `plain` in place of `edit`", "To validate a draft and improve it, in up to three rounds that measure it and change it, is `paper-improve`", "`scientific-figure-making` has the name of its repository, `figures4papers`"):
             with self.subTest(words=words):
                 self.assertIn(words, planning)
         self.assertIn("Before a writing step changes a file, read the request once more", self.TEXT)
