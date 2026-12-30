@@ -68,6 +68,7 @@ CONTRACT = [
     ("paper-draft", {"polish": "propose", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT_PROPOSAL, **QUESTIONS, "polish": propose(BRUSH_UP), **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "polish": "edit", "language": "en", "use": ["humanizer_academic"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": ACADEMIC_EDIT, **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "polish": "rebuild", "language": "en", "use": ["humanizer_academic"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": REBUILD, **PREFLIGHT}),
+    ("paper-draft", {"text": "edit", "polish": "plain", "language": "ja"}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish": edit(PAPER + "plain"), **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "polish": "feedback", "language": "en"}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, "polish_feedback": report(BRUSH_UP + "-feedback"), **PREFLIGHT}),
     ("paper-draft", {"text": "edit", "use": ["paper-writing"]}, {**RUBRIC, **CLAIMS, **DRAFT, **QUESTIONS, **PREFLIGHT}),
     # The rounds have the grant of the text, and the layout is a part of the record and no step.
@@ -127,6 +128,12 @@ CONTRACT = [
         ({"text": "edit", "language": "ja", "use": ["yomiyasu"]}, edit(YOMIYASU)),
         ({"language": "ja", "use": ["yomiyasu"]}, propose(YOMIYASU)),
         ({"text": "rebuild", "document": "paper", "language": "en", "use": ["humanizer_academic"]}, REBUILD),
+        # Plain wording has a mode of its own for a paper in English or Japanese. A skill that the user names still comes first, and any other text goes where a polish goes.
+        *(({"text": "plain", "document": "paper", "language": language, "use": use}, step) for language, use, step in (
+            ("en", [], edit(PAPER + "plain")), ("ja", [], edit(PAPER + "plain")), ("en", ["paper-writing"], edit(PAPER + "plain")), ("other", [], edit(BRUSH_UP)), ("en", ["paper-writing", "humanizer"], edit(HUMANIZER)), ("en", ["humanizer_academic"], ACADEMIC_EDIT), ("ja", ["paper-writing", "yomiyasu"], edit(YOMIYASU)),
+        )),
+        ({"text": "plain", "language": "en"}, edit(HUMANIZER)),
+        *(({"text": "plain", "document": "paper", "language": language, "refuse": refuse}, edit(owner)) for language, refuse, owner in (("en", ["paper-writing"], HUMANIZER), ("ja", ["paper-writing"], AGENT), ("en", "all", AGENT))),
         # Without the polish mode, the skill that can hand text to another model still waits to be named.
         ({"text": "edit", "document": "paper", "language": "en", "refuse": ["paper-writing"]}, edit(HUMANIZER)),
         ({"text": "edit", "document": "paper", "language": "en", "refuse": "all"}, edit(AGENT)),
@@ -144,13 +151,13 @@ USUAL = {"paper-draft": "draft", "paper-improve": "draft", "paper-review": "subm
 
 # The steps that each grant lets edit, from the meaning of the grant. No other value of a field and no other step edits.
 GRANTED = {
-    "paper-draft": {("text", "edit"): {"draft"}, ("polish", "edit"): {"polish"}, ("polish", "rebuild"): {"polish"}, ("figures", "design"): {"figure_design", "figure_drawing"}},
+    "paper-draft": {("text", "edit"): {"draft"}, ("polish", "edit"): {"polish"}, ("polish", "plain"): {"polish"}, ("polish", "rebuild"): {"polish"}, ("figures", "design"): {"figure_design", "figure_drawing"}},
     "paper-improve": {("text", "edit"): {"improve"}},
     "paper-review": {},
     "paper-figures": {("figures", "design"): {"design", "draw"}},
     "paper-revision": {("manuscript", "revise"): {"revise"}, ("figures", "design"): {"figure_design", "figure_drawing"}},
     "paper-plan": {("text", "edit"): {"plan"}},
-    "prose-polish": {("text", "edit"): {"polish"}, ("text", "rebuild"): {"polish"}},
+    "prose-polish": {("text", "edit"): {"polish"}, ("text", "plain"): {"polish"}, ("text", "rebuild"): {"polish"}},
 }
 
 
@@ -303,7 +310,7 @@ class ContractTests(PlanCase):
                         self.assertLessEqual(granted, self.editing(plan))
                         self.assertNotIn(other, self.editing(plan))
         # A draft has four editing steps and a revision three. Two of each share the grant of the figures.
-        self.assertEqual(pairs, (3 * 3 + 2) + (2 + 1))
+        self.assertEqual(pairs, (4 * 3 + 2) + (2 + 1))
 
     def test_an_editing_step_is_told_what_its_grant_covers(self):
         steps = self.active(self.build("paper-draft", text="edit", polish="edit", figures="design", language="ja", use=["yomiyasu"]))
@@ -316,6 +323,11 @@ class ContractTests(PlanCase):
                 self.assertIn("and do not draw it in this step", figures[design]["brief"])
                 self.assertIn("Run only the scripts that you wrote or changed for them", figures[drawing]["brief"])
         self.assertIn("Polish the passages that the request names", steps["polish"]["brief"])
+        # A polish of its own may change the text, and plain wording is a change of the wording alone, whoever owns the step.
+        for text, scope in (("edit", "Change only the text,"), ("plain", "Change only the wording of the text,")):
+            for refuse in ([], "all"):
+                with self.subTest(text=text, refuse=refuse):
+                    self.assertIn(scope, self.active(self.build("prose-polish", text=text, document="paper", language="en", refuse=refuse))["polish"]["brief"])
         self.assertIn("Change only the text of the manuscript,", self.active(self.build("paper-revision", manuscript="revise"))["revise"]["brief"])
 
     def invocations(self, host):
@@ -474,6 +486,7 @@ class ConcernSheetTests(PlanCase):
 class ChangesTests(PlanCase):
     ACCOUNT = "and account for every change with it, as references/changes.md of the same skill says."
     TAKE = f"Before the first edit take a reading of the draft with changes.py, {ACCOUNT}"
+    PLAIN = f"{TAKE} The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper."
     # The modes that edit a draft, each with a plan for it, its step and what its invocation says of the changes.
     SAYS = (
         ("prose-polish", {"document": "paper"}, "text", "polish", f"{TAKE} Keep the readings and the sheets of changes outside that folder too."),
@@ -492,6 +505,9 @@ class ChangesTests(PlanCase):
                 for value in ("propose", "revise" if field == "manuscript" else "edit"):
                     with self.subTest(host=host, kind=kind, step=step, value=value):
                         self.assertIn(says, self.active(self.plan(kind, host=host, found=found, **changes, **{field: value}))[step]["invoke"])
+            for kind, changes in (("prose-polish", {"document": "paper", "text": "plain"}), ("paper-draft", {"polish": "plain"})):
+                with self.subTest(host=host, kind=kind, value="plain"):
+                    self.assertIn(self.PLAIN, self.active(self.plan(kind, host=host, found=found, language="en", **changes))["polish"]["invoke"])
 
     def test_a_step_that_only_reports_and_an_owner_without_the_script_say_nothing_of_it(self):
         everything = {"paper-review": {"layout": "yes", "compare": "yes", "session": "yes", "panel": ["claude"]}, "paper-revision": {"manuscript": "revise", "figures": "design", "reply": "draft"},

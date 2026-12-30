@@ -11,14 +11,14 @@ from tests.writing_fixtures import CALLED, WRITING, WritingCase, put_skill
 BRUSH_UP = {"polish", "polish-feedback"}
 WRITES = {"write", "claims"}
 REVISES = {"revision", "concerns", "response", "response-check", "response-rewrite"}
-MODES = {"plan", "improve", "panel", *WRITES, *BRUSH_UP, "figures", "figure-drawing", "figure-audit", "review", *REVISES, "compare", "peer"}
+MODES = {"plan", "plain", "improve", "panel", *WRITES, *BRUSH_UP, "figures", "figure-drawing", "figure-audit", "review", *REVISES, "compare", "peer"}
 # The entries that work with the questions that a paper answers.
 ASKS = {*WRITES, "review", "questions", "improve", *BRUSH_UP}
 # The entries that run validate.py, which imports the scripts of all its checks.
 MEASURES = {"record", "improve", *BRUSH_UP}
 # The entries whose pages account for every change to a draft that a person has read. changes.py imports facts.py, files.py and hiding.py,
 # reads the wording with wording.py, and takes a function each from questions.py, outline.py and preflight.py.
-ACCOUNTS = {*WRITES, "improve", *BRUSH_UP, *REVISES}
+ACCOUNTS = {*WRITES, "plain", "improve", *BRUSH_UP, *REVISES}
 # The entries that run wording.py, or a script that imports it. It takes the fields from layout.py and rubric.py, and the prose from outline.py.
 WORDS = {"review", *MEASURES, *ACCOUNTS}
 # The entries that run panel.py, which takes PyMuPDF from layout.py and nothing from another script.
@@ -40,13 +40,13 @@ USED_BY = {
         "scripts/questions.py": IMPORTS_QUESTIONS, "scripts/outline.py": IMPORTS_QUESTIONS, "scripts/validate.py": MEASURES, "scripts/panel.py": {*PACKS, *IMPORTS_CONCERNS},
         "scripts/concerns.py": IMPORTS_CONCERNS, **{f"references/concerns.{kind}": CONCERNS for kind in ("md", "json")},
         "references/changes.md": ACCOUNTS, **{f"scripts/{name}.py": ACCOUNTS for name in ("changes", "facts", "hiding")}, "scripts/files.py": {"record", *ACCOUNTS},
-        **{file: WORDS for file in ("scripts/wording.py", "references/wording.json")}, "references/plain.md": {*WRITES, "review", "improve", *BRUSH_UP},
+        **{file: WORDS for file in ("scripts/wording.py", "references/wording.json")}, "references/plain.md": {*WRITES, "plain", "review", "improve", *BRUSH_UP},
         **{file: TRENDS for file in ("scripts/trends.py", "references/trends.md", "references/trends.json")},
         # rubric.py prints the checklist of the stage, and the text that every mode reads first names the statistics policy.
         **{f"references/{stage}.md": MODES | {"rubric"} for stage in ("plan", "draft", "submit")}, "references/statistics.md": MODES,
         "references/improve.md": {"improve"}, "references/panel.md": {"improve", *PACKS},
         "references/upstream.lock.json": MODES, "references/exemplars.json": {"layout", "record", "improve"},
-        "references/questions.md": ASKS, "references/questions.json": {*ASKS, "record"}, "references/reporting.md": {*WRITES, "review", "improve", "panel", *BRUSH_UP}, "references/polish.md": {"improve", *BRUSH_UP},
+        "references/questions.md": ASKS, "references/questions.json": {*ASKS, "record"}, "references/reporting.md": {*WRITES, "plain", "review", "improve", "panel", *BRUSH_UP}, "references/polish.md": {"improve", *BRUSH_UP},
         "references/exemplars.md": {*WRITES, "figures", "figure-drawing", "figure-audit", "review", "compare"},
         "references/writing.md": {*WRITES, "review", "improve", *BRUSH_UP}, "references/figures.md": {"figures", "figure-drawing", "figure-audit", "review", "improve", *BRUSH_UP}, "references/review.md": {"review"},
         "references/revision.md": REVISES, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},
@@ -379,7 +379,7 @@ class RegistryValidationTests(unittest.TestCase):
 
     def test_side_effects_follow_the_upstream_text(self):
         edits = {x["id"] for x in self.KNOWN if x["side_effects"]["edits_files"]}
-        self.assertEqual(edits, {"wstack.paper-writing.plan", "wstack.paper-writing.improve", "wstack.paper-writing.write", "wstack.paper-writing.polish", "wstack.paper-writing.figures", "wstack.paper-writing.figure-drawing", "wstack.paper-writing.revision", "wstack.figures4papers", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic", "wstack.humanizer_academic.rebuild"})
+        self.assertEqual(edits, {"wstack.paper-writing.plan", "wstack.paper-writing.improve", "wstack.paper-writing.write", "wstack.paper-writing.polish", "wstack.paper-writing.plain", "wstack.paper-writing.figures", "wstack.paper-writing.figure-drawing", "wstack.paper-writing.revision", "wstack.figures4papers", "wstack.yomiyasu", "wstack.humanizer", "wstack.humanizer_academic", "wstack.humanizer_academic.rebuild"})
         for entry in registry.query(provider="wstack"):
             with self.subTest(entry=entry["id"]):
                 self.assertFalse(entry["orchestrator"])

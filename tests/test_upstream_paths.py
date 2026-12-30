@@ -655,11 +655,12 @@ class NeededFilesTests(unittest.TestCase):
         outside = "Keep the readings and the sheets outside of the paper's folder unless the authors want them there"
         for entry, file, says, words in (
             ("polish", "references/polish.md", "Before the first edit take a reading of the draft with `changes.py mark`", "Before the first edit take a reading of the draft with changes.py,"),
+            ("plain", "references/plain.md", "Before the first edit take a reading of the draft with `changes.py mark`", "Before the first edit take a reading of the draft with changes.py,"),
             ("improve", "references/improve.md", "Take a reading of the draft with `changes.py mark` before the first edit", "Before the first edit take a reading of the draft with changes.py,"),
             ("revision", "references/revision.md", "Take a reading of the submitted version with `changes.py mark` before the first edit, and account for every change by [Changes](changes.md)", "Before the first edit take a reading of the draft with changes.py,"),
             ("write", "SKILL.md", "Once a person has read the draft, change only what has a reason, and account for every change with", "If a person has read the draft, take a reading of it with changes.py before the first edit,"),
             *((entry, "references/changes.md", outside, "Keep the readings and the sheets of changes outside that folder too.") for entry in ("polish", "improve")),
-            *((entry, "references/changes.md", outside, "The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.") for entry in ("revision", "write")),
+            *((entry, "references/changes.md", outside, "The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.") for entry in ("plain", "revision", "write")),
         ):
             with self.subTest(entry=entry, file=file):
                 self.assertIn(says, (self.checkout / "skills/paper-writing" / file).read_text())

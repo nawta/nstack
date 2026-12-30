@@ -38,7 +38,7 @@ $ nstack plan "この論文のイントロを書いて。主張は変えない�
 nstack: A paper-draft plan needs --reading '<json>' or --reading @<file>: a JSON object with what the user asked for. Give every field.
   "target": "..." the text, figure or file to work on, such as "the introduction of paper/main.tex"
   "text": "edit": the user asked for a change to a file or to a text in place | "propose": report the new text and change no file
-  "polish": "edit": the user asked to polish the text in its file, besides the draft | "rebuild": ... | "feedback": ... | "propose": ... | "none": ...
+  "polish": "edit": the user asked to polish the text in its file, besides the draft | "plain": ... | "rebuild": ... | "feedback": ... | "propose": ... | "none": ...
   "figures": "design": ... | "propose": ... | "audit": ... | "none": leave the figures out
   "layout": "yes": compare the page layout with award papers; ... | "no": the work is on a part of a paper, or the user ruled out ...
   "language": "en": the text to work on is English | "ja": it is Japanese | "other": ...
@@ -281,7 +281,7 @@ compare the writing with other papers. Draw no plot. Do not run panel.py.
 
 What `changes.py` calls a reading is a copy of the text files of the draft, and not the reading of your request. When the step is over, the agent hands over every change with its number and its reason, and you can have one taken back by its number.
 
-"Make my draft read less like a model wrote it" gets the same plan, because no field of the form tells the two requests apart. The polish mode reads the same rules for its passes on sentences and on language. The mode `plain` of paper-writing, which does nothing else, is in no plan.
+For "Make my draft read less like a model wrote it", the reading has `"text": "plain"`, and the step goes to `wstack.paper-writing.plain`, which changes the wording and nothing else.
 
 ## Improving a paper in rounds, with a panel
 

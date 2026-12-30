@@ -2859,6 +2859,84 @@
     "notes": "Upstream mode write. Handles English and Japanese manuscripts. Returns text in chat unless file edits are requested. For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py, which reads the skill's own database. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft."
   },
   {
+    "id": "wstack.paper-writing.plain",
+    "provider": "wstack",
+    "upstream": "paper-writing",
+    "kind": "mode",
+    "upstream_path": "skills/paper-writing/references/plain.md",
+    "needs": [
+      "skills/paper-writing/references/changes.md",
+      "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/wording.json",
+      "skills/paper-writing/scripts/wording.py",
+      "skills/paper-writing/scripts/changes.py",
+      "skills/paper-writing/scripts/facts.py",
+      "skills/paper-writing/scripts/files.py",
+      "skills/paper-writing/scripts/hiding.py",
+      "skills/paper-writing/scripts/outline.py",
+      "skills/paper-writing/scripts/preflight.py",
+      "skills/paper-writing/scripts/questions.py",
+      "skills/paper-writing/scripts/layout.py"
+    ],
+    "capabilities": [
+      "prose_polish"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "draft of a paper or of a part of it, in English or Japanese",
+      "venue or field"
+    ],
+    "outputs": [
+      "text in plain wording",
+      "list of changes with the reason for each"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "writes_cache",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "Every change names what it found in its sentence, and each line that was left as it is has its reason."
+    ],
+    "invoke": {
+      "claude": "{skill} Use the plain mode for the named text only. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
+      "codex": "{skill} Use the plain mode for the named text only. Before the first edit take a reading of the draft with changes.py, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.",
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "available",
+      "cursor": "unsupported"
+    },
+    "notes": "Upstream mode plain: only the wording changes, by the patterns of wording.py and the rules of its page. changes.py copies the text files of the draft into the folder that --readings names, and only its command undo writes into the draft.",
+    "suits": {
+      "document": [
+        "paper"
+      ],
+      "language": [
+        "en",
+        "ja"
+      ],
+      "grant": [
+        "plain"
+      ]
+    },
+    "gives_way": true
+  },
+  {
     "id": "wstack.paper-writing.polish",
     "provider": "wstack",
     "upstream": "paper-writing",

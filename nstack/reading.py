@@ -16,6 +16,7 @@ EDIT = {"edit": "the user asked for a change to a file or to a text in place"}
 PROPOSE = {"propose": "report the new text and change no file"}
 POLISH = {
     **EDIT,
+    "plain": "the user asked that an English or Japanese text read less like a model wrote it, in its file or in place, and for no other polishing; only its wording then changes",
     "rebuild": "the user asked for the rebuild mode of humanizer_academic, which deletes content, writes the section again and can hand it to another model; it works on files, so it cannot answer in chat only",
     "feedback": "the user asked what to improve and for no new text",
     **PROPOSE,
@@ -98,7 +99,7 @@ FIELDS = {
 # Which values of a child each value of its parent covers, by field: the same work and less of it. A new reply and a
 # changed one are different work. `language`, `document` and `stage` are not here. They say what a text is and allow
 # nothing, so a child states them for its own part.
-WORDS = {"rebuild": ("rebuild", "edit", "propose", "feedback", "none"), "edit": ("edit", "propose", "feedback", "none"), "propose": ("propose", "feedback", "none"),
+WORDS = {"rebuild": ("rebuild", "edit", "plain", "propose", "feedback", "none"), "edit": ("edit", "plain", "propose", "feedback", "none"), "plain": ("plain", "propose", "feedback", "none"), "propose": ("propose", "feedback", "none"),
          "feedback": ("feedback", "none"), "none": ("none",)}
 ASKED = {"yes": ("yes", "no"), "no": ("no",)}
 COVERS = {
@@ -122,9 +123,9 @@ RULES = 11
 # What a caller adds to a plan after it was built.
 ADDED = ("stamp", "supersedes", "task_id")
 # The values that let a step edit files, and what the step may then change. A step names its field as `grant` in the workflow file.
-# A capability stands in SCOPES when its step may change less than the field allows.
-EDITING = ("edit", "rebuild", "design", "revise")
-SCOPES = {"text": "the text", "polish": "the wording of the text", "figures": "the figures, tables and captions", "manuscript": "the text of the manuscript", "figure_drawing": "the plots and the scripts that draw them",
+# A capability or a value stands in SCOPES when its step may change less than the field allows.
+EDITING = ("edit", "plain", "rebuild", "design", "revise")
+SCOPES = {"text": "the text", "polish": "the wording of the text", "plain": "the wording of the text", "figures": "the figures, tables and captions", "manuscript": "the text of the manuscript", "figure_drawing": "the plots and the scripts that draw them",
           "study_planning": "the file that the target names for the plan"}
 
 # Words that can restrict the work, in English and Japanese. The list is broad on purpose: a sentence that it finds

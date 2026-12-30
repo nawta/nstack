@@ -550,6 +550,7 @@
       "wstack.yomiyasu",
       "wstack.humanizer_academic.rebuild",
       "wstack.humanizer_academic",
+      "wstack.paper-writing.plain",
       "wstack.paper-writing.polish",
       "wstack.humanizer",
       "builtin.write"

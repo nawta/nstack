@@ -215,13 +215,13 @@ nstack plan "この論文のイントロを書いて。主張は変えないで�
 | Type | Field | Value that allows edits | Step that then edits |
 | --- | --- | --- | --- |
 | `paper-draft` | `text` | `edit` | `draft` |
-| `paper-draft` | `polish` | `edit`, `rebuild` | `polish` |
+| `paper-draft` | `polish` | `edit`, `plain`, `rebuild` | `polish` |
 | `paper-improve` | `text` | `edit` | `improve` |
 | `paper-plan` | `text` | `edit` | `plan`, and only the file that the target names |
 | `paper-draft`, `paper-revision` | `figures` | `design` | `figure_design`, `figure_drawing` |
 | `paper-figures` | `figures` | `design` | `design`, `draw` |
 | `paper-revision` | `manuscript` | `revise` | `revise` |
-| `prose-polish` | `text` | `edit`, `rebuild` | `polish` |
+| `prose-polish` | `text` | `edit`, `plain`, `rebuild` | `polish` |
 
 With `propose`, the step reports the proposed text and changes no file. With any other value, the step is not in the plan. A `paper-review` plan has no step that edits. Every step quotes the target, the limits, and the paragraphs of your request that the limits come from.
 
@@ -239,7 +239,7 @@ These values and fields add a step that only reports:
 
 **Improving a draft in rounds.** `prose-polish` goes over a text once. `paper-improve` measures the draft first. The record step runs `validate.py` of paper-writing, which puts the source check, the outline, the wording, the open questions and the open concerns into one record. If the reading names reviewers, they read the draft before that, and the record holds their status and their scores. The rounds then choose what to work on, change the text, and measure again with the record before them as the baseline. They stop after the third at the latest. A check that could not read the whole draft, for example because an included file is missing, says nothing about it and is not compared. The agent keeps the records, the question sheet and the concern sheet outside the folder of the paper. A count in a record is not a score. If the reading allows no edit, the rounds work on a copy outside that folder, and the plan changes no file of the paper.
 
-**Changing a draft that you have read.** The modes of paper-writing that polish, improve, revise or rewrite a draft take a copy of its text files before the first edit, which the skill calls a reading. The agent then hands you every change with its number, its reason and a word on whether the meaning stayed, so you do not have to read the whole paper again, and you can have a change taken back by its number. The check of the skill does not pass a change without a reason, or one that is called unchanged although a number, a citation or the last hedge on a claim went. The readings hold the text of your paper. The agent keeps them outside the folder of the paper, and nothing is sent. If another skill or the built-in agent owns the step, it works without this record.
+**Changing a draft that you have read.** The modes of paper-writing that polish, improve, revise or rewrite a draft, or change its wording alone, take a copy of its text files before the first edit, which the skill calls a reading. The agent then hands you every change with its number, its reason and a word on whether the meaning stayed, so you do not have to read the whole paper again, and you can have a change taken back by its number. The check of the skill does not pass a change without a reason, or one that is called unchanged although a number, a citation or the last hedge on a claim went. The readings hold the text of your paper. The agent keeps them outside the folder of the paper, and nothing is sent. If another skill or the built-in agent owns the step, it works without this record.
 
 **Drawing a plot.** The design step decides what a figure shows, and it changes tables, captions and diagrams. If the reading says `"figures": "design"`, a second step then draws the plots, and the audit inspects the result. figures4papers owns the drawing step whenever it is installed, also if you do not name it. If it is missing, the figures mode of paper-writing draws with plain matplotlib, and the plan says so and gives the install command. With figures4papers in `skills.refuse`, the same mode draws, and the invocation of every step rules the skill out. The drawing step writes a plot script and image files, and it runs that script on your machine. The licence of figures4papers is CC BY-NC 4.0, so the step tells the agent to copy none of its code into a project that the licence does not fit.
 
@@ -286,7 +286,7 @@ Each writing step has done criteria that a reviewer can check, and they are the 
 
 Every step that designs or inspects figures includes a teaser check. From the teaser figure, a reader can say what the work is and how it works. Why it matters is there too, unless the motivation is already evident for that kind of work.
 
-**Polishing.** A text that is part of a paper goes to the polish mode of paper-writing. The mode works in seven passes, from the message of the paper over its open questions, paragraphs, results and captions down to the words. It returns a list of changes and questions for the authors, and its rules forbid new claims, numbers and citations. For `feedback` it returns only the findings. yomiyasu, humanizer and humanizer_academic change wording alone. For a paper, one of them owns the step in place of the polish mode when you name it.
+**Polishing.** A text that is part of a paper goes to the polish mode of paper-writing. The mode works in seven passes, from the message of the paper over its open questions, paragraphs, results and captions down to the words. It returns a list of changes and questions for the authors, and its rules forbid new claims, numbers and citations. For `feedback` it returns only the findings. If you asked that a paper in English or Japanese read less like a model wrote it, and for no other polishing, the agent states `plain`. The plain mode of paper-writing then changes the wording and nothing else. For new wording in chat only, the agent states `propose`, and the polish mode proposes the text. yomiyasu, humanizer and humanizer_academic change wording alone. For a paper, one of them owns the step in place of the polish mode when you name it.
 
 `language` and `document` of the reading decide which skills take the text. Of these, a skill in `skills.use` goes first. A skill that you named and that does not take the text is left out, and the plan has a warning that says why. A skill in `skills.refuse` owns no step. With `"refuse": "all"`, the built-in agent owns every step. `language` is the language of the text, not of the request or of the answer.
 
