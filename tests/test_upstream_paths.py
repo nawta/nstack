@@ -443,7 +443,7 @@ class UpstreamPathTests(unittest.TestCase):
                 ("paper-revision", "revise", "An error is mended only in the places that the user allowed, and only where the manuscript shows what is right. Every other error is reported with its place"),
                 ("paper-revision", "revise", "Use the revision mode for the manuscript changes only: the agreed ones, an error in the places that the user allowed, and what follows from these."),
                 ("paper-improve", "improve", "and an error there is reported with what is right."),
-                ("prose-polish", "polish", "is mended if the brief allows that change and the draft shows what is right. Any other error is reported with its place and not edited."))),
+                ("prose-polish", "polish", "is mended if the brief allows that change and the draft shows what is right, and any other such error is reported with its place and not edited."))),
             *(("references/improve.md", "An item of step 3 outside of that is a proposal, unless it is an error inside these places.", "paper-improve", "improve", words) for words in (
                 "change the text where the request covers the item, propose the rest,", "An item outside of what the user asked for is a proposal and no edit,")),
             ("references/improve.md", "A limit that the authors did not state is not in the material, also when the facts for it are: ask them", "paper-improve", "improve", "and so is a limit that they did not state, also when the draft holds the facts for it."),

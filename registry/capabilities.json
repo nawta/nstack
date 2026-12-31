@@ -543,7 +543,7 @@
     "done_when": [
       "Every number, unit, date, name, technical term, citation key and quotation of the result is also in the original, and no fact was added.",
       "Each statement keeps its strength and its role: hedges, conditions, comparisons and negations are the same, and a guess, hearsay or a request stays one. A paper has two exceptions. A second hedge that says again how sure the authors are can go. A hedge on the main claim that only shows caution can go if the results carry the plain claim, the text says its scope and no limit of the user rules it out, and that change is marked for the authors to decide on.",
-      "LaTeX commands, labels, math, code and link targets are untouched, and so is the text outside the requested scope. In a paper, an error such as a broken reference or a number that differs from its table is mended if the brief allows that change and the draft shows what is right. Any other error is reported with its place and not edited.",
+      "LaTeX commands, labels, math, code and link targets are untouched, and so is the text outside the requested scope. In a paper, an error such as a broken reference or a number that differs from its table is mended if the brief allows that change and the draft shows what is right, and any other such error is reported with its place and not edited.",
       "The result comes with the list of changes and placeholders, and with a question for the writer wherever the meaning could not be decided.",
       "The original can be recovered: it is kept beside the result, or the change is a diff.",
       "If the skill has its own check, the result of the check is recorded, or the reason why it did not run."
