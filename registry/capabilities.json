@@ -280,9 +280,9 @@
       "review_findings"
     ],
     "done_when": [
-      "Every key claim in scope, including those of the title, abstract, contribution list and conclusion, has one row. The row gives the claim and its scope, the evidence with a locator (section, figure, table or file), the condition it holds under, the comparison or the alternative explanation, the limitation, the wording that the evidence permits, and the gap.",
+      "Every key claim in scope, including those of the title, abstract, contribution list and conclusion, has one row. The row gives the claim, its scope as the conditions that it holds under, the place where the paper says the scope, the evidence with a locator (section, figure, table or file), the comparison or the alternative explanation, the limitation, and the gap.",
       "Each row is marked as a reported fact, an inference, a plan or unknown.",
-      "A claim without evidence is listed as a gap, with a narrower wording or a visible placeholder. No citation, number, sample size, quotation or experiment is invented.",
+      "A gap is a claim without evidence, one that the results contradict, one that states a cause outright where only an association was shown, or a scope that the paper does not say. For a claim, the gap names the shortest one that the results carry, or calls for a visible placeholder. A claim that only reads a little broader than what was tested is no gap if the paper says its scope. No citation, number, sample size, quotation or experiment is invented.",
       "The headline numbers of the title, abstract and conclusion agree with the tables, figures and logs they come from, or each disagreement is listed."
     ],
     "owners": [
@@ -459,7 +459,8 @@
     "done_when": [
       "Every comment is split into single requests with stable IDs that keep who raised them, for example AC-1 or R2-3a.",
       "Each ID is marked as a decision, a request, a misunderstanding or an optional suggestion, and has a priority. A threat to the main inference comes before polish.",
-      "Each ID has the narrowest sufficient action (clarify, reanalyse existing evidence, run a new experiment, narrow the claim, or rebut with a reason), the evidence that exists now, and a status.",
+      "Each ID has the smallest action that answers it, the evidence that exists now, and a status. The action is to clarify, to reanalyse existing evidence, to add a control or a new experiment, to say the scope exactly in the Discussion, to cite, or to rebut with a reason.",
+      "A concern about the main claim gets stronger grounds by one or more of these actions, and the claim stays. Only a claim that the results contradict, that states outright a result or a scope that nobody measured, or that states a cause outright where only an association was shown gives way, to the shortest one that the results carry.",
       "A plan is recorded as a plan. An ID counts as resolved only when the evidence and the revised passage were both checked."
     ],
     "owners": [
@@ -474,9 +475,10 @@
       "modified_files"
     ],
     "done_when": [
-      "Each changed passage names the ID it answers, and nothing outside those passages changes.",
+      "Each changed passage names the ID that it answers, the error that it mends or the change that it follows from, and everything else is as before. An error is mended only in the places that the user allowed, and only where the manuscript shows what is right. Every other error is reported with its place, and any other improvement is a proposal in the report.",
       "New results, numbers and citations come from the supplied files. A change that needs a new experiment stays a plan.",
-      "After a change to a central claim, the abstract, the captions and the conclusion were read again and agree with it."
+      "The main claim, the thesis and the order of the argument are as before, unless the user asked to change them. The main claim has two exceptions. A hedge on it that only shows caution can go if the results carry the plain claim and the manuscript says its scope. A claim that the results contradict, that states outright a result or a scope that nobody measured, or that states a cause outright where only an association was shown gives way to the shortest one that the results carry. Each such change is marked for the authors to decide on, and is a proposal in the report if a limit of the user rules it out.",
+      "The main claim in the title, the abstract, the introduction and the conclusion was compared with the version before the changes. If it changed, the captions were checked against it again."
     ],
     "owners": [
       "wstack.paper-writing.revision",
@@ -540,8 +542,8 @@
     ],
     "done_when": [
       "Every number, unit, date, name, technical term, citation key and quotation of the result is also in the original, and no fact was added.",
-      "Each statement keeps its strength and its role: hedges, conditions, comparisons and negations are the same, and a guess, hearsay or a request stays one.",
-      "LaTeX commands, labels, math, code and link targets are untouched, and so is the text outside the requested scope.",
+      "Each statement keeps its strength and its role: hedges, conditions, comparisons and negations are the same, and a guess, hearsay or a request stays one. A paper has two exceptions. A second hedge that says again how sure the authors are can go. A hedge on the main claim that only shows caution can go if the results carry the plain claim, the text says its scope and no limit of the user rules it out, and that change is marked for the authors to decide on.",
+      "LaTeX commands, labels, math, code and link targets are untouched, and so is the text outside the requested scope. In a paper, an error such as a broken reference or a number that differs from its table is mended if the brief allows that change and the draft shows what is right. Any other error is reported with its place and not edited.",
       "The result comes with the list of changes and placeholders, and with a question for the writer wherever the meaning could not be decided.",
       "The original can be recovered: it is kept beside the result, or the change is a diff.",
       "If the skill has its own check, the result of the check is recorded, or the reason why it did not run."
@@ -619,9 +621,10 @@
     ],
     "done_when": [
       "At most three rounds ran. Each of them has a record outside the folder of the paper that was compared with the record before it, and the first one was compared with the record of the draft as it stood. A check that did not run in both of two records is named, because nothing of it was compared. Without the script, the report says how each round was measured by hand.",
-      "Each item that a round took up has a decision: changed, left as it is with the reason, or a question to the authors.",
+      "Each item that a round took up has a decision: changed, left as it is with the reason, a proposal, or a question to the authors. An item outside of what the user asked for is a proposal and no edit, and an error there is reported with what is right.",
       "The changes are listed in the order of the paper, each with its reason, and each says whether the meaning is unchanged, narrower or for the authors to decide.",
-      "Every number, unit, name, technical term, citation key, label and quotation is as before, and each claim states the same with the same strength. A passage that was added answers an open question or an open concern from the paper's own material, and the list of changes names the source. What needs any other fact is a question to the authors.",
+      "Every number, unit, name, technical term, citation key, label and quotation is as before, and each claim states the same with the same strength, with three exceptions. An error is mended where the draft shows what is right. A hedge on the main claim that only shows caution can go if the results carry the plain claim and the draft says its scope. A main claim that the results contradict, that states outright a result or a scope that nobody measured, or that states a cause outright where only an association was shown gives way to the shortest one that the results carry. The last two are marked for the authors to decide on, and are proposals in the report if a limit of the user rules them out.",
+      "A passage that was added answers an open question or an open concern from the paper's own material, and the list of changes names the source. What needs any other fact is a question to the authors, and so is a limit that they did not state, also when the draft holds the facts for it.",
       "No passage was changed to lower a count, to reach a range or to please a model, and a change with no other effect was taken back.",
       "The report gives the counts that each round changed, says what the draft already does well, and calls no count a score or a forecast.",
       "The original can be recovered: it is kept beside the result, or the change is a diff."

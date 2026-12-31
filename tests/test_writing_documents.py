@@ -159,6 +159,14 @@ SAID = {
         (ANALYSIS, "`undo` puts the text of the reading back for the rows that are named, and no other command writes into the draft"),
         (ANALYSIS, "`validate.py` runs it for every draft, so a record has a row for the wording."),
     ),
+    "the main claim and the text that stands": (
+        (README, "Anything else that the agent finds comes back as a proposal. An error in another place comes back with what is right."),
+        (README, "A revision does not answer a reviewer's point on the claim by narrowing it."),
+        (README, "If you say that the claims must not change, both are proposals."),
+        (LOG, "A step changes the text that the request covers, mends an error there, and reports the rest as proposals."),
+        (ARCHITECTURE, "The done criteria of `claim_evidence`, `reviewer_concerns`, `manuscript_revision`, `prose_polish` and `draft_improvement` say the parts of this that their step needs."),
+        (ANALYSIS, "The table of modes names the page about writing for the write, plain, polish, improve, review, revision and panel modes."),
+    ),
     "the concern sheet and the database of trends": (
         (README, "which puts the source check, the outline, the wording, the open questions and the open concerns into one record."),
         (README, "The agent keeps the records, the question sheet and the concern sheet outside the folder of the paper."),
