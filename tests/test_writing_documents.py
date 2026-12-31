@@ -155,7 +155,7 @@ SAID = {
         (LOG, "The invocation of the step says so, and keeps the copies that the script takes of the draft outside the folder of the paper."),
         (ARCHITECTURE, "The invocations of the five entries name the script and its page, and keep the readings and the sheets outside the folder of the paper."),
         (ARCHITECTURE, "Only `undo` writes into the draft, and the invocation of a step that may not edit rules that out with every other change of a file."),
-        (MATRIX, "A copy of paper-writing from before the pin lacks `changes.py` and `wording.py`. The steps of its write, plain, polish, improve, review and revision modes and the record of a draft then go to the next owner until the copy is updated."),
+        (MATRIX, "An older copy of paper-writing can lack `changes.py` and `wording.py`. The steps of its write, plain, polish, improve, review and revision modes and the record of a draft then go to the next owner until the copy is updated."),
         (ANALYSIS, "`undo` puts the text of the reading back for the rows that are named, and no other command writes into the draft"),
         (ANALYSIS, "`validate.py` runs it for every draft, so a record has a row for the wording."),
     ),

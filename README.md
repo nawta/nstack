@@ -147,14 +147,14 @@ NStack does not copy upstream code. It refers to upstream files by path at a pin
 | gstack | 1.109.0.0 (`5a0f2a3`) | product discovery, plan reviews, code review, QA, release |
 | pstack (cursor/plugins) | 0.15.51 (`ab87fbc`) | feature, bug-fix, refactoring, perf, hillclimb, autopilot playbooks |
 | GBrain | tested 0.60.806.0 and 0.60.809.0 | recall and approved memory writes |
-| [paper-writing](https://github.com/nawta/paper-writing-skill) | `f1ce286` | study plans, paper drafting, polishing, improvement in rounds, figures, review, revision, paper checks and reviews by other models (no license file, nothing copied) |
+| [paper-writing](https://github.com/nawta/paper-writing-skill) | `cb7ebcb` | study plans, paper drafting, polishing, improvement in rounds, figures, review, revision, paper checks and reviews by other models (no license file, nothing copied) |
 | [yomiyasu](https://github.com/nanaism/yomiyasu) | 3.6.1 (`c39bffb`) | Japanese prose polishing |
 | [humanizer](https://github.com/blader/humanizer) | 5.0.2 (`772ddef`) | English prose polishing |
 | [humanizer_academic](https://github.com/matsuikentaro1/humanizer_academic) | 3.2.0 (`f912c18`) | English prose polishing for papers |
 | [figures4papers](https://github.com/ChenLiu-1996/figures4papers) | `daa2833` | drawing the plots of a paper (CC BY-NC 4.0, nothing copied) |
 | karpathy/autoresearch | `228791f` | design reference for the research loop only (no license file, nothing copied) |
 
-The pinned commit of paper-writing is on its default branch, so a new clone has every file that the plans need. A clone from before the pin lacks some of them, and a plan lists them as missing. Update the clone that the installer linked.
+The pinned commit of paper-writing is on its default branch, so a new clone has every file that the plans need. An older clone can lack some of them, and a plan then lists them as missing. A clone that has them all is used as it is, also when its pages are older than the pin, and only `nstack doctor` says so, with `"matches_pin": false`. Update the clone that the installer linked.
 
 `scripts/check_upstreams.sh` checks out the pinned commits and verifies that every path in the registry still exists. Run it before moving a pin.
 
