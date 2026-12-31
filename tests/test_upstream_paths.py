@@ -425,8 +425,34 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/reporting.md", "Do not ask for an interval that neither the authors, the venue, the analysis plan nor the method asks for", "paper-review", "review", "only when the request, the authors, the venue, the analysis plan or the method asks for one, as a claim of equivalence does."),
             ("references/reporting.md", "Add no adjusted value of your own.", "paper-review", "review", "The review adds no adjusted value of its own."),
             ("references/reporting.md", "and for the check of normality where the test assumes one", "paper-review", "review", "checked for the assessment of normality where the test assumes it,"),
+            ("references/writing.md", "| Claim | Scope | Where the paper says the scope | Evidence and locator | Comparator or alternative explanation | Gap |", "paper-draft", "claims", "The row gives the claim, its scope as the conditions that it holds under, the place where the paper says the scope, the evidence with a locator"),
+            ("references/writing.md", "A claim that reads a little broader than what was tested is right when these two places say the scope exactly.", "paper-draft", "claims", "A claim that only reads a little broader than what was tested is no gap if the paper says its scope."),
+            ("references/revision.md", "Match each concern to the smallest action that answers it. Choose clarification, reanalysis of existing evidence, a control or a new experiment, the scope said exactly in the Discussion, a citation or a reasoned rebuttal.", "paper-revision", "concerns",
+             "The action is to clarify, to reanalyse existing evidence, to add a control or a new experiment, to say the scope exactly in the Discussion, to cite, or to rebut with a reason."),
+            ("references/revision.md", "A concern about the main claim gets stronger grounds, and the claim sentence and the thesis stay", "paper-revision", "concerns", "A concern about the main claim gets stronger grounds by one or more of these actions, and the claim stays, unless the user asked to change it."),
+            *(("SKILL.md", "The claim sentence, the thesis and the order of the argument stay unless the authors change them.", kind, step, words) for kind, step, words in (
+                ("paper-revision", "concerns", "and the claim stays, unless the user asked to change it."), ("paper-improve", "improve", "each claim states the same with the same strength, unless the user asked for the change."))),
+            ("references/writing.md", "Leave the claim sentence, the thesis and the order of the argument as the authors have them.", "paper-revision", "revise", "The main claim, the thesis and the order of the argument are as before, unless the user asked to change them."),
+            ("references/revision.md", "hold the main claim in the title, the abstract, the introduction and the conclusion against the submitted version, and re-check the captions after any change to it", "paper-revision", "revise",
+             "The main claim in the title, the abstract, the introduction and the conclusion was compared with the version before the changes. If it changed, the captions were checked against it again."),
+            *(("references/writing.md", "- a claim that states a cause outright where only an association was shown", kind, step, "that states outright a result or a scope that nobody measured, or that states a cause outright where only an association was shown gives")
+              for kind, step in (("paper-revision", "concerns"), ("paper-revision", "revise"), ("paper-improve", "improve"))),
+            *(("references/writing.md", "When no sentence of the draft says the scope, leave the hedge and ask the authors for the scope.", kind, step, words) for kind, step, words in (
+                ("paper-revision", "revise", "can go if the results carry the plain claim and the manuscript says its scope."), ("paper-improve", "improve", "can go if the results carry the plain claim and the draft says its scope."),
+                ("prose-polish", "polish", "can go if the results carry the plain claim and the text says its scope."))),
+            ("references/writing.md", "with a hedge or without, and a new one takes its place in the draft", "prose-polish", "polish",
+             "or that states a cause outright where only an association was shown can give way to the shortest one that the results carry. The last two are marked for the authors to decide on, and are proposals in the report if a limit of the user rules them out."),
+            ("references/plain.md", "Only a second hedge that says again how sure the authors are may go", "prose-polish", "polish", "A second hedge that says again how sure the authors are can go."),
+            *(("references/changes.md", "Mend it where the draft shows what is right, and ask where it does not. The places that the authors allowed win over this need. Outside of them do not edit the error. Report it in the hand-back", kind, step, words) for kind, step, words in (
+                ("paper-revision", "revise", "An error is mended only in the places that the user allowed, and only where the manuscript shows what is right. Every other error is reported with its place"),
+                ("paper-revision", "revise", "Use the revision mode for the manuscript changes only: the agreed ones, an error in the places that the user allowed, a change to the main claim that the done criteria of this step allow, and what follows from these."),
+                ("paper-improve", "improve", "and an error there is reported with what is right."),
+                ("prose-polish", "polish", "is mended if the brief allows that change and the draft shows what is right, and any other such error is reported with its place and not edited."))),
+            *(("references/improve.md", "An item of step 3 outside of that is a proposal, unless it is an error inside these places.", "paper-improve", "improve", words) for words in (
+                "change the text where the request covers the item, propose the rest,", "An item outside of what the user asked for is a proposal and no edit,")),
+            ("references/improve.md", "A limit that the authors did not state is not in the material, also when the facts for it are: ask them", "paper-improve", "improve", "and so is a limit that they did not state, also when the draft holds the facts for it."),
         ):
-            given = least(kind, **({"panel": ["claude"]} if kind in reading.PANELS else {}))
+            given = least(kind, **({"panel": ["claude"]} if kind in reading.PANELS else {"manuscript": "propose"} if kind == "paper-revision" else {}))
             step = next(item for item in router.build_plan("the request", None, found, "claude", {"type": kind, "reading": given})["steps"] if item["id"] == step)
             with self.subTest(file=file, words=words):
                 self.assertIn(words, " ".join([step["invoke"], step["brief"], *step["done_when"]]))
@@ -662,7 +688,7 @@ class NeededFilesTests(unittest.TestCase):
             ("plain", "references/plain.md", "Before the first edit take a reading of the draft with `changes.py mark`", "Before the first edit take a reading of the draft with changes.py,"),
             ("improve", "references/improve.md", "Take a reading of the draft with `changes.py mark` before the first edit", "Before the first edit take a reading of the draft with changes.py,"),
             ("revision", "references/revision.md", "Take a reading of the submitted version with `changes.py mark` before the first edit, and account for every change by [Changes](changes.md)", "Before the first edit take a reading of the draft with changes.py,"),
-            ("write", "SKILL.md", "Once a person has read the draft, change only what has a reason, and account for every change with", "If a person has read the draft, take a reading of it with changes.py before the first edit,"),
+            ("write", "SKILL.md", "Give everything else as a proposal, and account for every change with", "If a person has read the draft, take a reading of it with changes.py before the first edit,"),
             *((entry, "references/changes.md", outside, "Keep the readings and the sheets of changes outside that folder too.") for entry in ("polish", "improve")),
             *((entry, "references/changes.md", outside, "The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper.") for entry in ("plain", "revision", "write")),
         ):

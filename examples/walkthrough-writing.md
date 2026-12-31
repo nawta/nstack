@@ -1,6 +1,6 @@
 # Writing plan record
 
-These commands were run on 2026-12-27 in a throwaway Git repository with a temporary home folder. After the pin of paper-writing had moved, `nstack doctor` and the plans whose invocations of that skill stand here were run again on 2026-12-30. Three writing skills were linked into `~/.claude/skills/` from checkouts at the pinned commits: paper-writing, yomiyasu and humanizer_academic. No skill ran and no host agent took part. A script ran the commands that the `/nstack` skill tells a host agent to run, with readings that were written beforehand. The output is from the CLI. `TASK` and `NEW` stand for task ids, and long lines are shortened.
+These commands were run on 2026-12-27 in a throwaway Git repository with a temporary home folder. After the pin of paper-writing had moved, `nstack doctor` and the plans whose invocations of that skill stand here were run again on 2026-12-31. Three writing skills were linked into `~/.claude/skills/` from checkouts at the pinned commits: paper-writing, yomiyasu and humanizer_academic. No skill ran and no host agent took part. A script ran the commands that the `/nstack` skill tells a host agent to run, with readings that were written beforehand. The output is from the CLI. `TASK` and `NEW` stand for task ids, and long lines are shortened.
 
 ## What is installed
 
@@ -11,7 +11,7 @@ $ nstack doctor --project-dir . --json
 "paper-writing": {
   "supported": true, "installed": true,
   "copies": [{"scope": "user", "path": ".../.claude/skills/paper-writing/SKILL.md",
-              "version": null, "commit": "f1ce2862c18d...", "matches_pin": true}],
+              "version": null, "commit": "cb7ebcb10f47...", "matches_pin": true}],
   "invocation": "/paper-writing", "missing_files": []
 },
 "humanizer": {
