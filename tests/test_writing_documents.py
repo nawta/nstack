@@ -136,7 +136,7 @@ SAID = {
         (WALKTHROUGH, "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape. ..."),
     ),
     "a yes from before the plan": (
-        (README, "If you said yes to exactly this sending before the plan, in answer to the offer or in your request, the agent records that yes and does not ask a second time. It does ask if that yes left out a service, a prompt, the co-authors or what may forbid the sending, or if the paper changed since."),
+        (README, "If you said yes to exactly this sending before the plan, the agent records that yes and does not ask a second time. A plain yes to the offer is such a yes, because the offer names the services, the prompts, the co-authors and what may forbid the sending, and asks you to say yes only when these hold. It takes both prompts unless you took one of the two. A request that asks for these reviews is no such yes by itself, so the agent then asks for what the request leaves open. It asks again if the paper changed since."),
         (LOG, "A yes that covers exactly the sending of the panel step is recorded at its gate without a second question."),
         (ARCHITECTURE, "The commands cannot see such a yes, so they ask for it like for any other."),
         (ARCHITECTURE, "| D32 | A yes that the user gave before the plan to exactly the sending of the panel is recorded at its gate, once and without a second question |"),

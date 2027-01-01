@@ -335,10 +335,12 @@ class HostProcedureTests(unittest.TestCase):
         gate = self.TEXT.split("\n5. ")[1].split("\n6. ")[0]
         early, = [line for line in gate.splitlines() if "**A yes from before the plan counts once, and only for the panel.**" in line]
         for words in ("if the user said yes in this conversation, before the plan, to exactly what the panel step sends",
-                      "named all of these: the reviewers of this plan and the services behind them, this version of the paper, the prompts, that every co-author agrees, and that no employer, sponsor, data agreement or venue forbids it.",
+                      "That is a yes to a question of yours that named all of these, or words of the user that name them: the reviewers of this plan and the services behind them, this version of the paper, the prompts, that every co-author agrees, and that no employer, sponsor, data agreement or venue forbids it.",
+                      "A plain yes to the offer of item 1 is such a yes, because that question names all of these and tells the user to say yes only when they hold.",
+                      "It takes both prompts unless the user took one of the two, and the reviewers that the user chose.",
                       "Record that yes with `approve TASK paid_api --by user --note", "although the commands tell you to ask, because NStack cannot see it",
-                      "Nothing else is such a yes: not a name in `panel`, not a request for reviews that leaves one of these out, not silence, and not your own judgement.",
-                      "Ask in every other case: if one of these was left out, if the paper changed since, if you cannot quote the yes, for a child task, and wherever the next point has you ask again."):
+                      "Nothing else is such a yes: not a name in `panel`, not a request for such reviews by itself, not a yes with a condition or a doubt in it, not silence, and not your own judgement.",
+                      "Ask in every other case: if the request asked for the panel and the user never got the whole question, if the paper changed since, if you cannot quote the yes, for a child task, and wherever the next point has you ask again."):
             with self.subTest(words=words):
                 self.assertIn(words, early)
         # The rules that have the host ask, and ask again, stand as before, and the point after this one is the one on attempts.

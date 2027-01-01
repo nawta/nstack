@@ -54,7 +54,7 @@ when = {panel = ["claude", "codex", "gemini"]}
 id = "review"
 capability = "manuscript_review"
 requires = ["claims", "questions", "preflight", "layout", "figures", "compare", "packet", "panel"]
-brief = "Review the manuscript against the field criteria. Merge the findings of the earlier steps, remove duplicates and rank them. Take the open questions from the questions step, and fill in no second sheet of questions. If a panel read the paper, take what it said from the panel step, check each point against the paper, and rank it like any other finding. Count a reviewer once for a point, however many of its reviews make it."
+brief = "Review the manuscript against the field criteria. Merge the findings of the earlier steps, remove duplicates and rank them. Take the open questions from the questions step, and fill in no second sheet of questions. If a panel read the paper, finish your own findings first. Then take what it said from the panel step, check each point against the paper, and rank it like any other finding. Count a reviewer once for a point, however many of its reviews make it."
 [[steps]]
 id = "peer_session"
 capability = "peer_review_session"
