@@ -317,6 +317,8 @@ for an earlier attempt does not count
 (exit code 3)
 ```
 
+The request named the three reviewers and said nothing of the two prompts or the co-authors, so the agent asks here. If you had said yes before the plan to exactly this sending, it would record that yes with `nstack approve` and not ask a second time.
+
 If the attempt fails, or if the task is closed and reopened, the same command gives the same answer again, whatever the user said before.
 
 Its invocation ends with the demands of the upstream:

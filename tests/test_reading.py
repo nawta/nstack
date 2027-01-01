@@ -140,7 +140,7 @@ class ReadingTests(unittest.TestCase):
     def test_the_form_has_the_host_offer_a_panel_for_a_review_and_for_no_other_type(self):
         for kind in WRITING_TYPES:
             form = self.problem(kind, "x", None)
-            for words in ("if the user wrote the paper and the request says nothing of such reviews, offer them once before you fill in this form, as step 1 of the nstack skill says;",
+            for words in ("if the user wrote the paper and the request says nothing of such reviews, offer them once before you fill in this form, as item 1 of the nstack skill says;",
                           "a yes names the reviewers in that question, and a no, no answer or nobody to ask is [];"):
                 with self.subTest(kind=kind, words=words):
                     self.assertEqual(words in form, kind == "paper-review")

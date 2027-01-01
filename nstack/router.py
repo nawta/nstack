@@ -21,6 +21,7 @@ AROUND = " Around them the user wrote: {}."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, plan the request again with `--supersedes` and this task, and put {} in `skills.refuse`."
 SENDS_PAPER = (" This step sends the paper to the services behind the command lines of {}, as pictures of its pages, or as the whole text file with its comments if the draft has no PDF. Run `nstack gate check` for this step first. "
                "When you ask the user, name these services, say that each reviewer gets the paper twice, once with a review form and once with one line, and that the user can take one of the two, and ask too whether every co-author agrees that this version of the paper goes to them, and whether an employer, a sponsor, a data agreement or the venue forbids it. "
+               "Do not ask a second time if the user said yes to all of this before the plan and the paper did not change since. Item 5 of the nstack skill says when such a yes counts and how to record it. Ask in every other case. "
                "If the user says no, plan the request again with `--supersedes` and this task, and with `panel` = `[]` or the reviewers that the user agrees to.")
 # The effort of a reviewer that has none of its own. Codex starts without the settings of the user, and then it runs without reasoning effort, so the upstream says to give it one.
 EFFORTS = {"codex": "high"}

@@ -201,7 +201,7 @@ def no_panel():
 def form(kind):
     """What the host has to state for this type, one line per field."""
     skills = ", ".join(sorted(wstack.upstreams()))
-    offer = "if the user wrote the paper and the request says nothing of such reviews, offer them once before you fill in this form, as step 1 of the nstack skill says; a yes names the reviewers in that question, and a no, no answer or nobody to ask is []; " if kind == "paper-review" else ""
+    offer = "if the user wrote the paper and the request says nothing of such reviews, offer them once before you fill in this form, as item 1 of the nstack skill says; a yes names the reviewers in that question, and a no, no answer or nobody to ask is []; " if kind == "paper-review" else ""
     lines = {
         "target": '"..." the study to plan and, if the user named one, the file for the plan, such as "the captioning study, in notes/plan.md"' if kind == "paper-plan" else '"..." the text, figure or file to work on, such as "the introduction of paper/main.tex"',
         "panel": f"[] the reviewers that the user, an author of this paper, named for it, from {', '.join(REVIEWERS)}; each is a model that gets the paper and nothing else, once with a review form and once with one line, so after the user's approval "

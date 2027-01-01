@@ -331,6 +331,20 @@ class HostProcedureTests(unittest.TestCase):
         self.assertIn("move the skill from `skills.use` to `skills.refuse`", gate)
         self.assertIn('**After a no to the panel,** plan again with `--supersedes TASK` and `"panel": []`, or with the reviewers that the user agrees to.', gate)
 
+    def test_a_yes_from_before_the_plan_is_recorded_only_for_exactly_the_sending_of_the_panel(self):
+        gate = self.TEXT.split("\n5. ")[1].split("\n6. ")[0]
+        early, = [line for line in gate.splitlines() if "**A yes from before the plan counts once, and only for the panel.**" in line]
+        for words in ("if the user said yes in this conversation, before the plan, to exactly what the panel step sends",
+                      "named all of these: the reviewers of this plan and the services behind them, this version of the paper, the prompts, that every co-author agrees, and that no employer, sponsor, data agreement or venue forbids it.",
+                      "Record that yes with `approve TASK paid_api --by user --note", "although the commands tell you to ask, because NStack cannot see it",
+                      "Nothing else is such a yes: not a name in `panel`, not a request for reviews that leaves one of these out, not silence, and not your own judgement.",
+                      "Ask in every other case: if one of these was left out, if the paper changed since, if you cannot quote the yes, for a child task, and wherever the next point has you ask again."):
+            with self.subTest(words=words):
+                self.assertIn(words, early)
+        # The rules that have the host ask, and ask again, stand as before, and the point after this one is the one on attempts.
+        self.assertIn("**Ask the user.** Never approve on your own.", gate)
+        self.assertTrue(gate.split(early)[1].lstrip().startswith("- **A yes to `paid_api` is for one attempt.**"))
+
     def test_the_procedure_says_what_asks_for_a_panel_and_what_does_not(self):
         planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
         for words in ("Name a reviewer in `panel` only if the user is an author of the paper, and asked for reviews by other models and named this one or said yes to an offer that named it, because that sends the paper to its service",

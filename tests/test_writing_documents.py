@@ -135,6 +135,14 @@ SAID = {
         (WALKTHROUGH, "`main.tex` is a LaTeX source, and the packet takes none, so the brief asks for the PDF:"),
         (WALKTHROUGH, "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape. ..."),
     ),
+    "a yes from before the plan": (
+        (README, "If you said yes to exactly this sending before the plan, in answer to the offer or in your request, the agent records that yes and does not ask a second time. It does ask if that yes left out a service, a prompt, the co-authors or what may forbid the sending, or if the paper changed since."),
+        (LOG, "A yes that covers exactly the sending of the panel step is recorded at its gate without a second question."),
+        (ARCHITECTURE, "The commands cannot see such a yes, so they ask for it like for any other."),
+        (ARCHITECTURE, "| D32 | A yes that the user gave before the plan to exactly the sending of the panel is recorded at its gate, once and without a second question |"),
+        (SECURITY, "NStack cannot check what the user was asked."),
+        (WALKTHROUGH, "The request named the three reviewers and said nothing of the two prompts or the co-authors, so the agent asks here."),
+    ),
     "the offer of a panel": (
         (README, "If you ask for a review of your own paper and say nothing about reviews by other models, the agent asks you once, before it states its reading, whether you also want the panel."),
         (README, "After a no, without an answer, or in a run without a person to ask, the reading has `\"panel\": []` and nothing is sent."),
