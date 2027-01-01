@@ -44,7 +44,7 @@ SAID = {
         (ANALYSIS, "`panel.py probe` sends no paper and starts the command lines that `--reviewer` names, or all three."),
     ),
     "what a yes covers": (
-        (README, "Your yes is for one sending of one version, and NStack keeps it for one attempt of the step. After an attempt that failed, after the task or its parent was reopened, and when a step started that may change your files, in the task, in its parent or in a child of either, the agent has to ask you again. While such a step runs in the task or in a child of it, NStack records no yes, because the text does not stand still."),
+        (README, "Your yes covers the services, the version and the prompts that the question named, each sending once, and NStack keeps it for one attempt of the step. After an attempt that failed, after the task or its parent was reopened, and when a step started that may change your files, in the task, in its parent or in a child of either, the agent has to ask you again. While such a step runs in the task or in a child of it, NStack records no yes, because the text does not stand still."),
         (LOG, "- Keep an approval of `paid_api` for one attempt. It ends when the step fails, when the task or its parent is reopened, and when another step starts that may change files, in the task, in its parent or in a child of either. There is one exception. A child that works for the approved step changes files within the running attempt of that step, so neither ends the approval of the other. An approval of this child ends with the approval of its parent, for example when the attempt fails. In an engineering task, every step counts as one that may change files unless its owner is `read_only` in the registry."),
         (LOG, "If the plan of a task has no step with this gate, as in an engineering task, no step ends such an approval, and `approve` records it while any step runs. A step that the plan skips has the gate all the same."),
         (README, "It stops when its parent is closed, blocked or replaced. When the parent is reopened, your yes to the child ends. When an engineering parent or another child of it starts a step, your yes to a writing child ends, unless NStack knows that this step only reads. Say yes to the child after the step of its parent has started, so that the agent does not have to ask you twice."),
@@ -63,14 +63,14 @@ SAID = {
         (SECURITY, "An approval is for one attempt of the step. It ends when the step fails, when the task or its parent is reopened, and when another step starts that may change files, in the task, in its parent or in a child of either. It also ends when a child of either is reopened in the middle of such a step. In an engineering task, every step counts as one that may change files unless its owner is `read_only` in the registry. When an approval has ended, `step start` and `gate check` of a step that still waits for it exit 3 again where the task and its parent may otherwise work. If failures blocked the parent, both commands say so first and exit 1, and the parent has to be reopened before the user is asked again. The event that ended the approval keeps it."),
         (SECURITY, "If the step of its parent needs one too, the attempt of that step covers what the child changes, and the child starts to change files only while that step runs (exit 2). In that case the approval of the child ends with the one of its parent, for example when that step fails. While a step that may change files runs in the task or in a child of it, and no approval covers it, `approve` and `gate check` exit 3 and record nothing."),
         (README, "When the parent or the child starts a step that may change files, your yes to the other one ends. The exception is a child that works for the very step that you said yes to. Your yes covers what this child changes, and the child starts no such step before the step of its parent runs. If this child needs a yes of its own, that yes ends with your yes to the parent, for example after an attempt of the parent that failed, and the agent has to ask you for both again."),
-        (SECURITY, "NStack looks at no file of the paper, so it cannot tell whether the paper changed between the approval and the start, and it does not see a second sending within one attempt."),
+        (SECURITY, "NStack looks at no file of the paper, so it cannot tell whether the paper changed between the approval and the start, and it does not see how often the paper goes out within one attempt."),
         (SKILL, "- **A yes to `paid_api` is for one attempt.** It ends when the step fails, when the task or its parent is reopened, and when another step starts that may change files, in the task, in its parent or in a child of either. Ask the user again then, say how the earlier attempt ended and who may have the text already, and never record the earlier yes a second time. When the yes to a parent ends, the yes to its child for that step ends too, so ask for both, the parent first. If the task needs `reopen`, reopen it before you ask. If `gate check` or `approve` exits 3 and names a running step that may change files, end that step first, and ask the user after it. Leave every other running step as it is, because an attempt that needs the new yes goes on after it, and so does the step of a child for that attempt. When a child does the work of a step that may change files, start the step of the parent first, and ask for a yes to the child after that."),
         (WALKTHROUGH, "nstack approve TASK paid_api --by user. A yes is for one attempt, so one for an earlier attempt does not count (exit code 3)"),
         (README, 'After a no, the agent plans again with `"panel": []` or with the reviewers that you agree to.'),
-        (README, "The agent names the services when it asks you. It also has to ask whether every co-author agrees that this version goes to them"),
+        (README, "The agent names the services and the two prompts when it asks you. It also has to ask whether every co-author agrees that this version goes to them"),
         (README, "to ask again before any other sending"),
         (README, "A panel on the changed draft sends a new version, so it needs a plan and an approval of its own."),
-        (LOG, "a yes is for one sending of one version."),
+        (LOG, "a yes covers the services, the version and the prompts that the question named, each sending once."),
         (ARCHITECTURE, "The upstream asks the authors before each sending of each version, so also before a panel on the changed draft."),
         (ARCHITECTURE, "rules out `panel.py`, because the approval was for one sending."),
         (ARCHITECTURE, "ask the user again before any other sending"),
@@ -104,7 +104,7 @@ SAID = {
         (LOG, "They get pictures of the pages of its PDF, or a draft without a PDF as it is, with its comments."),
         (LOG, "and report what in the paper could give the authors away."),
         (LOG, "The packet is made from the PDF of the paper, or from a Markdown (`.md` or `.markdown`) or text (`.txt`) draft that has none, and never from a LaTeX source or a file of another kind."),
-        (ARCHITECTURE, "The reading says nothing about the model or the effort of a reviewer (D26)."),
+        (ARCHITECTURE, "The reading says nothing about the model or the effort of a reviewer (D26), or about which of the two prompts of a panel the user took (D30)."),
         (ARCHITECTURE, "A draft that is not text in UTF-8 gives no record."),
         (ARCHITECTURE, "sends nothing and reports the signs of the authors in the paper."),
         (ARCHITECTURE, "Of a PDF the packet holds pictures of the pages and no text. A Markdown or text draft goes in as it is, so a reviewer reads its comments too. The script takes each comment of a Markdown draft for a sign, and the brief of the panel asks for a copy of that text file without a comment that is not meant for a reviewer."),
@@ -115,7 +115,7 @@ SAID = {
         (ARCHITECTURE, "A PDF with comments, highlights, drawn marks or form fields makes no packet either, and the briefs ask for a print of it to a new PDF, because a mark that is taken off shows what it covered. A mark that does not print shows it too, so they also ask for a look at every picture of the new packet."),
         (ARCHITECTURE, "its invocation has the command with a `--reviewer` for each of them and an effort for Codex."),
         (ARCHITECTURE, "- `validate.py` puts a row for each reviewer of the panel into the record. It reads them from the record of the run and from the reviews, and not from `panel.json`. That sends nothing."),
-        (ARCHITECTURE, "send it only with `panel.py run DIR --send`, a `--reviewer` for each reviewer that the reading names and an effort for Codex, change an effort or name a model only as the user asked, ask the user again"),
+        (ARCHITECTURE, "send each only with `panel.py run DIR --send`, a `--reviewer` for each reviewer that the reading names and an effort for Codex, change an effort or name a model only as the user asked and alike for both packets, ask the user again"),
         (ARCHITECTURE, "The panel sends an unpublished paper to other services."),
         (ARCHITECTURE, "| D26 | The reading has no field for the model or the effort of a reviewer. The command gives Codex the effort `high`, and the host changes either only as the user asked | A field for each reviewer; leave both to the host | Neither allows anything, and NStack cannot check the name of a model. Codex runs without reasoning effort unless the command gives it one, and `high` is the level that the upstream shows. | A plan does not show a model that the user asked for. The host has to add it, and the done criteria ask for the model and the effort of each reviewer. |"),
         (MATRIX, "It takes no LaTeX source, so a paper in LaTeX needs its PDF."),
@@ -134,6 +134,16 @@ SAID = {
         (WALKTHROUGH, "because it sends the paper to the three services that the user named:"),
         (WALKTHROUGH, "`main.tex` is a LaTeX source, and the packet takes none, so the brief asks for the PDF:"),
         (WALKTHROUGH, "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape. ..."),
+    ),
+    "the two prompts of a panel": (
+        (README, "Each reviewer gets it twice, once with a review form and once with the single line that a reviewer in a hurry types, unless you take one of the two."),
+        (README, "The report gives the reviews under the single line first, because that prompt asks for no weakness, and then what those under the form add. A reviewer counts once for a point, however many of its reviews make it."),
+        (LOG, "Each of them gets it twice, with a review form and with the single line that a reviewer in a hurry types, unless the user takes one of the two."),
+        (ARCHITECTURE, "Each reviewer gets the paper in two packets, one with the review form or the form of the venue and one with the single line of `--prompt short`, unless the user took one of the two. The one command stands for both packets."),
+        (ARCHITECTURE, "the folder of the packet with the form as `--panel`, and each review under the single line as `--review`, under the name of its reviewer."),
+        (ARCHITECTURE, "| D30 | Each reviewer of a panel gets the paper under two prompts, and the reading has no field for a user who takes one of them |"),
+        (SECURITY, "Each of them gets it twice, under two prompts, unless the user took one of the two."),
+        (ANALYSIS, "- A panel takes two reviews from each reviewer, each from a packet of its own with the same paper, one under a review form and one under the single line. The authors can take one of the two."),
     ),
     "the record, the rounds and the statistics": (
         (README, "If the reading names reviewers, they read the draft before that, and the record holds their status and their scores."),
@@ -248,7 +258,7 @@ class DocumentTests(WritingCase):
                     with self.subTest(kind=kind, step=name, part=part):
                         self.assertIn(part, invoke)
             if kind == "paper-improve":
-                brief, = [block.removesuffix(" ...") for block in blocks if block.startswith("Build the packet from the PDF")]
+                brief, = [block.removesuffix(" ...") for block in blocks if block.startswith("Build the packets from the PDF")]
                 self.assertIn(brief, self.step(plan, "panel")["brief"])
 
     def test_the_walkthrough_quotes_whole_invocations_of_the_modes(self):
