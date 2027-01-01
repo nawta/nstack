@@ -179,8 +179,8 @@ SENTENCES = {
     "Draw no plot.": lambda kind, said, step: step not in ("draw", "figure_drawing"),
     "Do not use the scientific-figure-making skill.": lambda kind, said, step: said["refuse"] == ["figures4papers"],
     "Do not use the paper-writing skill or its scripts.": lambda kind, said, step: said["refuse"] == ["paper-writing"],
-    # The host offers the panel before it states its reading, so no step does.
-    NO_OFFER: lambda kind, said, step: True,
+    # The host offers the panel before it states its reading, so no step does. The step of the panel runs it.
+    NO_OFFER: lambda kind, said, step: step != "panel",
     "Do not run panel.py.": lambda kind, said, step: step != "panel" and (step != "packet" or said["refuse"] == ["paper-writing"]),
     "Run only the packet command of panel.py, which sends nothing.": lambda kind, said, step: step == "packet" and said["refuse"] != ["paper-writing"],
     # What the page of the panel demands.
@@ -366,7 +366,7 @@ class ContractTests(PlanCase):
             with self.subTest(host=host):
                 self.assertEqual(kinds, set(WRITING_TYPES))
                 # Cursor has no paper-writing, so none of its steps runs wording.py.
-                self.assertEqual(seen, {sentence: {False} if host == "cursor" and "wording.py" in sentence else {True} if sentence == NO_OFFER else {True, False} for sentence in SENTENCES})
+                self.assertEqual(seen, {sentence: {False} if host == "cursor" and "wording.py" in sentence else {True, False} for sentence in SENTENCES})
 
     def test_the_rest_of_an_invocation_asks_for_nothing_else_on_every_host(self):
         capabilities = set()

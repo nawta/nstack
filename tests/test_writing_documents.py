@@ -149,7 +149,7 @@ SAID = {
         (README, "No step of a plan asks again, and no other type makes the offer. A review says so when no panel read the paper."),
         (LOG, "- Offer these reviews once for a `paper-review` of the user's own paper whose request does not mention them, before the host states its reading."),
         (ARCHITECTURE, "the skill and the form tell the host to offer them once before it states its reading, and the answer goes into the field (D31)."),
-        (ARCHITECTURE, "| `Do not offer the panel.` | never, because the host makes the offer before it states its reading |"),
+        (ARCHITECTURE, "| `Do not offer the panel.` | the step is the panel, which runs it. The host makes the offer before it states its reading |"),
         (ARCHITECTURE, "| D31 | For a `paper-review`, the host offers the panel once before it states its reading, and `panel` holds the answer |"),
         (SECURITY, "the skill has the host offer the panel once, and a no, no answer or nobody to ask names no reviewer."),
         (ANALYSIS, "- The review mode offers the authors a panel once, before its first step,"),
