@@ -49,6 +49,7 @@
 - Add `providers.wstack.enabled`. The `minimal` profile turns it off.
 - A file that cannot be read is an error message in every command.
 - `registry validate` checks the writing entries and rejects a writing upstream with no 40-character pin, no license key, or a host with neither locations nor a reason. It also rejects an owner that does not declare its capability, and evidence that does not fit a report or an edit. The matrix test covers every registry entry, and `scripts/check_upstreams.sh` covers every upstream that a registry path points into.
+- Run with the newest `python3.11` or later on `PATH` when `python3` is older, as in a login shell on macOS. `bin/nstack`, `install.sh` and `uninstall.sh` stop with exit code 1 only when there is none.
 
 ## 0.1.0 - 2026-12-06
 

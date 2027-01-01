@@ -1,11 +1,20 @@
 #!/usr/bin/env python3
+import os
+import shutil
 import signal
+import subprocess
 import sys
 from pathlib import Path
 
+# This block also runs on the Python 3.9 of macOS, so it uses nothing newer.
 if sys.version_info < (3, 11):
+    for minor in range(30, 10, -1):
+        newer = shutil.which(f"python3.{minor}")
+        # A version manager can leave a command on PATH that does not start, so run it once first.
+        if newer and subprocess.run([newer, "-c", "import tomllib"], capture_output=True).returncode == 0:
+            os.execv(newer, [newer, __file__, *sys.argv[1:]])
     sys.exit(f"nstack needs Python 3.11 or later, and this python3 is {sys.version_info.major}.{sys.version_info.minor}. "
-             "Put a newer python3 first on PATH, or run this file with one.")
+             "Put python3.11 or a later one on PATH, or run this file with one.")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from nstack.cli import main
 
