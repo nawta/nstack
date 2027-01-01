@@ -124,7 +124,7 @@ class ReadingTests(unittest.TestCase):
                         continue
                     found = self.problem(kind, "x", least(kind, panel=said))
                     self.assertIn(f'"panel" is not a field of {kind}. The panel sends the paper to the service behind each reviewer that it names.', found)
-                    self.assertIn("when they asked for it and named the reviewers", found)
+                    self.assertIn("when they asked for it or agreed to it and named the reviewers", found)
                     self.assertIn("never for a paper that someone was given to review, so only paper-improve and paper-review have a step for it", found)
 
     def test_the_form_asks_for_the_reviewers_by_name_and_takes_none_when_the_user_named_none(self):
@@ -136,6 +136,16 @@ class ReadingTests(unittest.TestCase):
                     self.assertIn(words, line)
             with self.subTest(kind=kind, said="yes"):
                 self.assertIn('"panel" must be a list of the reviewers that the user named, from claude, codex, gemini, and [] when the user named none', self.problem(kind, "x", least(kind, panel="yes")))
+
+    def test_the_form_has_the_host_offer_a_panel_for_a_review_and_for_no_other_type(self):
+        for kind in WRITING_TYPES:
+            form = self.problem(kind, "x", None)
+            for words in ("if the user wrote the paper and the request says nothing of such reviews, offer them once before you fill in this form, as item 1 of the nstack skill says;",
+                          "a yes names the reviewers in that question, and a no, no answer or nobody to ask is [];"):
+                with self.subTest(kind=kind, words=words):
+                    self.assertEqual(words in form, kind == "paper-review")
+            with self.subTest(kind=kind):
+                self.assertEqual("gets the paper and nothing else, once with a review form and once with one line," in form, kind in PANELS)
 
     def test_the_rebuild_mode_needs_the_skill_that_has_it(self):
         for kind, field in (("prose-polish", "text"), ("paper-draft", "polish")):

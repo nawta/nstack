@@ -111,6 +111,7 @@ class UpstreamPathTests(unittest.TestCase):
                                         ("references/writing.md", "read the paper's field in [What award papers look like](exemplars.md) and set a word budget", "Use no measured conventions of award papers, such as those in exemplars.md."),
                                         ("references/figures.md", "The shares, positions and lengths come from [What award papers look like](exemplars.md)", "Use no measured conventions of award papers"),
                                         ("references/review.md", "Use the paper's field in [What award papers look like](exemplars.md) to find what to inspect", "Use no measured conventions of award papers"),
+                                        ("references/review.md", "ask the authors before step 1 whether they also want the [panel](panel.md)", "Do not offer the panel."),
                                         ("references/revision.md", "Draft a courteous response", "Write no reply to the reviewers.")):
             with self.subTest(file=file):
                 self.assertIn(orders, (folder / file).read_text())
@@ -192,7 +193,7 @@ class UpstreamPathTests(unittest.TestCase):
         self.assertIn("No count and no item differs.", ran("--baseline", record, record=outside / "round-1.json").stdout)
         self.assertEqual(([path.name for path in draft.parent.iterdir()], draft.read_bytes()), (["main.tex"], before))
         # The folder of a panel goes in as the step says, and the record holds how each reviewer ended.
-        self.assertIn("with --panel <folder of the panel> if a panel read the paper", invoke)
+        self.assertIn("with --panel <folder of the packet with the form, or of the only packet> if a panel read the paper", invoke)
         panel, paper = outside / "panel", outside / "main.pdf"
         (panel / "claude").mkdir(parents=True)
         (panel / "claude/review.md").write_text("A clear paper. The strongest baseline is missing.\nScore: 6/10, confidence: 4/5\n")
@@ -215,6 +216,18 @@ class UpstreamPathTests(unittest.TestCase):
             with self.subTest(quote=quote):
                 self.assertEqual(ran("--panel", panel, record=outside / "with-panel.json").returncode, outcome == "has faults")
                 self.assertEqual(json.loads((outside / "with-panel.json").read_text())["validators"]["concerns"]["outcome"], outcome)
+        # What a reviewer says under the one line is found when that review goes in under the name of the same reviewer, and the score stays that of the form.
+        self.assertIn("Of two packets, the reviews under the one line go in with --review <reviewer>=<review.md>,", invoke)
+        short = outside / "short/claude/review.md"
+        short.parent.mkdir(parents=True)
+        short.write_text("I would ask for a comparison with a longer buffer.\nScore: 3/10, confidence: 2/5\n")
+        next(row for row in rows if row["id"] == "baselines").update(said=[{"by": "claude", "quote": "a comparison with a longer buffer"}])
+        concerns.write_text(json.dumps(rows))
+        for more, outcome in (((), "has faults"), (("--review", f"claude={short}"), "ran")):
+            with self.subTest(more=more):
+                self.assertEqual(ran("--panel", panel, *more, record=outside / "with-panel.json").returncode, outcome == "has faults")
+                checks = json.loads((outside / "with-panel.json").read_text())["validators"]
+                self.assertEqual((checks["concerns"]["outcome"], [item["value"] for item in checks["panel"]["items"]]), (outcome, [6, "none"]))
         # Another PDF than the one that the panel read is named as that, and so is a packet that does not say which file it was made from.
         for change, note in ((lambda: None, "of the PDF that --pdf names"), (lambda: paper.write_bytes(b"%PDF-1.7\na later version"), "of another file than the one that --pdf names"),
                              (lambda: (panel / "packet.json").write_text("{}"), "of a file for which its packet gave no valid mark")):
@@ -328,27 +341,66 @@ class UpstreamPathTests(unittest.TestCase):
         found = {"providers": {"wstack": True, "builtin": True}}
         invoke = next(step for step in router.build_plan("the request", None, found, "claude", {"type": "paper-review", "reading": least("paper-review", panel=["claude", "codex"])})["steps"] if step["id"] == "panel")["invoke"]
         for says, demands in (("Never run it on a paper that you or the user were given to review.", "Send nothing if someone gave the user this paper to review."),
-                              ("2. Read what `packet` prints.", "Build the packet first, and read what it prints before anything is sent."),
-                              ("Run it only when the authors asked for exactly that sending.", "The user's yes is for one sending"),
-                              ("`panel.py run DIR --send --reviewer claude --reviewer codex --effort codex=high` sends the paper", "Send it only with `panel.py run DIR --send --reviewer claude --reviewer codex --effort codex=high`,"),
+                              ("Build two packets from the PDF that the reviewers will get, one for each prompt. When the authors took one of the two, build that one alone.", "Build two packets of the same paper first, one with the review form or the venue's own form and one with `--prompt short`, unless the user took one of the two, and then build that one alone."),
+                              ("2. Read what `packet` prints.", "Read what each prints before anything is sent."),
+                              ("Their yes covers exactly the sendings that the question named: this version, these reviewers and these prompts.", "The user's yes covers exactly the sendings that the question named, each of them once: this version of the paper, these reviewers and these prompts."),
+                              ("`panel.py run DIR --send --reviewer claude --reviewer codex --effort codex=high` sends the paper", "`panel.py run DIR --send --reviewer claude --reviewer codex --effort codex=high`,"),
+                              ("4. Send each packet to the reviewers that the authors named, and wait.", "Send each packet only with `panel.py run DIR --send"),
+                              ("Below, `DIR` is the folder of either one.", "where DIR is the folder of that packet,"),
                               ("Give Codex an effort, because it runs without one otherwise.", "--effort codex=high"),
-                              ("`--model REVIEWER=MODEL` and `--effort REVIEWER=LEVEL` say how a reviewer runs", "Give a reviewer another effort with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`, only as the user asked."),
+                              ("`--model REVIEWER=MODEL` and `--effort REVIEWER=LEVEL` say how a reviewer runs", "Give a reviewer another effort with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`, only as the user asked,"),
+                              ("Give both runs the same ones, so that the two sets of reviews differ by the prompt alone.", "only as the user asked, and the same ones for both packets."),
                               ("`--send` without a reviewer sends nothing", "to no reviewer that this command does not name"),
-                              ("A later version of the paper is a new sending and a new question.", "of this version of the paper to these reviewers, so ask again before any other."),
-                              ("Add no notes, no earlier reviews and no names.", "Add nothing to the packet,"),
+                              ("A later version of the paper is a new sending and a new question.", "Ask again before any other."),
+                              ("Add no notes, no earlier reviews and no names.", "Add nothing to a packet,"),
                               ("Add no text for models to the paper.", "add no text for models to the paper."),
-                              ("`DIR` is a new or empty folder outside the paper's folder.", "Keep the folder of the panel outside the folder of the paper."),
-                              ("A score is one model's answer to one prompt. It forecasts no decision.", "Report a score as one model's answer, and never as a forecast.")):
+                              ("Each packet has a new or empty folder of its own, outside the paper's folder.", "Keep the folders of the panel outside the folder of the paper."),
+                              ("A score is one model's answer to one prompt. It forecasts no decision.", "Report a score as one model's answer to one prompt, and never as a forecast.")):
             with self.subTest(demands=demands):
                 self.assertIn(says, page)
                 self.assertIn(demands, invoke)
+
+    def test_the_offer_of_the_host_is_the_one_of_the_pinned_page(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        host = (ROOT / "skills/nstack/SKILL.md.tmpl").read_text()
+        question, = re.findall(r"^ +> (.+)$", host, re.M)
+        page = (Path(checkout) / "skills/paper-writing/references/review.md").read_text() if checkout else ""
+        if checkout:
+            # The gate of the panel step asks about the venue too, so the host does it here.
+            self.assertEqual([question.replace("no employer, sponsor, data agreement or venue forbids it", "no employer, sponsor or data agreement forbids it")], re.findall(r"^> (.+)$", page, re.M))
+        for says, words in (("Ask once, in the language of the user. Name only the reviewers whose command line is on this machine: `claude`, `codex`, and `agy` for Gemini. Without any of them there is nothing to offer.", "Name in it only the reviewers whose command line is on this machine: `claude`, `codex`, and `agy` for Gemini. Without any of them,"),
+                            ("- The request already says yes or no to such reviews. Follow it. After a yes, ask only for what", "- The request already says yes or no to such reviews. Follow it. After a yes, ask only for what this question names and the request leaves open."),
+                            ("- Someone gave the user the paper to review. Never offer the panel and never run it, not even on request, because the manuscript is confidential. Do not offer it either when nothing shows that the user wrote the paper.",
+                             "- Someone gave the user the paper to review. Such a paper gets no panel, not even on request. Do not offer one either when nothing shows that the user wrote the paper."),
+                            ("- The user ruled out sending the paper, or works offline.", "- The user ruled out sending the paper or using paper-writing, or works offline."),
+                            ("- The pass is narrow, such as a check of the citations alone.", "- The request is narrow, such as a check of the citations alone."),
+                            ("- The authors already answered for this version of the paper.", "- The user already answered for this version of the paper."),
+                            ("After a no, without an answer, or in a run without a person to ask, nothing is sent. Go on without the panel, and do not ask again.", "After a no, without an answer, or without a person to ask, it is `[]`. Do not ask again.")):
+            with self.subTest(words=words):
+                self.assertIn(words, host)
+                if checkout:
+                    self.assertIn(says, page)
 
     def test_a_plan_says_the_same_as_the_pinned_pages(self):
         """What the skill says at the pin, and the words of a plan that rest on it. The plan is checked without a checkout too."""
         checkout = os.environ.get(variable("paper-writing"))
         found = {"providers": {"wstack": True, "builtin": True}}
         for file, says, kind, step, words in (
-            ("references/improve.md", "If the authors asked for a panel, build and run it first, by [Panel](panel.md), so that the record holds it and the concern sheet can quote its reviews.", "paper-improve", "record", "if a panel read the paper, the folder of the panel step"),
+            ("references/improve.md", "If the authors asked for one, build and run it first, by [Panel](panel.md), so that the record holds it and the concern sheet can quote its reviews.", "paper-improve", "record", "if a panel read the paper, both sets of its reviews,"),
+            ("references/improve.md", "Of its two sets of reviews one goes to `--panel` and the other to `--review`", "paper-improve", "record", "and with --panel <folder of the packet with the form, or of the only packet> if a panel read the paper. Of two packets, the reviews under the one line go in with --review <reviewer>=<review.md>,"),
+            ("references/improve.md", "so `--panel` and `--review` name the same reviews until a new panel has run", "paper-improve", "improve", "If a panel read the paper, each round gives validate.py the same --panel and --review as the record."),
+            *(("references/panel.md", "With one packet, `--panel` takes its folder and no `--review` is needed.", kind, step, "folder of the packet with the form, or of the only packet") for kind, step in (("paper-improve", "record"), ("paper-review", "review"))),
+            ("references/panel.md", "Give it only for a reviewer that is `ok` in the table of `SHORT_DIR`", "paper-improve", "record", "one for each reviewer that is ok in the table of that packet."),
+            ("references/panel.md", "`--review` adds a review of `SHORT_DIR` under the name of its reviewer.", "paper-review", "review", "in --panel, and of two packets each finished review under the one line in --review NAME=FILE."),
+            *(("references/panel.md", "1. **Read the set of the one line first.** That prompt asks for no weakness,", kind, "panel", "Report the reviews under the one line first, because that prompt asks for no weakness, and then what those under the form add.") for kind in ("paper-review", "paper-improve")),
+            *(("references/panel.md", "Count reviewers and not reviews. A point that one reviewer makes under both prompts is the point of one reviewer", kind, step, "Count a reviewer once for a point, however many of its reviews make it.") for kind, step in (("paper-review", "panel"), ("paper-review", "review"), ("paper-improve", "panel"))),
+            ("references/review.md", "Say that the panel did not run when the authors said no or did not answer, or when nobody could be asked. When it ran, name each reviewer that gave no review.", "paper-review", "review", "The review says that no panel read the paper if none did, and names each reviewer of a panel that gave no review."),
+            ("references/review.md", "after step 7, so that your own findings stand first", "paper-review", "review", "If a panel read the paper, finish your own findings first."),
+            ("references/improve.md", "Do not offer a panel, because only the `review` mode [does](review.md#offer-the-panel-once).", "paper-improve", "improve", "Do not offer the panel."),
+            *(("references/panel.md", "Say in the question that each reviewer gets the paper twice, once with a review form and once with one line, and that the authors can take one of the two.", kind, "panel",
+               "say that each reviewer gets the paper twice, once with a review form and once with one line, and that the user can take one of the two, and ask too whether every co-author agrees") for kind in ("paper-review", "paper-improve")),
+            *(("references/panel.md", "A later version of the paper is a new sending and a new question.", kind, "panel", "Do not ask a second time if the user said yes to all of this before the plan and the paper did not change since.") for kind in ("paper-review", "paper-improve")),
+            ("references/panel.md", "The one line asks for none, so take there the sentence that says what the paper does.", "paper-review", "panel", "Each review has its summary, or the sentence that says what the paper does, beside the one sentence that a reader should be able to repeat after the paper."),
             ("references/improve.md", "and the concern sheet with `concerns.py --new concerns.json`, and fill both in for the draft as it stands.", "paper-improve", "record", "before anything is changed, with the sheet of the questions step, the concern sheet and,"),
             ("references/concerns.md", "Keep the sheet outside the paper's folder unless the authors want it there.", "paper-improve", "record", "Keep the record and the concern sheet outside the folder of the paper."),
             ("references/panel.md", "and fill in the concern sheet, with a quote of each reviewer who raises a class.", "paper-improve", "record", "If the panel step filled one in, go on with that one."),
@@ -381,39 +433,39 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "Print the PDF to a new PDF and give that.", "paper-review", "packet", "print the PDF to a new PDF, also outside that folder, and build the packet from the new one."),
             ("references/panel.md", "A mark that is taken off, or that does not print, shows what it covered.", "paper-review", "packet", "Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of the new packet, and report it if one shows what a mark covered."),
             ("references/panel.md", "Look at each one. The PDF that the venue gets still has it.", "paper-review", "packet", "If you printed a new PDF, look up the author field and the attached files of the old one by hand, because the new one may lack them."),
-            ("references/panel.md", "A mark that is taken off, or that does not print, shows what it covered.", "paper-review", "panel", "print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of a packet that was made from such a print, whichever step made it, and send nothing if one shows what a mark covered."),
-            ("references/panel.md", "A mark that is taken off, or that does not print, shows what it covered.", "paper-improve", "panel", "print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of the new packet, and send nothing if one shows what a mark covered."),
+            ("references/panel.md", "A mark that is taken off, or that does not print, shows what it covered.", "paper-review", "panel", "print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of each packet that was made from such a print, whichever step made it, and send nothing if one shows what a mark covered."),
+            ("references/panel.md", "A mark that is taken off, or that does not print, shows what it covered.", "paper-improve", "panel", "print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of each new packet, and send nothing if one shows what a mark covered."),
             ("references/submit.md", "注釈や書き込みが残っているPDFでは、作成者名を示して止まる", "paper-review", "packet", "Report them with the names that the script gives"),
             ("references/panel.md", "`packet` reads every word that a program finds on the pages of the PDF, shown or hidden, to look for signs of the authors.", "paper-review", "packet", "report what in the paper could give the authors away."),
-            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-review", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF."),
+            ("references/panel.md", "Build two packets from the PDF that the reviewers will get, one for each prompt.", "paper-review", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-review", "panel", "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
-            ("references/panel.md", "A PDF with comments, highlights, drawn marks or form fields makes no packet.", "paper-review", "panel", "If the PDF is damaged, it makes no packet, so export it anew outside that folder, and if it has comments, highlights, drawn marks or form fields, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of a packet that was made from such a print, whichever step made it, and send nothing if one shows what a mark covered."),
+            ("references/panel.md", "A PDF with comments, highlights, drawn marks or form fields makes no packet.", "paper-review", "panel", "If the PDF is damaged, it makes no packet, so export it anew outside that folder, and if it has comments, highlights, drawn marks or form fields, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of each packet that was made from such a print, whichever step made it, and send nothing if one shows what a mark covered."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-review", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
             ("references/panel.md", "A run that is interrupted stops its reviewers, keeps the reviews that were finished, and ends with exit 130.", "paper-review", "panel", "If a run is killed or interrupted, report that its reviewers may have the paper."),
             ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. The table calls it `unsettled`. It may have the paper", "paper-review", "panel", "The table of `panel.py collect DIR` calls a reviewer `unsettled` when the run left no record of how it ended."),
             ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-review", "panel", "The script does not ask that one again on the same packet, and a new packet is a new sending."),
-            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "paper-improve", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF."),
+            ("references/panel.md", "Build two packets from the PDF that the reviewers will get, one for each prompt.", "paper-improve", "panel", "from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF."),
             ("references/panel.md", "Compile it and give the PDF, which is what a reviewer gets.", "paper-improve", "panel", "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape."),
-            ("references/panel.md", "A PDF with comments, highlights, drawn marks or form fields makes no packet.", "paper-improve", "panel", "If the PDF is damaged, it makes no packet, so export it anew outside that folder, and if it has comments, highlights, drawn marks or form fields, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of the new packet, and send nothing if one shows what a mark covered."),
+            ("references/panel.md", "A PDF with comments, highlights, drawn marks or form fields makes no packet.", "paper-improve", "panel", "If the PDF is damaged, it makes no packet, so export it anew outside that folder, and if it has comments, highlights, drawn marks or form fields, which make no packet either, print it to a new PDF, also outside that folder, and use the new one. Do not take the marks off, because a page then shows what they covered. A mark that does not print shows it too, so look at every picture in `packet/pages` of each new packet, and send nothing if one shows what a mark covered."),
             ("references/panel.md", "A number that the model misread from the picture is no fault of the sentence, and a packet from a text draft has no figures.", "paper-improve", "panel", "and for each misreading whether the model misread the picture of a page, the packet lacked the fact, or a sentence allowed it."),
             ("references/panel.md", "A run that is interrupted stops its reviewers, keeps the reviews that were finished, and ends with exit 130.", "paper-improve", "panel", "If a run is killed or interrupted, report that its reviewers may have the paper."),
             ("references/panel.md", "A run that was killed leaves a reviewer that nobody can account for. The table calls it `unsettled`. It may have the paper", "paper-improve", "panel", "The table of `panel.py collect DIR` calls a reviewer `unsettled` when the run left no record of how it ended."),
             ("references/panel.md", "so `run` does not ask it again, and a new packet is the way to a new review.", "paper-improve", "panel", "The script does not ask that one again on the same packet, and a new packet is a new sending."),
-            ("references/panel.md", "and `run` sends none that was changed afterwards.", "paper-review", "panel", "If the packet step built a packet with the prompt that you need and the paper did not change since, use that one. Otherwise build a new one. Do not edit PROMPT.md, because `run` sends no prompt that was changed afterwards."),
-            ("references/panel.md", "give it as a text file with `--form FILE` when you build the packet.", "paper-review", "panel", "A new packet takes the review form of the venue as a text file with `--form FILE`. Build it from the PDF of the paper as it stands,"),
-            *(("references/panel.md", "The prompt goes out with the paper, so it is a part of the packet:", kind, "panel", "It holds the paper and the prompt and nothing else, neither was changed after the script wrote it, and no text for models was added to the paper.") for kind in ("paper-review", "paper-improve")),
+            ("references/panel.md", "and `run` sends none that was changed afterwards.", "paper-review", "panel", "If the packet step built one of the packets that you need and the paper did not change since, use it. Build the others, and all from the same file. Do not edit PROMPT.md, because `run` sends no prompt that was changed afterwards."),
+            ("references/panel.md", "give it as a text file with `--form FILE` when you build `FORM_DIR`.", "paper-review", "panel", "The packet with the form takes the review form of the venue as a text file with `--form FILE`. Build the packets from the PDF of the paper as it stands,"),
+            *(("references/panel.md", "The prompt goes out with the paper, so it is a part of the packet:", kind, "panel", "Each holds the paper and its prompt and nothing else, neither was changed after the script wrote it, and no text for models was added to the paper.") for kind in ("paper-review", "paper-improve")),
             ("references/panel.md", "Look at the page first.", "paper-review", "panel", "it rests on a misreading, with what caused it (a misread picture, a fact that the packet lacked or a named sentence),"),
             ("references/panel.md", "The table calls it `unsettled`. It may have the paper and may still be at work", "paper-review", "panel", "One that the table calls `unsettled` and one whose run was interrupted may have the paper, and the report says so."),
             ("references/panel.md", "Of a PDF the packet holds pictures of the first 30 pages", "paper-review", "panel", "This step sends the paper to the services behind the command lines of Claude, as pictures of its pages, or as"),
             *(("references/panel.md", "A reviewer reads the file and not the page that a program makes of it, so a comment in a Markdown file goes along.", kind, "panel", "or as the whole text file with its comments if the draft has no PDF.") for kind in ("paper-review", "paper-improve")),
             *(("references/panel.md", "`packet` names each one as a sign instead.", kind, "panel", "A Markdown or text draft goes out as it is, with its comments. The script names each comment of a Markdown draft in a line with IDENTITY, and none of a text draft.") for kind in ("paper-review", "paper-improve")),
             *(("references/panel.md", "The exit code is 1 and `run` refuses the packet. Pass `--as-is` when none of the lines is a name or a note of yours,", kind, "panel", "`run` sends no packet with such a line unless it was built with `--as-is`.") for kind in ("paper-review", "paper-improve")),
-            *(("scripts/panel.py", "Make the paper anonymous, take out a comment that no ", kind, "panel", "If a comment in such a draft is not meant for a reviewer, build the packet from a copy of that text file without it, outside the folder of the paper.") for kind in ("paper-review", "paper-improve")),
+            *(("scripts/panel.py", "Make the paper anonymous, take out a comment that no ", kind, "panel", "If a comment in such a draft is not meant for a reviewer, build the packets from a copy of that text file without it, outside the folder of the paper.") for kind in ("paper-review", "paper-improve")),
             ("references/panel.md", "a comment in a Markdown file (`<!-- -->`, or the definition of a link that leads nowhere),", "paper-review", "packet", "Exit 1 means a sign of the authors, or a comment in a Markdown draft, because the draft goes in as it is."),
             ("references/panel.md", "Pass `--as-is` when none of the lines is a name or a note of yours, or when the venue's reviewers know the authors anyway.", "paper-review", "packet",
              "marked as a sign of the authors, a comment that is not meant for a reviewer, harmless or not inspected. If the reviewers of the venue may know the authors, the report says so, and a sign is no finding, but such a comment still is one."),
-            ("references/panel.md", "and the table and `panel.json` record both.", "paper-review", "panel", "has a row with its status and with the model and the effort that it ran with"),
-            ("references/panel.md", "do not run the panel with that reviewer.", "paper-review", "panel", "One that is unavailable, failed, ran out of time or was left out is listed as that."),
+            ("references/panel.md", "and the table and `panel.json` record both.", "paper-review", "panel", "has a row for each packet with its status and with the model and the effort that it ran with, which are the same for both packets,"),
+            ("references/panel.md", "do not run the panel with that reviewer.", "paper-review", "panel", "A reviewer that is unavailable, failed, ran out of time or was left out is listed as that."),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-review", "panel", "If panel.py is missing or makes no packet, send nothing"),
             ("references/panel.md", "Reading a PDF needs PyMuPDF, and without it no packet is made from one.", "paper-improve", "panel", "If panel.py is missing or makes no packet, send nothing"),
             ("references/questions.md", "Check a quote with a formula, and a draft with conditionals, by eye.", "paper-review", "questions", "0 means that the script found no fault in the sheet, 1 means faults in the sheet, 2 means a wrong call. A sheet with faults says nothing about the draft. A quote with a formula, and every quote from a LaTeX draft with conditionals, was also checked by eye, because the script can take such a quote for right when it is not."),
@@ -469,19 +521,21 @@ class UpstreamPathTests(unittest.TestCase):
              "it checks one copy of the packet and its prompt again. It refuses a packet or a prompt that was changed after the command packet wrote it, and one with a sign of the authors in its text, in the words of its pages or in its prompt,"),
             ("references/panel.md", "It is given for the packet and the prompt as `packet` made them", "panel", "or with a comment in a Markdown draft, unless --as-is was given when the packet was made."),
             ("references/panel.md", "The prompt goes out with the paper, so it is a part of the packet:", "packet", "The command packet writes the packet and its prompt into the folder that --out names and sends nothing. The prompt is a part of the packet."),
-            ("references/panel.md", "give it as a text file with `--form FILE` when you build the packet.", "packet", "The review form of a venue is given to this command as a text file with --form, because no panel sends a prompt that was changed afterwards."),
+            ("references/panel.md", "give it as a text file with `--form FILE` when you build `FORM_DIR`.", "packet", "The review form of a venue is given to this command as a text file with --form, because no panel sends a prompt that was changed afterwards."),
             ("references/panel.md", "One that wrote a review reads a packet once, so another review needs a new packet.", "panel", "It does not ask a reviewer again that wrote a review of this packet,"),
             ("references/panel.md", "It may have the paper and may still be at work, so `run` does not ask it again, and a new packet is the way to a new review.", "panel",
              "or whose earlier run ended without a record, because that one may have the paper. The table calls it unsettled. A new packet is the way to another review."),
             ("references/panel.md", "Without `--model` and `--effort` each command line uses its own default.", "panel", "--model REVIEWER=MODEL and --effort REVIEWER=LEVEL say how a reviewer runs, also in a probe. Without them each command line uses its own default."),
             ("references/panel.md", "Codex starts without the settings of the user, and on the machine of the measurement it then ran with no reasoning effort at all. Give it an effort.", "panel", "Codex then runs without reasoning effort, so the invocation gives it one."),
             ("references/panel.md", "Its shell and every tool that opens a file, so the pictures of the pages are attached to its prompt", "panel", "Codex gets no shell and no tool that opens a file, so the pictures of the pages are attached to its prompt."),
+            ("references/panel.md", "Say in the question that each reviewer gets the paper twice, once with a review form and once with one line, and that the authors can take one of the two.", "panel", "Each reviewer gets the paper in two packets, one with a review form and one with --prompt short, unless the user took one of the two."),
+            ("references/panel.md", "`--review` adds a review of `SHORT_DIR` under the name of its reviewer.", "record", "reviews of that panel under the one line"),
             ("references/panel.md", "Ask before each sending, and name the services.", "panel", "has the user asked before each sending of each version"),
             ("references/panel.md", "Of a PDF the packet holds pictures of the first 30 pages, and `--pages` changes that number. Nothing else of the file goes in", "packet", "Of a PDF the packet holds pictures of the first 30 pages, or of as many as --pages says, and nothing else of the file."),
             ("references/panel.md", "A Markdown file (`.md` or `.markdown`) or a text file (`.txt`) goes in as it is, for a draft that has no PDF yet.", "packet", "or a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet; "),
             ("references/panel.md", "A reviewer reads the file and not the page that a program makes of it, so a comment in a Markdown file goes along.", "packet", "A Markdown (.md or .markdown) or text (.txt) draft goes in as it is, so a reviewer reads its comments too,"),
             ("references/panel.md", "No file of another kind is taken, because an RTF or HTML file holds an author field that its reader does not see.", "packet", "and no file of another kind is taken."),
-            ("references/panel.md", "Build the packet from the PDF that the reviewers will get.", "panel", "the PDF that the reviewers of the venue will get, or a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet"),
+            ("references/panel.md", "Build two packets from the PDF that the reviewers will get, one for each prompt.", "panel", "the PDF that the reviewers of the venue will get, or a Markdown (.md or .markdown) or text (.txt) draft that has no PDF yet"),
             ("references/panel.md", "The words stay in `DIR/words.txt`, are not sent, and are looked through again before a sending.", "packet", "It keeps the words of the pages in words.txt beside the packet, which is not sent."),
             ("references/panel.md", "`packet` reads every word that a program finds on the pages of the PDF, shown or hidden, to look for signs of the authors.", "packet", "and in every word that a program finds on the pages of the PDF, shown or hidden."),
             ("references/panel.md", "| `IDENTITY` | A sign of the authors in the words of the paper, shown or hidden, or in the prompt:", "packet", "The script looks for signs of the authors in the prompt and in every word"),
@@ -500,9 +554,10 @@ class UpstreamPathTests(unittest.TestCase):
             ("scripts/validate.py", 'else "of the PDF that --pdf names" if made_from == panel.mark_of(args.pdf.read_bytes()) else "of another file than the one that --pdf names")', "record", "With --pdf it also says whether the panel read that very file,"),
             ("scripts/validate.py", 'note = ("of a file for which its packet gave no valid mark" if not panel.is_mark(made_from)', "record", "or that the packet holds no valid mark of the file that it was made from."),
             ("references/writing.md", "A sentence that says an area grows or is neglected needs a count and its source. [Trends](trends.md) gives the count of titles at a venue", "write", "For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py,"),
+            ("references/review.md", "ask the authors before step 1 whether they also want the [panel](panel.md)", "review", "By itself the mode offers the authors a panel before its first step."),
             ("references/review.md", "`trends.py --title \"...\" --venue VENUE` shows how the terms of the title moved in the venue's accepted papers", "review", "For what is new it counts the terms of the title in accepted papers with trends.py,"),
             *(("references/trends.md", '[trends.json](trends.json) holds the database, and `python3 "$SKILL/scripts/trends.py"` reads it.', entry, "with trends.py, which reads the skill's own database.") for entry in ("write", "review")),
-            ("references/panel.md", "`concerns.py --check concerns.json --draft main.tex --panel DIR` looks the quotes up", "panel", "The mode also fills in the concern sheet with a quote of each reviewer, and concerns.py looks the quotes up in the folder of the panel."),
+            ("references/panel.md", "This command looks the quotes up and prints the open classes by the gap that was counted at ICLR, largest first.", "panel", "The mode also fills in the concern sheet with a quote of each reviewer, and concerns.py looks the quotes up in the folder of the packet with the form, which --panel names, and in the reviews under the one line, which --review names."),
             ("references/revision.md", "and check it with `concerns.py --check concerns.json --draft main.tex --review R1=review1.txt --review R2=review2.txt`", "concerns", "concerns.py looks up what the concern sheet quotes of each review and of the draft."),
             ("references/panel.md", "`packet` sends nothing. `run --send` sends the paper", "upstream", "panel.py run --send, with a --reviewer for each model, is the one command that sends a paper to other models."),
         ):
@@ -540,6 +595,23 @@ class UpstreamPathTests(unittest.TestCase):
             with self.subTest(host=host, kind=kind, named=named):
                 self.assertEqual((stopped.returncode, stopped.stderr.strip()), (2, f"`run` sends the packet to the services behind {', '.join(named)}. Pass --send when the authors asked for that. Nothing was sent."))
                 self.assertFalse((folder / "run.json").exists())
+
+    def test_the_pinned_script_builds_a_packet_of_the_same_paper_for_each_prompt(self):
+        invoke, run = self.commands("paper-review", "packet", "panel.py")
+        command = re.search(r'Run (python3 .* --venue "<venue>"),', invoke)[1]
+        source, outside = self.paper()
+        paper = source.with_name("draft.md")
+        paper.write_text("Small models forget long inputs.\n")
+        panel = next(step for step in router.build_plan("the request", None, {"providers": {"wstack": True, "builtin": True}}, "claude", {"type": "paper-review", "reading": least("paper-review", panel=["claude"])})["steps"] if step["id"] == "panel")
+        short, = re.findall(r"`(--prompt \w+)`", panel["invoke"])
+        prompts = []
+        for folder, more in (("form", ""), ("short", short)):
+            self.assertEqual(run(f"{command} {more}", paper_pdf=paper, new_folder=outside / folder, venue="CHI").returncode, 0)
+            self.assertEqual([path.read_text() for path in (outside / folder / "packet").iterdir()], [paper.read_text()])
+            prompts.append((outside / folder / "PROMPT.md").read_text())
+        self.assertIn("its weaknesses", prompts[0])
+        self.assertTrue(prompts[1].startswith("Please review this paper."))
+        self.assertNotIn("weakness", prompts[1])
 
     def test_the_pinned_script_takes_the_form_of_a_venue_and_no_prompt_that_was_edited(self):
         invoke, run = self.commands("paper-review", "packet", "panel.py")

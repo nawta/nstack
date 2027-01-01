@@ -252,6 +252,7 @@
       "Every finding has a searchable location (a quoted phrase, or the ID of a figure, table or section), the evidence and its consequence, a concrete fix, and a way to verify the fix.",
       "Each hypothesis test that a claim rests on is checked for the assessment of normality where the test assumes it, for its p-value and for a named effect size. A missing confidence interval is a finding only when the request, the authors, the venue, the analysis plan or the method asks for one, as a claim of equivalence does. The review adds no adjusted value of its own.",
       "Missing evidence is marked unknown. The sections, figures and references that were not checked are listed, and no score is turned into a prediction of acceptance.",
+      "The review says that no panel read the paper if none did, and names each reviewer of a panel that gave no review.",
       "The manuscript is unchanged."
     ]
   },
@@ -660,13 +661,13 @@
       "review_findings"
     ],
     "done_when": [
-      "The paper is the user's own. The report names the services that got it, and says that the user agreed to this sending of this version to them, whether every co-author agrees, and whether an employer, a sponsor, a data agreement or the venue forbids it. A paper that someone was given to review was not sent.",
-      "The packet was built first, and what it printed is reported. It holds the paper and the prompt and nothing else, neither was changed after the script wrote it, and no text for models was added to the paper.",
-      "Each reviewer that the reading names has a row with its status and with the model and the effort that it ran with, and no other got the paper. One that wrote a review has its summary beside the one sentence that a reader should be able to repeat after the paper. One that is unavailable, failed, ran out of time or was left out is listed as that. One that the table calls `unsettled` and one whose run was interrupted may have the paper, and the report says so.",
-      "Each point that two or three reviewers make has a decision: it is right, it rests on a misreading, with what caused it (a misread picture, a fact that the packet lacked or a named sentence), it asks for evidence that a claim depends on, or it is wrong. A point of one reviewer was checked against the paper before it was dropped.",
+      "The paper is the user's own. The report names the services that got it and the prompts that it went out with, and says that the user agreed to these sendings of this version to them, whether every co-author agrees, and whether an employer, a sponsor, a data agreement or the venue forbids it. A paper that someone was given to review was not sent.",
+      "Two packets of the same paper were built first, one with a review form and one with the one line, or only the one that the user took, and what each printed is reported. Each holds the paper and its prompt and nothing else, neither was changed after the script wrote it, and no text for models was added to the paper.",
+      "Each reviewer that the reading names has a row for each packet with its status and with the model and the effort that it ran with, which are the same for both packets, and no other got the paper. Each review has its summary, or the sentence that says what the paper does, beside the one sentence that a reader should be able to repeat after the paper. A reviewer that is unavailable, failed, ran out of time or was left out is listed as that. One that the table calls `unsettled` and one whose run was interrupted may have the paper, and the report says so.",
+      "The reviews under the one line come first in the report, and then what those under the form add. A reviewer counts once for a point, however many of its reviews make it. Each point that two or three reviewers make has a decision: it is right, it rests on a misreading, with what caused it (a misread picture, a fact that the packet lacked or a named sentence), it asks for evidence that a claim depends on, or it is wrong. A point of one reviewer was checked against the paper before it was dropped.",
       "A score is reported as one model's answer to one prompt. There is no mean of the scores and no forecast.",
       "Without the script or a packet, nothing was sent, the step records that the panel is unavailable and names what is missing, and no other review stands in its place.",
-      "The manuscript and its folder are unchanged, and the folder of the panel is not in that folder."
+      "The manuscript and its folder are unchanged, and no folder of the panel is in that folder."
     ],
     "owners": [
       "wstack.paper-writing.panel",

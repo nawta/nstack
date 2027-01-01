@@ -170,6 +170,8 @@ class PanelConsentTests(SafeguardCase):
                 with self.subTest(kind=kind, words=words):
                     self.assertIn(words, brief)
             self.assertNotIn("skills.refuse", brief)
+            # A yes from before the plan saves the second question and not the gate, which the test above holds.
+            self.assertIn("Do not ask a second time if the user said yes to all of this before the plan and the paper did not change since. Item 5 of the nstack skill says when such a yes counts and how to record it. Ask in every other case.", brief)
 
     def test_no_approval_covers_two_steps(self):
         # An approval is recorded for the task, so a type with two such steps would take one yes for both.

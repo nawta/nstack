@@ -226,7 +226,7 @@ class CriteriaTests(WritingCase):
                   "draft_record": ("0 means that every check with its input ran", "1 means", "2 means a wrong call", "before anything is changed", "no count is called a score", "unavailable"),
                   "draft_improvement": ("At most three rounds", "a question to the authors", "calls no count a score", "to please a model"),
                   "review_packet": ("0 means no sign of the authors", "1 means a sign or a comment in a Markdown draft", "2 means that there is no packet", "labelled manual", "of names the script knows only those that the PDF gives as its authors", "Nothing was sent"),
-                  "blind_panel": ("The paper is the user's own", "every co-author agrees", "was not sent", "The packet was built first", "no text for models", "one model's answer", "no forecast", "unavailable", "no other review stands in its place"),
+                  "blind_panel": ("The paper is the user's own", "every co-author agrees", "was not sent", "Two packets of the same paper were built first", "no text for models", "one model's answer", "no forecast", "unavailable", "no other review stands in its place"),
                   "latex_preflight": ("0 means no candidates", "1 means", "2 means a wrong call", "labelled manual", "Hints are suggestions, not defects", "unavailable"),
                   "layout_comparison": ("confirmed on the page", "PyMuPDF", "unavailable"),
                   "manuscript_review": ("P0", "P1", "P2", "its p-value and for a named effect size", "A missing confidence interval is a finding only when", "no adjusted value of its own", "The manuscript is unchanged."),
@@ -331,12 +331,41 @@ class HostProcedureTests(unittest.TestCase):
         self.assertIn("move the skill from `skills.use` to `skills.refuse`", gate)
         self.assertIn('**After a no to the panel,** plan again with `--supersedes TASK` and `"panel": []`, or with the reviewers that the user agrees to.', gate)
 
+    def test_a_yes_from_before_the_plan_is_recorded_only_for_exactly_the_sending_of_the_panel(self):
+        gate = self.TEXT.split("\n5. ")[1].split("\n6. ")[0]
+        early, = [line for line in gate.splitlines() if "**A yes from before the plan counts once, and only for the panel.**" in line]
+        for words in ("if the user said yes in this conversation, before the plan, to exactly what the panel step sends",
+                      "That is a yes to a question of yours that named all of these, or words of the user that name them: the reviewers of this plan and the services behind them, this version of the paper, the prompts, that every co-author agrees, and that no employer, sponsor, data agreement or venue forbids it.",
+                      "A plain yes to the offer of item 1 is such a yes, because that question names all of these and tells the user to say yes only when they hold.",
+                      "It takes both prompts unless the user took one of the two, and the reviewers that the user chose.",
+                      "Record that yes with `approve TASK paid_api --by user --note", "although the commands tell you to ask, because NStack cannot see it",
+                      "Nothing else is such a yes: not a name in `panel`, not a request for such reviews by itself, not a yes with a condition or a doubt in it, not silence, and not your own judgement.",
+                      "Ask in every other case: if the request asked for the panel and the user never got the whole question, if the paper changed since, if you cannot quote the yes, for a child task, and wherever the next point has you ask again."):
+            with self.subTest(words=words):
+                self.assertIn(words, early)
+        # The rules that have the host ask, and ask again, stand as before, and the point after this one is the one on attempts.
+        self.assertIn("**Ask the user.** Never approve on your own.", gate)
+        self.assertTrue(gate.split(early)[1].lstrip().startswith("- **A yes to `paid_api` is for one attempt.**"))
+
     def test_the_procedure_says_what_asks_for_a_panel_and_what_does_not(self):
         planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
-        for words in ("Name a reviewer in `panel` only if the user is an author of the paper, asked for reviews by other models and named this one, because that sends the paper to its service",
+        for words in ("Name a reviewer in `panel` only if the user is an author of the paper, and asked for reviews by other models and named this one or said yes to an offer that named it, because that sends the paper to its service",
                       "If the user asked for such reviews and named no reviewer, ask which of `claude`, `codex` and `gemini` get the paper", "Naming paper-writing does not ask for it", "a paper that someone gave the user to review is never sent"):
             with self.subTest(words=words):
                 self.assertIn(words, planning)
+
+    def test_the_host_offers_a_panel_once_before_its_reading_and_only_for_a_review(self):
+        offer = self.TEXT.split("   - **Offer the panel once, for a `paper-review`.**")[1].split("   - **State your reading")[0]
+        for words in ("If the user wrote the paper and the request says nothing about reviews by other models, ask this question before you state your reading", "`claude`, `codex`, and `agy` for Gemini",
+                      "After a yes, `panel` lists the reviewers in the question, or those of them that the user chose. After a no, without an answer, or without a person to ask, it is `[]`. Do not ask again. Make this offer for no other type."):
+            with self.subTest(words=words):
+                self.assertIn(words, offer)
+        # What the gate of the panel step asks is in the question too, so that one yes can answer both.
+        question, = re.findall(r"^ +> (.+)$", offer, re.M)
+        for words in (*reading.REVIEWERS.values(), "Anthropic, OpenAI and Google", "your paper and nothing else", "Each reviewer gets it twice, once with a review form and once with the single line", "You can take one of the two, and choose the reviewers.",
+                      "Say yes only when every co-author agrees that this version goes to them, and no employer, sponsor, data agreement or venue forbids it.", "Nothing is sent without your yes."):
+            with self.subTest(question=words):
+                self.assertIn(words, question)
 
 
 if __name__ == "__main__":

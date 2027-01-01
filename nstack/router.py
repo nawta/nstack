@@ -20,20 +20,21 @@ LIMITS = " The user set these limits: {}."
 AROUND = " Around them the user wrote: {}."
 SENDS_TEXT = " This skill can hand the text to another model. Run `nstack gate check` for this step first. If the user says no, plan the request again with `--supersedes` and this task, and put {} in `skills.refuse`."
 SENDS_PAPER = (" This step sends the paper to the services behind the command lines of {}, as pictures of its pages, or as the whole text file with its comments if the draft has no PDF. Run `nstack gate check` for this step first. "
-               "When you ask the user, name these services, and ask too whether every co-author agrees that this version of the paper goes to them, and whether an employer, a sponsor, a data agreement or the venue forbids it. "
+               "When you ask the user, name these services, say that each reviewer gets the paper twice, once with a review form and once with one line, and that the user can take one of the two, and ask too whether every co-author agrees that this version of the paper goes to them, and whether an employer, a sponsor, a data agreement or the venue forbids it. "
+               "Do not ask a second time if the user said yes to all of this before the plan and the paper did not change since. Item 5 of the nstack skill says when such a yes counts and how to record it. Ask in every other case. "
                "If the user says no, plan the request again with `--supersedes` and this task, and with `panel` = `[]` or the reviewers that the user agrees to.")
 # The effort of a reviewer that has none of its own. Codex starts without the settings of the user, and then it runs without reasoning effort, so the upstream says to give it one.
 EFFORTS = {"codex": "high"}
 # What the upstream demands of a panel. These sentences stand in the invocation of its step, whoever owns the step. The braces take the switches for the reviewers that the reading names.
 PANEL_DEMANDS = (
     "Send nothing if someone gave the user this paper to review.",
-    "Build the packet first, and read what it prints before anything is sent.",
-    "Send it only with `panel.py run DIR --send {}`, to no reviewer that this command does not name, and without panel.py send nothing.",
-    "Give a reviewer another effort with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`, only as the user asked.",
-    "The user's yes is for one sending of this version of the paper to these reviewers, so ask again before any other.",
-    "Add nothing to the packet, and add no text for models to the paper.",
-    "Keep the folder of the panel outside the folder of the paper.",
-    "Report a score as one model's answer, and never as a forecast.",
+    "Build two packets of the same paper first, one with the review form or the venue's own form and one with `--prompt short`, unless the user took one of the two, and then build that one alone. Read what each prints before anything is sent.",
+    "Send each packet only with `panel.py run DIR --send {}`, where DIR is the folder of that packet, to no reviewer that this command does not name, and without panel.py send nothing.",
+    "Give a reviewer another effort with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`, only as the user asked, and the same ones for both packets.",
+    "The user's yes covers exactly the sendings that the question named, each of them once: this version of the paper, these reviewers and these prompts. Ask again before any other.",
+    "Add nothing to a packet, and add no text for models to the paper.",
+    "Keep the folders of the panel outside the folder of the paper.",
+    "Report a score as one model's answer to one prompt, and never as a forecast.",
 )
 # The files that have a step read a draft by the rates of wording.py: the page of the plain mode, and the script that runs every check of a draft.
 READS_BY_RATES = {"skills/paper-writing/references/plain.md", "skills/paper-writing/scripts/validate.py"}
@@ -60,6 +61,9 @@ def _bounds(kind, facts, capability, owner, edits):
         # A plan that may change figures has one step that draws.
         ("Draw no plot.", capability == "figure_drawing"),
         *((sentence, name not in refused) for name, sentence in reading.RULED_OUT.items()),
+        # The host makes the offer before the reading, which holds the answer. The page of the review mode tells an agent to make it too.
+        # The step of the panel runs it, and its page offers nothing.
+        ("Do not offer the panel.", capability == policy.PANEL),
         ("Do not run panel.py.", packet or capability == policy.PANEL),
         ("Run only the packet command of panel.py, which sends nothing.", not packet),
         *((sentence.format(switches), capability != policy.PANEL) for sentence in PANEL_DEMANDS),

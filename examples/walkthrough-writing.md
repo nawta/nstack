@@ -11,7 +11,7 @@ $ nstack doctor --project-dir . --json
 "paper-writing": {
   "supported": true, "installed": true,
   "copies": [{"scope": "user", "path": ".../.claude/skills/paper-writing/SKILL.md",
-              "version": null, "commit": "cb7ebcb10f47...", "matches_pin": true}],
+              "version": null, "commit": "d0767ad3db05...", "matches_pin": true}],
   "invocation": "/paper-writing", "missing_files": []
 },
 "humanizer": {
@@ -160,7 +160,7 @@ With `--supersedes TASK`, the new plan is saved as `NEW`, and the draft step is 
 {
   "id": "draft",
   "owner": "wstack.paper-writing.write",
-  "invoke": "/paper-writing Use the write mode for the requested scope only. If a person has read the draft, take a reading of it with changes.py before the first edit, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read again. Do not compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not run panel.py. Return the result in your answer and change no file.",
+  "invoke": "/paper-writing Use the write mode for the requested scope only. If a person has read the draft, take a reading of it with changes.py before the first edit, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read again. Do not compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not offer the panel. Do not run panel.py. Return the result in your answer and change no file.",
   "brief": "Write or revise the requested part from the claim table. The user did not allow this step to edit. Report the proposed text and leave every file unchanged. Work on: the introduction of main.tex. The user set these limits: \"主張は変えないで\". Around them the user wrote: \"この論文のイントロを書いて。主張は変えないで\".",
   "side_effects": [],
   "evidence": ["review_findings"]
@@ -189,6 +189,8 @@ next_step: None
 ## A review before submission
 
 For "review my CHI draft before submission", the type is `paper-review`, and the reading has `"layout": "yes"`, `"compare": "no"`, `"session": "no"`, `"stage": "submit"` and `"panel": []`. The `side_effects` list of every step is empty, so no step edits a file or sends text to a paid model. The owners can still read the network and write their own cache. `nstack registry show wstack.paper-writing.review` lists `network_read`, `writes_cache` and `runs_bundled_script` under `permissions`.
+
+The request says nothing about reviews by other models, so the agent first asks once whether you also want the panel. Here you say no. The review then says that no panel read the paper. After a yes to Claude and Codex the reading has `"panel": ["claude", "codex"]`, and the plan has the panel step after the packet.
 
 | Step | Owner | Status |
 | --- | --- | --- |
@@ -234,9 +236,11 @@ If the user adds "do not compare it with other papers", the reading has `"layout
 
 ```text
 /paper-writing Use the review mode. Its concern sheet is your own working file, so keep it outside the folder of the paper. If the panel
-step filled one in, go on with that one. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers,
-such as those in exemplars.md, except the rates by which wording.py picks the lines to read again. Do not compare the writing with other
-papers, except by the rates of wording.py. Draw no plot. Do not run panel.py. Return the result in your answer and change no file.
+step filled one in, go on with that one. concerns.py then takes the folder of the packet with the form, or of the only packet, in --panel,
+and of two packets each finished review under the one line in --review NAME=FILE. Do not run layout.py, and give validate.py no --pdf. Use
+no measured conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read
+again. Do not compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not offer the panel. Do not run
+panel.py. Return the result in your answer and change no file.
 ```
 
 ## A plot
@@ -277,7 +281,7 @@ them outside the folder of the paper. Before the first edit take a reading of th
 with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too. Do not
 run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md, except the
 rates by which wording.py picks the lines to read again. Do not compare the writing with other papers, except by the rates of
-wording.py. Draw no plot. Do not run panel.py.
+wording.py. Draw no plot. Do not offer the panel. Do not run panel.py.
 ```
 
 What `changes.py` calls a reading is a copy of the text files of the draft, and not the reading of your request. When the step is over, the agent hands over every change with its number and its reason, and you can have one taken back by its number.
@@ -289,7 +293,7 @@ For "Make my draft in main.tex read less like a model wrote it" and for 「main.
 account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own
 working files, so keep them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured
 conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read again. Do not
-compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not run panel.py.
+compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not offer the panel. Do not run panel.py.
 ```
 
 ## Improving a paper in rounds, with a panel
@@ -313,24 +317,29 @@ for an earlier attempt does not count
 (exit code 3)
 ```
 
+The request named the three reviewers and said nothing of the two prompts or the co-authors, so the agent asks here. If you had said yes before the plan to exactly this sending, it would record that yes with `nstack approve` and not ask a second time.
+
 If the attempt fails, or if the task is closed and reopened, the same command gives the same answer again, whatever the user said before.
 
 Its invocation ends with the demands of the upstream:
 
 ```text
-/paper-writing Use the panel mode for the user's own paper, in a new folder for this panel. ... Send nothing if someone gave the user
-this paper to review. Build the packet first, and read what it prints before anything is sent. Send it only with `panel.py run DIR
---send --reviewer claude --reviewer codex --reviewer gemini --effort codex=high`, to no reviewer that this command does not name, and
-without panel.py send nothing. Give a reviewer another effort with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`,
-only as the user asked. The user's yes is for one sending of this version of the paper to these reviewers, so ask again before any other.
-Add nothing to the packet, and add no text for models to the paper. Keep the folder of the panel outside the folder of the paper. Report
-a score as one model's answer, and never as a forecast. Return the result in your answer and change no file.
+/paper-writing Use the panel mode for the user's own paper, with a new folder for each packet. ... Send nothing if someone gave the user
+this paper to review. Build two packets of the same paper first, one with the review form or the venue's own form and one with `--prompt
+short`, unless the user took one of the two, and then build that one alone. Read what each prints before anything is sent. Send each
+packet only with `panel.py run DIR --send --reviewer claude --reviewer codex --reviewer gemini --effort codex=high`, where DIR is the
+folder of that packet, to no reviewer that this command does not name, and without panel.py send nothing. Give a reviewer another effort
+with `--effort REVIEWER=LEVEL`, or a model with `--model REVIEWER=MODEL`, only as the user asked, and the same ones for both packets. The
+user's yes covers exactly the sendings that the question named, each of them once: this version of the paper, these reviewers and these
+prompts. Ask again before any other. Add nothing to a packet, and add no text for models to the paper. Keep the folders of the panel
+outside the folder of the paper. Report a score as one model's answer to one prompt, and never as a forecast. Return the result in your
+answer and change no file.
 ```
 
 `main.tex` is a LaTeX source, and the packet takes none, so the brief asks for the PDF:
 
 ```text
-Build the packet from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF. A
+Build the packets from the PDF of the paper as it stands, or from a Markdown (.md or .markdown) or text (.txt) draft that has no PDF. A
 LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the
 project builds it and without shell escape. ...
 ```
@@ -339,10 +348,11 @@ The record then describes the draft before anything is changed, with what came o
 
 ```text
 Run python3 ".../.claude/skills/paper-writing/scripts/validate.py" <main.tex> --sheet <sheet of the questions step> --concerns <concern
-sheet> --json <record>, with --root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the panel> if a panel
-read the paper. Fill in the concern sheet before that, as references/concerns.md of the same skill says. concerns.py in the same folder
-writes an empty one with --new <concern sheet>. If the panel step filled one in, go on with that one. Leave out the input that you do not
-have, and a PDF that is older than the source. ... With --baseline <earlier record> it also prints what differs. Exit 1 means that a
+sheet> --json <record>, with --root <dir> if LaTeX is compiled from another folder, and with --panel <folder of the packet with the form,
+or of the only packet> if a panel read the paper. Of two packets, the reviews under the one line go in with --review
+<reviewer>=<review.md>, one for each reviewer that is ok in the table of that packet. Fill in the concern sheet before that, as
+references/concerns.md of the same skill says. concerns.py in the same folder writes an empty one with --new <concern sheet>. If the panel
+step filled one in, go on with that one. Leave out the input that you do not have, and a PDF that is older than the source. ... With --baseline <earlier record> it also prints what differs. Exit 1 means that a
 check could not run on the input that it got, such as a draft that includes a file which is not there, and nothing of that check is
 compared. Exit 2 means a wrong call or a draft that is not text in UTF-8, and then there is no record. ...
 ```
@@ -353,8 +363,8 @@ A type without a panel refuses the same wish:
 $ nstack plan "Answer my reviewers" --type paper-revision --reading '{... "panel": ["claude"] ...}'
 nstack: This reading cannot be used:
   "panel" is not a field of paper-revision. The panel sends the paper to the service behind each reviewer that it names. That is only
-  for the authors' own paper before its submission, when they asked for it and named the reviewers, and never for a paper that
-  someone was given to review, so only paper-improve and paper-review have a step for it
+  for the authors' own paper before its submission, when they asked for it or agreed to it and named the reviewers, and never for a
+  paper that someone was given to review, so only paper-improve and paper-review have a step for it
 (exit code 1)
 ```
 
