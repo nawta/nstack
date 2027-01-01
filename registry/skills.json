@@ -3532,7 +3532,7 @@
       "codex": "available",
       "cursor": "unsupported"
     },
-    "notes": "Upstream mode review. May look up public bibliographic records. By itself the mode also runs layout.py on a draft PDF and reads the exemplars, which are measured from other papers, so the invocation leaves this to the layout and compare steps. For a full audit it also fills in the question sheet, and the brief leaves that to the questions step. For such an audit it fills in the concern sheet too. For what is new it counts the terms of the title in accepted papers with trends.py, which reads the skill's own database."
+    "notes": "Upstream mode review. By itself the mode offers the authors a panel before its first step. In a plan the host does that before it states its reading, so the invocation rules the offer out. May look up public bibliographic records. By itself the mode also runs layout.py on a draft PDF and reads the exemplars, which are measured from other papers, so the invocation leaves this to the layout and compare steps. For a full audit it also fills in the question sheet, and the brief leaves that to the questions step. For such an audit it fills in the concern sheet too. For what is new it counts the terms of the title in accepted papers with trends.py, which reads the skill's own database."
   },
   {
     "id": "wstack.paper-writing.revision",

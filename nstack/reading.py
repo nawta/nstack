@@ -194,17 +194,18 @@ def fields(kind):
 
 def no_panel():
     """Why a type has no panel."""
-    return ("The panel sends the paper to the service behind each reviewer that it names. That is only for the authors' own paper before its submission, when they asked for it and named the reviewers, "
+    return ("The panel sends the paper to the service behind each reviewer that it names. That is only for the authors' own paper before its submission, when they asked for it or agreed to it and named the reviewers, "
             f"and never for a paper that someone was given to review, so only {' and '.join(PANELS)} have a step for it")
 
 
 def form(kind):
     """What the host has to state for this type, one line per field."""
     skills = ", ".join(sorted(wstack.upstreams()))
+    offer = "if the user wrote the paper and the request says nothing of such reviews, offer them once before you fill in this form, as step 1 of the nstack skill says; a yes names the reviewers in that question, and a no, no answer or nobody to ask is []; " if kind == "paper-review" else ""
     lines = {
         "target": '"..." the study to plan and, if the user named one, the file for the plan, such as "the captioning study, in notes/plan.md"' if kind == "paper-plan" else '"..." the text, figure or file to work on, such as "the introduction of paper/main.tex"',
-        "panel": f"[] the reviewers that the user, an author of this paper, named for it, from {', '.join(REVIEWERS)}; each is a model that gets the paper and nothing else, so after the user's approval "
-                 "a step sends the paper to the service behind each one; if the user asked for such reviews and named nobody, ask who; naming a skill names no reviewer, "
+        "panel": f"[] the reviewers that the user, an author of this paper, named for it, from {', '.join(REVIEWERS)}; each is a model that gets the paper and nothing else, once with a review form and once with one line, so after the user's approval "
+                 f"a step sends the paper to the service behind each one; {offer}if the user asked for such reviews and named nobody, ask who; naming a skill names no reviewer, "
                  "a paper that someone gave the user to review goes to nobody, and [] sends nothing",
         "skills": f'{{"use": [], "refuse": []}} the writing skills that the user asked for and the ones that the user ruled out, from {skills}; "refuse": "all" if the user wants none; '
                   "a skill in use that does not take this language or this kind of text is left out, and the plan warns you",

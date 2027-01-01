@@ -333,10 +333,23 @@ class HostProcedureTests(unittest.TestCase):
 
     def test_the_procedure_says_what_asks_for_a_panel_and_what_does_not(self):
         planning = self.TEXT.split("\n1. ")[1].split("\n2. ")[0]
-        for words in ("Name a reviewer in `panel` only if the user is an author of the paper, asked for reviews by other models and named this one, because that sends the paper to its service",
+        for words in ("Name a reviewer in `panel` only if the user is an author of the paper, and asked for reviews by other models and named this one or said yes to an offer that named it, because that sends the paper to its service",
                       "If the user asked for such reviews and named no reviewer, ask which of `claude`, `codex` and `gemini` get the paper", "Naming paper-writing does not ask for it", "a paper that someone gave the user to review is never sent"):
             with self.subTest(words=words):
                 self.assertIn(words, planning)
+
+    def test_the_host_offers_a_panel_once_before_its_reading_and_only_for_a_review(self):
+        offer = self.TEXT.split("   - **Offer the panel once, for a `paper-review`.**")[1].split("   - **State your reading")[0]
+        for words in ("If the user wrote the paper and the request says nothing about reviews by other models, ask this question before you state your reading", "`claude`, `codex`, and `agy` for Gemini",
+                      "After a yes, `panel` lists the reviewers in the question, or those of them that the user chose. After a no, without an answer, or without a person to ask, it is `[]`. Do not ask again. Make this offer for no other type."):
+            with self.subTest(words=words):
+                self.assertIn(words, offer)
+        # What the gate of the panel step asks is in the question too, so that one yes can answer both.
+        question, = re.findall(r"^ +> (.+)$", offer, re.M)
+        for words in (*reading.REVIEWERS.values(), "Anthropic, OpenAI and Google", "your paper and nothing else", "Each reviewer gets it twice, once with a review form and once with the single line", "You can take one of the two, and choose the reviewers.",
+                      "Say yes only when every co-author agrees that this version goes to them, and no employer, sponsor, data agreement or venue forbids it.", "Nothing is sent without your yes."):
+            with self.subTest(question=words):
+                self.assertIn(words, question)
 
 
 if __name__ == "__main__":

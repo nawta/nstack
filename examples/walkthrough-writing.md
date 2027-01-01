@@ -160,7 +160,7 @@ With `--supersedes TASK`, the new plan is saved as `NEW`, and the draft step is 
 {
   "id": "draft",
   "owner": "wstack.paper-writing.write",
-  "invoke": "/paper-writing Use the write mode for the requested scope only. If a person has read the draft, take a reading of it with changes.py before the first edit, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read again. Do not compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not run panel.py. Return the result in your answer and change no file.",
+  "invoke": "/paper-writing Use the write mode for the requested scope only. If a person has read the draft, take a reading of it with changes.py before the first edit, and account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own working files, so keep them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read again. Do not compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not offer the panel. Do not run panel.py. Return the result in your answer and change no file.",
   "brief": "Write or revise the requested part from the claim table. The user did not allow this step to edit. Report the proposed text and leave every file unchanged. Work on: the introduction of main.tex. The user set these limits: \"主張は変えないで\". Around them the user wrote: \"この論文のイントロを書いて。主張は変えないで\".",
   "side_effects": [],
   "evidence": ["review_findings"]
@@ -189,6 +189,8 @@ next_step: None
 ## A review before submission
 
 For "review my CHI draft before submission", the type is `paper-review`, and the reading has `"layout": "yes"`, `"compare": "no"`, `"session": "no"`, `"stage": "submit"` and `"panel": []`. The `side_effects` list of every step is empty, so no step edits a file or sends text to a paid model. The owners can still read the network and write their own cache. `nstack registry show wstack.paper-writing.review` lists `network_read`, `writes_cache` and `runs_bundled_script` under `permissions`.
+
+The request says nothing about reviews by other models, so the agent first asks once whether you also want the panel. Here you say no. The review then says that no panel read the paper. After a yes to Claude and Codex the reading has `"panel": ["claude", "codex"]`, and the plan has the panel step after the packet.
 
 | Step | Owner | Status |
 | --- | --- | --- |
@@ -237,8 +239,8 @@ If the user adds "do not compare it with other papers", the reading has `"layout
 step filled one in, go on with that one. concerns.py then takes the folder of the packet with the form, or of the only packet, in --panel,
 and of two packets each finished review under the one line in --review NAME=FILE. Do not run layout.py, and give validate.py no --pdf. Use
 no measured conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read
-again. Do not compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not run panel.py. Return the
-result in your answer and change no file.
+again. Do not compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not offer the panel. Do not run
+panel.py. Return the result in your answer and change no file.
 ```
 
 ## A plot
@@ -279,7 +281,7 @@ them outside the folder of the paper. Before the first edit take a reading of th
 with it, as references/changes.md of the same skill says. Keep the readings and the sheets of changes outside that folder too. Do not
 run layout.py, and give validate.py no --pdf. Use no measured conventions of award papers, such as those in exemplars.md, except the
 rates by which wording.py picks the lines to read again. Do not compare the writing with other papers, except by the rates of
-wording.py. Draw no plot. Do not run panel.py.
+wording.py. Draw no plot. Do not offer the panel. Do not run panel.py.
 ```
 
 What `changes.py` calls a reading is a copy of the text files of the draft, and not the reading of your request. When the step is over, the agent hands over every change with its number and its reason, and you can have one taken back by its number.
@@ -291,7 +293,7 @@ For "Make my draft in main.tex read less like a model wrote it" and for 「main.
 account for every change with it, as references/changes.md of the same skill says. The readings and the sheets of changes are your own
 working files, so keep them outside the folder of the paper. Do not run layout.py, and give validate.py no --pdf. Use no measured
 conventions of award papers, such as those in exemplars.md, except the rates by which wording.py picks the lines to read again. Do not
-compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not run panel.py.
+compare the writing with other papers, except by the rates of wording.py. Draw no plot. Do not offer the panel. Do not run panel.py.
 ```
 
 ## Improving a paper in rounds, with a panel
@@ -359,8 +361,8 @@ A type without a panel refuses the same wish:
 $ nstack plan "Answer my reviewers" --type paper-revision --reading '{... "panel": ["claude"] ...}'
 nstack: This reading cannot be used:
   "panel" is not a field of paper-revision. The panel sends the paper to the service behind each reviewer that it names. That is only
-  for the authors' own paper before its submission, when they asked for it and named the reviewers, and never for a paper that
-  someone was given to review, so only paper-improve and paper-review have a step for it
+  for the authors' own paper before its submission, when they asked for it or agreed to it and named the reviewers, and never for a
+  paper that someone was given to review, so only paper-improve and paper-review have a step for it
 (exit code 1)
 ```
 

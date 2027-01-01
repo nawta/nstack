@@ -14,7 +14,7 @@ SAID = {
     "who gets the paper": (
         (README, "`panel` lists the reviewers that get the paper, from `claude`, `codex` and `gemini`. `[]` names nobody, and nothing is sent."),
         (README, "to the command lines of the reviewers that you name, from Claude, Codex and Gemini. They send it to their services."),
-        (README, 'only when the reading names a reviewer, as in `"panel": ["claude", "codex"]`. The agent may name one only if you are an author of the paper, asked for these reviews and named this reviewer. If you asked for reviews and named nobody, the agent asks you who gets the paper.'),
+        (README, 'only when the reading names a reviewer, as in `"panel": ["claude", "codex"]`. The agent may name one only if you are an author of the paper, and asked for these reviews and named this reviewer or said yes to an offer that named it. If you asked for reviews and named nobody, the agent asks you who gets the paper.'),
         (README, "it names no skill and no reviewer that its parent does not name"),
         (LOG, "Ask the reviewers that the user names, from Claude, Codex and Gemini, for reviews of the authors' own paper"),
         (LOG, "The reading lists them in `panel`, and nothing is sent to anybody else or when the list is empty."),
@@ -134,6 +134,18 @@ SAID = {
         (WALKTHROUGH, "because it sends the paper to the three services that the user named:"),
         (WALKTHROUGH, "`main.tex` is a LaTeX source, and the packet takes none, so the brief asks for the PDF:"),
         (WALKTHROUGH, "A LaTeX source or a file of another kind makes no packet. If there is no such PDF, build one outside the folder of the paper, as the project builds it and without shell escape. ..."),
+    ),
+    "the offer of a panel": (
+        (README, "If you ask for a review of your own paper and say nothing about reviews by other models, the agent asks you once, before it states its reading, whether you also want the panel."),
+        (README, "After a no, without an answer, or in a run without a person to ask, the reading has `\"panel\": []` and nothing is sent."),
+        (README, "No step of a plan asks again, and no other type makes the offer. A review says so when no panel read the paper."),
+        (LOG, "- Offer these reviews once for a `paper-review` of the user's own paper whose request does not mention them, before the host states its reading."),
+        (ARCHITECTURE, "the skill and the form tell the host to offer them once before it states its reading, and the answer goes into the field (D31)."),
+        (ARCHITECTURE, "| `Do not offer the panel.` | never, because the host makes the offer before it states its reading |"),
+        (ARCHITECTURE, "| D31 | For a `paper-review`, the host offers the panel once before it states its reading, and `panel` holds the answer |"),
+        (SECURITY, "the skill has the host offer the panel once, and a no, no answer or nobody to ask names no reviewer."),
+        (ANALYSIS, "- The review mode offers the authors a panel once, before its first step,"),
+        (WALKTHROUGH, "so the agent first asks once whether you also want the panel. Here you say no. The review then says that no panel read the paper."),
     ),
     "the two prompts of a panel": (
         (README, "Each reviewer gets it twice, once with a review form and once with the single line that a reviewer in a hurry types, unless you take one of the two."),

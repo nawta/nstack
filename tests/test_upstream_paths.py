@@ -111,6 +111,7 @@ class UpstreamPathTests(unittest.TestCase):
                                         ("references/writing.md", "read the paper's field in [What award papers look like](exemplars.md) and set a word budget", "Use no measured conventions of award papers, such as those in exemplars.md."),
                                         ("references/figures.md", "The shares, positions and lengths come from [What award papers look like](exemplars.md)", "Use no measured conventions of award papers"),
                                         ("references/review.md", "Use the paper's field in [What award papers look like](exemplars.md) to find what to inspect", "Use no measured conventions of award papers"),
+                                        ("references/review.md", "ask the authors before step 1 whether they also want the [panel](panel.md)", "Do not offer the panel."),
                                         ("references/revision.md", "Draft a courteous response", "Write no reply to the reviewers.")):
             with self.subTest(file=file):
                 self.assertIn(orders, (folder / file).read_text())
@@ -359,6 +360,27 @@ class UpstreamPathTests(unittest.TestCase):
                 self.assertIn(says, page)
                 self.assertIn(demands, invoke)
 
+    def test_the_offer_of_the_host_is_the_one_of_the_pinned_page(self):
+        checkout = os.environ.get(variable("paper-writing"))
+        host = (ROOT / "skills/nstack/SKILL.md.tmpl").read_text()
+        question, = re.findall(r"^ +> (.+)$", host, re.M)
+        page = (Path(checkout) / "skills/paper-writing/references/review.md").read_text() if checkout else ""
+        if checkout:
+            # The gate of the panel step asks about the venue too, so the host does it here.
+            self.assertEqual([question.replace("no employer, sponsor, data agreement or venue forbids it", "no employer, sponsor or data agreement forbids it")], re.findall(r"^> (.+)$", page, re.M))
+        for says, words in (("Ask once, in the language of the user. Name only the reviewers whose command line is on this machine: `claude`, `codex`, and `agy` for Gemini. Without any of them there is nothing to offer.", "Name in it only the reviewers whose command line is on this machine: `claude`, `codex`, and `agy` for Gemini. Without any of them,"),
+                            ("- The request already says yes or no to such reviews. Follow it. After a yes, ask only for what", "- The request already says yes or no to such reviews. Follow it. After a yes, ask only for what this question names and the request leaves open."),
+                            ("- Someone gave the user the paper to review. Never offer the panel and never run it, not even on request, because the manuscript is confidential. Do not offer it either when nothing shows that the user wrote the paper.",
+                             "- Someone gave the user the paper to review. Such a paper gets no panel, not even on request. Do not offer one either when nothing shows that the user wrote the paper."),
+                            ("- The user ruled out sending the paper, or works offline.", "- The user ruled out sending the paper or using paper-writing, or works offline."),
+                            ("- The pass is narrow, such as a check of the citations alone.", "- The request is narrow, such as a check of the citations alone."),
+                            ("- The authors already answered for this version of the paper.", "- The user already answered for this version of the paper."),
+                            ("After a no, without an answer, or in a run without a person to ask, nothing is sent. Go on without the panel, and do not ask again.", "After a no, without an answer, or without a person to ask, it is `[]`. Do not ask again.")):
+            with self.subTest(words=words):
+                self.assertIn(words, host)
+                if checkout:
+                    self.assertIn(says, page)
+
     def test_a_plan_says_the_same_as_the_pinned_pages(self):
         """What the skill says at the pin, and the words of a plan that rest on it. The plan is checked without a checkout too."""
         checkout = os.environ.get(variable("paper-writing"))
@@ -372,6 +394,8 @@ class UpstreamPathTests(unittest.TestCase):
             ("references/panel.md", "`--review` adds a review of `SHORT_DIR` under the name of its reviewer.", "paper-review", "review", "in --panel, and of two packets each finished review under the one line in --review NAME=FILE."),
             *(("references/panel.md", "1. **Read the set of the one line first.** That prompt asks for no weakness,", kind, "panel", "Report the reviews under the one line first, because that prompt asks for no weakness, and then what those under the form add.") for kind in ("paper-review", "paper-improve")),
             *(("references/panel.md", "Count reviewers and not reviews. A point that one reviewer makes under both prompts is the point of one reviewer", kind, step, "Count a reviewer once for a point, however many of its reviews make it.") for kind, step in (("paper-review", "panel"), ("paper-review", "review"), ("paper-improve", "panel"))),
+            ("references/review.md", "Say that the panel did not run when the authors said no or did not answer, or when nobody could be asked. When it ran, name each reviewer that gave no review.", "paper-review", "review", "The review says that no panel read the paper if none did, and names each reviewer of a panel that gave no review."),
+            ("references/improve.md", "Do not offer a panel, because only the `review` mode [does](review.md#offer-the-panel-once).", "paper-improve", "improve", "Do not offer the panel."),
             ("references/panel.md", "The one line asks for none, so take there the sentence that says what the paper does.", "paper-review", "panel", "Each review has its summary, or the sentence that says what the paper does, beside the one sentence that a reader should be able to repeat after the paper."),
             ("references/improve.md", "and the concern sheet with `concerns.py --new concerns.json`, and fill both in for the draft as it stands.", "paper-improve", "record", "before anything is changed, with the sheet of the questions step, the concern sheet and,"),
             ("references/concerns.md", "Keep the sheet outside the paper's folder unless the authors want it there.", "paper-improve", "record", "Keep the record and the concern sheet outside the folder of the paper."),
@@ -526,6 +550,7 @@ class UpstreamPathTests(unittest.TestCase):
             ("scripts/validate.py", 'else "of the PDF that --pdf names" if made_from == panel.mark_of(args.pdf.read_bytes()) else "of another file than the one that --pdf names")', "record", "With --pdf it also says whether the panel read that very file,"),
             ("scripts/validate.py", 'note = ("of a file for which its packet gave no valid mark" if not panel.is_mark(made_from)', "record", "or that the packet holds no valid mark of the file that it was made from."),
             ("references/writing.md", "A sentence that says an area grows or is neglected needs a count and its source. [Trends](trends.md) gives the count of titles at a venue", "write", "For a sentence that says an area grows or is neglected, the mode counts titles of accepted papers with trends.py,"),
+            ("references/review.md", "ask the authors before step 1 whether they also want the [panel](panel.md)", "review", "By itself the mode offers the authors a panel before its first step."),
             ("references/review.md", "`trends.py --title \"...\" --venue VENUE` shows how the terms of the title moved in the venue's accepted papers", "review", "For what is new it counts the terms of the title in accepted papers with trends.py,"),
             *(("references/trends.md", '[trends.json](trends.json) holds the database, and `python3 "$SKILL/scripts/trends.py"` reads it.', entry, "with trends.py, which reads the skill's own database.") for entry in ("write", "review")),
             ("references/panel.md", "This command looks the quotes up and prints the open classes by the gap that was counted at ICLR, largest first.", "panel", "The mode also fills in the concern sheet with a quote of each reviewer, and concerns.py looks the quotes up in the folder of the packet with the form, which --panel names, and in the reviews under the one line, which --review names."),

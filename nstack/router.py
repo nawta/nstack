@@ -60,6 +60,8 @@ def _bounds(kind, facts, capability, owner, edits):
         # A plan that may change figures has one step that draws.
         ("Draw no plot.", capability == "figure_drawing"),
         *((sentence, name not in refused) for name, sentence in reading.RULED_OUT.items()),
+        # The host makes the offer before the reading, which holds the answer. The page of the review mode tells an agent to make it too.
+        ("Do not offer the panel.", False),
         ("Do not run panel.py.", packet or capability == policy.PANEL),
         ("Run only the packet command of panel.py, which sends nothing.", not packet),
         *((sentence.format(switches), capability != policy.PANEL) for sentence in PANEL_DEMANDS),
