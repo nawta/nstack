@@ -8,8 +8,13 @@ from pathlib import Path
 from .. import registry
 from ..text import visible
 
-# What stands next to the command of an upstream that is installed by a git clone, when that command may not be enough.
-CHANGED = "If the files are still missing after the update, the copy was changed by hand, and `git -C {} status` shows how."
+# The notes about an upstream that is installed by a git clone, where its command may not be enough or where there is none.
+CHANGED = "If the files are still missing after the update, the copy was changed by hand, and `git -C {0} status` shows how."
+DETACHED = "{0} is at a detached commit, as a Git submodule is, so `git pull` fails there. Update it the way its parent repository updates it, for example with `git submodule update --remote <path>` in that repository. " + CHANGED
+PLAIN = "Git finds no repository of its own in {}, so it is a plain copy and no Git command can update it. Move the folder away first, and then install the skill again."
+# The command and the note for an installed copy that lacks files, by what Git finds in its folder.
+# In a plain copy, `git -C` would act on the repository around it. A new clone fails until the folder is moved away.
+REPAIRS = {"branch": ("update", CHANGED), "detached": (None, DETACHED), "none": ("install", PLAIN)}
 BLOCKED = "{} exists and holds no SKILL.md. Move it away first, because the install command does not work while it is there."
 
 
@@ -105,6 +110,8 @@ def detect(provider, home, project, host):
             if skills[entry["id"]]:
                 paths[entry["id"]] = str(folder / _inside(entry["upstream_path"], upstream))
         if copies:
+            if absent and "update" in settings:
+                copies[0]["checkout"] = _checkout(copies[0], upstream)[1]
             paths[f"skill:{name}"] = call
             found[name].update(invocation=call, missing_files=sorted(absent))
         elif "update" in settings and _blocks_clone(home / settings["locations"][0]["path"]):
@@ -126,35 +133,45 @@ def missing_module(entry, detail):
     return module if detail.get("python_modules", {}).get(module) is False else None
 
 
+def _checkout(copy, upstream):
+    """The commit of an installed copy, and where its clone stands: on a `branch`, `detached` at a commit as a submodule is, or `none` when Git finds no clone.
+
+    Only a folder that sits in its own repository counts, so that a copy inside the user's project is not taken for a checkout of the upstream.
+    """
+    try:
+        git = subprocess.run(["git", "-C", str(Path(copy["path"]).parent), "rev-parse", "--show-prefix", "HEAD", "--symbolic-full-name", "HEAD"], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None, "none"
+    if git.returncode:
+        return None, "none"
+    prefix, commit, head, *_ = git.stdout.split("\n")
+    if Path(prefix) != Path(upstream["skill_path"]).parent:
+        return None, "none"
+    return commit, "branch" if head.startswith("refs/heads/") else "detached"
+
+
 def revision(copy, upstream):
-    """Version and commit of an installed copy, and whether they are the pinned ones. None means that it cannot be told."""
-    folder, version, commit = Path(copy["path"]).parent, None, None
+    """Version and commit of an installed copy, and whether they are the pinned ones. None means that it cannot be told. A skill with an `update` command also gets the kind of its checkout."""
+    version, (commit, checkout) = None, _checkout(copy, upstream)
     match = re.search(r"""^\s*version:\s*["']?(\d[\w.-]*)""", _head(Path(copy["path"])), re.M)
     if match:
         version = match[1]
-    try:
-        # A commit counts only where the folder sits in its own repository, so that a copy
-        # inside the user's project is not taken for a checkout of the upstream.
-        git = subprocess.run(["git", "-C", str(folder), "rev-parse", "--show-prefix", "HEAD"], capture_output=True, text=True, timeout=5)
-        prefix, _, rest = git.stdout.partition("\n")
-        if git.returncode == 0 and Path(prefix) == Path(upstream["skill_path"]).parent:
-            commit = rest.strip()
-    except (OSError, subprocess.TimeoutExpired):
-        pass
     matches = commit == upstream["pinned_commit"] if commit else version == upstream["version"] if version and "version" in upstream else None
-    return {"version": version, "commit": commit, "matches_pin": matches}
+    updated = any("update" in settings for settings in upstream["hosts"].values())
+    return {"version": version, "commit": commit, "matches_pin": matches, **({"checkout": checkout} if updated else {})}
 
 
 def install_hint(name, host, detail=None):
-    """How to install the skill on this host, in the words of its upstream, or how to update an installed copy that lacks files, and which ones it lacks.
+    """How to install the skill on this host, in the words of its upstream, or how to repair an installed copy that lacks files, and which ones it lacks.
 
-    Only a skill that is installed by a git clone has an `update` command. Its `note` says what to do when the command is not enough.
+    Only a skill that is installed by a git clone has an `update` command. What its copy is decides about the command, and the `note` says what else to do.
     """
     upstream = registry.load("upstreams")[name]
     settings = upstream["hosts"][host]
     found = (detail or {}).get("upstreams", {}).get(name, {})
     files = found.get("missing_files")
-    damaged = bool(files) and "update" in settings
-    commands = ("update",) if damaged else ("install", "install_project")
-    note = CHANGED if damaged else BLOCKED if found.get("clone_blocked") else None
+    commands, note = ("install", "install_project"), BLOCKED if found.get("clone_blocked") else None
+    if files and "update" in settings:
+        command, note = REPAIRS[found["copies"][0]["checkout"]]
+        commands = (command,)
     return {**({"missing_files": files} if files else {}), "repo": upstream["repo"], **{key: settings[key] for key in commands if key in settings}, **({"note": note.format(f"~/{settings['locations'][0]['path']}")} if note else {})}

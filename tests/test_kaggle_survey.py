@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from nstack import install, policy, registry, router, state
 from nstack.classify import classify
-from tests.test_kaggle_skills import BLOCKED, CHANGED, ENTRY, SKILLS, KaggleCase
+from tests.test_kaggle_skills import BLOCKED, CHANGED, DETACHED, ENTRY, PLAIN, SKILLS, KaggleCase, git, make_clone
 from tests.writing_fixtures import ROOT, least
 
 REQUEST = "name-that-llm コンペのディスカッションと上位解法を集めて"
@@ -347,7 +347,9 @@ class SurveyPlanTests(KaggleCase):
 
     def test_a_copy_without_a_needed_file_owns_nothing_and_the_plan_names_the_file(self):
         self.install(*SKILLS)
-        (self.home / ".claude/skills/kaggle-model-sync/scripts/modelsync/rows.py").unlink()
+        folder = self.home / ".claude/skills/kaggle-model-sync"
+        make_clone(folder)
+        (folder / "scripts/modelsync/rows.py").unlink()
         plan = self.survey()
         models, (missing,) = self.step(plan, "models"), plan["missing_skills"]
         self.assertByHand(models)
@@ -355,6 +357,13 @@ class SurveyPlanTests(KaggleCase):
         self.assertEqual((missing["skill"], missing["steps"], missing["missing_files"]), ("kaggle-model-sync", ["models"], ["scripts/modelsync/rows.py"]))
         # A second git clone into the folder of the copy fails, and git pull does not bring back a file that was deleted there.
         self.assertEqual((missing["update"], "install" in missing, missing["note"]), ("git -C ~/.claude/skills/kaggle-model-sync pull --ff-only", False, CHANGED.format("kaggle-model-sync")))
+        # A pull fails at a detached commit, and in a plain copy it would act on the repository around it.
+        git(folder, "checkout", "-q", "--detach")
+        missing, = self.survey()["missing_skills"]
+        self.assertEqual(("update" in missing, "install" in missing, missing["note"]), (False, False, DETACHED.format("kaggle-model-sync")))
+        (folder / ".git").rename(self.root / "no-clone-any-more")
+        missing, = self.survey()["missing_skills"]
+        self.assertEqual(("update" in missing, missing["install"], missing["note"]), (False, registry.load("upstreams")["kaggle-model-sync"]["hosts"]["claude"]["install"], PLAIN.format("kaggle-model-sync")))
 
     def test_a_step_passes_over_a_skill_that_is_not_installed_one_by_one(self):
         capabilities = registry.capabilities()
@@ -473,7 +482,7 @@ class SurveyPlanTests(KaggleCase):
         procedure = (ROOT / "skills/nstack/SKILL.md.tmpl").read_text(encoding="utf-8")
         for item, words in ((1, "asks only to collect or check what is public about a Kaggle competition, the type is `kaggle-survey`, whether or not `classification.kaggle_hint` names it, and you choose it"),
                             (1, "It is not `kaggle-survey` if the request asks to change code, to fix something, or to check the user's own model, data split, features or scores, also when it mentions a leak"),
-                            (1, "If a request asks for both, ask the user which plan to make first, and do not choose"), (1, "list each skill, the steps that wanted it, its `install` or `update` command and its `note`, if it has one"), (1, "Never run one of these commands yourself."), (4, "the slug of the competition in place of `<slug>`"), (4, "Meet every item in `done_when`, which says what the finding holds"),
+                            (1, "If a request asks for both, ask the user which plan to make first, and do not choose"), (1, "list each skill, the steps that wanted it, its `install` or `update` command and its `note`, where it has them"), (1, "Never run one of these commands yourself."), (4, "the slug of the competition in place of `<slug>`"), (4, "Meet every item in `done_when`, which says what the finding holds"),
                             (4, 'run `step skip TASK STEP --note "not asked for"` for each of them that the request rules out or does not ask for'),
                             (4, "Run `step fail TASK STEP --note \"<the command, the exit code and the reason>\"`"), (4, "Append no finding of that run, and use no report that lies in the folder."),
                             (4, "because the summary waits for every step"),

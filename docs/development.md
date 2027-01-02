@@ -66,7 +66,7 @@ Apart from `CALLED`, no test has a list of skills that you have to extend. `USED
 **Adding a Kaggle skill.** Follow the steps for a writing skill, with `"provider": "kstack"`, and with these differences.
 
 - `suits`, `only_if_asked`, `gives_way` and `{stage}` belong to a reading, and a `kaggle-survey` plan has none.
-- Give the host an `update` command next to `install`, which updates an installed copy that lacks files. Both name the folder of the first location, and so does the `note` that `separate_skills.py` adds.
+- Give the host an `update` command next to `install`, which updates an installed copy that lacks files. Both name the folder of the first location, and so does the `note` that `separate_skills.py` adds. A plan offers `update` only for a clone on a branch.
 - Say in `invoke` what the skill does by default, what its limits are, where its report gives its own time, and how the output shows which items succeeded. Say what each exit code means, and when a run with exit code 1 has no result.
 - Do not write other rules about the end of a run. `RAN` in `nstack/router.py`, the skill, the README and the changelog name the same four ends, and a test compares them. If a skill ends in another way, say so in its `invoke`. The rule about a command that installs libraries goes by the words `needs Python` in the output and by the last line of that message, which the launcher of the four skills prints. A skill with another launcher needs the same words or a rule of its own.
 - Give the skill a capability of its own with `evidence` and `done_when`, and add the capability to `builtin.investigate`, which stands in for the skill. Write into `done_when` only what both owners can meet. The router adds the criteria about the run or about the work by hand.

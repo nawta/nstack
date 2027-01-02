@@ -1,5 +1,6 @@
 """The four Kaggle skills of KStack: what the registry says of them, and how an installed copy is found."""
 import copy
+import shutil
 import subprocess
 import unittest
 from unittest.mock import patch
@@ -17,9 +18,21 @@ NEEDS = {
 }
 ENTRY = {"kaggle-discussion-sync": "kstack.discussion-sync", "kaggle-writeup-fetch": "kstack.writeup-fetch", "kaggle-model-sync": "kstack.model-sync", "kaggle-model-leak-scan": "kstack.model-leak-scan"}
 SKILLS = tuple(ENTRY)
-# What stands next to a command that may not be enough, with the name of the skill.
+# What a plan says of a copy that lacks files, by what Git finds in its folder, with the name of the skill.
 CHANGED = "If the files are still missing after the update, the copy was changed by hand, and `git -C ~/.claude/skills/{} status` shows how."
+DETACHED = "~/.claude/skills/{0} is at a detached commit, as a Git submodule is, so `git pull` fails there. Update it the way its parent repository updates it, for example with `git submodule update --remote <path>` in that repository. " + CHANGED.replace("{}", "{0}")
+PLAIN = "Git finds no repository of its own in ~/.claude/skills/{}, so it is a plain copy and no Git command can update it. Move the folder away first, and then install the skill again."
 BLOCKED = "~/.claude/skills/{} exists and holds no SKILL.md. Move it away first, because the install command does not work while it is there."
+
+
+def git(folder, *args):
+    return subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def make_clone(folder, *, detached=False):
+    """Turn this folder into a repository of its own, on a branch or at a detached commit."""
+    for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "x"], *([["checkout", "-q", "--detach"]] if detached else [])):
+        git(folder, *args)
 
 
 class KaggleCase(WritingCase):
@@ -72,13 +85,53 @@ class KaggleDetectionTests(KaggleCase):
         self.assertFalse(self.found()["upstreams"]["kaggle-model-sync"]["installed"])
         self.assertFalse(self.found()["skills"]["kstack.model-sync"])
 
-    def test_a_copy_that_lacks_a_file_comes_with_the_command_that_updates_it_and_a_complete_one_with_none(self):
+    def copies(self):
+        """One copy of each kind, by the skill: a clone on a branch, one at a detached commit, a plain folder in another repository, and a link to a clone."""
         self.install(*SKILLS)
-        (self.home / ".claude/skills/kaggle-writeup-fetch/scripts/kaggle_api_client.py").unlink()
+        skills = self.home / ".claude/skills"
+        make_clone(skills / "kaggle-discussion-sync")
+        make_clone(skills / "kaggle-writeup-fetch", detached=True)
+        (skills / "kaggle-model-leak-scan").rename(self.root / "elsewhere")
+        make_clone(self.root / "elsewhere")
+        (skills / "kaggle-model-leak-scan").symlink_to(self.root / "elsewhere")
+        git(self.home, "init", "-q")
+        git(self.home, "add", ".claude/skills/kaggle-model-sync")
+        git(self.home, "commit", "-qm", "settings")
+        return {"kaggle-discussion-sync": "branch", "kaggle-writeup-fetch": "detached", "kaggle-model-sync": "none", "kaggle-model-leak-scan": "branch"}
+
+    def test_a_copy_that_lacks_a_file_is_repaired_by_what_it_is_and_a_complete_one_needs_nothing(self):
+        kinds = self.copies()
         for name, item in self.found()["upstreams"].items():
-            with self.subTest(skill=name):
-                damaged = name == "kaggle-writeup-fetch"
-                self.assertEqual((item.get("update"), item.get("note"), "install" in item), (f"git -C ~/.claude/skills/{name} pull --ff-only" if damaged else None, CHANGED.format(name) if damaged else None, False))
+            with self.subTest(skill=name, complete=True):
+                self.assertEqual({"install", "update", "note"} & set(item), set())
+        for name in SKILLS:
+            (self.home / ".claude/skills" / name / "scripts/skill_env.py").unlink()
+        for name, item in self.found()["upstreams"].items():
+            update, install_again = f"git -C ~/.claude/skills/{name} pull --ff-only", registry.load("upstreams")[name]["hosts"]["claude"]["install"]
+            with self.subTest(skill=name, kind=kinds[name]):
+                self.assertEqual((item.get("update"), item.get("install"), item["note"]), {"branch": (update, None, CHANGED.format(name)), "detached": (None, None, DETACHED.format(name)), "none": (None, install_again, PLAIN.format(name))}[kinds[name]])
+
+    def test_doctor_says_whether_a_copy_is_a_clone_on_a_branch_or_at_a_detached_commit_or_none(self):
+        kinds = self.copies()
+        self.install("humanizer")
+        for name in ("none of them", *SKILLS):
+            if name in SKILLS:
+                (self.home / ".claude/skills" / name / "scripts/skill_env.py").unlink()
+            report = install.doctor(self.home, self.project)["providers"]["claude"]
+            with self.subTest(lacks_a_file=name):
+                self.assertEqual({name: item["copies"][0]["checkout"] for name, item in report["kstack"]["upstreams"].items()}, kinds)
+        self.assertNotIn("checkout", report["wstack"]["upstreams"]["humanizer"]["copies"][0])
+
+    def test_a_copy_about_which_git_says_nothing_gets_no_command_for_its_folder(self):
+        self.install("kaggle-model-sync")
+        folder = self.home / ".claude/skills/kaggle-model-sync"
+        make_clone(folder)
+        (folder / "scripts/skill_env.py").unlink()
+        # As in a folder that was copied out of a repository with submodules.
+        shutil.rmtree(folder / ".git")
+        (folder / ".git").write_text("gitdir: ../../.git/modules/kaggle-model-sync\n")
+        item = self.found()["upstreams"]["kaggle-model-sync"]
+        self.assertEqual(("update" in item, item["note"]), (False, PLAIN.format("kaggle-model-sync")))
 
     def test_what_stands_in_the_way_of_a_clone_has_to_be_moved_first(self):
         folder = self.home / ".claude/skills/kaggle-model-sync"
@@ -102,28 +155,24 @@ class KaggleDetectionTests(KaggleCase):
                 folder.unlink()
 
     def test_no_command_and_no_note_discards_what_was_changed_in_a_copy(self):
-        self.install(*SKILLS)
+        self.copies()
         for name, file in zip(SKILLS, ("SKILL.md", *(next(iter(sorted(NEEDS[name]))) for name in SKILLS[1:])), strict=True):
             (self.home / ".claude/skills" / name / file).unlink()
         for name, item in self.found()["upstreams"].items():
             with self.subTest(skill=name):
                 folder = f"~/.claude/skills/{name}"
-                command = item.get("update") or item["install"]
+                command = item.get("update") or item.get("install", folder)
                 self.assertTrue(folder in command and folder in item["note"], item)
                 self.assertNotRegex(f"{command} {item['note']}", r"\b(checkout|restore|reset|stash|clean|rm|force)\b")
 
     def test_doctor_reports_each_copy_with_its_commit_against_the_pin(self):
-        def git(folder, *args):
-            return subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], check=True, capture_output=True, text=True).stdout.strip()
-
         def copies():
             return {name: item["copies"] for name, item in install.doctor(self.home, self.project)["providers"]["claude"]["kstack"]["upstreams"].items()}
 
         self.install(*SKILLS)
         self.assertEqual({name: found["matches_pin"] for name, (found,) in copies().items()}, dict.fromkeys(SKILLS))
         folder = self.home / ".claude/skills/kaggle-model-sync"
-        for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "x"]):
-            git(folder, *args)
+        make_clone(folder)
         head, pins, real = git(folder, "rev-parse", "HEAD"), copy.deepcopy(registry.load("upstreams")), registry.load
         found, = copies()["kaggle-model-sync"]
         self.assertEqual((found["commit"], found["matches_pin"]), (head, False))
