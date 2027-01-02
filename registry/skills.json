@@ -2117,7 +2117,8 @@
       "kaggle_discussions",
       "kaggle_writeups",
       "kaggle_models",
-      "kaggle_leak_scan"
+      "kaggle_leak_scan",
+      "kaggle_summary"
     ],
     "side_effects": {
       "edits_files": false,
@@ -4807,7 +4808,7 @@
       "The exit code of the run and the path of its report are recorded."
     ],
     "invoke": {
-      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. Ask the user if the request names none. By default the skill saves the 10 topics with the most votes, without their comments. Add another option only if the request asks for it.",
+      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. By default the skill saves the top 10 topics by votes, without their comments. Pinned topics stand first in that list and count among the 10. A topic that was saved with its comments before keeps them. Add another option only if the request asks for it. The skill writes one file for each topic and no report. In place of the path of a report, name the folder and the topics that the output lists, because the folder also keeps topics of earlier runs and of other competitions. Exit codes: 0 means that every chosen topic was saved, and comments can still be missing. 1 means that topics are missing. If the output then has a line with [FATAL] or a Python traceback, or if every topic failed, the run saved nothing, so the step failed. 2 means a wrong argument. 3 means a crash, after which the files may be older than the run.",
       "codex": null,
       "cursor": null
     },
@@ -4816,7 +4817,7 @@
       "codex": "unsupported",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.10+ with requests, urllib3, PyYAML and python-dotenv. Exit codes: 0 means that every chosen topic was saved, and comments can still be missing; 1 that topics are missing; 2 a wrong argument; 3 a crash, after which the files may be older than the run."
+    "notes": "Python 3.10+ with requests, urllib3, PyYAML and python-dotenv. Without one of these packages the script ends with a traceback and exit code 1."
   },
   {
     "id": "kstack.writeup-fetch",
@@ -4865,7 +4866,7 @@
       "The exit code of the run and the path of its report are recorded."
     ],
     "invoke": {
-      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. Ask the user if the request names none. By default the skill saves all write-ups, without their comments. Add another option only if the request asks for it.",
+      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. By default the skill saves all write-ups, without their comments. It lists at most 50 pages. If the output has a line with `hit page hard cap`, the result is partial, also with exit code 0. Add another option only if the request asks for it. The skill writes one file for each write-up and no report. In place of the path of a report, name the folder, the counts of the run and the write-ups that failed, because the folder can still hold an older file of these. Exit codes: 0 means that the run ended, also when some write-ups failed and when it found none. 1 means that write-ups failed and no file is new or changed. If the output then has a line with [FATAL] or a Python traceback, or if every write-up failed, the run saved nothing, so the step failed. 2 means a wrong argument. The skill has no exit code 3.",
       "codex": null,
       "cursor": null
     },
@@ -4874,7 +4875,7 @@
       "codex": "unsupported",
       "cursor": "unsupported"
     },
-    "notes": "Python 3 with requests, PyYAML and python-dotenv. Its documents list no exit codes. The script exits 0 also when some write-ups failed but another one was saved, and when it found none. It exits 1 when write-ups failed and none was saved, when it could not list them, and without the token."
+    "notes": "Python 3 with requests, PyYAML and python-dotenv. Without one of these packages, or without the token, the script ends with a traceback and exit code 1. Its documents list no exit codes, so those in the invocation come from the script."
   },
   {
     "id": "kstack.model-sync",
@@ -4923,7 +4924,7 @@
       "The exit code of the run and the path of its report are recorded."
     ],
     "invoke": {
-      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. Ask the user if the request names none. By default the skill reads the public notebooks with the best scores and the most votes through Kaggle's official endpoint. Add --lower-is-better if a smaller score is better, and another option only if the request asks for it. Never pass --source page in this plan, also not when the run fails. That source reads the page behind the Models tab, and the skill allows it only when a person asks for it in those words, which is a run outside of this plan.",
+      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. By default the skill reads the public notebooks with the best scores and the most votes through Kaggle's official endpoint. Add --lower-is-better if a smaller score is better, and another option only if the request asks for it. Never pass --source page in this plan, also not when the run fails. That source reads the page behind the Models tab, and the skill allows it only when a person asks for it in those words, which is a run outside of this plan. Exit codes: 0 means a complete run. 1 means an incomplete run, whose report gives the reason in its first line. 2 means a wrong argument, and no file is of this run. 3 means that no file is of this run.",
       "codex": null,
       "cursor": null
     },
@@ -4932,7 +4933,7 @@
       "codex": "unsupported",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.11+ with requests. Exit codes: 0 means a complete run; 1 an incomplete one, whose report gives the reason in its first line; 2 a wrong argument; 3 that no file is of this run."
+    "notes": "Python 3.11+ with requests."
   },
   {
     "id": "kstack.model-leak-scan",
@@ -4981,7 +4982,7 @@
       "The exit code of the run and the path of its report are recorded."
     ],
     "invoke": {
-      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. Ask the user if the request names none. By default the skill searches the models, datasets and Spaces of the Hugging Face Hub. Add --title and --since if a file of the project or Kaggle's official API gives the title and the start date, and leave them out otherwise. Add another option only if the request asks for it.",
+      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. By default the skill searches the models, datasets and Spaces of the Hugging Face Hub. Add --title and --since if a file of the project or Kaggle's official API gives the title and the start date, and leave them out otherwise. Add another option only if the request asks for it. The script itself reads the card of a candidate and up to 3 small JSON files whose names promise a score. Apart from the card, fetch no file of a candidate yourself. Run no other Kaggle skill in this step, also where the page of the skill names kaggle-model-sync and kaggle-discussion-sync, because the plan has a step for each. Exit codes: 0 means that no request failed. 1 means that some requests failed and the results are partial. 2 means a wrong argument. 3 means that the files are not of this run.",
       "codex": null,
       "cursor": null
     },
@@ -4990,6 +4991,6 @@
       "codex": "unsupported",
       "cursor": "unsupported"
     },
-    "notes": "Python 3.11+ with requests. Exit codes: 0 means that no request failed; 1 that some failed and the results are partial; 2 a wrong argument; 3 that the files are not of this run. A card that the Hub refuses to show is no failure, and the report counts it."
+    "notes": "Python 3.11+ with requests. A card that the Hub refuses to show is no failure, and the report counts it."
   }
 ]

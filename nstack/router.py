@@ -38,9 +38,14 @@ PANEL_DEMANDS = (
 )
 # The files that have a step read a draft by the rates of wording.py: the page of the plain mode, and the script that runs every check of a draft.
 READS_BY_RATES = {"skills/paper-writing/references/plain.md", "skills/paper-writing/scripts/validate.py"}
-# What the built-in agent may use for a step that a Kaggle skill would own.
-BY_HAND = (" No Kaggle skill does this step, so do it by hand, and label the result as done by hand. Use only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API, "
+# A step that a Kaggle skill would own names the competition in the same way for every owner. The built-in agent, which does it without the skill, also gets limits.
+# RAN and FOUND_BY_HAND are the done criteria that only a run of the skill or only work by hand can meet.
+COMPETITION = " The competition is the one that the request names. If the request names none, ask the user which one it is before you start."
+BY_HAND = (" No Kaggle skill does this step, so do it by hand. Write no file. Use only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API, "
            "and no browser, no scraper and no fetch of a Kaggle page, because section 4 of Kaggle's Terms forbids scraping. Report what these could not give you as incomplete.")
+RAN = ("The run ended with exit code 0, or with exit code 1 and files of its own. After any other end, run `nstack step fail` for this step with the exit code and the reason in the note, append no finding of that run, and use no report that lies in the folder.",
+       "The finding holds the command with its options, the exit code, the path of the report, the time that the report gives for itself if it gives one, and what is incomplete.")
+FOUND_BY_HAND = ("The finding says that the step was done by hand, and holds what was found, the address of each source, the time and what is incomplete. It has no exit code, because no skill ran. No file was written.",)
 PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, if there is one, and review_findings records it."
 
 
@@ -208,12 +213,14 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         owner = original if status == "skipped" and original else chosen or original
         from .adapters.hosts import render_invoke
         invoke = render_invoke(owner, host, paths, facts["stage"] if facts else None) if owner else None
-        # A step whose brief works with a script of paper-writing has another one for a user who ruled that skill out.
-        brief = raw["by_hand"] if "by_hand" in raw and "paper-writing" in refuse else raw["brief"]
+        kaggle = bool(original and original["provider"] == "kstack")
+        by_hand = kaggle and bool(chosen) and chosen["provider"] == "builtin"
+        # A step whose brief works with a skill has another one for a user who ruled paper-writing out, and for a step without its Kaggle skill.
+        brief = raw["by_hand"] if "by_hand" in raw and ("paper-writing" in refuse or by_hand) else raw["brief"]
         if host == "codex" and original and original["provider"] == "pstack" and chosen and chosen["provider"] == "builtin":
             brief += " Do this step directly. Original playbook done criteria: " + "; ".join(original["done_when"])
-        if original and original["provider"] == "kstack" and chosen and chosen["provider"] == "builtin":
-            brief += BY_HAND
+        if kaggle:
+            brief += COMPETITION + (BY_HAND if by_hand else "")
         if owner and owner["provider"] == "pstack":
             brief += " " + GUARD + " Stop before " + ", ".join(raw.get("stop_before", [])) + " unless approved."
         if owner and owner["side_effects"].get("writes_memory_conditional"):
@@ -254,7 +261,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if sends and "paid_api" not in gates:
             gates.append("paid_api")
             brief += SENDS_PAPER.format(_services(facts["panel"])) if raw["capability"] == policy.PANEL else SENDS_TEXT.format(owner.get("upstream", owner["id"]))
-        step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":gates,"done_when":[*spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
+        step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":gates,"done_when":[*((FOUND_BY_HAND if by_hand else RAN) if kaggle else ()), *spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
         if spec.get("manuscript"):
             step["evidence"] = ["review_findings"] if proposes else spec["evidence"]
             step["side_effects"] = [] if status == "skipped" else [effect for effect, present in {**owner["side_effects"], "calls_paid_api": sends}.items() if present and (edits or effect != "edits_files")]

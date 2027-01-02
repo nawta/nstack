@@ -812,13 +812,34 @@ class KaggleSkillTests(unittest.TestCase):
             with self.subTest(upstream=name):
                 self.assertEqual({str(file.relative_to(checkout)) for file in reached}, set(entry["needs"]))
 
-    def test_an_invocation_says_the_defaults_and_the_limit_of_the_page(self):
-        for name, says, words in (
-            ("kaggle-discussion-sync", "| `--top-n` | No | 10 |", "By default the skill saves the 10 topics with the most votes, without their comments."),
-            ("kaggle-discussion-sync", "| `--sort-by` | No | `top` | 並び順: `top`（Vote 順）", "the most votes"),
+    def test_an_invocation_says_the_defaults_the_limits_and_the_exit_codes_of_the_page_or_the_script(self):
+        for name, says, words, *script in (
+            ("kaggle-discussion-sync", "| `--top-n` | No | 10 |", "By default the skill saves the top 10 topics by votes, without their comments."),
+            ("kaggle-discussion-sync", "取得するDiscussion数。ピン留めも数える", "Pinned topics stand first in that list and count among the 10"),
+            ("kaggle-discussion-sync", "コメント付きで保存済みのトピックは、付けなくてもコメントを取得", "A topic that was saved with its comments before keeps them."),
+            ("kaggle-discussion-sync", "| 0 | 指定したトピックをすべて保存した。コメントが欠けていることはある |", "0 means that every chosen topic was saved, and comments can still be missing."),
+            ("kaggle-discussion-sync", "| 1 | 保存できなかったトピックがある |", "1 means that topics are missing."),
+            ("kaggle-discussion-sync", "| `[FATAL]` | 一覧を取得できなかった、または認証情報を使えなかった。何も保存していない |", "If the output then has a line with [FATAL]", "README.md"),
+            ("kaggle-discussion-sync", "| 2 | 引数に誤りがある |", "2 means a wrong argument."),
+            ("kaggle-discussion-sync", "| 3 | 途中で異常終了した。ファイルはこの実行で保存したものとは限らない |", "3 means a crash, after which the files may be older than the run."),
+            ("kaggle-discussion-sync", "| `--sort-by` | No | `top` | 並び順: `top`（Vote 順）", "the top 10 topics by votes"),
             ("kaggle-discussion-sync", "| `--include-comments` | No | false |", "without their comments"),
             ("kaggle-writeup-fetch", "| `--top-n` | No | 全件 |", "By default the skill saves all write-ups, without their comments."),
             ("kaggle-writeup-fetch", "| `--include-comments` | No | false |", "without their comments"),
+            ("kaggle-writeup-fetch", "_PAGE_HARD_CAP = 50 ", "It lists at most 50 pages.", "scripts/discover_writeup_topics.py"),
+            ("kaggle-writeup-fetch", "WARNING: hit page hard cap {_PAGE_HARD_CAP}", "a line with `hit page hard cap`", "scripts/discover_writeup_topics.py"),
+            ("kaggle-writeup-fetch", '        print(f"[FATAL] Failed to discover writeups: {e}")\n        sys.exit(1)\n', "a line with [FATAL]", "scripts/fetch_kaggle_writeups.py"),
+            ("kaggle-writeup-fetch", '    if summary["failed"] > 0 and (summary["new"] + summary["updated"]) == 0:\n        sys.exit(1)\n', "1 means that write-ups failed and no file is new or changed.", "scripts/fetch_kaggle_writeups.py"),
+            ("kaggle-model-sync", "| 0 | 完全な実行 |", "0 means a complete run."),
+            ("kaggle-model-sync", "| 1 | 不完全な実行。ファイルは書いた | 報告書の 1 行目で理由を読む。", "1 means an incomplete run, whose report gives the reason in its first line."),
+            ("kaggle-model-sync", "| 2 | 引数の誤り。今回のファイルは無い |", "2 means a wrong argument, and no file is of this run."),
+            ("kaggle-model-sync", "| 3 | 今回の結果のファイルは無い |", "3 means that no file is of this run."),
+            ("kaggle-model-leak-scan", "| 0 | 失敗したリクエストは無い |", "0 means that no request failed."),
+            ("kaggle-model-leak-scan", "| 1 | 失敗したリクエストがある。途中までの結果は書いた |", "1 means that some requests failed and the results are partial."),
+            ("kaggle-model-leak-scan", "| 2 | 引数が正しくない |", "2 means a wrong argument."),
+            ("kaggle-model-leak-scan", "フォルダのファイルは今回のものではない", "3 means that the files are not of this run."),
+            ("kaggle-model-leak-scan", "（`kaggle-model-sync` が入っていれば、Kaggle の側はそれで調べる）", "Run no other Kaggle skill in this step, also where the page of the skill names kaggle-model-sync"),
+            ("kaggle-model-leak-scan", "MAX_METRIC_FILES = 3\n", "and up to 3 small JSON files", "scripts/leakscan/scan.py"),
             ("kaggle-model-sync", "| `--source` | `api` | `api` は公式エンドポイント。`page` は Models タブの裏側のエンドポイント |", "through Kaggle's official endpoint"),
             ("kaggle-model-sync", "`--source page` は、Models タブそのものの数を人が求めたときだけ使う。", "Never pass --source page in this plan, also not when the run fails."),
             ("kaggle-model-sync", "既定の方法が失敗しても、自分の判断で `--source page` に切り替えない。", "also not when the run fails"),
@@ -829,7 +850,7 @@ class KaggleSkillTests(unittest.TestCase):
             if name in self.checkouts:
                 entry, checkout = self.checkouts[name]
                 with self.subTest(upstream=name, words=words):
-                    self.assertIn(says, (checkout / "SKILL.md").read_text(encoding="utf-8"))
+                    self.assertIn(says, (checkout / (script[0] if script else "SKILL.md")).read_text(encoding="utf-8"))
                     self.assertIn(words, entry["invoke"]["claude"])
 
 

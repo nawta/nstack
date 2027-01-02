@@ -684,8 +684,7 @@
       "review_findings"
     ],
     "done_when": [
-      "The run ended with exit code 0, or the report of the step says what is incomplete and why.",
-      "It says how many topics were saved, how they were chosen, and whether their comments were left out or are missing."
+      "It says how many topics were saved or read, how they were chosen, and what was left out. By default that is all topics after the first 10 by votes, where pinned topics count among the 10, and all comments."
     ]
   },
   "kaggle_writeups": {
@@ -698,8 +697,8 @@
       "review_findings"
     ],
     "done_when": [
-      "The run ended with exit code 0, or the report of the step says what is incomplete and why.",
-      "It says how many write-ups were saved and how many failed, as the summary of the run counts them, because the script of the skill can exit 0 although some failed. If there is none, for example because the competition still runs, it says so."
+      "It says how many write-ups were saved or read and how many failed. The script of the skill can exit with 0 although some failed, so the count comes from the summary of the run. If there is none, for example because the competition still runs, it says so.",
+      "If the listing stopped at a limit, which is 50 pages for the skill, it says that the result is partial and that there may be more write-ups."
     ]
   },
   "kaggle_models": {
@@ -712,8 +711,8 @@
       "review_findings"
     ],
     "done_when": [
-      "The run ended with exit code 0, or the report of the step says what is incomplete and why.",
-      "It says that the counts cover only the public notebooks that were read, and that a public score is the score of a notebook and not of a model."
+      "It names the metric of the competition, which direction of it is better, where that came from, and the options or the choice of notebooks.",
+      "It calls a model or a dataset attached to the public notebooks that were inspected, and says that an attachment does not prove that a notebook uses the model. The counts cover only these notebooks, and a public score is the score of a notebook and not of a model."
     ]
   },
   "kaggle_leak_scan": {
@@ -726,9 +725,25 @@
       "review_findings"
     ],
     "done_when": [
-      "The run ended with exit code 0, or the report of the step says what is incomplete and why.",
       "Each candidate has its URL, what it holds, and the score that it claims, which is called a claim. A candidate whose card was not read is named as that.",
-      "No weights were downloaded, no code of a candidate was run, and no model was attached to a notebook."
+      "If test data or labels seem to be published, it says so and where. No value of them is in the finding or in a file.",
+      "No weights were downloaded, no code of a candidate was run, and no model was attached to a notebook. No file of a dataset was fetched, apart from what the script of the skill reads by itself."
+    ]
+  },
+  "kaggle_summary": {
+    "exclusive": false,
+    "owners": [
+      "builtin.investigate"
+    ],
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "It read only reports that a finding of this task names, and each of them is about the competition of this task.",
+      "Each statement names the report or the finding that it comes from.",
+      "It says for each of the four steps what is incomplete and what the default options left out, and whether the step failed, was not asked for or was done by hand. No older file stands in for such a step.",
+      "It calls a model or a dataset attached to the public notebooks that were inspected, and does not say that it is used.",
+      "It leaves the choice of a public model or dataset to the user, and names the rule of the competition that decides about it or says that the rules were not read."
     ]
   }
 }
