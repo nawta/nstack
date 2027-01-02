@@ -88,8 +88,11 @@ def _find(settings, home, project):
 
 
 def _blocks_clone(path):
-    """Whether `git clone` into this path fails. It takes a path that is free and an empty folder."""
-    return os.path.lexists(path) and not (path.is_dir() and not any(path.iterdir()))
+    """Whether `git clone` into this path fails. It takes a path that is free and an empty folder, and a folder that cannot be listed is not empty to it."""
+    try:
+        return os.path.lexists(path) and not (path.is_dir() and not any(path.iterdir()))
+    except OSError:
+        return True
 
 
 def detect(provider, home, project, host):

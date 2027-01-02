@@ -154,6 +154,24 @@ class KaggleDetectionTests(KaggleCase):
                 self.assertEqual(note(), BLOCKED.format("kaggle-model-sync"))
                 folder.unlink()
 
+    def test_a_folder_that_cannot_be_listed_stands_in_the_way_of_a_clone_too(self):
+        folder = self.home / ".claude/skills/kaggle-model-sync"
+        folder.mkdir(parents=True)
+        folder.chmod(0o111)
+        try:
+            try:
+                any(folder.iterdir())
+            except OSError:
+                pass
+            else:
+                self.skipTest("this user can list a folder without the read bit")
+            # git clone cannot tell that such a folder is empty, and refuses it. The other skills are still looked for.
+            report = install.doctor(self.home, self.project)["providers"]["claude"]["kstack"]["upstreams"]
+            self.assertEqual(report["kaggle-model-sync"].get("note"), BLOCKED.format("kaggle-model-sync"))
+            self.assertEqual({name: "install" in item for name, item in report.items()}, dict.fromkeys(SKILLS, True))
+        finally:
+            folder.chmod(0o755)
+
     def test_no_command_and_no_note_discards_what_was_changed_in_a_copy(self):
         self.copies()
         for name, file in zip(SKILLS, ("SKILL.md", *(next(iter(sorted(NEEDS[name]))) for name in SKILLS[1:])), strict=True):
