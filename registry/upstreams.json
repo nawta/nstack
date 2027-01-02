@@ -430,7 +430,7 @@
   "kaggle-discussion-sync": {
     "provider": "kstack",
     "repo": "https://github.com/nawta/Kaggle_Discussion_MCP",
-    "pinned_commit": "e1280121e1ef05a0fbd363960e15a2154301a56e",
+    "pinned_commit": "e43029f833fda1ccae27586d1eade31e4ab0cc72",
     "license": null,
     "skill_path": "SKILL.md",
     "hosts": {
@@ -460,7 +460,7 @@
   "kaggle-writeup-fetch": {
     "provider": "kstack",
     "repo": "https://github.com/nawta/Kaggle_WriteUp_SKILL",
-    "pinned_commit": "d7158a905dd88411e35438b2eecc19778d26f1c5",
+    "pinned_commit": "a2367defb532ceaf8d0b68a6e0bc9b6c8d6101a5",
     "license": null,
     "skill_path": "SKILL.md",
     "hosts": {
@@ -490,7 +490,7 @@
   "kaggle-model-sync": {
     "provider": "kstack",
     "repo": "https://github.com/nawta/Kaggle_Models_SKILL",
-    "pinned_commit": "848d6d5eb40d13664c4d5566b695c6cafd364e71",
+    "pinned_commit": "bbba416e02e7c722b24bd21e69de145945704b5a",
     "license": null,
     "skill_path": "SKILL.md",
     "hosts": {
@@ -520,7 +520,7 @@
   "kaggle-model-leak-scan": {
     "provider": "kstack",
     "repo": "https://github.com/nawta/Kaggle_LeakScan_SKILL",
-    "pinned_commit": "a58602a378bb727f37d905ff160ab617ba655c81",
+    "pinned_commit": "70317406e58eaec281b40d7ce75fdec051fadd0f",
     "license": null,
     "skill_path": "SKILL.md",
     "hosts": {
