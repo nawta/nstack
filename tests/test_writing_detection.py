@@ -49,7 +49,7 @@ USED_BY = {
         "references/questions.md": ASKS, "references/questions.json": {*ASKS, "record"}, "references/reporting.md": {*WRITES, "plain", "review", "improve", "panel", *BRUSH_UP}, "references/polish.md": {"improve", *BRUSH_UP},
         "references/exemplars.md": {*WRITES, "figures", "figure-drawing", "figure-audit", "review", "compare"},
         "references/writing.md": {*WRITES, "plain", "review", "improve", "panel", *BRUSH_UP, *REVISES}, "references/figures.md": {"figures", "figure-drawing", "figure-audit", "review", "improve", *BRUSH_UP}, "references/review.md": {"review"},
-        "references/revision.md": REVISES, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},
+        "references/revision.md": REVISES, "references/framing.md": {*WRITES, "review", "improve", *BRUSH_UP, *REVISES}, "references/comparison.md": {"compare"}, "references/peer.md": {"peer"},
         # validate.py looks the field of a venue up.
         **{f"references/profiles/{field}.json": MODES | {"rubric", "record"} for field in PROFILES},
     },
