@@ -5,7 +5,7 @@
 | Path | Contents |
 | --- | --- |
 | `bin/nstack` | launcher; finds the repository from its own path and runs `nstack.cli` |
-| `nstack/` | the CLI and its modules: `classify` (types without `--type`), `reading` (the form of the host's reading and the checks on it), `router`, `registry`, `policy`, `state`, `budget`, `config`, `install`, `research`, `parallel`, `retro`, `text` (whether a text holds anything that a person can see), and `adapters/` for gstack, pstack, wstack, gbrain and the hosts |
+| `nstack/` | the CLI and its modules: `classify` (types without `--type`), `reading` (the form of the host's reading and the checks on it), `router`, `registry`, `policy`, `state`, `budget`, `config`, `install`, `research`, `parallel`, `retro`, `text` (whether a text holds anything that a person can see), and `adapters/` for gstack, pstack, the separately installed skills (`separate_skills`), gbrain and the hosts |
 | `registry/` | `upstreams.json` (pinned commits), `skills.json` (every routable entry point with side effects and host status), `capabilities.json` (who may own each capability) |
 | `workflows/` | one TOML file per task type |
 | `config/` | `default.toml`, `profiles/`, `routing.toml` (classifier rules and the cues of the writing hint), `protected.toml` (settings that proposals may not loosen) |

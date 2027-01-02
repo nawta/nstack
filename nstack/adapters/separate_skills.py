@@ -1,4 +1,4 @@
-"""Find installed writing skills. Everything about a skill comes from registry/, so adding one is a registry edit."""
+"""Find the separately installed skills of a provider. Everything about a skill comes from registry/, so adding one is a registry edit."""
 import importlib.util
 import re
 import subprocess
@@ -8,8 +8,8 @@ from .. import registry
 from ..text import visible
 
 
-def upstreams():
-    return {name: item for name, item in registry.load("upstreams").items() if item.get("provider") == "wstack"}
+def upstreams(provider):
+    return {name: item for name, item in registry.load("upstreams").items() if item.get("provider") == provider}
 
 
 def _inside(path, upstream):
@@ -77,11 +77,11 @@ def _find(settings, home, project):
     return copies, calls[0] if calls else None
 
 
-def detect(home, project, host):
-    """Return the wstack part of an availability record and the paths its invocations need."""
+def detect(provider, home, project, host):
+    """Return the part of an availability record for this provider and the paths its invocations need."""
     found, skills, paths = {}, {}, {}
-    entries = registry.query(provider="wstack")
-    for name, upstream in upstreams().items():
+    entries = registry.query(provider=provider)
+    for name, upstream in upstreams(provider).items():
         settings = upstream["hosts"][host]
         copies, call = _find(settings, home, project)
         folder = Path(copies[0]["path"]).parent if copies else None
@@ -105,7 +105,7 @@ def detect(home, project, host):
 
 def missing_file(entry, detail):
     absent = detail.get("upstreams", {}).get(entry["upstream"], {}).get("missing_files", [])
-    return next((file for file in needed(entry, upstreams()[entry["upstream"]]) if file in absent), None)
+    return next((file for file in needed(entry, registry.load("upstreams")[entry["upstream"]]) if file in absent), None)
 
 
 def missing_module(entry, detail):
@@ -135,7 +135,7 @@ def revision(copy, upstream):
 
 def install_hint(name, host, detail=None):
     """How the upstream itself says to install the skill on this host, and what an installed copy lacks."""
-    upstream = upstreams()[name]
+    upstream = registry.load("upstreams")[name]
     settings = upstream["hosts"][host]
     files = (detail or {}).get("upstreams", {}).get(name, {}).get("missing_files")
     return {**({"missing_files": files} if files else {}), "repo": upstream["repo"], **{key: settings[key] for key in ("install", "install_project") if key in settings}}

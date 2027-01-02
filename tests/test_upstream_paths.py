@@ -22,7 +22,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from nstack import reading, router
-from nstack.adapters import wstack
+from nstack.adapters import separate_skills
 from tests.writing_fixtures import CALLED, least
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -689,7 +689,7 @@ class NeededFilesTests(unittest.TestCase):
             self.skipTest("Set " + variable("paper-writing"))
         self.checkout = Path(checkout)
         self.entries = [entry for entry in ENTRIES if entry.get("upstream") == "paper-writing"]
-        self.needed = {entry["id"]: frozenset(wstack.needed(entry, PINS["paper-writing"])[1:]) for entry in self.entries}
+        self.needed = {entry["id"]: frozenset(separate_skills.needed(entry, PINS["paper-writing"])[1:]) for entry in self.entries}
 
     def folder(self):
         temp = tempfile.TemporaryDirectory()

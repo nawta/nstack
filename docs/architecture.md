@@ -42,7 +42,7 @@ nstack CLI (nstack/, Python stdlib)
    ├── registry      skills.json / capabilities.json / upstreams.json + host detection
    ├── policy        conflict detection, recursion guard, approval gates, budget
    ├── state         .nstack/tasks/<id>/state.json + events.jsonl + checkpoints
-   └── adapters      gstack, pstack, wstack, gbrain, hosts (claude, codex, cursor)
+   └── adapters      gstack, pstack, separate_skills, gbrain, hosts (claude, codex, cursor)
    │
    ▼
 Host agent executes each step through the upstream entry point

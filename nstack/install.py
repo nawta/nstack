@@ -108,7 +108,7 @@ def install(host, scope, home, project_dir=None, dry_run=False, link_cli=False):
         if not same:
             actions.append({"path": str(dest), "action": "backup and install" if dest.exists() or dest.is_symlink() else "create"})
     detection = {h: registry.detect_availability(home, project_dir, h) for h in hosts}
-    detected = {h: {k: detection[h]["providers"][k] for k in ("gstack", "pstack", "wstack", "gbrain")} for h in hosts}
+    detected = {h: {k: detection[h]["providers"][k] for k in ("gstack", "pstack", *registry.SEPARATE, "gbrain")} for h in hosts}
     versions = {h: {"gstack": detection[h]["gstack"]["version"], "gstack_commit": detection[h]["gstack"]["commit"], "pstack": Path(detection[h]["pstack"]["poteto_mode_path"]).parents[2].name if detection[h]["pstack"]["poteto_mode_path"] else None, "gbrain": detection[h]["gbrain"].get("version")} for h in hosts}
     result = {"changes": len(actions), "actions": actions, "dependencies": {"python": sys.version.split()[0], "git": shutil.which("git"), "upstreams": detected}, "dry_run": dry_run, "protected_backups": []}
     if dry_run or not actions:
@@ -228,12 +228,13 @@ def doctor(home, project_dir=None):
                 installed[host] = [raw for raw in manifest["created"] if Path(raw).parent.parent == base and _managed(Path(raw))]
             manifests.append({"path": str(path), "host": manifest["host"], "scope": scope, "skills": installed, "manifest": manifest})
     providers = {h: registry.detect_availability(home, project_dir, h) for h in ("claude", "codex", "cursor")}
-    from .adapters import wstack
-    pins = wstack.upstreams()
+    from .adapters import separate_skills
+    pins = registry.load("upstreams")
     for found in providers.values():
-        for name, item in found["wstack"]["upstreams"].items():
-            for copy in item["copies"]:
-                copy.update(wstack.revision(copy, pins[name]))
+        for provider in registry.SEPARATE:
+            for name, item in found[provider]["upstreams"].items():
+                for copy in item["copies"]:
+                    copy.update(separate_skills.revision(copy, pins[name]))
     from . import config
     try:
         cfg = config.load(root=project_dir / ".nstack" if project_dir else None)
@@ -241,5 +242,5 @@ def doctor(home, project_dir=None):
     except (ValueError, OSError) as error:
         cfg = None
         validation = {"valid": False, "reason": str(error)}
-    degraded = {h: sorted({cap for x in registry.skills() if x["status"][h] in ("degraded", "unsupported", "planned") or (x["provider"] in providers[h]["providers"] and not providers[h]["providers"][x["provider"]]) or (x["provider"] == "wstack" and (not providers[h]["wstack"]["skills"][x["id"]] or wstack.missing_module(x, providers[h]["wstack"]))) for cap in x["capabilities"]}) for h in providers}
+    degraded = {h: sorted({cap for x in registry.skills() if x["status"][h] in ("degraded", "unsupported", "planned") or (x["provider"] in providers[h]["providers"] and not providers[h]["providers"][x["provider"]]) or (x["provider"] in registry.SEPARATE and (not providers[h][x["provider"]]["skills"][x["id"]] or separate_skills.missing_module(x, providers[h][x["provider"]]))) for cap in x["capabilities"]}) for h in providers}
     return {"python": sys.version.split()[0], "git": shutil.which("git"), "repo_commit": _commit(), "installed_nstack_skills": manifests, "providers": providers, "gbrain": providers["claude"]["gbrain"], "memory_project_isolation": cfg["memory"]["project_isolation"] if cfg else None, "profile": cfg["profile"] if cfg else None, "config_validation": validation, "degraded_capabilities": degraded}

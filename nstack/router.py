@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from . import config, registry, policy, reading
-from .adapters import wstack
+from .adapters import separate_skills
 from .classify import WRITING_TYPES, classify
 from .paths import repo_root
 
@@ -125,7 +125,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         """Why detection did not find this entry, or None when it did."""
         provider = skill["provider"]
         found = details.get(provider, {})
-        lacks = wstack.missing_file(skill, found) if provider == "wstack" else None
+        lacks = separate_skills.missing_file(skill, found) if provider in registry.SEPARATE else None
         if lacks:
             return f"the installed copy has no {lacks}"
         playbook_missing = provider == "pstack" and skill["kind"] == "playbook" and not (paths.get(skill["id"]) and Path(paths[skill["id"]]).is_file())
@@ -233,12 +233,12 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             for skill in passed_over:
                 if absent(skill) and problem(skill) == absent(skill) and raw["id"] not in missing.setdefault(skill["upstream"], []):
                     missing[skill["upstream"]].append(raw["id"])
-            module = wstack.missing_module(chosen, details.get("wstack", {})) if chosen else None
+            module = separate_skills.missing_module(chosen, details.get(chosen["provider"], {})) if chosen else None
             if module:
                 status = "degraded"
                 notes.append(f"{chosen['id']} needs {module}, which {sys.executable} cannot import ({chosen['module_install']}); if it stays missing, report the check as unavailable")
             if chosen and "upstream" in chosen and chosen["status"][host] == "degraded":
-                notes.append(f"{chosen['id']} is degraded on {host}: {wstack.upstreams()[chosen['upstream']]['hosts'][host]['notes']}")
+                notes.append(f"{chosen['id']} is degraded on {host}: {registry.load('upstreams')[chosen['upstream']]['hosts'][host]['notes']}")
             reason = reason or "; ".join(notes)
         stop = list(raw.get("stop_before", []))
         if raw["id"] in ("open_pr", "release") and owner and owner["side_effects"]["commits"]:
@@ -267,7 +267,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     if facts:
         plan["reading"] = given
     if missing:
-        plan["missing_skills"] = [{"skill": name, "steps": step_ids, **wstack.install_hint(name, host, details.get("wstack"))} for name, step_ids in missing.items()]
+        pins = registry.load("upstreams")
+        plan["missing_skills"] = [{"skill": name, "steps": step_ids, **separate_skills.install_hint(name, host, details.get(pins[name]["provider"]))} for name, step_ids in missing.items()]
     conflicts = policy.check_conflicts(plan)
     if conflicts:
         plan["warnings"].append({"policy_conflicts":conflicts})
