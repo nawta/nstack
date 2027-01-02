@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from . import config, registry, policy, reading
-from .adapters import wstack
+from .adapters import separate_skills
 from .classify import WRITING_TYPES, classify
 from .paths import repo_root
 
@@ -38,6 +38,18 @@ PANEL_DEMANDS = (
 )
 # The files that have a step read a draft by the rates of wording.py: the page of the plain mode, and the script that runs every check of a draft.
 READS_BY_RATES = {"skills/paper-writing/references/plain.md", "skills/paper-writing/scripts/validate.py"}
+# A step that a Kaggle skill would own names the competition in the same way for every owner. The built-in agent, which does it without the skill, also gets limits.
+# RAN and FOUND_BY_HAND are the done criteria that only a run of the skill or only work by hand can meet.
+COMPETITION = " The competition is the one that the request names. If the request names none, ask the user which one it is before you start."
+BY_HAND = (" No Kaggle skill does this step, so do it by hand. Write no file. For Kaggle, use only its official API, command line or MCP endpoint, and fetch no Kaggle page with a browser, a scraper or any other tool, "
+           "also not one that a search finds, because section 4 of Kaggle's Terms forbids scraping. For Hugging Face, use only the Hub API. Search the web only where this brief tells you to. Report what you could not get in this way as incomplete.")
+ASK_BEFORE_INSTALL = " Install no library and no command-line tool without a yes of the user."
+# The README, the changelog and the nstack skill name the same ends of a run as the first of them, and no other one.
+RAN = ("The run ended with exit code 0, also when nothing was new, nothing was found or everything was unchanged, and the finding gives the counts. Or it ended with exit code 1 and a result of this run, which it saved or checked and found unchanged, and the finding says what failed. "
+       "After exit code 1 and no result of this run, after exit code 2 or 3, and after a run that ended without one of the exit codes 0 to 3, for example because a time limit or a signal ended it, run `nstack step fail` for this step with the exit code, if there is one, and the reason in the note. Then append no finding of that run, use no file that it left, and use no report that lies in the folder. There is no result of this run if the output has a line with [FATAL] or a traceback, or if every item failed. If the output says that the skill `needs Python`, show the user that message and run the command in its last line only after a yes, because it installs libraries.",
+       "The finding holds the command with its options, the exit code, the commit of the copy of the skill, the path of the report, the time that the report gives for itself if it gives one, and what is incomplete. The commit is the answer of `git -C <folder> rev-parse HEAD` for the folder of the skill, or \"unknown\" if that folder has no .git of its own. "
+       "The finding also names each item of this run that succeeded: the topics, the write-ups or the report file. A file that only an earlier run left in the folder is no such item.")
+FOUND_BY_HAND = ("The finding says that the step was done by hand, and holds what was found, the address of each source, the time and what is incomplete. It has no exit code, because no skill ran. No file was written.",)
 PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, if there is one, and review_findings records it."
 
 
@@ -125,7 +137,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         """Why detection did not find this entry, or None when it did."""
         provider = skill["provider"]
         found = details.get(provider, {})
-        lacks = wstack.missing_file(skill, found) if provider == "wstack" else None
+        lacks = separate_skills.missing_file(skill, found) if provider in registry.SEPARATE else None
         if lacks:
             return f"the installed copy has no {lacks}"
         playbook_missing = provider == "pstack" and skill["kind"] == "playbook" and not (paths.get(skill["id"]) and Path(paths[skill["id"]]).is_file())
@@ -205,10 +217,16 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         owner = original if status == "skipped" and original else chosen or original
         from .adapters.hosts import render_invoke
         invoke = render_invoke(owner, host, paths, facts["stage"] if facts else None) if owner else None
-        # A step whose brief works with a script of paper-writing has another one for a user who ruled that skill out.
-        brief = raw["by_hand"] if "by_hand" in raw and "paper-writing" in refuse else raw["brief"]
+        kaggle = bool(original and original["provider"] == "kstack")
+        by_hand = kaggle and bool(chosen) and chosen["provider"] == "builtin"
+        # A step whose brief works with a skill has another one for a user who ruled paper-writing out, and for a step without its Kaggle skill.
+        brief = raw["by_hand"] if "by_hand" in raw and ("paper-writing" in refuse or by_hand) else raw["brief"]
         if host == "codex" and original and original["provider"] == "pstack" and chosen and chosen["provider"] == "builtin":
             brief += " Do this step directly. Original playbook done criteria: " + "; ".join(original["done_when"])
+        if kaggle:
+            brief += COMPETITION + (BY_HAND if by_hand else "")
+        if kind == "kaggle-survey":
+            brief += ASK_BEFORE_INSTALL
         if owner and owner["provider"] == "pstack":
             brief += " " + GUARD + " Stop before " + ", ".join(raw.get("stop_before", [])) + " unless approved."
         if owner and owner["side_effects"].get("writes_memory_conditional"):
@@ -228,17 +246,19 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             if invoke:
                 stage = [STAGE.format(facts["stage"])] if raw["capability"] == "field_rubric" else []
                 invoke = " ".join([invoke.rstrip(".") + ".", *stage, *_bounds(kind, facts, raw["capability"], owner, edits)])
+        if status != "skipped" and any(skill["provider"] in registry.SEPARATE for skill in candidates):
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
             notes = [f"{skill['id']} not used: {problem(skill)}" for skill in passed_over]
             for skill in passed_over:
-                if absent(skill) and problem(skill) == absent(skill) and raw["id"] not in missing.setdefault(skill["upstream"], []):
+                # The plan gives an install command only for a skill that is installed one by one.
+                if "upstream" in skill and absent(skill) and problem(skill) == absent(skill) and raw["id"] not in missing.setdefault(skill["upstream"], []):
                     missing[skill["upstream"]].append(raw["id"])
-            module = wstack.missing_module(chosen, details.get("wstack", {})) if chosen else None
+            module = separate_skills.missing_module(chosen, details.get(chosen["provider"], {})) if chosen else None
             if module:
                 status = "degraded"
                 notes.append(f"{chosen['id']} needs {module}, which {sys.executable} cannot import ({chosen['module_install']}); if it stays missing, report the check as unavailable")
             if chosen and "upstream" in chosen and chosen["status"][host] == "degraded":
-                notes.append(f"{chosen['id']} is degraded on {host}: {wstack.upstreams()[chosen['upstream']]['hosts'][host]['notes']}")
+                notes.append(f"{chosen['id']} is degraded on {host}: {registry.load('upstreams')[chosen['upstream']]['hosts'][host]['notes']}")
             reason = reason or "; ".join(notes)
         stop = list(raw.get("stop_before", []))
         if raw["id"] in ("open_pr", "release") and owner and owner["side_effects"]["commits"]:
@@ -248,7 +268,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         if sends and "paid_api" not in gates:
             gates.append("paid_api")
             brief += SENDS_PAPER.format(_services(facts["panel"])) if raw["capability"] == policy.PANEL else SENDS_TEXT.format(owner.get("upstream", owner["id"]))
-        step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":gates,"done_when":[*spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
+        step = {"id":raw["id"],"capability":raw["capability"],"owner":owner["id"] if owner else None,"provider":owner["provider"] if owner else None,"kind":owner["kind"] if owner else None,"status":status,"invoke":invoke,"brief":brief,"stop_before":stop,"gates":gates,"done_when":[*((FOUND_BY_HAND if by_hand else RAN) if kaggle else ()), *spec.get("done_when", []), *raw.get("done_when", [])],"requires":raw.get("requires",[]),"fallback_used":bool(chosen and chosen["id"] != owner_id),"reason":reason}
         if spec.get("manuscript"):
             step["evidence"] = ["review_findings"] if proposes else spec["evidence"]
             step["side_effects"] = [] if status == "skipped" else [effect for effect, present in {**owner["side_effects"], "calls_paid_api": sends}.items() if present and (edits or effect != "edits_files")]
@@ -267,7 +287,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
     if facts:
         plan["reading"] = given
     if missing:
-        plan["missing_skills"] = [{"skill": name, "steps": step_ids, **wstack.install_hint(name, host, details.get("wstack"))} for name, step_ids in missing.items()]
+        pins = registry.load("upstreams")
+        plan["missing_skills"] = [{"skill": name, "steps": step_ids, **separate_skills.install_hint(name, host, details.get(pins[name]["provider"]))} for name, step_ids in missing.items()]
     conflicts = policy.check_conflicts(plan)
     if conflicts:
         plan["warnings"].append({"policy_conflicts":conflicts})

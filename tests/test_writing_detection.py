@@ -73,7 +73,7 @@ USED_BY = {
 
 class DetectionTests(WritingCase):
     def upstream(self, name, host="claude"):
-        return self.detect(host)["wstack"]["upstreams"][name]
+        return self.detect(host)[registry.load("upstreams")[name]["provider"]]["upstreams"][name]
 
     def test_nothing_installed(self):
         for host in registry.HOSTS:

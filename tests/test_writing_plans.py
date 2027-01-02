@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from nstack import reading, registry, router
-from nstack.classify import TYPES, WRITING_TYPES
+from nstack.classify import ONLY_BY_NAME, TYPES, WRITING_TYPES
 from tests.engineering_plans import requests
 from tests.writing_fixtures import LEAST, PANELS, ROOT, WRITING, WritingCase, least
 
@@ -396,7 +396,7 @@ class ContractTests(PlanCase):
                 self.assertIn("Write no reply to the reviewers and change no figure, table or caption.", step["brief"])
 
     def test_every_condition_names_a_field_of_its_type_and_values_that_the_field_has(self):
-        for kind in (*TYPES, *WRITING_TYPES):
+        for kind in (*TYPES, *ONLY_BY_NAME):
             fields = reading.FIELDS.get(kind, {})
             for step in tomllib.loads((ROOT / f"workflows/{kind}.toml").read_text(encoding="utf-8"))["steps"]:
                 with self.subTest(kind=kind, step=step["id"]):

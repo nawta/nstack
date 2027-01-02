@@ -51,7 +51,7 @@ class ClassifierTests(TempCase):
 class RouterTests(TempCase):
     def test_matrix(self):
         avail={"all":{"gstack":True,"pstack":True,"gbrain":True,"rstack":True,"builtin":True},"none":{"gstack":False,"pstack":False,"gbrain":False,"rstack":False,"builtin":True},"gstack-only":{"gstack":True,"pstack":False,"gbrain":False,"rstack":False,"builtin":True},"pstack-only":{"gstack":False,"pstack":True,"gbrain":False,"rstack":False,"builtin":True}}
-        for kind in classify.TYPES:
+        for kind in (*classify.TYPES, "kaggle-survey"):
             for profile in ("minimal","product","engineering","research","autonomous"):
                 for name,providers in avail.items():
                     for host in ("claude","codex"):

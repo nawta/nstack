@@ -9,7 +9,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from .adapters import wstack
+from .adapters import separate_skills
 from .text import fingerprint, visible
 
 EDIT = {"edit": "the user asked for a change to a file or to a text in place"}
@@ -200,7 +200,7 @@ def no_panel():
 
 def form(kind):
     """What the host has to state for this type, one line per field."""
-    skills = ", ".join(sorted(wstack.upstreams()))
+    skills = ", ".join(sorted(separate_skills.upstreams("wstack")))
     offer = "if the user wrote the paper and the request says nothing of such reviews, offer them once before you fill in this form, as item 1 of the nstack skill says; a yes names the reviewers in that question, and a no, no answer or nobody to ask is []; " if kind == "paper-review" else ""
     lines = {
         "target": '"..." the study to plan and, if the user named one, the file for the plan, such as "the captioning study, in notes/plan.md"' if kind == "paper-plan" else '"..." the text, figure or file to work on, such as "the introduction of paper/main.tex"',
@@ -283,7 +283,7 @@ def _shape(kind, given):
 
 def _conflicts(given):
     """What the fields of a reading say against each other."""
-    skills, known = given["skills"], sorted(wstack.upstreams())
+    skills, known = given["skills"], sorted(separate_skills.upstreams("wstack"))
     refused = known if skills["refuse"] == "all" else skills["refuse"]
     if unknown := [name for name in (*skills["use"], *refused) if name not in known]:
         yield f"unknown writing skill: {', '.join(unknown)}; the names are {', '.join(known)}"
@@ -364,7 +364,7 @@ def facts(request, given, parent=None):
     own = {"reading": given, "user_intent": request}
     quoted = [restrictions(task) for task in (own, parent) if task and task.get("reading")]
     limits, around = (list(dict.fromkeys(text for part in parts for text in part)) for parts in zip(*quoted))
-    refused = [name for name in wstack.upstreams() if refuses(own, name) or refuses(parent, name)]
+    refused = [name for name in separate_skills.upstreams("wstack") if refuses(own, name) or refuses(parent, name)]
     return {"document": "paper", **given, "panel": [name for name in REVIEWERS if name in given.get("panel", [])], "limits": limits, "around": around, "skills": {**given["skills"], "refuse": refused}}
 
 

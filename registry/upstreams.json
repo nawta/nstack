@@ -426,5 +426,125 @@
       }
     },
     "notes": "Matplotlib plots in the style of the repository. The licence is Creative Commons Attribution-NonCommercial 4.0, so nothing is copied. The install links a folder of the clone, so the clone must stay in place."
+  },
+  "kaggle-discussion-sync": {
+    "provider": "kstack",
+    "repo": "https://github.com/nawta/Kaggle_Discussion_MCP",
+    "pinned_commit": "9e187ad72342b3a14756c84ffedc0ac7149d16c6",
+    "license": null,
+    "skill_path": "SKILL.md",
+    "hosts": {
+      "claude": {
+        "invocation": "/kaggle-discussion-sync",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_Discussion_MCP.git ~/.claude/skills/kaggle-discussion-sync && python3 ~/.claude/skills/kaggle-discussion-sync/scripts/skill_env.py status",
+        "update": "git -C ~/.claude/skills/kaggle-discussion-sync pull --ff-only",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/kaggle-discussion-sync",
+            "source": "upstream"
+          }
+        ]
+      },
+      "codex": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      },
+      "cursor": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      }
+    },
+    "notes": "No license file at the pin, so nothing is copied. It reads the discussions through Kaggle's official MCP endpoint, without a browser. It works without credentials, and sends a Kaggle token if it finds one."
+  },
+  "kaggle-writeup-fetch": {
+    "provider": "kstack",
+    "repo": "https://github.com/nawta/Kaggle_WriteUp_SKILL",
+    "pinned_commit": "f9061e4391ce2131818f375acbc841c97a7ada55",
+    "license": null,
+    "skill_path": "SKILL.md",
+    "hosts": {
+      "claude": {
+        "invocation": "/kaggle-writeup-fetch",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_WriteUp_SKILL.git ~/.claude/skills/kaggle-writeup-fetch && python3 ~/.claude/skills/kaggle-writeup-fetch/scripts/skill_env.py status",
+        "update": "git -C ~/.claude/skills/kaggle-writeup-fetch pull --ff-only",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/kaggle-writeup-fetch",
+            "source": "upstream"
+          }
+        ]
+      },
+      "codex": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      },
+      "cursor": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      }
+    },
+    "notes": "No license file at the pin, so nothing is copied. It reads the write-ups through Kaggle's official MCP endpoint, without a browser, and needs a Kaggle API token in ~/.kaggle/kaggle.json. Its README says that the skill cannot be called with a slash. Claude Code offers every skill in its skill folder by name, so the invocation has the same form as that of the other skills."
+  },
+  "kaggle-model-sync": {
+    "provider": "kstack",
+    "repo": "https://github.com/nawta/Kaggle_Models_SKILL",
+    "pinned_commit": "bbba416e02e7c722b24bd21e69de145945704b5a",
+    "license": null,
+    "skill_path": "SKILL.md",
+    "hosts": {
+      "claude": {
+        "invocation": "/kaggle-model-sync",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_Models_SKILL.git ~/.claude/skills/kaggle-model-sync && python3 ~/.claude/skills/kaggle-model-sync/scripts/skill_env.py status",
+        "update": "git -C ~/.claude/skills/kaggle-model-sync pull --ff-only",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/kaggle-model-sync",
+            "source": "upstream"
+          }
+        ]
+      },
+      "codex": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      },
+      "cursor": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      }
+    },
+    "notes": "No license file at the pin, so nothing is copied. By default it calls Kaggle's official MCP endpoint without a login. Its other source, --source page, reads the page behind the Models tab, which section 4 of Kaggle's Terms forbids. No plan uses it."
+  },
+  "kaggle-model-leak-scan": {
+    "provider": "kstack",
+    "repo": "https://github.com/nawta/Kaggle_LeakScan_SKILL",
+    "pinned_commit": "70317406e58eaec281b40d7ce75fdec051fadd0f",
+    "license": null,
+    "skill_path": "SKILL.md",
+    "hosts": {
+      "claude": {
+        "invocation": "/kaggle-model-leak-scan",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_LeakScan_SKILL.git ~/.claude/skills/kaggle-model-leak-scan && python3 ~/.claude/skills/kaggle-model-leak-scan/scripts/skill_env.py status",
+        "update": "git -C ~/.claude/skills/kaggle-model-leak-scan pull --ff-only",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/kaggle-model-leak-scan",
+            "source": "upstream"
+          }
+        ]
+      },
+      "codex": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      },
+      "cursor": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      }
+    },
+    "notes": "No license file at the pin, so nothing is copied. Its script reads the Hugging Face Hub without a token. Its page has the agent search the web for other places."
   }
 }

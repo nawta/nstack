@@ -8,7 +8,9 @@ from .paths import repo_root, home as default_home
 
 SIDE_EFFECTS = ("edits_files", "commits", "pushes", "opens_pr", "merges", "deploys", "writes_memory", "writes_memory_conditional", "calls_paid_api")
 HOSTS = ("claude", "codex", "cursor")
-PROVIDERS = ("gstack", "pstack", "gbrain", "rstack", "wstack", "builtin")
+# The providers whose skills are installed one by one. Each skill has an entry of its own in upstreams.json, with its pin and its folders.
+SEPARATE = ("wstack", "kstack")
+PROVIDERS = ("gstack", "pstack", "gbrain", "rstack", *SEPARATE, "builtin")
 KINDS = ("skill", "playbook", "mode", "check", "builtin")
 STATUSES = ("available", "degraded", "unsupported", "planned")
 # What a step has to record when it reports on a manuscript, and when it edits one.
@@ -43,8 +45,8 @@ def validate():
     caps = capabilities()
     pins = load("upstreams")
     for name, upstream in pins.items():
-        if upstream.get("provider") == "wstack":
-            _validate_writing_upstream(name, upstream)
+        if upstream.get("provider") in SEPARATE:
+            _validate_separate_upstream(name, upstream)
     for s in entries:
         for field in ("id", "provider", "kind", "upstream_path", "capabilities", "side_effects", "read_only", "orchestrator", "inputs", "outputs", "permissions", "done_when", "invoke", "status", "notes"):
             if field not in s:
@@ -60,8 +62,8 @@ def validate():
         for cap in s["capabilities"]:
             if cap not in caps:
                 raise ValueError(f"{s['id']}: unknown capability {cap}")
-        if s["provider"] == "wstack":
-            _validate_writing_skill(s, pins)
+        if s["provider"] in SEPARATE:
+            _validate_separate_skill(s, pins)
     for cap, spec in caps.items():
         if not isinstance(spec["exclusive"], bool) or any(x not in ids for x in spec["owners"]):
             raise ValueError(f"Invalid capability: {cap}")
@@ -81,7 +83,7 @@ def _in_skill_folder(path, upstream):
     return _relative(path) and PurePosixPath(path).is_relative_to(PurePosixPath(upstream["skill_path"]).parent)
 
 
-def _validate_writing_upstream(name, upstream):
+def _validate_separate_upstream(name, upstream):
     if not re.fullmatch(r"[0-9a-f]{40}", upstream.get("pinned_commit") or ""):
         raise ValueError(f"{name}: needs a 40-character pinned_commit")
     if "license" not in upstream or not upstream.get("repo"):
@@ -97,15 +99,18 @@ def _validate_writing_upstream(name, upstream):
             continue
         if settings.get("status") == "unsupported" or not (settings["locations"] and settings.get("install") and settings.get("invocation")):
             raise ValueError(f"{name}: {host} needs locations, an install command and an invocation")
+        # The install command of a Kaggle skill is a git clone, which fails where a copy exists.
+        if upstream["provider"] == "kstack" and not settings.get("update"):
+            raise ValueError(f"{name}: {host} needs the command that updates a copy")
         for location in settings["locations"]:
             if location.get("scope") not in ("user", "project") or location.get("source") not in ("upstream", "host") or not _relative(location.get("path")):
                 raise ValueError(f"{name}: invalid location on {host}")
 
 
-def _validate_writing_skill(entry, pins):
+def _validate_separate_skill(entry, pins):
     upstream = pins.get(entry.get("upstream"), {})
-    if upstream.get("provider") != "wstack":
-        raise ValueError(f"{entry['id']}: needs a wstack upstream")
+    if upstream.get("provider") != entry["provider"]:
+        raise ValueError(f"{entry['id']}: needs a {entry['provider']} upstream")
     if not all(_in_skill_folder(path, upstream) for path in [entry["upstream_path"], *entry.get("needs", [])]):
         raise ValueError(f"{entry['id']}: upstream_path and needs must be files of the skill folder")
     for effect in ("edits_files", "calls_paid_api"):
@@ -204,10 +209,12 @@ def detect_availability(home=None, project_dir=None, host="claude"):
             if item["kind"] == "playbook":
                 playbook = plugin.parent / "playbooks" / Path(item["upstream_path"]).name
                 if playbook.is_file(): paths[item["id"]] = str(playbook.resolve())
-    from .adapters import gbrain, wstack
+    from .adapters import gbrain, separate_skills
     health = gbrain.health()
-    writing, writing_paths = wstack.detect(home, project, host)
-    paths.update(writing_paths)
+    separate = {}
+    for provider in SEPARATE:
+        separate[provider], found = separate_skills.detect(provider, home, project, host)
+        paths.update(found)
     gstack = {"installed": installed, "root": str(root.resolve()) if root else None, "commit": commit, "version": version, "matches_pin": commit == load("upstreams")["gstack"]["pinned_commit"] if commit else False, "skills": skills_found}
     pstack = {"installed": bool(plugin), "status": "degraded" if host == "codex" else "available" if plugin else "unavailable", "poteto_mode_path": paths.get("poteto_mode"), "playbooks_dir": paths.get("playbooks_dir"), "unofficial_mirror_detected": mirror}
-    return {"providers": {"gstack": installed, "pstack": bool(plugin), "gbrain": health["available"], "wstack": writing["installed"], "builtin": True, "rstack": True}, "paths": paths, "gstack": gstack, "pstack": pstack, "wstack": writing, "gbrain": health}
+    return {"providers": {"gstack": installed, "pstack": bool(plugin), "gbrain": health["available"], **{provider: found["installed"] for provider, found in separate.items()}, "builtin": True, "rstack": True}, "paths": paths, "gstack": gstack, "pstack": pstack, **separate, "gbrain": health}

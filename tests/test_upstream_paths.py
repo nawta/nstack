@@ -1,7 +1,7 @@
 """Check registry paths against upstream checkouts named by NSTACK_UPSTREAM_<NAME>.
 
 scripts/check_upstreams.sh uses `--list` for the upstream names and `--variable NAME` for the variable.
-`--record` writes the files of each writing skill in those checkouts to tests/fixtures/upstream_files.json.
+`--record` writes the files of each separately installed skill in those checkouts to tests/fixtures/upstream_files.json.
 """
 import ast
 import contextlib
@@ -22,7 +22,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from nstack import reading, router
-from nstack.adapters import wstack
+from nstack.adapters import separate_skills
+from tests.test_kaggle_survey import OPTIONS
 from tests.writing_fixtures import CALLED, least
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,8 +49,8 @@ def git(checkout, *args):
 
 
 def skill_files(name, checkout):
-    """Every file that an install of this writing skill copies, read from its repository."""
-    return git(checkout, "ls-files", "--", str(Path(PINS[name]["skill_path"]).parent)).splitlines()
+    """Every file that an install of this skill copies, read from its repository, except templates of a .env file, which the sandbox of a host can keep a test from deleting."""
+    return [path for path in git(checkout, "ls-files", "--", str(Path(PINS[name]["skill_path"]).parent)).splitlines() if not Path(path).name.startswith(".env")]
 
 
 def problems(name, checkout):
@@ -87,7 +88,7 @@ class UpstreamPathTests(unittest.TestCase):
             with self.subTest(upstream=name):
                 self.assertEqual(problems(name, checkout), [])
 
-    def test_the_licence_of_a_writing_skill_is_the_one_in_its_checkout(self):
+    def test_the_licence_of_a_separately_installed_skill_is_the_one_in_its_checkout(self):
         first_lines = {"MIT": "MIT License", "CC-BY-NC-4.0": "Attribution-NonCommercial 4.0 International", None: None}
         checkouts = {name: Path(os.environ[variable(name)]) for name in RECORDED if os.environ.get(variable(name))}
         if not checkouts:
@@ -689,7 +690,7 @@ class NeededFilesTests(unittest.TestCase):
             self.skipTest("Set " + variable("paper-writing"))
         self.checkout = Path(checkout)
         self.entries = [entry for entry in ENTRIES if entry.get("upstream") == "paper-writing"]
-        self.needed = {entry["id"]: frozenset(wstack.needed(entry, PINS["paper-writing"])[1:]) for entry in self.entries}
+        self.needed = {entry["id"]: frozenset(separate_skills.needed(entry, PINS["paper-writing"])[1:]) for entry in self.entries}
 
     def folder(self):
         temp = tempfile.TemporaryDirectory()
@@ -767,6 +768,137 @@ class NeededFilesTests(unittest.TestCase):
             with self.subTest(entry=entry, file=file):
                 self.assertIn(says, (self.checkout / "skills/paper-writing" / file).read_text())
                 self.assertIn(words, next(item for item in self.entries if item["id"] == f"wstack.paper-writing.{entry}")["invoke"]["claude"])
+
+
+class KaggleSkillTests(unittest.TestCase):
+    """What the registry says of the Kaggle skills, against the pages and the scripts of the checkouts."""
+
+    def setUp(self):
+        self.checkouts = {entry["upstream"]: (entry, Path(os.environ[variable(entry["upstream"])])) for entry in ENTRIES if entry["provider"] == "kstack" and os.environ.get(variable(entry["upstream"]))}
+        if not self.checkouts:
+            self.skipTest("Set one of " + ", ".join(variable(entry["upstream"]) for entry in ENTRIES if entry["provider"] == "kstack"))
+
+    def test_the_install_command_is_the_one_of_the_readme(self):
+        for name, (_, checkout) in self.checkouts.items():
+            readme = (checkout / "README.md").read_text(encoding="utf-8").splitlines()
+            for command in PINS[name]["hosts"]["claude"]["install"].split(" && "):
+                with self.subTest(upstream=name, command=command):
+                    self.assertIn(command, readme)
+
+    def test_an_entry_needs_the_files_that_its_page_names_and_all_that_they_import_or_open(self):
+        def uses(path):
+            """The files of the skill that a script imports, also inside a function, and the files beside it that the script or its settings name."""
+            if path.suffix == ".json":
+                yield from (path.parent / value for value in json.loads(path.read_text(encoding="utf-8")).values() if isinstance(value, str) and (path.parent / value).is_file())
+                return
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Import):
+                    modules = [name.name for name in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    modules = [".".join(filter(None, (node.module, name))) for name in ("", *(name.name for name in node.names))]
+                else:
+                    if isinstance(node, ast.Constant) and isinstance(node.value, str) and re.fullmatch(r"[\w-]+\.\w+", node.value) and (path.parent / node.value).is_file():
+                        yield path.parent / node.value
+                    continue
+                for module in modules:
+                    target = path.parent / module.strip(".").replace(".", "/")
+                    yield from (file for file in (target.with_suffix(".py"), target / "__init__.py", path.parent / "__init__.py") if file.is_file())
+
+        for name, (entry, checkout) in self.checkouts.items():
+            page = (checkout / "SKILL.md").read_text(encoding="utf-8")
+            waiting = [checkout / file for file in set(re.findall(r"(?:scripts|references)/[\w/-]+\.\w+", page))]
+            reached = set()
+            while waiting:
+                file = waiting.pop()
+                if file not in reached:
+                    reached.add(file)
+                    waiting += uses(file) if file.suffix in (".py", ".json") else []
+            with self.subTest(upstream=name):
+                self.assertEqual({str(file.relative_to(checkout)) for file in reached}, set(entry["needs"]))
+
+    def test_an_invocation_says_the_defaults_the_limits_and_the_exit_codes_of_the_page_or_the_script(self):
+        for name, says, words, *script in (
+            ("kaggle-discussion-sync", "| `--top-n` | No | 10 |", "By default the skill saves the top 10 topics by votes, without their comments."),
+            ("kaggle-discussion-sync", "取得するDiscussion数。ピン留めも数える", "Pinned topics stand first in that list and count among the 10"),
+            ("kaggle-discussion-sync", "コメント付きで保存済みのトピックは、付けなくてもコメントを取得", "A topic that was saved with its comments before keeps them."),
+            ("kaggle-discussion-sync", "| 0 | 指定したトピックをすべて保存した。コメントが欠けていることはある |", "0 means that every chosen topic was saved or is unchanged, or that the competition has none. Comments can still be missing."),
+            ("kaggle-discussion-sync", "| 1 | 保存できなかったトピックがある |", "1 means that topics are missing."),
+            ("kaggle-discussion-sync", "| `[FATAL]` | 一覧を取得できなかった、または認証情報を使えなかった。何も保存していない |", "If the output then has a line with [FATAL]", "README.md"),
+            ("kaggle-discussion-sync", "        print(f\"[WARN] No discussions found for '{competition}'.\")\n        return summary\n", "or `No discussions found`, or if every topic failed, there is no result of this run", "scripts/sync_kaggle_discussions.py"),
+            # Without a total from the endpoint, `not_listed` is None, so a run that lists no topic ends with 1.
+            ("kaggle-discussion-sync", 'return 1 if summary["failed"] or summary["not_attempted"] or summary["not_listed"] != 0 else 0\n', "1 means that topics are missing.", "scripts/sync_kaggle_discussions.py"),
+            ("kaggle-discussion-sync", '            print(f"    -> {status}")\n', "Below such a topic, the output has `-> new`, `-> updated`", "scripts/sync_kaggle_discussions.py"),
+            ("kaggle-discussion-sync", '                print(f"    -> unchanged ({reason})")\n', "or `-> unchanged`", "scripts/sync_kaggle_discussions.py"),
+            ("kaggle-discussion-sync", "| 2 | 引数に誤りがある |", "2 means a wrong argument."),
+            ("kaggle-discussion-sync", "| 3 | 途中で異常終了したか、動かせる Python がなかった。ファイルはこの実行で保存したものとは限らない |", "3 means a crash, which can come after topics were saved, or that the skill did not start. The files may be older than the run."),
+            ("kaggle-discussion-sync", "| `--sort-by` | No | `top` | 並び順: `top`（Vote 順）", "the top 10 topics by votes"),
+            ("kaggle-discussion-sync", "| `--include-comments` | No | false |", "without their comments"),
+            ("kaggle-writeup-fetch", "| `--top-n` | No | 全件 |", "By default the skill saves all write-ups, without their comments."),
+            ("kaggle-writeup-fetch", "| `--include-comments` | No | false |", "without their comments"),
+            ("kaggle-writeup-fetch", "取得する Write-up 数 (上位 N 件、Vote 順)", "--top-n N takes the N write-ups with the most votes."),
+            ("kaggle-writeup-fetch", "- `competition_ranking` — 賞金/メダル順位 (非メダルは `null`)", "The rank is `competition_ranking` in the head of each file, or null if Kaggle gives none."),
+            ("kaggle-writeup-fetch", "_PAGE_HARD_CAP = 50 ", "It lists at most 50 pages.", "scripts/discover_writeup_topics.py"),
+            ("kaggle-writeup-fetch", "            sleep_time = request_interval + random.uniform(-0.2, 0.5)\n", "It waits about a second between two write-ups", "scripts/fetch_kaggle_writeups.py"),
+            ("kaggle-writeup-fetch", "| `--request-interval` | No | 1.0 |", "It waits about a second between two write-ups"),
+            ("kaggle-writeup-fetch", "WARNING: hit page hard cap {_PAGE_HARD_CAP}", "a line with `hit page hard cap`", "scripts/discover_writeup_topics.py"),
+            ("kaggle-writeup-fetch", '        print(f"[FATAL] Failed to discover writeups: {e}")\n        sys.exit(1)\n', "a line with [FATAL]", "scripts/fetch_kaggle_writeups.py"),
+            ("kaggle-writeup-fetch", '    if summary["failed"] > 0 and (summary["new"] + summary["updated"]) == 0:\n        sys.exit(1)\n', "1 means that write-ups failed and no file is new or changed.", "scripts/fetch_kaggle_writeups.py"),
+            ("kaggle-writeup-fetch", '            print(f"    -> {status} {qualifier}".rstrip())\n', "Below such a write-up, the output has `-> new`, `-> updated` or `-> unchanged`.", "scripts/fetch_kaggle_writeups.py"),
+            ("kaggle-writeup-fetch", "            raise FileNotFoundError(\n                f\"Kaggle credentials not found at {path}. \"\n", "or a Python traceback", "scripts/kaggle_api_client.py"),
+            ("kaggle-writeup-fetch", "`kaggle-writeup-fetch needs Python` と出て終了コード 3 で終わったら、動かせる Python が無い。", "3 means that the skill did not start."),
+            ("kaggle-model-sync", "| 0 | 完全な実行 |", "0 means a complete run, also when it found nothing."),
+            ("kaggle-model-sync", "| 1 | 不完全な実行。ファイルは書いた | 報告書の 1 行目で理由を読む。", "1 means an incomplete run, whose report gives the reason in its first line."),
+            ("kaggle-model-sync", "| 2 | 引数の誤り。今回のファイルは無い |", "2 means a wrong argument, and no file is of this run."),
+            ("kaggle-model-sync", "| 3 | 今回の結果のファイルは無い。動かせる Python が無いときも含む |", "and when the skill did not start."),
+            ("kaggle-model-sync", "    return not collected.rows and bool(collected.failures or (baseline and baseline.rows))\n", "also when this run found nothing and an earlier one in the same folder found something", "scripts/modelsync/rows.py"),
+            ("kaggle-model-sync", "        users=len({book.author.lower() for book in books}),\n        notebooks=len(books),\n", "`Notebooks` is the number of inspected notebooks that attach a model or a dataset, and `Users` is the number of distinct authors of those notebooks.", "scripts/modelsync/rows.py"),
+            ("kaggle-model-sync", "| `--sort` | `users` | `users` は利用者数の順。", "By default `Users` decides the order"),
+            ("kaggle-model-sync", '    lines = [title, "", f"- Run: {generated_at}"]\n', "The report gives its time in the line `Run`.", "scripts/modelsync/report.py"),
+            ("kaggle-model-leak-scan", "| 0 | 失敗したリクエストは無い |", "0 means that no request failed"),
+            ("kaggle-model-leak-scan", "- 0: 失敗したリクエストは無い。候補が 0 件のときも 0 である。", "also when there is no candidate.", "README.md"),
+            ("kaggle-model-leak-scan", '        f"- Generated: {result.generated_at}",\n', "The report gives its time in the line `Generated`.", "scripts/leakscan/report.py"),
+            ("kaggle-model-leak-scan", "| 1 | 失敗したリクエストがある。途中までの結果は書いた |", "1 means that some requests failed and the results are partial."),
+            ("kaggle-model-leak-scan", "| 2 | 引数が正しくない |", "2 means a wrong argument."),
+            ("kaggle-model-leak-scan", "| 3 | 動かせる Python が無いか、スクリプトが途中で止まったか、検索が一つも成功しなかった。フォルダのファイルは今回のものではない |", "3 means that the files are not of this run, also when the skill did not start."),
+            ("kaggle-model-leak-scan", "（`kaggle-model-sync` が入っていれば、Kaggle の側はそれで調べる）", "Run no other Kaggle skill in this step, also where the page of the skill names kaggle-model-sync"),
+            ("kaggle-model-leak-scan", "MAX_METRIC_FILES = 3\n", "and up to 3 small JSON files", "scripts/leakscan/scan.py"),
+            ("kaggle-model-leak-scan", "CARD_EXCERPT_CHARS = 2000\nMAX_CLAIMS = 20\nMAX_CLAIM_CHARS = 300\n", "the first 2,000 characters of each card and up to 20 score lines of at most 300 characters", "scripts/leakscan/candidates.py"),
+            ("kaggle-model-leak-scan", "    return created if created >= context.since.isoformat() else None\n", "--since drops no older repository.", "scripts/leakscan/candidates.py"),
+            ("kaggle-model-leak-scan", '    Rule("created_in_window", 2, REPO_TYPES, _detect_created),\n', "It gives 2 points to one that was created on that day or later", "scripts/leakscan/candidates.py"),
+            ("kaggle-model-leak-scan", '"--max-details", type=_whole(0), default=40,', "by default the script reads the cards of the first 40 only", "scripts/hf_leak_scan.py"),
+            ("kaggle-model-leak-scan", "スクリプトは Hugging Face Hub しか見ない。WebSearch で次の場所を探す。", "The page of the skill also has you search the web for other places."),
+            ("kaggle-model-leak-scan", "「使える」と書く前に、コンペの規約で外部データと外部モデルの項を読む。", "nor the rules of the competition"),
+            ("kaggle-model-sync", "の行だけを読み、同じ引数を付ける。", OPTIONS),
+            ("kaggle-model-sync", "理由が `--max-pages` なら値を上げ、", OPTIONS),
+            ("kaggle-model-leak-scan", "コンペの略称や別名があれば `--query` で足す。", OPTIONS),
+            ("kaggle-model-leak-scan", "`--max-details` を大きくして、もう一度実行する。", OPTIONS),
+            ("kaggle-model-sync", "| `--source` | `api` | `api` は公式エンドポイント。`page` は Models タブの裏側のエンドポイント |", "through Kaggle's official endpoint"),
+            ("kaggle-model-sync", "`--source page` は、Models タブそのものの数を人が求めたときだけ使う。", "Never pass --source page in this plan, also not when the run fails."),
+            ("kaggle-model-sync", "既定の方法が失敗しても、自分の判断で `--source page` に切り替えない。", "also not when the run fails"),
+            ("kaggle-model-sync", "評価指標が誤差や損失のように小さいほど良いときは、`--lower-is-better` を付ける。", "Add --lower-is-better if a smaller score is better"),
+            ("kaggle-model-leak-scan", "Hugging Face Hub はスクリプトで調べ", "the models, datasets and Spaces of the Hugging Face Hub"),
+            ("kaggle-model-leak-scan", "分からなければ、その引数を省く。", "and leave them out otherwise"),
+        ):
+            if name in self.checkouts:
+                entry, checkout = self.checkouts[name]
+                with self.subTest(upstream=name, words=words):
+                    self.assertIn(says, (checkout / (script[0] if script else "SKILL.md")).read_text(encoding="utf-8"))
+                    self.assertIn(words, entry["invoke"]["claude"])
+
+    def test_the_pinned_script_ends_without_a_python_that_fits_as_the_plan_says(self):
+        for name, (entry, checkout) in self.checkouts.items():
+            temp = tempfile.TemporaryDirectory()
+            self.addCleanup(temp.cleanup)
+            script, = re.findall(rf"python3 ~/\.claude/skills/{name}/(scripts/\w+\.py)", (checkout / "SKILL.md").read_text(encoding="utf-8"))[:1]
+            # -S hides the installed packages, and neither the dedicated environment nor PATH has another Python.
+            ran = subprocess.run([sys.executable, "-I", "-S", "-B", str(checkout / script), "--competition", "x"], cwd=temp.name, capture_output=True, text=True,
+                                 env={"HOME": temp.name, "PATH": temp.name, "KAGGLE_SKILLS_VENV": str(Path(temp.name, "none"))})
+            with self.subTest(upstream=name):
+                self.assertEqual((ran.returncode, ran.stdout, os.listdir(temp.name)), (3, "", []), ran.stderr)
+                self.assertTrue(ran.stderr.startswith(f"{name} needs Python "), ran.stderr)
+                self.assertIn("Nothing was requested or written.", ran.stderr)
+                self.assertRegex(ran.stderr.splitlines()[-1], r"^python3 .+/scripts/skill_env\.py'? setup$")
+                self.assertIn("If the output then says that the skill `needs Python`, it found no Python that can run it, and it requested and wrote nothing.", entry["invoke"]["claude"])
 
 
 class WritingUpstreamCheckTests(unittest.TestCase):

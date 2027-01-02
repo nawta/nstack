@@ -9,6 +9,8 @@ enabled = false
 enabled = false
 [providers.wstack]
 enabled = false
+[providers.kstack]
+enabled = false
 [verification]
 independent_review = "never"
 [memory]

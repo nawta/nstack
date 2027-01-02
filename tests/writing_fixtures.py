@@ -46,7 +46,7 @@ def put_skill(folder, name):
     recorded = json.loads((ROOT / "tests/fixtures/upstream_files.json").read_text()).get(name)
     pin = registry.load("upstreams")[name]
     inside = Path(pin["skill_path"]).parent
-    files = recorded or [*pin.get("mode_files", []), *(path for entry in registry.query(provider="wstack") if entry["upstream"] == name for path in (entry["upstream_path"], *entry.get("needs", [])))]
+    files = recorded or [*pin.get("mode_files", []), *(path for entry in registry.skills() if entry.get("upstream") == name for path in (entry["upstream_path"], *entry.get("needs", [])))]
     for path in files:
         target = Path(folder) / Path(path).relative_to(inside)
         target.parent.mkdir(parents=True, exist_ok=True)
