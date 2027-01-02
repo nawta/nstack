@@ -739,7 +739,8 @@
       "review_findings"
     ],
     "done_when": [
-      "It read only reports that a finding of this task names, and each of them is about the competition of this task.",
+      "It read only the items that a finding of this task names, and each of them is about the competition of this task. It read no file that an earlier run left in the same folder, also when a run partly failed.",
+      "Each report that it used and that gives a time for itself has the time that the finding names.",
       "Each statement names the report or the finding that it comes from.",
       "It says for each of the four steps what is incomplete and what the default options left out, and whether the step failed, was not asked for or was done by hand. No older file stands in for such a step.",
       "It calls a model or a dataset attached to the public notebooks that were inspected, and does not say that it is used.",

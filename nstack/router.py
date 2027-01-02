@@ -43,8 +43,11 @@ READS_BY_RATES = {"skills/paper-writing/references/plain.md", "skills/paper-writ
 COMPETITION = " The competition is the one that the request names. If the request names none, ask the user which one it is before you start."
 BY_HAND = (" No Kaggle skill does this step, so do it by hand. Write no file. Use only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API, "
            "and no browser, no scraper and no fetch of a Kaggle page, because section 4 of Kaggle's Terms forbids scraping. Report what these could not give you as incomplete.")
-RAN = ("The run ended with exit code 0, or with exit code 1 and files of its own. After any other end, run `nstack step fail` for this step with the exit code and the reason in the note, append no finding of that run, and use no report that lies in the folder.",
-       "The finding holds the command with its options, the exit code, the path of the report, the time that the report gives for itself if it gives one, and what is incomplete.")
+# The README, the changelog and the nstack skill name the same ends of a run as the first of them, and no other one.
+RAN = ("The run ended with exit code 0, also when nothing was new, nothing was found or everything was unchanged, and the finding gives the counts. Or it ended with exit code 1 and a result of this run, which it saved or checked and found unchanged, and the finding says what failed. "
+       "After exit code 1 and no result of this run, and after exit code 2 or 3, run `nstack step fail` for this step with the exit code and the reason in the note. Then append no finding of that run, and use no report that lies in the folder. There is no result of this run if the output has a line with [FATAL] or a traceback, or if every item failed.",
+       "The finding holds the command with its options, the exit code, the commit of the copy of the skill, the path of the report, the time that the report gives for itself if it gives one, and what is incomplete. The commit is the answer of `git -C <folder> rev-parse HEAD` for the folder of the skill, or \"unknown\" if that folder has no .git of its own. "
+       "The finding also names each item of this run that succeeded: the topics, the write-ups or the report file. A file that only an earlier run left in the folder is no such item.")
 FOUND_BY_HAND = ("The finding says that the step was done by hand, and holds what was found, the address of each source, the time and what is incomplete. It has no exit code, because no skill ran. No file was written.",)
 PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, if there is one, and review_findings records it."
 

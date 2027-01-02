@@ -352,13 +352,26 @@ A request to change code, to fix something, or to check your own model, data spl
 - kaggle-model-sync takes a larger score for the better one. So the agent first looks up the metric and its direction, in your project or through Kaggle's official API, and asks you if neither tells it. It adds `--lower-is-better` if a smaller score is better. The finding names the metric, the direction and where that came from.
 - kaggle-model-leak-scan reads the card of a candidate and up to 3 small JSON files whose names promise a score, also of a dataset. The agent fetches no other file. If test data or labels seem to be published, it reports that and where, and copies no value. It runs no other Kaggle skill in this step, although the page of the skill suggests two of them, because the plan has a step for each.
 
-**After a run.** Each invocation says what the exit codes of its skill mean.
+**After a run.** Each invocation says what the exit codes of its skill mean. They decide about the step as follows:
 
-- After 0, the step is done.
-- After 1 with files of the run, the step is done too, and its finding says what is incomplete.
-- After 2 or 3, or a run that saved nothing, the agent marks the step as failed with `nstack step fail` and uses no report that lies in the folder, because it can be of an earlier run. The agent can start the step again. The summary waits until the step is done or skipped.
+| End of the run | The step |
+| --- | --- |
+| exit code 0, also with nothing new, nothing found or everything unchanged | done, and the finding gives the counts |
+| exit code 1 with a result of this run, saved or checked and unchanged | done, and the finding says what failed |
+| exit code 1 with no result of this run, because the output has a line with `[FATAL]` or a traceback, or because every item failed | failed |
+| exit code 2 or 3 | failed |
 
-The finding holds the command with its options, the exit code, the path of the report, the time in the report and what is incomplete. The summary reads only the reports that these findings name. It says which steps failed, were skipped or were done by hand. NStack checks that a step has a finding. It does not check what the finding says.
+The agent marks a failed step with `nstack step fail` and uses no report that lies in the folder, because it can be of an earlier run. The agent can start the step again. The summary waits until the step is done or skipped.
+
+The finding holds:
+
+- the command with its options, and the exit code
+- the commit of the copy of the skill, or "unknown" if the copy is no clone, because a plan does not warn about a copy at another commit than the pin
+- the path of the report, and the time that the report gives for itself
+- the topics, the write-ups or the report file that this run saved or found unchanged
+- what is incomplete
+
+The summary reads only the items that these findings name. It reads no file that an earlier run left in the same folder, also when a run partly failed, and no report whose time is not the one in the finding. It says which steps failed, were skipped or were done by hand. NStack checks that a step has a finding. It does not check what the finding says.
 
 **Without a skill.** If a skill is not installed or lacks a file, the built-in agent does its step. `missing_skills` gives the install command from the README of the skill, or, for an installed copy that lacks files, the command that updates it (`git -C <folder> pull --ff-only`). The step then uses only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API. Its brief rules out a browser, a scraper and a fetch of a Kaggle page, because section 4 of Kaggle's Terms forbids scraping. It writes no file. The finding holds what was found, the address of each source, the time and that it was done by hand, and no exit code. With `providers.kstack` turned off, or under the `minimal` profile, the built-in agent does all steps in this way, and the plan suggests no install.
 

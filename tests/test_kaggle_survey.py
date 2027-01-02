@@ -1,5 +1,6 @@
 """The type `kaggle-survey`: how a request gets it, and its plan with the skills installed, missing, damaged and turned off."""
 import json
+import re
 import unittest
 from unittest.mock import patch
 
@@ -13,8 +14,16 @@ STEPS = {"discussions": "kaggle-discussion-sync", "writeups": "kaggle-writeup-fe
 # What only the brief of a step for the built-in agent holds.
 BY_HAND = ("do it by hand", "Write no file.", "only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API", "no browser, no scraper and no fetch of a Kaggle page", "section 4 of Kaggle's Terms forbids scraping")
 # What a finding has to hold, and when the step is not done, for a step that the skill did and for one that was done by hand.
-RAN = ("The run ended with exit code 0, or with exit code 1 and files of its own. After any other end, run `nstack step fail` for this step with the exit code and the reason in the note, append no finding of that run, and use no report that lies in the folder.",
-       "The finding holds the command with its options, the exit code, the path of the report, the time that the report gives for itself if it gives one, and what is incomplete.")
+RAN = ("The run ended with exit code 0, also when nothing was new, nothing was found or everything was unchanged, and the finding gives the counts. Or it ended with exit code 1 and a result of this run, which it saved or checked and found unchanged, and the finding says what failed. "
+       "After exit code 1 and no result of this run, and after exit code 2 or 3, run `nstack step fail` for this step with the exit code and the reason in the note. Then append no finding of that run, and use no report that lies in the folder. There is no result of this run if the output has a line with [FATAL] or a traceback, or if every item failed.",
+       "The finding holds the command with its options, the exit code, the commit of the copy of the skill, the path of the report, the time that the report gives for itself if it gives one, and what is incomplete. The commit is the answer of `git -C <folder> rev-parse HEAD` for the folder of the skill, or \"unknown\" if that folder has no .git of its own. "
+       "The finding also names each item of this run that succeeded: the topics, the write-ups or the report file. A file that only an earlier run left in the folder is no such item.")
+# How a run can end, as an exit code and whether there is a result of this run, and whether the step is done then. Every text that decides about a run names these ends and no other one.
+ENDS = {("0", None): "done", ("1", "a"): "done", ("1", "no"): "failed", ("2 or 3", None): "failed"}
+END = r"exit code (\d(?: or \d)?)(?:,? (?:with|and) (a|no) result of this run)?"
+# The words with which a text may explain an end, and words that would name another one.
+EXPLAINED = r"nothing (?:was )?(?:new|found)|everything (?:was )?unchanged|saved or checked and (?:found )?unchanged|\[FATAL\]|a traceback|every item failed|what failed"
+OTHER_END = r"(?i)exit code \d|\bnothing\b|\bsaved?\b|\bwr[io]te|\bwritten\b|\bfiles?\b|\bcrash|\btraceback|\bFATAL\b|\bmissing\b|\bpartial|\bincomplete\b|\bcomplete\b|\bstopped\b"
 FOUND_BY_HAND = ("The finding says that the step was done by hand, and holds what was found, the address of each source, the time and what is incomplete. It has no exit code, because no skill ran. No file was written.",)
 
 # What each request gets without --type: the type and the confidence that 736dc17 gave it, the last version without the Kaggle skills.
@@ -121,14 +130,61 @@ class SurveyPlanTests(KaggleCase):
         self.install(*SKILLS)
         steps = self.collecting(self.survey())
         for step, *meanings in (
-            ("discussions", "0 means that every chosen topic was saved", "1 means that topics are missing. If the output then has a line with [FATAL] or a Python traceback, or if every topic failed, the run saved nothing, so the step failed.", "2 means a wrong argument", "3 means a crash, after which the files may be older than the run"),
-            ("writeups", "0 means that the run ended, also when some write-ups failed and when it found none", "1 means that write-ups failed and no file is new or changed. If the output then has a line with [FATAL] or a Python traceback, or if every write-up failed, the run saved nothing, so the step failed.", "2 means a wrong argument", "The skill has no exit code 3"),
-            ("models", "0 means a complete run", "1 means an incomplete run, whose report gives the reason in its first line", "2 means a wrong argument, and no file is of this run", "3 means that no file is of this run"),
-            ("leak_scan", "0 means that no request failed", "1 means that some requests failed and the results are partial", "2 means a wrong argument", "3 means that the files are not of this run"),
+            ("discussions", "0 means that every chosen topic was saved or is unchanged, or that the competition has none. Comments can still be missing.", "1 means that topics are missing. If the output then has a line with [FATAL], a Python traceback or `No discussions found`, or if every topic failed, there is no result of this run, so the step failed.", "2 means a wrong argument", "3 means a crash, which can come after topics were saved. The files may be older than the run."),
+            ("writeups", "0 means that the run ended, also when some write-ups failed and when it found none", "1 means that write-ups failed and no file is new or changed. The write-ups that are unchanged are then the result of this run. If the output has a line with [FATAL] or a Python traceback, or if every write-up failed, there is no result of this run, so the step failed.", "2 means a wrong argument", "The skill has no exit code 3"),
+            ("models", "0 means a complete run, also when it found nothing", "1 means an incomplete run, whose report gives the reason in its first line", "2 means a wrong argument, and no file is of this run", "3 means that no file is of this run, also when this run found nothing and an earlier one in the same folder found something"),
+            ("leak_scan", "0 means that no request failed, also when there is no candidate", "1 means that some requests failed and the results are partial. If the output has a Python traceback instead, Python is too old and there is no result of this run, so the step failed.", "2 means a wrong argument", "3 means that the files are not of this run"),
         ):
             for words in meanings:
                 with self.subTest(step=step, words=words):
                     self.assertIn(words, steps[step]["invoke"].split("Exit codes: ")[1])
+
+    def test_every_text_decides_in_the_same_way_whether_a_run_is_done_or_failed(self):
+        self.install(*SKILLS)
+        procedure, readme, changelog = ((ROOT / file).read_text(encoding="utf-8") for file in ("skills/nstack/SKILL.md.tmpl", "README.md", "CHANGELOG.md"))
+        texts = {f"the step {step['id']}": step["done_when"][0] for step in self.collecting(self.survey()).values()}
+        texts["the skill"] = "\n".join(line for line in procedure.splitlines() if line.startswith("   - **A run "))
+        texts["the README"] = readme.split("**After a run.**")[1].split("\n\n")[1]
+        texts["the changelog"] = next(line for line in changelog.splitlines() if "the exit codes of its skill" in line)
+        for name, text in texts.items():
+            with self.subTest(text=name):
+                found = {end: "failed" if re.search(r"(?i)step fail|\b(?:run|it) failed after|\| failed", sentence) else "done"
+                         for sentence in re.split(r"(?<=\.)\s|\n", text) for end in ((match[1], match[2]) for match in re.finditer(END, sentence))}
+                self.assertEqual({(code, result or None): end for (code, result), end in found.items()}, ENDS)
+                self.assertNotRegex(re.sub(f"{END}|{EXPLAINED}", "", text), OTHER_END)
+                for example in ("new", "found", "unchanged", "[FATAL]", "a traceback", "every item failed", "the counts", "what failed"):
+                    self.assertIn(example, text)
+
+    def test_the_invocation_says_when_a_run_with_exit_code_1_has_no_result(self):
+        self.install(*SKILLS)
+        for step in self.collecting(self.survey()).values():
+            with self.subTest(step=step["id"]):
+                codes = step["invoke"].split("Exit codes: ")[1]
+                # kaggle-model-sync ends with 1 only after it wrote its report.
+                self.assertEqual([bool(re.search("no result of this run", sentence)) for sentence in codes.split(". ") if "the step failed" in sentence], [] if step["id"] == "models" else [True])
+                self.assertNotIn("saved nothing", step["invoke"])
+
+    def test_the_finding_names_what_this_run_gave_and_the_summary_reads_nothing_else(self):
+        self.install(*SKILLS)
+        plan = self.survey()
+        steps = self.collecting(plan)
+        for step, words in (("discussions", "name the folder and the id and the title of each topic of this run that succeeded. Below such a topic, the output has `-> new`, `-> updated` or `-> unchanged`."),
+                            ("discussions", "The folder also keeps topics of earlier runs and of other competitions, and it can hold an older file of a topic that failed."),
+                            ("writeups", "name the folder, the counts of the run, the write-ups that failed, and the id and the title of each write-up of this run that succeeded. Below such a write-up, the output has `-> new`, `-> updated` or `-> unchanged`."),
+                            ("writeups", "The folder can hold an older file of a write-up that failed or that this run did not take."),
+                            ("models", "The report gives its time in the line `Run`."), ("leak_scan", "The report gives its time in the line `Generated`.")):
+            with self.subTest(step=step, words=words):
+                self.assertIn(words, steps[step]["invoke"])
+        summary = self.step(plan, "summary")
+        for words in ("Read only the items that the findings of this task name as the result of their run, and the findings themselves.",
+                      "Read no other file, also when one lies in the same folder and also when a run partly failed, because it can be of an earlier run or of another competition.",
+                      "Before you use a report that gives a time for itself, compare that time with the one in the finding. If they differ, another run wrote the report, so do not use it and say so."):
+            with self.subTest(words=words):
+                self.assertIn(words, summary["brief"])
+        for words in ("It read only the items that a finding of this task names, and each of them is about the competition of this task. It read no file that an earlier run left in the same folder, also when a run partly failed.",
+                      "Each report that it used and that gives a time for itself has the time that the finding names."):
+            with self.subTest(words=words):
+                self.assertIn(words, summary["done_when"])
 
     def test_the_step_for_the_models_needs_the_metric_and_calls_no_model_used(self):
         by_hand = self.survey()
@@ -170,10 +226,8 @@ class SurveyPlanTests(KaggleCase):
             with self.subTest(installed=installed):
                 self.assertEqual((summary["owner"], summary["status"], summary["fallback_used"]), ("builtin.investigate", "available", False))
                 self.assertTrue(registry.by_id(summary["owner"])["read_only"])
-                for words in ("Read only the reports that the findings of this task name", "Read no other report, also when one lies in the same folder, because it can be of an earlier run or of another competition.", "Change no file."):
-                    self.assertIn(words, summary["brief"])
-                for words in ("It read only reports that a finding of this task names, and each of them is about the competition of this task.", "whether the step failed, was not asked for or was done by hand. No older file stands in for such a step."):
-                    self.assertIn(words, " ".join(summary["done_when"]))
+                self.assertIn("Change no file.", summary["brief"])
+                self.assertIn("whether the step failed, was not asked for or was done by hand. No older file stands in for such a step.", " ".join(summary["done_when"]))
 
     def test_without_a_skill_each_step_goes_to_the_built_in_agent_and_the_plan_says_how_to_install_it(self):
         plan = self.survey()
@@ -330,9 +384,9 @@ class SurveyPlanTests(KaggleCase):
                             (1, "It is not `kaggle-survey` if the request asks to change code, to fix something, or to check the user's own model, data split, features or scores, also when it mentions a leak"),
                             (1, "If a request asks for both, ask the user which plan to make first, and do not choose"), (1, "list each skill, the steps that wanted it, its `install` or `update` command and its `note`, if it has one"), (1, "Never run one of these commands yourself."), (4, "the slug of the competition in place of `<slug>`"), (4, "Meet every item in `done_when`, which says what the finding holds"),
                             (4, 'run `step skip TASK STEP --note "not asked for"` for each of them that the request rules out or does not ask for'),
-                            (4, "**After exit code 2 or 3, or a run that saved nothing,** run `step fail TASK STEP"), (4, "Append no finding of that run, and use no report that lies in the folder."),
-                            (4, "because the summary waits for every step"), (4, "After exit code 1 with files of the run, the step is done, and its finding says what is incomplete."),
-                            (4, "It reads only the reports that the findings of this task name.")):
+                            (4, "Run `step fail TASK STEP --note \"<the command, the exit code and the reason>\"`"), (4, "Append no finding of that run, and use no report that lies in the folder."),
+                            (4, "because the summary waits for every step"),
+                            (4, "It reads only the items that the findings of this task name as the result of their run, and the findings themselves.")):
             with self.subTest(words=words):
                 self.assertIn(words, procedure.split(f"\n{item}. ")[1].split(f"\n{item + 1}. ")[0])
 
