@@ -153,10 +153,10 @@ NStack does not copy upstream code. It refers to upstream files by path at a pin
 | [humanizer](https://github.com/blader/humanizer) | 5.0.2 (`772ddef`) | English prose polishing |
 | [humanizer_academic](https://github.com/matsuikentaro1/humanizer_academic) | 3.2.0 (`f912c18`) | English prose polishing for papers |
 | [figures4papers](https://github.com/ChenLiu-1996/figures4papers) | `daa2833` | drawing the plots of a paper (CC BY-NC 4.0, nothing copied) |
-| [kaggle-discussion-sync](https://github.com/nawta/Kaggle_Discussion_MCP) | `7fe76fa` | the discussions of a Kaggle competition (no license file, nothing copied) |
-| [kaggle-writeup-fetch](https://github.com/nawta/Kaggle_WriteUp_SKILL) | `ee3f7ae` | its write-ups (no license file, nothing copied) |
-| [kaggle-model-sync](https://github.com/nawta/Kaggle_Models_SKILL) | `89ab447` | the models and datasets attached to its public notebooks (no license file, nothing copied) |
-| [kaggle-model-leak-scan](https://github.com/nawta/Kaggle_LeakScan_SKILL) | `66cda4c` | models that others published for it (no license file, nothing copied) |
+| [kaggle-discussion-sync](https://github.com/nawta/Kaggle_Discussion_MCP) | `e128012` | the discussions of a Kaggle competition (no license file, nothing copied) |
+| [kaggle-writeup-fetch](https://github.com/nawta/Kaggle_WriteUp_SKILL) | `d7158a9` | its write-ups (no license file, nothing copied) |
+| [kaggle-model-sync](https://github.com/nawta/Kaggle_Models_SKILL) | `848d6d5` | the models and datasets attached to its public notebooks (no license file, nothing copied) |
+| [kaggle-model-leak-scan](https://github.com/nawta/Kaggle_LeakScan_SKILL) | `a58602a` | models that others published for it (no license file, nothing copied) |
 | karpathy/autoresearch | `228791f` | design reference for the research loop only (no license file, nothing copied) |
 
 The pinned commit of paper-writing is on its default branch, so a new clone has every file that the plans need. An older clone can lack some of them, and a plan then lists them as missing. A clone that has them all is used as it is, also when its pages are older than the pin, and only `nstack doctor` says so, with `"matches_pin": false`. Update the clone that the installer linked.
