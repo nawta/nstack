@@ -725,9 +725,11 @@
       "review_findings"
     ],
     "done_when": [
+      "It names the search terms, the options if a script ran, the places that were searched, and the number of candidates. If there is none, it says that none was found there, and that this does not show that nothing is leaked.",
       "Each candidate has its URL, what it holds, and the score that it claims, which is called a claim. A candidate whose card was not read is named as that.",
-      "If test data or labels seem to be published, it says so and where. No value of them is in the finding or in a file.",
-      "No weights were downloaded, no code of a candidate was run, and no model was attached to a notebook. No file of a dataset was fetched, apart from what the script of the skill reads by itself."
+      "If test data or labels seem to be published, it says so and where. It copies no value of them.",
+      "If the excerpt of a card or a score line in a report seems to hold test data or labels, it names the report and the candidate and copies no value further, and the user was told before the report was used or committed.",
+      "No weights were downloaded, no code of a candidate was run, and no model was attached to a notebook. No file of a dataset was fetched, apart from what the script of the skill reads by itself. No Kaggle page was fetched."
     ]
   },
   "kaggle_summary": {
@@ -739,11 +741,13 @@
       "review_findings"
     ],
     "done_when": [
-      "It read only the items that a finding of this task names, and each of them is about the competition of this task. It read no file that an earlier run left in the same folder, also when a run partly failed.",
+      "It read only the findings of this task and the items that they name as the result of their run, and each of these is about the competition of this task. It read no file that an earlier run left in the same folder, also when a run partly failed.",
       "Each report that it used and that gives a time for itself has the time that the finding names.",
       "Each statement names the report or the finding that it comes from.",
       "It says for each of the four steps what is incomplete and what the default options left out, and whether the step failed, was not asked for or was done by hand. No older file stands in for such a step.",
       "It calls a model or a dataset attached to the public notebooks that were inspected, and does not say that it is used.",
+      "If there is no leak candidate, it says what was searched, that none was found there, and that this does not show that nothing is leaked.",
+      "If the excerpt of a card or a score line in a report seems to hold test data or labels, it names the report and the candidate and copies no value further, and the user was told before the report was used or committed.",
       "It leaves the choice of a public model or dataset to the user, and names the rule of the competition that decides about it or says that the rules were not read."
     ]
   }

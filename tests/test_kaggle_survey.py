@@ -181,7 +181,7 @@ class SurveyPlanTests(KaggleCase):
                       "Before you use a report that gives a time for itself, compare that time with the one in the finding. If they differ, another run wrote the report, so do not use it and say so."):
             with self.subTest(words=words):
                 self.assertIn(words, summary["brief"])
-        for words in ("It read only the items that a finding of this task names, and each of them is about the competition of this task. It read no file that an earlier run left in the same folder, also when a run partly failed.",
+        for words in ("It read only the findings of this task and the items that they name as the result of their run, and each of these is about the competition of this task. It read no file that an earlier run left in the same folder, also when a run partly failed.",
                       "Each report that it used and that gives a time for itself has the time that the finding names."):
             with self.subTest(words=words):
                 self.assertIn(words, summary["done_when"])
@@ -211,8 +211,54 @@ class SurveyPlanTests(KaggleCase):
                           "If test data or labels seem to be published, report that and where, and copy no value of them into a finding or a file."):
                 with self.subTest(owner=leak["owner"], words=words):
                     self.assertIn(words, leak["brief"])
-            self.assertIn("If test data or labels seem to be published, it says so and where. No value of them is in the finding or in a file.", leak["done_when"])
+            self.assertIn("If test data or labels seem to be published, it says so and where. It copies no value of them.", leak["done_when"])
         self.assertIn("Run no other Kaggle skill in this step, also where the page of the skill names kaggle-model-sync and kaggle-discussion-sync, because the plan has a step for each.", leak["invoke"])
+
+    def test_the_leak_step_fetches_no_kaggle_page_also_when_it_searches_the_web(self):
+        by_hand = self.survey()
+        self.install(*SKILLS)
+        for plan in (by_hand, self.survey()):
+            leak = self.step(plan, "leak_scan")
+            with self.subTest(owner=leak["owner"]):
+                self.assertIn("Fetch no Kaggle page, also when you search the web.", leak["brief"])
+                self.assertIn("No Kaggle page was fetched.", " ".join(leak["done_when"]))
+        self.assertIn("The page of the skill also has you search the web for other places. Fetch no Kaggle page for that, neither one that a search finds nor the rules of the competition.", leak["invoke"])
+
+    def test_no_leak_candidate_is_not_reported_as_no_leak(self):
+        by_hand = self.survey()
+        self.install(*SKILLS)
+        for plan in (by_hand, self.survey()):
+            leak, summary = self.step(plan, "leak_scan"), self.step(plan, "summary")
+            with self.subTest(owner=leak["owner"]):
+                self.assertIn("It names the search terms, the options if a script ran, the places that were searched, and the number of candidates. If there is none, it says that none was found there, and that this does not show that nothing is leaked.", leak["done_when"])
+                self.assertIn("If you find no candidate, say where you looked, and do not say that nothing is leaked.", leak["brief"])
+                self.assertIn("If there is no leak candidate, it says what was searched, that none was found there, and that this does not show that nothing is leaked.", summary["done_when"])
+                self.assertIn("If no leak candidate was found, say what was searched and that this does not show that nothing is leaked.", summary["brief"])
+        # The general rule of the skill would have a host record that there is no issue.
+        rule, = (line for line in (ROOT / "skills/nstack/SKILL.md.tmpl").read_text(encoding="utf-8").splitlines() if "no issues were found" in line)
+        self.assertIn("If nothing was found, record what was checked and that no issues were found, except in the step `leak_scan` of a `kaggle-survey`. Record there what its `done_when` asks for, because no candidate does not show that nothing is leaked.", rule)
+
+    def test_labels_in_the_files_of_the_leak_scan_are_named_and_not_copied_and_no_text_calls_that_solved(self):
+        by_hand = self.survey()
+        self.install(*SKILLS)
+        for plan in (by_hand, self.survey()):
+            for step in (self.step(plan, "leak_scan"), self.step(plan, "summary")):
+                with self.subTest(owner=step["owner"], step=step["id"]):
+                    self.assertIn("If the excerpt of a card or a score line in a report seems to hold test data or labels, it names the report and the candidate and copies no value further, and the user was told before the report was used or committed.", step["done_when"])
+        kept = ("the first 2,000 characters of each card", "up to 20 score lines of at most 300 characters")
+        for file in ("README.md", "docs/security.md"):
+            text = (ROOT / file).read_text(encoding="utf-8")
+            for words in (*kept, "NStack cannot change the script", "does not keep them out of the files"):
+                with self.subTest(file=file, words=words):
+                    self.assertIn(words, text)
+        for words in kept:
+            self.assertIn(words, self.step(plan, "leak_scan")["invoke"])
+
+    def test_the_start_date_is_given_as_a_signal_that_drops_nothing(self):
+        self.install(*SKILLS)
+        invoke = self.step(self.survey(), "leak_scan")["invoke"]
+        self.assertIn("--since drops no older repository. It gives 2 points to one that was created on that day or later, so an older one stands lower, and by default the script reads the cards of the first 40 only.", invoke)
+        self.assertIn("Data that was public before the competition is a usual source of a leak, so look at the older candidates too.", invoke)
 
     def test_the_criteria_name_the_limits_of_the_skills(self):
         for step, words in (("discussions", "all topics after the first 10 by votes, where pinned topics count among the 10, and all comments"), ("writeups", "If the listing stopped at a limit, which is 50 pages for the skill, it says that the result is partial and that there may be more write-ups.")):
