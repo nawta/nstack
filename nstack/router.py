@@ -244,7 +244,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
             notes = [f"{skill['id']} not used: {problem(skill)}" for skill in passed_over]
             for skill in passed_over:
-                if absent(skill) and problem(skill) == absent(skill) and raw["id"] not in missing.setdefault(skill["upstream"], []):
+                # The plan gives an install command only for a skill that is installed one by one.
+                if "upstream" in skill and absent(skill) and problem(skill) == absent(skill) and raw["id"] not in missing.setdefault(skill["upstream"], []):
                     missing[skill["upstream"]].append(raw["id"])
             module = separate_skills.missing_module(chosen, details.get(chosen["provider"], {})) if chosen else None
             if module:

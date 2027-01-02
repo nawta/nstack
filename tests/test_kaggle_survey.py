@@ -1,6 +1,7 @@
 """The type `kaggle-survey`: how a request gets it, and its plan with the skills installed, missing, damaged and turned off."""
 import json
 import unittest
+from unittest.mock import patch
 
 from nstack import install, policy, registry, router, state
 from nstack.classify import classify
@@ -206,6 +207,16 @@ class SurveyPlanTests(KaggleCase):
         self.assertEqual((missing["skill"], missing["steps"], missing["missing_files"]), ("kaggle-model-sync", ["models"], ["scripts/modelsync/rows.py"]))
         # A second git clone into the folder of the copy fails.
         self.assertEqual((missing["update"], "install" in missing), ("git -C ~/.claude/skills/kaggle-model-sync pull --ff-only", False))
+
+    def test_a_step_passes_over_a_skill_that_is_not_installed_one_by_one(self):
+        capabilities = registry.capabilities()
+        capabilities["kaggle_models"]["owners"].insert(1, "gstack.review")
+        with patch.object(registry, "capabilities", return_value=capabilities):
+            plan = self.survey()
+        models = self.step(plan, "models")
+        self.assertByHand(models)
+        self.assertEqual(models["reason"], "kstack.model-sync not used: not installed; gstack.review not used: not installed")
+        self.assertEqual([(item["skill"], item["steps"]) for item in plan["missing_skills"]], [(name, [step]) for step, name in STEPS.items()])
 
     def test_a_host_that_no_skill_documents_gets_built_in_steps_and_no_install_command(self):
         for host in ("codex", "cursor"):
