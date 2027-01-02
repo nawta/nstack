@@ -192,7 +192,7 @@ class SurveyPlanTests(KaggleCase):
             (self.home / ".claude/skills" / missing / "SKILL.md").unlink()
             plan = self.survey()
             with self.subTest(missing=missing):
-                self.assertEqual([item["skill"] for item in plan["missing_skills"]], [missing])
+                self.assertEqual([(item["skill"], "install" in item, "update" in item) for item in plan["missing_skills"]], [(missing, True, False)])
                 for name, step in self.collecting(plan).items():
                     (self.assertByHand if name == gone else self.assertSkill)(step)
 
@@ -204,7 +204,8 @@ class SurveyPlanTests(KaggleCase):
         self.assertByHand(models)
         self.assertEqual(models["reason"], "kstack.model-sync not used: the installed copy has no scripts/modelsync/rows.py")
         self.assertEqual((missing["skill"], missing["steps"], missing["missing_files"]), ("kaggle-model-sync", ["models"], ["scripts/modelsync/rows.py"]))
-        self.assertIn("git clone", missing["install"])
+        # A second git clone into the folder of the copy fails.
+        self.assertEqual((missing["update"], "install" in missing), ("git -C ~/.claude/skills/kaggle-model-sync pull --ff-only", False))
 
     def test_a_host_that_no_skill_documents_gets_built_in_steps_and_no_install_command(self):
         for host in ("codex", "cursor"):
@@ -313,7 +314,7 @@ class SurveyPlanTests(KaggleCase):
         procedure = (ROOT / "skills/nstack/SKILL.md.tmpl").read_text(encoding="utf-8")
         for item, words in ((1, "asks only to collect or check what is public about a Kaggle competition, the type is `kaggle-survey`, whether or not `classification.kaggle_hint` names it, and you choose it"),
                             (1, "It is not `kaggle-survey` if the request asks to change code, to fix something, or to check the user's own model, data split, features or scores, also when it mentions a leak"),
-                            (1, "If a request asks for both, ask the user which plan to make first, and do not choose"), (4, "the slug of the competition in place of `<slug>`"), (4, "Meet every item in `done_when`, which says what the finding holds"),
+                            (1, "If a request asks for both, ask the user which plan to make first, and do not choose"), (1, "list each skill, the steps that wanted it and its `install` or `update` command"), (1, "Never run one of these commands yourself."), (4, "the slug of the competition in place of `<slug>`"), (4, "Meet every item in `done_when`, which says what the finding holds"),
                             (4, 'run `step skip TASK STEP --note "not asked for"` for each of them that the request rules out or does not ask for'),
                             (4, "**After exit code 2 or 3, or a run that saved nothing,** run `step fail TASK STEP"), (4, "Append no finding of that run, and use no report that lies in the folder."),
                             (4, "because the summary waits for every step"), (4, "After exit code 1 with files of the run, the step is done, and its finding says what is incomplete."),

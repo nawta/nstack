@@ -99,6 +99,9 @@ def _validate_separate_upstream(name, upstream):
             continue
         if settings.get("status") == "unsupported" or not (settings["locations"] and settings.get("install") and settings.get("invocation")):
             raise ValueError(f"{name}: {host} needs locations, an install command and an invocation")
+        # The install command of a Kaggle skill is a git clone, which fails where a copy exists.
+        if upstream["provider"] == "kstack" and not settings.get("update"):
+            raise ValueError(f"{name}: {host} needs the command that updates a copy")
         for location in settings["locations"]:
             if location.get("scope") not in ("user", "project") or location.get("source") not in ("upstream", "host") or not _relative(location.get("path")):
                 raise ValueError(f"{name}: invalid location on {host}")

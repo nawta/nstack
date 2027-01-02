@@ -68,6 +68,13 @@ class KaggleDetectionTests(KaggleCase):
         self.assertFalse(self.found()["upstreams"]["kaggle-model-sync"]["installed"])
         self.assertFalse(self.found()["skills"]["kstack.model-sync"])
 
+    def test_a_copy_that_lacks_a_file_comes_with_the_command_that_updates_it_and_a_complete_one_with_none(self):
+        self.install(*SKILLS)
+        (self.home / ".claude/skills/kaggle-writeup-fetch/scripts/kaggle_api_client.py").unlink()
+        for name, item in self.found()["upstreams"].items():
+            with self.subTest(skill=name):
+                self.assertEqual((item.get("update"), "install" in item), (f"git -C ~/.claude/skills/{name} pull --ff-only" if name == "kaggle-writeup-fetch" else None, False))
+
     def test_doctor_reports_each_copy_with_its_commit_against_the_pin(self):
         def git(folder, *args):
             return subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], check=True, capture_output=True, text=True).stdout.strip()
@@ -118,6 +125,7 @@ class KaggleRegistryTests(unittest.TestCase):
         self.broken("upstreams", lambda u: u["kaggle-model-sync"].pop("license"), "needs a repo and a license")
         self.broken("upstreams", lambda u: u["kaggle-model-sync"]["hosts"]["codex"].pop("notes"), "status unsupported with a note")
         self.broken("upstreams", lambda u: u["kaggle-model-sync"]["hosts"]["claude"].pop("install"), "an install command")
+        self.broken("upstreams", lambda u: u["kaggle-model-sync"]["hosts"]["claude"].pop("update"), "kaggle-model-sync: claude needs the command that updates a copy")
         self.broken("skills", lambda s: self.entry(s, "kstack.model-sync")["needs"].append("../other.py"), "files of the skill folder")
         self.broken("skills", lambda s: self.entry(s, "kstack.model-sync")["side_effects"].update(calls_paid_api=True), "disagree on calls_paid_api")
         self.broken("skills", lambda s: self.entry(s, "kstack.model-sync")["status"].update(codex="available"), "disagrees with kaggle-model-sync")

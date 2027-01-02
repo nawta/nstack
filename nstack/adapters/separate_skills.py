@@ -98,7 +98,7 @@ def detect(provider, home, project, host):
             paths[f"skill:{name}"] = call
             found[name].update(invocation=call, missing_files=sorted(absent))
         if absent and found[name]["supported"]:
-            found[name].update(install_hint(name, host))
+            found[name].update(install_hint(name, host, {"upstreams": found}))
     modules = {entry["python_module"]: importlib.util.find_spec(entry["python_module"]) is not None for entry in entries if entry.get("python_module")}
     return {"installed": any(item["installed"] for item in found.values()), "skills": skills, "upstreams": found, "python_modules": modules}, paths
 
@@ -134,8 +134,9 @@ def revision(copy, upstream):
 
 
 def install_hint(name, host, detail=None):
-    """How the upstream itself says to install the skill on this host, and what an installed copy lacks."""
+    """How to install the skill on this host, in the words of its upstream, or how to update an installed copy that lacks files, and which ones it lacks."""
     upstream = registry.load("upstreams")[name]
     settings = upstream["hosts"][host]
     files = (detail or {}).get("upstreams", {}).get(name, {}).get("missing_files")
-    return {**({"missing_files": files} if files else {}), "repo": upstream["repo"], **{key: settings[key] for key in ("install", "install_project") if key in settings}}
+    commands = ("update",) if files and "update" in settings else ("install", "install_project")
+    return {**({"missing_files": files} if files else {}), "repo": upstream["repo"], **{key: settings[key] for key in commands if key in settings}}

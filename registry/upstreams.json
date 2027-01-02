@@ -437,6 +437,7 @@
       "claude": {
         "invocation": "/kaggle-discussion-sync",
         "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_Discussion_MCP.git ~/.claude/skills/kaggle-discussion-sync && pip3 install -r ~/.claude/skills/kaggle-discussion-sync/scripts/requirements.txt",
+        "update": "git -C ~/.claude/skills/kaggle-discussion-sync pull --ff-only",
         "locations": [
           {
             "scope": "user",
@@ -466,6 +467,7 @@
       "claude": {
         "invocation": "/kaggle-writeup-fetch",
         "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_WriteUp_SKILL.git ~/.claude/skills/kaggle-writeup-fetch && python3 -m pip install --user -r ~/.claude/skills/kaggle-writeup-fetch/scripts/requirements.txt",
+        "update": "git -C ~/.claude/skills/kaggle-writeup-fetch pull --ff-only",
         "locations": [
           {
             "scope": "user",
@@ -495,6 +497,7 @@
       "claude": {
         "invocation": "/kaggle-model-sync",
         "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_Models_SKILL.git ~/.claude/skills/kaggle-model-sync && pip3 install -r ~/.claude/skills/kaggle-model-sync/scripts/requirements.txt",
+        "update": "git -C ~/.claude/skills/kaggle-model-sync pull --ff-only",
         "locations": [
           {
             "scope": "user",
@@ -524,6 +527,7 @@
       "claude": {
         "invocation": "/kaggle-model-leak-scan",
         "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_LeakScan_SKILL.git ~/.claude/skills/kaggle-model-leak-scan && pip3 install -r ~/.claude/skills/kaggle-model-leak-scan/scripts/requirements.txt",
+        "update": "git -C ~/.claude/skills/kaggle-model-leak-scan pull --ff-only",
         "locations": [
           {
             "scope": "user",
