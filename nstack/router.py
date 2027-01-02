@@ -38,6 +38,9 @@ PANEL_DEMANDS = (
 )
 # The files that have a step read a draft by the rates of wording.py: the page of the plain mode, and the script that runs every check of a draft.
 READS_BY_RATES = {"skills/paper-writing/references/plain.md", "skills/paper-writing/scripts/validate.py"}
+# What the built-in agent may use for a step that a Kaggle skill would own.
+BY_HAND = (" No Kaggle skill does this step, so do it by hand, and label the result as done by hand. Use only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API, "
+           "and no browser, no scraper and no fetch of a Kaggle page, because section 4 of Kaggle's Terms forbids scraping. Report what these could not give you as incomplete.")
 PROPOSED = "No file was changed. Your answer shows the proposed text next to the passage it would replace, if there is one, and review_findings records it."
 
 
@@ -209,6 +212,8 @@ def build_plan(request, profile=None, availability=None, host="claude", override
         brief = raw["by_hand"] if "by_hand" in raw and "paper-writing" in refuse else raw["brief"]
         if host == "codex" and original and original["provider"] == "pstack" and chosen and chosen["provider"] == "builtin":
             brief += " Do this step directly. Original playbook done criteria: " + "; ".join(original["done_when"])
+        if original and original["provider"] == "kstack" and chosen and chosen["provider"] == "builtin":
+            brief += BY_HAND
         if owner and owner["provider"] == "pstack":
             brief += " " + GUARD + " Stop before " + ", ".join(raw.get("stop_before", [])) + " unless approved."
         if owner and owner["side_effects"].get("writes_memory_conditional"):
@@ -228,6 +233,7 @@ def build_plan(request, profile=None, availability=None, host="claude", override
             if invoke:
                 stage = [STAGE.format(facts["stage"])] if raw["capability"] == "field_rubric" else []
                 invoke = " ".join([invoke.rstrip(".") + ".", *stage, *_bounds(kind, facts, raw["capability"], owner, edits)])
+        if status != "skipped" and any(skill["provider"] in registry.SEPARATE for skill in candidates):
             passed_over = candidates[:candidates.index(chosen)] if chosen else candidates
             notes = [f"{skill['id']} not used: {problem(skill)}" for skill in passed_over]
             for skill in passed_over:

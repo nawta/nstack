@@ -4807,7 +4807,7 @@
       "The exit code of the run and the path of its report are recorded."
     ],
     "invoke": {
-      "claude": "{skill} --competition <slug> Put the slug of the competition that the request names in place of <slug>, and ask the user if it names none. By default the skill saves the 10 topics with the most votes, without their comments. Add another option only if the request asks for it.",
+      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. Ask the user if the request names none. By default the skill saves the 10 topics with the most votes, without their comments. Add another option only if the request asks for it.",
       "codex": null,
       "cursor": null
     },
@@ -4865,7 +4865,7 @@
       "The exit code of the run and the path of its report are recorded."
     ],
     "invoke": {
-      "claude": "{skill} --competition <slug> Put the slug of the competition that the request names in place of <slug>, and ask the user if it names none. By default the skill saves all write-ups, without their comments. Add another option only if the request asks for it.",
+      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. Ask the user if the request names none. By default the skill saves all write-ups, without their comments. Add another option only if the request asks for it.",
       "codex": null,
       "cursor": null
     },
@@ -4923,7 +4923,7 @@
       "The exit code of the run and the path of its report are recorded."
     ],
     "invoke": {
-      "claude": "{skill} --competition <slug> Put the slug of the competition that the request names in place of <slug>, and ask the user if it names none. By default the skill reads the public notebooks with the best scores and the most votes through Kaggle's official endpoint. Add --lower-is-better if a smaller score is better. Never pass --source page, also not when the run fails: it reads the page behind the Models tab, and the skill allows it only when a person asks for it in those words. Add another option only if the request asks for it.",
+      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. Ask the user if the request names none. By default the skill reads the public notebooks with the best scores and the most votes through Kaggle's official endpoint. Add --lower-is-better if a smaller score is better, and another option only if the request asks for it. Never pass --source page in this plan, also not when the run fails. That source reads the page behind the Models tab, and the skill allows it only when a person asks for it in those words, which is a run outside of this plan.",
       "codex": null,
       "cursor": null
     },
@@ -4981,7 +4981,7 @@
       "The exit code of the run and the path of its report are recorded."
     ],
     "invoke": {
-      "claude": "{skill} --competition <slug> Put the slug of the competition that the request names in place of <slug>, and ask the user if it names none. By default the skill searches the models, datasets and Spaces of the Hugging Face Hub. Add --title and --since if a file of the project or Kaggle's official API gives the title and the start date, and leave them out otherwise. Add another option only if the request asks for it.",
+      "claude": "{skill} --competition <slug>, where <slug> is the slug of the competition that the request names. Ask the user if the request names none. By default the skill searches the models, datasets and Spaces of the Hugging Face Hub. Add --title and --since if a file of the project or Kaggle's official API gives the title and the start date, and leave them out otherwise. Add another option only if the request asks for it.",
       "codex": null,
       "cursor": null
     },

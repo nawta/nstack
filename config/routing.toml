@@ -3,6 +3,7 @@
 # highest score wins. English patterns use \b word boundaries so that "fix"
 # does not match "prefix". When nothing matches, the type is "investigation"
 # (read-only) with confidence "none", and the agent should confirm the type.
+# A rule can also have `needs` and `unless`. It then counts only when every pattern of `needs` and none of `unless` matches.
 
 [[rules]]
 type = "autonomous"
@@ -48,6 +49,30 @@ weight = 5
 type = "feature"
 patterns = ['\bimplement', '\bfeature\b', '\bissue\b', '\badd\b', '\bcreate\b', '\bbuild\b', '\bsupport\b', '\bwrite (a|an|the)\b', '\bnew (endpoint|command|option|flag|page|screen)\b', '\bexport\b', '実装', '機能', '追加', '作って', '作成', '対応して', '導入']
 weight = 4
+
+# What is public about a competition. Every pattern of `needs` has to match too: the request is about a competition, and it
+# asks to collect or check something. The lookarounds with a-z end an English word also next to a Japanese one, where \b does not.
+# `unless` leaves work on code, a question about how something works and a change to the user's own entry to the other types.
+[[rules]]
+type = "kaggle-survey"
+patterns = [
+    '(?<!my )(?<!our )(?<!team )(?<![a-z_])discussions?(?![a-z_])(?! section)|(?<![a-z_])forums?(?![a-z_])|ディスカッション|フォーラム|(?<!との)(?<!チームの)議論(?!し)',
+    '(?<!my )(?<!our )(?<!kaggle )(?<!自分の)(?<!私の)(?<!僕の)(?:(?<![a-z_])write-?ups?(?![a-z_])|ライトアップ|解法|ソリューション)|(?<!my )(?<!our )(?<![a-z])kaggle write-?ups?(?![a-z])|(?<![a-z])(?:top|winn\w+|gold|silver|medal|best|prize|public|kaggle|competition|[0-9]+(?:st|nd|rd|th))(?:[- ][\w-]+){0,2} solutions?(?![a-z])',
+    '(?<![a-z])public(?:ly)?(?: (?:available|shared|released|kaggle|hugging face|pre-?trained|external))* (?:models?|data ?sets?|weights|checkpoints?)(?![a-z])|(?<![a-z])popular (?:models?|data ?sets?)(?![a-z])|(?<![a-z])models ?(?:tab(?![a-z])|タブ)|(?<![a-z])(?:models?|data ?sets?|weights|checkpoints?) (?:that |which |do |are |most |many |other |the )*(?:people|participants|competitors|teams|others|everyone|kagglers|public|popular|shared|used)(?![a-z])',
+    '公開(?:されて(?:いる|る)|された|済みの?|の)?(?:(?:事前)?学習済みの?|外部の?)?(?:モデル|データセット|重み|ウェイト|チェックポイント)|(?:モデル|データセット|重み|ウェイト|チェックポイント)[がはも][^。、\n]{0,12}(?:公開され|使われ)|(?:使われてい?る|人気の?|公開ノートブック|みんな|参加者|他の人)[^。、\n]{0,10}(?:モデル|データセット|重み|ウェイト|チェックポイント)',
+    '(?<![a-z])leaked (?:(?:kaggle|public|private|pre-?trained) )*(?:models?|weights|checkpoints?|data ?sets?|labels|test (?:set|data|labels))(?![a-z])|(?<!my )(?<!our )(?<![a-z])(?:models?|weights|checkpoints?)(?![a-z])[^.\n]{0,60}(?<![a-z])leaked(?![a-z])',
+    '(?:モデル|重み|ウェイト|チェックポイント)[がはも][^。、\n]{0,24}(?:リークし|リークされ|流出|出回)|(?:モデル|重み|ウェイト)のリーク|リーク(?:した|された|してい?る|済みの?)?(?:モデル|重み|ウェイト|チェックポイント)|テスト(?:データ|ラベル)[がはも][^。、\n]{0,24}(?:流出|出回)|(?:hugging ?face|hub)[^。、\n]{0,8}リーク',
+]
+needs = [
+    'コンペ|(?<![a-z])competitions?(?![a-z])|kaggle\.com/c/|(?<![a-z])kaggle(?:.s)?\s*の?\s*(?!write|pre-|top-|high-|open-|fine-|state-)[a-z0-9]+(?:-[a-z0-9]+)+|(?:discussions?|write-?ups?|solutions?) (?:of|for|in|from) [a-z0-9]+(?:-[a-z0-9]+)+ on kaggle',
+    '(?<![a-z])(?:collect|gather|fetch|download|get|pull|grab|scrape|save|sync|list|find|search|scan|survey|check|summari[sz]e|compile|research|investigate|look (?:for|up|into|at|through)|go through|read|show|track|which|what(?! (?:is|was|does)(?![a-z]))|(?:are|is) (?:there|any)|has anyone)(?![a-z])|集め|収集|取得|取って(?:き|来|く)|調べ|調査|確認|チェック|探[しす索]|見つけ|検索|一覧|リストアップ|まとめ|要約|保存|同期|ダウンロード|サーベイ|スキャン|教えて|知りたい|見て|どの|どんな|ないか|洗い出',
+]
+unless = [
+    '(?:^|[.;:,!?\n]\s*|(?<![a-z])(?:and|then|please|also|(?:can|could|would) you|let.s)\s+)(?:re-?)?(?:implement|fix|debug|refactor|add|build|create|write(?!-?\s?ups?)|develop|train|fine-?tune|improve|optimi[sz]e|update|change|edit|submit|deploy|port|make(?! sure)|apply|integrate|reproduce|run)(?![a-z])(?!\s+(?:me\s+)?(?:an?|the)?\s*(?:[\w-]+\s+){0,2}(?:list|summary|table|overview|report|digest|notes)(?![a-z]))',
+    '(?<![a-z])(?:script|code|function|class|module|scraper|crawler|parser|bot|cli|library|tool|pipeline|app)s? (?:that|which)(?![a-z])|(?<![a-z])(?:script|code|function|bot|tool) to(?![a-z])|\.(?:py|ipynb|sh|js|ts)(?![a-z])|(?<![a-z])(?:prs?|pull requests?|diffs?|commits?)(?![a-z])|(?:^|[.!?\n]\s*|check |find out |investigate )(?:how|why|explain)(?![a-z])|(?<![a-z])(?:fails?|crash(?:es)?|broken|allowed|permitted)(?![a-z])',
+    '(?:実装|追加|修正|改善|学習|訓練|提出|適用|反映|再現|導入|開発|移植|最適化|高速化|対応|リファクタ(?:リング)?)を?して(?![いるあも])|直して|動かない|使(?:える|えます|ってよい|っていい)か|スクリプト(?!で)|(?:取得|収集|検索|表示|保存|集め)(?:する|る)?(?:機能|関数|ツール|処理|コード|画面|バッチ|ボット)|(?<!一覧を)(?<!リストを)(?<!まとめを)(?<!表を)(?<!レポートを)(?<!要約を)(?<!サマリーを)(?:作って|作成して|書いて)|^なぜ|仕組み|プルリク|差分',
+]
+weight = 20
 
 # Cues that a request may be writing work. A type whose cue is found goes into `writing_hint`,
 # which is advice for the host agent. It changes no type, no confidence and no step.

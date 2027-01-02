@@ -4,7 +4,7 @@ import tomllib
 from .paths import repo_root
 from .reading import FIELDS
 
-TYPES = ("product-development", "feature", "bug-fix", "performance", "autonomous", "refactoring", "research", "investigation", "review-only")
+TYPES = ("product-development", "feature", "bug-fix", "performance", "autonomous", "refactoring", "research", "investigation", "review-only", "kaggle-survey")
 # A writing type is never chosen here. Only --type reaches it, together with the host's reading of the request.
 WRITING_TYPES = tuple(FIELDS)
 FLAGS = {
@@ -25,8 +25,8 @@ def classify(request, override=None):
     scores = {name: 0 for name in TYPES}
     matched = []
     for rule in routing["rules"]:
-        hits = [p for p in rule["patterns"] if re.search(p, request, re.I)]
-        if hits:
+        hits, needs, unless = ([p for p in rule.get(part, []) if re.search(p, request, re.I)] for part in ("patterns", "needs", "unless"))
+        if hits and needs == rule.get("needs", []) and not unless:
             scores[rule["type"]] += rule["weight"] * len(hits)
             matched.append({"type": rule["type"], "patterns": hits, "weight": rule["weight"]})
     flags = {key: bool(re.search(pattern, request, re.I)) for key, pattern in FLAGS.items()}

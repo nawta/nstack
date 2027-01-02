@@ -61,8 +61,8 @@ def _planner():
 
 
 def rules():
-    """The patterns and the weights that choose a type."""
-    return tomllib.loads((repo_root() / "config/routing.toml").read_text(encoding="utf-8"))["rules"]
+    """The patterns and the weights that choose one of TYPES."""
+    return [rule for rule in tomllib.loads((repo_root() / "config/routing.toml").read_text(encoding="utf-8"))["rules"] if rule["type"] in TYPES]
 
 
 def plans():

@@ -820,9 +820,9 @@ class KaggleSkillTests(unittest.TestCase):
             ("kaggle-writeup-fetch", "| `--top-n` | No | 全件 |", "By default the skill saves all write-ups, without their comments."),
             ("kaggle-writeup-fetch", "| `--include-comments` | No | false |", "without their comments"),
             ("kaggle-model-sync", "| `--source` | `api` | `api` は公式エンドポイント。`page` は Models タブの裏側のエンドポイント |", "through Kaggle's official endpoint"),
-            ("kaggle-model-sync", "`--source page` は、Models タブそのものの数を人が求めたときだけ使う。", "Never pass --source page, also not when the run fails"),
+            ("kaggle-model-sync", "`--source page` は、Models タブそのものの数を人が求めたときだけ使う。", "Never pass --source page in this plan, also not when the run fails."),
             ("kaggle-model-sync", "既定の方法が失敗しても、自分の判断で `--source page` に切り替えない。", "also not when the run fails"),
-            ("kaggle-model-sync", "評価指標が誤差や損失のように小さいほど良いときは、`--lower-is-better` を付ける。", "Add --lower-is-better if a smaller score is better."),
+            ("kaggle-model-sync", "評価指標が誤差や損失のように小さいほど良いときは、`--lower-is-better` を付ける。", "Add --lower-is-better if a smaller score is better"),
             ("kaggle-model-leak-scan", "Hugging Face Hub はスクリプトで調べ", "the models, datasets and Spaces of the Hugging Face Hub"),
             ("kaggle-model-leak-scan", "分からなければ、その引数を省く。", "and leave them out otherwise"),
         ):
