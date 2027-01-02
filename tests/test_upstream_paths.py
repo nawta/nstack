@@ -23,6 +23,7 @@ from unittest.mock import patch
 
 from nstack import reading, router
 from nstack.adapters import separate_skills
+from tests.test_kaggle_survey import OPTIONS
 from tests.writing_fixtures import CALLED, least
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -867,6 +868,10 @@ class KaggleSkillTests(unittest.TestCase):
             ("kaggle-model-leak-scan", '"--max-details", type=_whole(0), default=40,', "by default the script reads the cards of the first 40 only", "scripts/hf_leak_scan.py"),
             ("kaggle-model-leak-scan", "スクリプトは Hugging Face Hub しか見ない。WebSearch で次の場所を探す。", "The page of the skill also has you search the web for other places."),
             ("kaggle-model-leak-scan", "「使える」と書く前に、コンペの規約で外部データと外部モデルの項を読む。", "nor the rules of the competition"),
+            ("kaggle-model-sync", "の行だけを読み、同じ引数を付ける。", OPTIONS),
+            ("kaggle-model-sync", "理由が `--max-pages` なら値を上げ、", OPTIONS),
+            ("kaggle-model-leak-scan", "コンペの略称や別名があれば `--query` で足す。", OPTIONS),
+            ("kaggle-model-leak-scan", "`--max-details` を大きくして、もう一度実行する。", OPTIONS),
             ("kaggle-model-sync", "| `--source` | `api` | `api` は公式エンドポイント。`page` は Models タブの裏側のエンドポイント |", "through Kaggle's official endpoint"),
             ("kaggle-model-sync", "`--source page` は、Models タブそのものの数を人が求めたときだけ使う。", "Never pass --source page in this plan, also not when the run fails."),
             ("kaggle-model-sync", "既定の方法が失敗しても、自分の判断で `--source page` に切り替えない。", "also not when the run fails"),

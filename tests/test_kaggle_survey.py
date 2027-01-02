@@ -12,7 +12,10 @@ from tests.writing_fixtures import ROOT, least
 REQUEST = "name-that-llm コンペのディスカッションと上位解法を集めて"
 STEPS = {"discussions": "kaggle-discussion-sync", "writeups": "kaggle-writeup-fetch", "models": "kaggle-model-sync", "leak_scan": "kaggle-model-leak-scan"}
 # What only the brief of a step for the built-in agent holds.
-BY_HAND = ("do it by hand", "Write no file.", "only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API", "no browser, no scraper and no fetch of a Kaggle page", "section 4 of Kaggle's Terms forbids scraping")
+BY_HAND = ("do it by hand", "Write no file.", "For Kaggle, use only its official API, command line or MCP endpoint, and fetch no Kaggle page with a browser, a scraper or any other tool, also not one that a search finds, because section 4 of Kaggle's Terms forbids scraping.",
+           "For Hugging Face, use only the Hub API.", "Search the web only where this brief tells you to.")
+# What the invocation of each skill says of its options.
+OPTIONS = "Use the options that the page of the skill tells you to use in the case at hand and those that the request asks for, and name each one in the finding."
 # What a finding has to hold, and when the step is not done, for a step that the skill did and for one that was done by hand.
 RAN = ("The run ended with exit code 0, also when nothing was new, nothing was found or everything was unchanged, and the finding gives the counts. Or it ended with exit code 1 and a result of this run, which it saved or checked and found unchanged, and the finding says what failed. "
        "After exit code 1 and no result of this run, after exit code 2 or 3, and after a run that ended without one of the exit codes 0 to 3, for example because a time limit or a signal ended it, run `nstack step fail` for this step with the exit code, if there is one, and the reason in the note. Then append no finding of that run, use no file that it left, and use no report that lies in the folder. There is no result of this run if the output has a line with [FATAL] or a traceback, or if every item failed. If the output says that the skill `needs Python`, show the user that message and run the command in its last line only after a yes, because it installs libraries.",
@@ -238,15 +241,16 @@ class SurveyPlanTests(KaggleCase):
             self.assertIn("If test data or labels seem to be published, it says so and where. It copies no value of them.", leak["done_when"])
         self.assertIn("Run no other Kaggle skill in this step, also where the page of the skill names kaggle-model-sync and kaggle-discussion-sync, because the plan has a step for each.", leak["invoke"])
 
-    def test_the_leak_step_fetches_no_kaggle_page_also_when_it_searches_the_web(self):
+    def test_only_the_leak_step_searches_the_web_and_every_owner_gets_one_rule_about_kaggle_pages(self):
         by_hand = self.survey()
         self.install(*SKILLS)
         for plan in (by_hand, self.survey()):
             leak = self.step(plan, "leak_scan")
             with self.subTest(owner=leak["owner"]):
-                self.assertIn("Fetch no Kaggle page, also when you search the web.", leak["brief"])
+                self.assertEqual(len(re.findall(r"(?i)fetch no Kaggle page", f"{leak['brief']} {leak['invoke']}")), 1)
                 self.assertIn("No Kaggle page was fetched.", " ".join(leak["done_when"]))
-        self.assertIn("The page of the skill also has you search the web for other places. Fetch no Kaggle page for that, neither one that a search finds nor the rules of the competition.", leak["invoke"])
+                self.assertEqual([step["id"] for step in plan["steps"] if "Search the web for places other than Kaggle and the Hugging Face Hub, and name every place that you searched in the finding." in step["brief"]], ["leak_scan"])
+        self.assertIn("The page of the skill also has you search the web for other places. Fetch no Kaggle page for that with any tool, neither one that a search finds nor the rules of the competition.", leak["invoke"])
 
     def test_no_leak_candidate_is_not_reported_as_no_leak(self):
         by_hand = self.survey()
@@ -254,7 +258,7 @@ class SurveyPlanTests(KaggleCase):
         for plan in (by_hand, self.survey()):
             leak, summary = self.step(plan, "leak_scan"), self.step(plan, "summary")
             with self.subTest(owner=leak["owner"]):
-                self.assertIn("It names the search terms, the options if a script ran, the places that were searched, and the number of candidates. If there is none, it says that none was found there, and that this does not show that nothing is leaked.", leak["done_when"])
+                self.assertIn("It names the search terms, the options if a script ran, every place that was searched, and the number of candidates. If there is none, it says that none was found there, and that this does not show that nothing is leaked.", leak["done_when"])
                 self.assertIn("If you find no candidate, say where you looked, and do not say that nothing is leaked.", leak["brief"])
                 self.assertIn("If there is no leak candidate, it says what was searched, that none was found there, and that this does not show that nothing is leaked.", summary["done_when"])
                 self.assertIn("If no leak candidate was found, say what was searched and that this does not show that nothing is leaked.", summary["brief"])
@@ -421,6 +425,13 @@ class SurveyPlanTests(KaggleCase):
                         owner = registry.by_id(step["owner"])
                         self.assertLessEqual({effect for effect, present in owner["side_effects"].items() if present}, {"edits_files"})
                         self.assertEqual((policy.gates(step), publishing.intersection([step["capability"]])), ([], set()))
+
+    def test_a_skill_gets_the_options_that_its_page_asks_for(self):
+        self.install(*SKILLS)
+        for step in self.collecting(self.survey()).values():
+            with self.subTest(step=step["id"]):
+                self.assertIn(OPTIONS, step["invoke"])
+                self.assertNotIn("only if the request asks for it", step["invoke"])
 
     def test_the_step_for_the_models_rules_out_the_page_source(self):
         self.install(*SKILLS)

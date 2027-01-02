@@ -727,7 +727,7 @@
       "review_findings"
     ],
     "done_when": [
-      "It names the search terms, the options if a script ran, the places that were searched, and the number of candidates. If there is none, it says that none was found there, and that this does not show that nothing is leaked.",
+      "It names the search terms, the options if a script ran, every place that was searched, and the number of candidates. If there is none, it says that none was found there, and that this does not show that nothing is leaked.",
       "Each candidate has its URL, what it holds, and the score that it claims, which is called a claim. A candidate whose card was not read is named as that.",
       "If test data or labels seem to be published, it says so and where. It copies no value of them.",
       "If the excerpt of a card or a score line in a report seems to hold test data or labels, it names the report and the candidate and copies no value further, and the user was told before the report was used or committed.",

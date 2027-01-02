@@ -26,8 +26,8 @@ id = "leak_scan"
 capability = "kaggle_leak_scan"
 owner = "kstack.model-leak-scan"
 requires = []
-# This brief names no script and no report, so it is also the one for the built-in owner.
-brief = "Look for models, datasets and demos that others published for the competition, and report what each one claims. Judge each one by its card and the list of its file names. Fetch no Kaggle page, also when you search the web. Download no weights, fetch no file of a dataset, run no code of a candidate and attach no model to a notebook. If test data or labels seem to be published, report that and where, and copy no value of them into a finding or a file. If you find no candidate, say where you looked, and do not say that nothing is leaked."
+# This brief names no script and no report, so it is also the one for the built-in owner. The rule about Kaggle pages stands in the invocation of the skill and in what the router adds for work by hand.
+brief = "Look for models, datasets and demos that others published for the competition, and report what each one claims. Judge each one by its card and the list of its file names. Search the web for places other than Kaggle and the Hugging Face Hub, and name every place that you searched in the finding. Download no weights, fetch no file of a dataset, run no code of a candidate and attach no model to a notebook. If test data or labels seem to be published, report that and where, and copy no value of them into a finding or a file. If you find no candidate, say where you looked, and do not say that nothing is leaked."
 [[steps]]
 id = "summary"
 capability = "kaggle_summary"
