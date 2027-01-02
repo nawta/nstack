@@ -45,7 +45,7 @@ The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTAC
 2. Update `registry/upstreams.json`.
 3. Run `python3 -m tests.test_upstream_paths --record` with the variables of the writing and Kaggle skills set that moved, as shown under [Upstream regression test](#upstream-regression-test). It writes the file list of each new checkout to `tests/fixtures/upstream_files.json`. The tests build their fake installs from that list.
 4. Run the upstream regression test.
-5. Fix renamed or removed paths in `registry/skills.json` and recheck each entry's side effects (commits, pushes, PRs, merges, memory writes) against the new text. For a writing skill, recheck `needs` and `mode_files`, and correct `USED_BY` in `tests/test_writing_detection.py`, which names the entries that need each file. For a Kaggle skill, recheck `needs`, the install command, the defaults, the limits and the exit codes in `invoke` and in the done criteria of its capability, and correct `NEEDS` in `tests/test_kaggle_skills.py`.
+5. Fix renamed or removed paths in `registry/skills.json` and recheck each entry's side effects (commits, pushes, PRs, merges, memory writes) against the new text. For a writing skill, recheck `needs` and `mode_files`, and correct `USED_BY` in `tests/test_writing_detection.py`, which names the entries that need each file. For a Kaggle skill, recheck `needs`, the install command, the defaults, the limits and the exit codes in `invoke` and in the done criteria of its capability, the numbers in the README and in `docs/security.md` for what kaggle-model-leak-scan stores, and correct `NEEDS` in `tests/test_kaggle_skills.py`.
 6. Update `docs/upstream-analysis.md`, `docs/compatibility.md` and the pin in the table of upstreams in `README.md`.
 
 **Adding a registry entry.** Fill in every field: capabilities, side effects, inputs, outputs, permissions, done criteria, the invocation for each host, and the status on each host. Then run `bin/nstack registry validate` and the full test suite. `tests/test_docs_matrix.py` fails if `docs/compatibility.md` disagrees with the registry.
@@ -66,8 +66,9 @@ Apart from `CALLED`, no test has a list of skills that you have to extend. `USED
 **Adding a Kaggle skill.** Follow the steps for a writing skill, with `"provider": "kstack"`, and with these differences.
 
 - `suits`, `only_if_asked`, `gives_way` and `{stage}` belong to a reading, and a `kaggle-survey` plan has none.
-- Give the host an `update` command next to `install`, which updates an installed copy that lacks files.
-- Say in `invoke` what the skill does by default, what its limits are, and what each exit code means, also when the run saved nothing.
+- Give the host an `update` command next to `install`, which updates an installed copy that lacks files. Both name the folder of the first location, and so does the `note` that `separate_skills.py` adds.
+- Say in `invoke` what the skill does by default, what its limits are, where its report gives its own time, and how the output shows which items succeeded. Say what each exit code means, and when a run with exit code 1 has no result.
+- Do not write other rules about the end of a run. `RAN` in `nstack/router.py`, the skill, the README and the changelog name the same four ends, and a test compares them. If a skill ends in another way, say so in its `invoke`.
 - Give the skill a capability of its own with `evidence` and `done_when`, and add the capability to `builtin.investigate`, which stands in for the skill. Write into `done_when` only what both owners can meet. The router adds the criteria about the run or about the work by hand.
 - Add a step to `workflows/kaggle-survey.toml` that names the entry as `owner`, and add the step to `requires` of `summary`. If the brief of the step asks for a file or names the run, give the step a second brief, `by_hand`, for the built-in agent, which only reads.
 - List a location in the project only if the commands of the skill run from there.
