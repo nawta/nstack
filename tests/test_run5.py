@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from nstack import cli, install, research, state
+from nstack import cli, install, registry, research, state
 from nstack.adapters import gbrain
 
 
@@ -34,13 +34,34 @@ class Run5Tests(unittest.TestCase):
 
     def test_c1_email_case_and_full_private_key(self):
         self.assertNotIn("person@example.com", gbrain.redact("person@example.com"))
-        # The address of a clone over SSH names no person, and without it an install command does not run.
-        clone = "git clone git@github.com:nawta/nstack.git"
-        self.assertEqual(gbrain.redact(clone), clone)
-        for address in ("git@example.com", "git@github.com", "legit@github.com:x", "git@github.com.example.org:x"):
-            self.assertNotIn("@", gbrain.redact(f"write to {address} today"))
         key = "-----BEGIN PRIVATE KEY-----\nDEMO_VALUE\n-----END PRIVATE KEY-----"
         self.assertNotIn("DEMO_VALUE", gbrain.redact(key))
+
+    def test_only_the_address_of_a_clone_stays_in_the_output(self):
+        # It names a repository and no person, and without it an install command does not run.
+        commands = [pin["hosts"]["claude"]["install"] for pin in registry.load("upstreams").values() if pin.get("provider") == "kstack"]
+        self.assertEqual(len(commands), 4)
+        for text in (*commands, "git clone git@github.com:owner/repo.git, then run it"):
+            with self.subTest(text=text):
+                self.assertIn("git@github.com:", text)
+                self.assertEqual(gbrain.redact(text), text)
+                # A memory candidate lasts across projects, and scan refuses it for any address, also for one of a clone.
+                self.assertEqual(gbrain.scan(text), "email_address")
+        for text, redacted in (
+            ("alice@example.com%2Cbob@example.org", "[REDACTED][REDACTED]"),
+            ("alice@example.com_bob@example.org", "[REDACTED][REDACTED]"),
+            ("write to git@github.com: please write", "write to [REDACTED]: please write"),
+            ("write to git@github.com today", "write to [REDACTED] today"),
+            ("git@example.com:owner/repo.git", "[REDACTED]:owner/repo.git"),
+            ("git@github.com.example.org:owner/repo", "[REDACTED]:owner/repo"),
+            ("legit@github.com:owner/repo", "[REDACTED]:owner/repo"),
+            ("git@github.com:bob@example.org", "[REDACTED]:[REDACTED]"),
+            ("git@github.com:owner/bob@example.org", "[REDACTED]:owner/[REDACTED]"),
+            ("git@github.com:owner/repo%2Cbob@example.org", "[REDACTED]:owner/[REDACTED]"),
+            ("git@github.com:owner/repo bob@example.org", "git@github.com:owner/repo [REDACTED]"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(gbrain.redact(text), redacted)
 
     def test_c2_all_state_persistence_is_redacted(self):
         task = self.task()

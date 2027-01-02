@@ -33,17 +33,17 @@ def _sensitive_key(key):
     return bool(SENSITIVE_KEY.search(re.sub(r"[-\s.]+", "_", key.strip().lower())))
 PRIVATE_KEY_BLOCK = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----", re.I)
 
-# git@github.com: is the start of a clone address and no e-mail address, and an install command does not run without it.
-EMAIL_ADDRESS = r"(?<![A-Z0-9._%+-])(?!git@github\.com:)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}"
+# The address of a clone, which names an owner and a repository. An install command does not run without it. What runs on into another address is none.
+CLONE_ADDRESS = r"git@github\.com:[A-Z0-9-]+/[A-Z0-9._-]+(?![A-Z0-9._%+-]*@)"
 
 
 def redact(value):
     if isinstance(value, str):
         value = PRIVATE_KEY_BLOCK.sub("[REDACTED]", value)
         value = FIELD_VALUE.sub(lambda m: m.group(1) + "[REDACTED]", value)
-        for pattern in (r"sk-ant-[A-Za-z0-9_-]+", r"sk-[A-Za-z0-9]{20,}", r"(?:ghp_|github_pat_)[A-Za-z0-9_]+", r"AKIA[0-9A-Z]{16}", r"xox[abprs]-[A-Za-z0-9-]+", r"(?i)bearer\s+\S+", EMAIL_ADDRESS, r"-----BEGIN [A-Z ]*PRIVATE KEY-----"):
+        for pattern in (r"sk-ant-[A-Za-z0-9_-]+", r"sk-[A-Za-z0-9]{20,}", r"(?:ghp_|github_pat_)[A-Za-z0-9_]+", r"AKIA[0-9A-Z]{16}", r"xox[abprs]-[A-Za-z0-9-]+", r"(?i)bearer\s+\S+", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"):
             value = re.sub(pattern, "[REDACTED]", value, flags=re.I)
-        return value
+        return re.sub(f"({CLONE_ADDRESS})|{RULES['email_address']}", lambda m: m[1] or "[REDACTED]", value, flags=re.I)
     if isinstance(value, list):
         return [redact(x) for x in value]
     if isinstance(value, dict):
