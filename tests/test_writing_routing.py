@@ -220,6 +220,22 @@ class CriteriaTests(WritingCase):
                 for part in ("what the work is and how it works", "Why it matters", "unless the motivation is already evident", "not a finding", "which of the three"):
                     self.assertIn(part, check)
 
+    def test_done_criteria_tell_a_result_from_the_setting_where_it_holds_and_hide_nothing(self):
+        kept = "Every result inside the claimed scope stays, and so does the boundary with its numbers."
+        needed = {"manuscript_writing": ("with both numbers, and not as a failure", "neither the abstract nor the conclusion ends on it",
+                                         "is written only where the request or the authors' material names the constraint and its reason, and is otherwise a question to the authors",
+                                         "Every result inside the claimed scope is reported", "no sentence tells an order of the work that did not happen"),
+                  "prose_polish": ("unfortunately or 残念ながら", "is a proposal for the authors and no edit", kept),
+                  "draft_improvement": ("unfortunately or 残念ながら", "is a proposal for the authors and no edit", kept),
+                  "manuscript_revision": ("is a proposal in the report, because the thesis stays", kept),
+                  "manuscript_review": ("is a finding on presentation", "no weakness of the result")}
+        for capability, phrases in needed.items():
+            text = " ".join(registry.capabilities()[capability]["done_when"])
+            for phrase in phrases:
+                with self.subTest(capability=capability, phrase=phrase):
+                    self.assertIn(phrase, text)
+        self.assertEqual(registry.capabilities()["manuscript_review"]["done_when"][-1], "The manuscript is unchanged.")
+
     def test_done_criteria_keep_the_limits_of_each_check(self):
         needed = {"claim_evidence": ("evidence", "condition", "comparison", "limitation", "gap"),
                   "question_check": ("0 means that the script found no fault in the sheet", "1 means faults in the sheet", "2 means a wrong call", "a question to the authors","makes up no questions", "unavailable"),
