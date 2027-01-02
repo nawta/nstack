@@ -98,6 +98,10 @@ Entry statuses mirror `registry/skills.json`. Availability assumes the upstream 
 | wstack.humanizer | available | available | available | unsupported |
 | wstack.humanizer.feedback | available | available | available | unsupported |
 | wstack.figures4papers | available | available | available | unsupported |
+| kstack.discussion-sync | available | unsupported | unsupported | unsupported |
+| kstack.writeup-fetch | available | unsupported | unsupported | unsupported |
+| kstack.model-sync | available | unsupported | unsupported | unsupported |
+| kstack.model-leak-scan | available | unsupported | unsupported | unsupported |
 
 ## Fallbacks
 

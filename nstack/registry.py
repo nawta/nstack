@@ -9,7 +9,7 @@ from .paths import repo_root, home as default_home
 SIDE_EFFECTS = ("edits_files", "commits", "pushes", "opens_pr", "merges", "deploys", "writes_memory", "writes_memory_conditional", "calls_paid_api")
 HOSTS = ("claude", "codex", "cursor")
 # The providers whose skills are installed one by one. Each skill has an entry of its own in upstreams.json, with its pin and its folders.
-SEPARATE = ("wstack",)
+SEPARATE = ("wstack", "kstack")
 PROVIDERS = ("gstack", "pstack", "gbrain", "rstack", *SEPARATE, "builtin")
 KINDS = ("skill", "playbook", "mode", "check", "builtin")
 STATUSES = ("available", "degraded", "unsupported", "planned")

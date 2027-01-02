@@ -426,5 +426,121 @@
       }
     },
     "notes": "Matplotlib plots in the style of the repository. The licence is Creative Commons Attribution-NonCommercial 4.0, so nothing is copied. The install links a folder of the clone, so the clone must stay in place."
+  },
+  "kaggle-discussion-sync": {
+    "provider": "kstack",
+    "repo": "https://github.com/nawta/Kaggle_Discussion_MCP",
+    "pinned_commit": "7fe76fa114787fb6dfd06a8c037efdd1f73eed80",
+    "license": null,
+    "skill_path": "SKILL.md",
+    "hosts": {
+      "claude": {
+        "invocation": "/kaggle-discussion-sync",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_Discussion_MCP.git ~/.claude/skills/kaggle-discussion-sync && pip3 install -r ~/.claude/skills/kaggle-discussion-sync/scripts/requirements.txt",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/kaggle-discussion-sync",
+            "source": "upstream"
+          }
+        ]
+      },
+      "codex": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      },
+      "cursor": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      }
+    },
+    "notes": "No license file at the pin, so nothing is copied. It reads the discussions through Kaggle's official MCP endpoint, without a browser. It works without credentials, and sends a Kaggle token if it finds one."
+  },
+  "kaggle-writeup-fetch": {
+    "provider": "kstack",
+    "repo": "https://github.com/nawta/Kaggle_WriteUp_SKILL",
+    "pinned_commit": "ee3f7aeabe785705415b254a1551efed6d6c27e8",
+    "license": null,
+    "skill_path": "SKILL.md",
+    "hosts": {
+      "claude": {
+        "invocation": "/kaggle-writeup-fetch",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_WriteUp_SKILL.git ~/.claude/skills/kaggle-writeup-fetch && python3 -m pip install --user -r ~/.claude/skills/kaggle-writeup-fetch/scripts/requirements.txt",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/kaggle-writeup-fetch",
+            "source": "upstream"
+          }
+        ]
+      },
+      "codex": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      },
+      "cursor": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      }
+    },
+    "notes": "No license file at the pin, so nothing is copied. It reads the write-ups through Kaggle's official MCP endpoint, without a browser, and needs a Kaggle API token in ~/.kaggle/kaggle.json. Its README says that the skill cannot be called with a slash. Claude Code offers every skill in its skill folder by name, so the invocation has the same form as that of the other skills."
+  },
+  "kaggle-model-sync": {
+    "provider": "kstack",
+    "repo": "https://github.com/nawta/Kaggle_Models_SKILL",
+    "pinned_commit": "89ab44728ba3c04e9968524aff73fd59051009c8",
+    "license": null,
+    "skill_path": "SKILL.md",
+    "hosts": {
+      "claude": {
+        "invocation": "/kaggle-model-sync",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_Models_SKILL.git ~/.claude/skills/kaggle-model-sync && pip3 install -r ~/.claude/skills/kaggle-model-sync/scripts/requirements.txt",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/kaggle-model-sync",
+            "source": "upstream"
+          }
+        ]
+      },
+      "codex": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      },
+      "cursor": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      }
+    },
+    "notes": "No license file at the pin, so nothing is copied. By default it calls Kaggle's official MCP endpoint without a login. Its other source, --source page, reads the page behind the Models tab, which section 4 of Kaggle's Terms forbids. No plan uses it."
+  },
+  "kaggle-model-leak-scan": {
+    "provider": "kstack",
+    "repo": "https://github.com/nawta/Kaggle_LeakScan_SKILL",
+    "pinned_commit": "66cda4c0bd0266a12d19e3b69c9ee1a75504af63",
+    "license": null,
+    "skill_path": "SKILL.md",
+    "hosts": {
+      "claude": {
+        "invocation": "/kaggle-model-leak-scan",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_LeakScan_SKILL.git ~/.claude/skills/kaggle-model-leak-scan && pip3 install -r ~/.claude/skills/kaggle-model-leak-scan/scripts/requirements.txt",
+        "locations": [
+          {
+            "scope": "user",
+            "path": ".claude/skills/kaggle-model-leak-scan",
+            "source": "upstream"
+          }
+        ]
+      },
+      "codex": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      },
+      "cursor": {
+        "status": "unsupported",
+        "notes": "Upstream documents Claude Code only, and the commands in its SKILL.md name the folder below ~/.claude/skills"
+      }
+    },
+    "notes": "No license file at the pin, so nothing is copied. Its script reads the Hugging Face Hub without a token. Its page has the agent search the web for other places."
   }
 }

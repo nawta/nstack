@@ -673,5 +673,62 @@
       "wstack.paper-writing.panel",
       "builtin.paper-check"
     ]
+  },
+  "kaggle_discussions": {
+    "exclusive": false,
+    "owners": [
+      "kstack.discussion-sync",
+      "builtin.investigate"
+    ],
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The run ended with exit code 0, or the report of the step says what is incomplete and why.",
+      "It says how many topics were saved, how they were chosen, and whether their comments were left out or are missing."
+    ]
+  },
+  "kaggle_writeups": {
+    "exclusive": false,
+    "owners": [
+      "kstack.writeup-fetch",
+      "builtin.investigate"
+    ],
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The run ended with exit code 0, or the report of the step says what is incomplete and why.",
+      "It says how many write-ups were saved and how many failed, as the summary of the run counts them, because the script of the skill can exit 0 although some failed. If there is none, for example because the competition still runs, it says so."
+    ]
+  },
+  "kaggle_models": {
+    "exclusive": false,
+    "owners": [
+      "kstack.model-sync",
+      "builtin.investigate"
+    ],
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The run ended with exit code 0, or the report of the step says what is incomplete and why.",
+      "It says that the counts cover only the public notebooks that were read, and that a public score is the score of a notebook and not of a model."
+    ]
+  },
+  "kaggle_leak_scan": {
+    "exclusive": false,
+    "owners": [
+      "kstack.model-leak-scan",
+      "builtin.investigate"
+    ],
+    "evidence": [
+      "review_findings"
+    ],
+    "done_when": [
+      "The run ended with exit code 0, or the report of the step says what is incomplete and why.",
+      "Each candidate has its URL, what it holds, and the score that it claims, which is called a claim. A candidate whose card was not read is named as that.",
+      "No weights were downloaded, no code of a candidate was run, and no model was attached to a notebook."
+    ]
   }
 }

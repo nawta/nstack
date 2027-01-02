@@ -2113,7 +2113,11 @@
       "novelty_assessment",
       "product_discovery",
       "architecture_review",
-      "measurement_validity"
+      "measurement_validity",
+      "kaggle_discussions",
+      "kaggle_writeups",
+      "kaggle_models",
+      "kaggle_leak_scan"
     ],
     "side_effects": {
       "edits_files": false,
@@ -4755,5 +4759,237 @@
       "cursor": "available"
     },
     "notes": "The skill scientific-figure-making for matplotlib plots. It ships no script: its text describes the helpers that the agent writes, and links to example scripts on GitHub. Needs matplotlib in the Python that runs the script. Not for diagrams, maps or interactive plots."
+  },
+  {
+    "id": "kstack.discussion-sync",
+    "provider": "kstack",
+    "upstream": "kaggle-discussion-sync",
+    "kind": "skill",
+    "upstream_path": "SKILL.md",
+    "needs": [
+      "scripts/sync_kaggle_discussions.py",
+      "scripts/discover_discussion_urls.py",
+      "scripts/extract_compact_records.py",
+      "scripts/fetch_discussion_detail.py",
+      "scripts/kaggle_api_client.py",
+      "scripts/parse_discussion_html.py",
+      "scripts/upsert_discussion_markdown.py"
+    ],
+    "capabilities": [
+      "kaggle_discussions"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "slug of the competition"
+    ],
+    "outputs": [
+      "one Markdown file for each topic in survey/discussion/scraped_discussions/",
+      "counts of the run"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The exit code of the run and the path of its report are recorded."
+    ],
+    "invoke": {
+      "claude": "{skill} --competition <slug> Put the slug of the competition that the request names in place of <slug>, and ask the user if it names none. By default the skill saves the 10 topics with the most votes, without their comments. Add another option only if the request asks for it.",
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.10+ with requests, urllib3, PyYAML and python-dotenv. Exit codes: 0 means that every chosen topic was saved, and comments can still be missing; 1 that topics are missing; 2 a wrong argument; 3 a crash, after which the files may be older than the run."
+  },
+  {
+    "id": "kstack.writeup-fetch",
+    "provider": "kstack",
+    "upstream": "kaggle-writeup-fetch",
+    "kind": "skill",
+    "upstream_path": "SKILL.md",
+    "needs": [
+      "scripts/fetch_kaggle_writeups.py",
+      "scripts/discover_writeup_topics.py",
+      "scripts/fetch_writeup_detail.py",
+      "scripts/kaggle_api_client.py",
+      "scripts/parse_writeup_markdown.py",
+      "scripts/upsert_writeup_markdown.py"
+    ],
+    "capabilities": [
+      "kaggle_writeups"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "slug of the competition",
+      "Kaggle API token in ~/.kaggle/kaggle.json"
+    ],
+    "outputs": [
+      "one Markdown file for each write-up in writeups/<slug>/",
+      "counts of the run"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The exit code of the run and the path of its report are recorded."
+    ],
+    "invoke": {
+      "claude": "{skill} --competition <slug> Put the slug of the competition that the request names in place of <slug>, and ask the user if it names none. By default the skill saves all write-ups, without their comments. Add another option only if the request asks for it.",
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3 with requests, PyYAML and python-dotenv. Its documents list no exit codes. The script exits 0 also when some write-ups failed but another one was saved, and when it found none. It exits 1 when write-ups failed and none was saved, when it could not list them, and without the token."
+  },
+  {
+    "id": "kstack.model-sync",
+    "provider": "kstack",
+    "upstream": "kaggle-model-sync",
+    "kind": "skill",
+    "upstream_path": "SKILL.md",
+    "needs": [
+      "scripts/sync_competition_models.py",
+      "scripts/modelsync/__init__.py",
+      "scripts/modelsync/fields.py",
+      "scripts/modelsync/http.py",
+      "scripts/modelsync/report.py",
+      "scripts/modelsync/rows.py",
+      "scripts/modelsync/source_api.py",
+      "scripts/modelsync/source_page.py"
+    ],
+    "capabilities": [
+      "kaggle_models"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "slug of the competition"
+    ],
+    "outputs": [
+      "models_api.md and models_api.json in survey/models/<slug>/"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The exit code of the run and the path of its report are recorded."
+    ],
+    "invoke": {
+      "claude": "{skill} --competition <slug> Put the slug of the competition that the request names in place of <slug>, and ask the user if it names none. By default the skill reads the public notebooks with the best scores and the most votes through Kaggle's official endpoint. Add --lower-is-better if a smaller score is better. Never pass --source page, also not when the run fails: it reads the page behind the Models tab, and the skill allows it only when a person asks for it in those words. Add another option only if the request asks for it.",
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.11+ with requests. Exit codes: 0 means a complete run; 1 an incomplete one, whose report gives the reason in its first line; 2 a wrong argument; 3 that no file is of this run."
+  },
+  {
+    "id": "kstack.model-leak-scan",
+    "provider": "kstack",
+    "upstream": "kaggle-model-leak-scan",
+    "kind": "skill",
+    "upstream_path": "SKILL.md",
+    "needs": [
+      "scripts/hf_leak_scan.py",
+      "scripts/leakscan/__init__.py",
+      "scripts/leakscan/candidates.py",
+      "scripts/leakscan/hub.py",
+      "scripts/leakscan/report.py",
+      "scripts/leakscan/scan.py",
+      "references/output_format.md"
+    ],
+    "capabilities": [
+      "kaggle_leak_scan"
+    ],
+    "side_effects": {
+      "edits_files": true,
+      "commits": false,
+      "pushes": false,
+      "opens_pr": false,
+      "merges": false,
+      "deploys": false,
+      "writes_memory": false,
+      "calls_paid_api": false,
+      "writes_memory_conditional": false
+    },
+    "read_only": false,
+    "orchestrator": false,
+    "inputs": [
+      "slug of the competition",
+      "title and start date of the competition, if they are known"
+    ],
+    "outputs": [
+      "hf_report.md, hf_candidates.json and hf_state.json in survey/leak_scan/<slug>/"
+    ],
+    "permissions": [
+      "edits_files",
+      "network_read",
+      "runs_bundled_script"
+    ],
+    "done_when": [
+      "The exit code of the run and the path of its report are recorded."
+    ],
+    "invoke": {
+      "claude": "{skill} --competition <slug> Put the slug of the competition that the request names in place of <slug>, and ask the user if it names none. By default the skill searches the models, datasets and Spaces of the Hugging Face Hub. Add --title and --since if a file of the project or Kaggle's official API gives the title and the start date, and leave them out otherwise. Add another option only if the request asks for it.",
+      "codex": null,
+      "cursor": null
+    },
+    "status": {
+      "claude": "available",
+      "codex": "unsupported",
+      "cursor": "unsupported"
+    },
+    "notes": "Python 3.11+ with requests. Exit codes: 0 means that no request failed; 1 that some failed and the results are partial; 2 a wrong argument; 3 that the files are not of this run. A card that the Hub refuses to show is no failure, and the report counts it."
   }
 ]

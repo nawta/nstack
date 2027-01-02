@@ -1,7 +1,7 @@
 """Check registry paths against upstream checkouts named by NSTACK_UPSTREAM_<NAME>.
 
 scripts/check_upstreams.sh uses `--list` for the upstream names and `--variable NAME` for the variable.
-`--record` writes the files of each writing skill in those checkouts to tests/fixtures/upstream_files.json.
+`--record` writes the files of each separately installed skill in those checkouts to tests/fixtures/upstream_files.json.
 """
 import ast
 import contextlib
@@ -48,8 +48,8 @@ def git(checkout, *args):
 
 
 def skill_files(name, checkout):
-    """Every file that an install of this writing skill copies, read from its repository."""
-    return git(checkout, "ls-files", "--", str(Path(PINS[name]["skill_path"]).parent)).splitlines()
+    """Every file that an install of this skill copies, read from its repository, except templates of a .env file, which the sandbox of a host can keep a test from deleting."""
+    return [path for path in git(checkout, "ls-files", "--", str(Path(PINS[name]["skill_path"]).parent)).splitlines() if not Path(path).name.startswith(".env")]
 
 
 def problems(name, checkout):
@@ -87,7 +87,7 @@ class UpstreamPathTests(unittest.TestCase):
             with self.subTest(upstream=name):
                 self.assertEqual(problems(name, checkout), [])
 
-    def test_the_licence_of_a_writing_skill_is_the_one_in_its_checkout(self):
+    def test_the_licence_of_a_separately_installed_skill_is_the_one_in_its_checkout(self):
         first_lines = {"MIT": "MIT License", "CC-BY-NC-4.0": "Attribution-NonCommercial 4.0 International", None: None}
         checkouts = {name: Path(os.environ[variable(name)]) for name in RECORDED if os.environ.get(variable(name))}
         if not checkouts:
@@ -767,6 +767,70 @@ class NeededFilesTests(unittest.TestCase):
             with self.subTest(entry=entry, file=file):
                 self.assertIn(says, (self.checkout / "skills/paper-writing" / file).read_text())
                 self.assertIn(words, next(item for item in self.entries if item["id"] == f"wstack.paper-writing.{entry}")["invoke"]["claude"])
+
+
+class KaggleSkillTests(unittest.TestCase):
+    """What the registry says of the Kaggle skills, against the pages and the scripts of the checkouts."""
+
+    def setUp(self):
+        self.checkouts = {entry["upstream"]: (entry, Path(os.environ[variable(entry["upstream"])])) for entry in ENTRIES if entry["provider"] == "kstack" and os.environ.get(variable(entry["upstream"]))}
+        if not self.checkouts:
+            self.skipTest("Set one of " + ", ".join(variable(entry["upstream"]) for entry in ENTRIES if entry["provider"] == "kstack"))
+
+    def test_the_install_command_is_the_one_of_the_readme(self):
+        for name, (_, checkout) in self.checkouts.items():
+            readme = (checkout / "README.md").read_text(encoding="utf-8").splitlines()
+            for command in PINS[name]["hosts"]["claude"]["install"].split(" && "):
+                with self.subTest(upstream=name, command=command):
+                    self.assertIn(command, readme)
+
+    def test_an_entry_needs_the_files_that_its_page_names_and_all_that_they_import_or_open(self):
+        def uses(path):
+            """The files of the skill that a script imports, also inside a function, and the files beside it that it names."""
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Import):
+                    modules = [name.name for name in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    modules = [".".join(filter(None, (node.module, name))) for name in ("", *(name.name for name in node.names))]
+                else:
+                    if isinstance(node, ast.Constant) and isinstance(node.value, str) and re.fullmatch(r"[\w-]+\.\w+", node.value) and (path.parent / node.value).is_file():
+                        yield path.parent / node.value
+                    continue
+                for module in modules:
+                    target = path.parent / module.strip(".").replace(".", "/")
+                    yield from (file for file in (target.with_suffix(".py"), target / "__init__.py", path.parent / "__init__.py") if file.is_file())
+
+        for name, (entry, checkout) in self.checkouts.items():
+            page = (checkout / "SKILL.md").read_text(encoding="utf-8")
+            waiting = [checkout / file for file in set(re.findall(r"(?:scripts|references)/[\w/-]+\.\w+", page))]
+            reached = set()
+            while waiting:
+                file = waiting.pop()
+                if file not in reached:
+                    reached.add(file)
+                    waiting += uses(file) if file.suffix == ".py" else []
+            with self.subTest(upstream=name):
+                self.assertEqual({str(file.relative_to(checkout)) for file in reached}, set(entry["needs"]))
+
+    def test_an_invocation_says_the_defaults_and_the_limit_of_the_page(self):
+        for name, says, words in (
+            ("kaggle-discussion-sync", "| `--top-n` | No | 10 |", "By default the skill saves the 10 topics with the most votes, without their comments."),
+            ("kaggle-discussion-sync", "| `--sort-by` | No | `top` | 並び順: `top`（Vote 順）", "the most votes"),
+            ("kaggle-discussion-sync", "| `--include-comments` | No | false |", "without their comments"),
+            ("kaggle-writeup-fetch", "| `--top-n` | No | 全件 |", "By default the skill saves all write-ups, without their comments."),
+            ("kaggle-writeup-fetch", "| `--include-comments` | No | false |", "without their comments"),
+            ("kaggle-model-sync", "| `--source` | `api` | `api` は公式エンドポイント。`page` は Models タブの裏側のエンドポイント |", "through Kaggle's official endpoint"),
+            ("kaggle-model-sync", "`--source page` は、Models タブそのものの数を人が求めたときだけ使う。", "Never pass --source page, also not when the run fails"),
+            ("kaggle-model-sync", "既定の方法が失敗しても、自分の判断で `--source page` に切り替えない。", "also not when the run fails"),
+            ("kaggle-model-sync", "評価指標が誤差や損失のように小さいほど良いときは、`--lower-is-better` を付ける。", "Add --lower-is-better if a smaller score is better."),
+            ("kaggle-model-leak-scan", "Hugging Face Hub はスクリプトで調べ", "the models, datasets and Spaces of the Hugging Face Hub"),
+            ("kaggle-model-leak-scan", "分からなければ、その引数を省く。", "and leave them out otherwise"),
+        ):
+            if name in self.checkouts:
+                entry, checkout = self.checkouts[name]
+                with self.subTest(upstream=name, words=words):
+                    self.assertIn(says, (checkout / "SKILL.md").read_text(encoding="utf-8"))
+                    self.assertIn(words, entry["invoke"]["claude"])
 
 
 class WritingUpstreamCheckTests(unittest.TestCase):
