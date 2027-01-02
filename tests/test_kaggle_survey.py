@@ -1,131 +1,78 @@
-"""The type `kaggle-survey`: which requests get it, and its plan with the skills installed, missing, damaged and turned off."""
+"""The type `kaggle-survey`: how a request gets it, and its plan with the skills installed, missing, damaged and turned off."""
 import json
 import unittest
 
 from nstack import install, policy, registry, router, state
 from nstack.classify import classify
-from tests.engineering_plans import requests
 from tests.test_kaggle_skills import ENTRY, SKILLS, KaggleCase
-from tests.writing_fixtures import ROOT
+from tests.writing_fixtures import ROOT, least
 
 REQUEST = "name-that-llm コンペのディスカッションと上位解法を集めて"
 STEPS = {"discussions": "kaggle-discussion-sync", "writeups": "kaggle-writeup-fetch", "models": "kaggle-model-sync", "leak_scan": "kaggle-model-leak-scan"}
 # What only the words of a step for the built-in agent hold.
 BY_HAND = ("by hand", "only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API", "no browser, no scraper and no fetch of a Kaggle page", "section 4 of Kaggle's Terms forbids scraping")
 
-SURVEYS = (
-    REQUEST,
-    "Kaggle の name-that-llm で公開モデルがリークしていないか調べて",
-    "Collect the discussions and the top write-ups of the Kaggle competition name-that-llm",
-    "Which public models do people use in this Kaggle competition, and is any of them leaked?",
-    # The requests that the four skills give as their own examples, with a competition.
-    "name-that-llm コンペの discussion を取ってきて",
-    "Kaggle コンペの上位 vote の議論を Markdown に保存して",
-    "asl-signs コンペの writeup を取ってきて",
-    "kaggle の asl-signs コンペの上位解法を全部 markdown で保存して",
-    "このコンペで使われているモデルを調べて",
-    "name-that-llm コンペで人気のモデルを教えて",
-    "このコンペの公開ノートブックが使っている重みを一覧にして",
-    "name-that-llm コンペの重みが公開されていないか確認して",
-    "Kaggle コンペのテストデータが出回っていないか確認して",
-    "このコンペのモデルが Hugging Face にリークしていないか見て",
-    # Other words for the same work, also where they make another type score.
-    "Kaggle competitionのdiscussionを集めて",
-    "コンペのディスカッションを調査してまとめて",
-    "このコンペのディスカッションのまとめを作成して",
-    "コンペで公開されているデータセットの一覧を作って",
-    "スコアを上げたいので、コンペの上位解法を調べて",
-    "Fetch all write-ups of https://www.kaggle.com/competitions/asl-signs",
-    "Collect the discussions of name-that-llm on Kaggle",
-    "Collect the discussions and write-ups of this competition",
-    "Find leaked models for the Kaggle competition name-that-llm",
-    "Check whether the weights of this Kaggle competition have been leaked",
-    "Make a list of the public datasets that people use in this Kaggle competition",
-    "Summarize the winning solutions of the Kaggle competition asl-signs",
-    "What public models are used in the name-that-llm competition?",
-    "Collect the discussions on how to speed up inference in this Kaggle competition",
-    "Collect the forum discussions about submission errors in this Kaggle competition",
-    "他の参加者が使っているモデルを教えて。コンペは name-that-llm です",
-    "銀メダル以上の解法を集めて。対象は birdclef-2026 コンペ",
-    "Scan Hugging Face for models leaked from this Kaggle competition",
-    "Research the top solutions of past Kaggle competitions on bird sounds",
-    "Collect what is public about the Kaggle competition name-that-llm: discussions, write-ups, models and leaks",
-)
-# Requests about Kaggle or about a competition, or with the words for what the survey collects, each with the type that it had before this one.
+# What each request gets without --type: the type and the confidence that 736dc17 gave it, the last version without the Kaggle skills.
+SURVEYS = {
+    REQUEST: ("investigation", "none"),
+    "Kaggle の name-that-llm で公開モデルがリークしていないか調べて": ("investigation", "none"),
+    "Collect the discussions and the top write-ups of the Kaggle competition name-that-llm": ("investigation", "none"),
+    "Which public models do people use in this Kaggle competition, and is any of them leaked?": ("investigation", "none"),
+}
+# Each of these has words of a survey and asks for other work, or for more than a survey. A survey in their place would leave that work out and look complete.
 OTHERS = {
-    "Kaggle コンペのスコアを上げるために特徴量を追加して": "feature",
-    "Fix the bug in my Kaggle submission script": "bug-fix",
-    "Kaggle コンペのベースラインを実装して": "feature",
-    "Train a model for the Kaggle competition name-that-llm": "investigation",
-    "Kaggle コンペの学習データにリークがないか確認して": "investigation",
-    "Check my features for target leakage in this Kaggle competition": "investigation",
-    "Check whether my model leaked the label in this Kaggle competition": "investigation",
-    "この Kaggle コンペの評価指標を教えて": "investigation",
-    "What is the evaluation metric of this Kaggle competition?": "investigation",
-    "Kaggle コンペの提出ファイルを確認して": "investigation",
-    "Run an ablation on the learning rate for the Kaggle competition": "research",
-    "Check whether public models are allowed by the rules of this Kaggle competition": "investigation",
-    "このコンペで公開モデルが使えるか確認して": "investigation",
-    "Kaggle コンペの公開 LB のスコアを確認して": "investigation",
-    "Download the Kaggle competition data": "investigation",
-    "Find a solution for the OOM error in the Kaggle competition notebook": "bug-fix",
-    # Code that works with the same things is a change to code.
-    "Add a script that downloads the discussions of a Kaggle competition": "feature",
-    "Write code that collects the discussions of a Kaggle competition": "investigation",
-    "I want a script that collects the write-ups of a Kaggle competition": "investigation",
-    "Fix the script that collects the discussions of a Kaggle competition": "bug-fix",
-    "Check the PR that collects the discussions of the Kaggle competition": "investigation",
-    "コンペのディスカッションを集めるスクリプトを書いて": "investigation",
-    "コンペのディスカッションを取得する機能を追加して": "feature",
-    "コンペのディスカッションを取得するスクリプトが動かないので直して": "bug-fix",
-    "コンペの上位解法を調べて、特徴量を追加して": "feature",
-    "Read the top solutions of the Kaggle competition and implement the best one": "feature",
-    "How does this repository fetch the discussions of a Kaggle competition?": "investigation",
-    "Improve my Kaggle competition model using the top solutions": "investigation",
-    "Reproduce the 1st place solution of the Kaggle competition asl-signs": "investigation",
-    "Check why the discussion sync fails for this Kaggle competition": "bug-fix",
-    # The user's own work in a competition is not what the survey collects.
-    "Write a discussion post for the Kaggle competition": "feature",
-    "Kaggle コンペのチームメイトとの議論をまとめて": "investigation",
-    "コンペの write-up を書いて": "investigation",
-    "Check my write-up for the Kaggle competition": "investigation",
-    "Write up my solution for the Kaggle competition": "investigation",
-    "コンペの自分の解法をまとめて": "investigation",
-    "Explain the 1st place solution of this Kaggle competition": "investigation",
-    # Kaggle without a competition, and discussions and models without Kaggle.
-    "Find public datasets on Kaggle for sentiment analysis": "investigation",
-    "Kaggle の公開データセットを調べて": "investigation",
-    "Kaggle のディスカッションを集めて": "investigation",
-    "Find public datasets for speech-to-text on Kaggle": "investigation",
-    "Summarize the discussion section of this paper": "investigation",
-    "Collect the discussions about the release from Slack": "investigation",
-    "Which public models support tool use?": "feature",
-    "Check for leaked credentials in the repository": "investigation",
-    "デザインコンペの応募ページを確認して": "investigation",
+    "Kaggle コンペの公開モデルをアンサンブルして、CV と LB の差を確認して": ("investigation", "none"),
+    "Kaggle コンペの公開モデルを読み込むとエラーになる。原因を調べて": ("bug-fix", "high"),
+    "Benchmark the public models of this Kaggle competition and show the latency": ("performance", "high"),
+    "Kaggle の speech-to-text の公開データセットを調べて": ("investigation", "none"),
+    "このコンペで自分のモデルがリークしていないか確認して": ("investigation", "none"),
+    "このコンペの現在の解法にリークがないか確認して": ("investigation", "none"),
+    "このコンペの推論コードで使われているモデルが学習時と同じか確認して": ("investigation", "none"),
+    "Check whether my XGBoost model leaked the label in this Kaggle competition": ("investigation", "none"),
+    "Check my best solution for this Kaggle competition for leakage": ("investigation", "none"),
+    "コンペの上位解法を調べて、特徴量を追加してもらえますか": ("feature", "high"),
+    "コンペの上位解法を調べて、特徴量を追加していただけますか": ("feature", "high"),
+    "コンペの上位解法を確認して、CVの分割を変更して": ("investigation", "none"),
+    "コンペの上位解法を調べて、実装したいです": ("feature", "high"),
+    "Collect the public models of this Kaggle competition, then ensemble them with my model": ("investigation", "none"),
+    "Kaggleコンペの自分のモデルのリークを調べて": ("investigation", "none"),
+    "このコンペの公開モデルを使うコードをレビューして。データリークがないか確認して": ("review-only", "high"),
+    "このコンペのディスカッションを取得するAPIを追加したい": ("feature", "high"),
+    "Kaggle コンペでモデルのリークがないか、交差検証の分割を確認して": ("investigation", "none"),
+    "Kaggle コンペの公開モデルを使った自分の OOF スコアを確認して": ("investigation", "none"),
+    "asl-signs のディスカッションだけ集めて。モデルの調査はしないで": ("investigation", "high"),
+    "Kaggle コンペのスコアを上げるために特徴量を追加して": ("feature", "high"),
+    "Fix the bug in my Kaggle submission script": ("bug-fix", "high"),
 }
 
 
-class SurveyClassifierTests(unittest.TestCase):
-    def test_a_request_to_collect_or_check_what_is_public_about_a_competition_is_a_survey(self):
-        for request in SURVEYS:
+class SurveyTypeTests(unittest.TestCase):
+    def test_no_request_gets_the_type_without_asking_for_it_by_name(self):
+        for request, before in {**SURVEYS, **OTHERS}.items():
             with self.subTest(request=request):
                 found = classify(request)
-                self.assertEqual((found["task_type"], found["confidence"]), ("kaggle-survey", "high"))
+                self.assertEqual((found["task_type"], found["confidence"]), before)
 
-    def test_any_other_request_keeps_its_type(self):
-        for request, kind in OTHERS.items():
+    def test_a_request_that_looks_like_a_survey_gets_a_hint(self):
+        for request in (*SURVEYS, "Kaggle competitionのdiscussionを集めて", "I want to enter a Kaggle competition.\nCollect its discussions."):
             with self.subTest(request=request):
-                self.assertEqual(classify(request)["task_type"], kind)
+                self.assertEqual(classify(request)["kaggle_hint"], ["kaggle-survey"])
+        for request in ("Summarize the discussion section of this paper", "Which public models support tool use?", "Kaggle コンペのスコアを上げるために特徴量を追加して"):
+            with self.subTest(request=request):
+                self.assertNotIn("kaggle_hint", classify(request))
 
-    def test_no_request_of_the_two_lists_matches_the_rule(self):
-        for _, request in (*requests("engineering"), *requests("writing")):
+    def test_the_type_is_reached_by_its_name_and_then_needs_no_hint(self):
+        for request in (REQUEST, "the request"):
             with self.subTest(request=request):
-                self.assertNotIn("kaggle-survey", [rule["type"] for rule in classify(request)["matched_rules"]])
+                found = classify(request, "kaggle-survey")
+                self.assertEqual((found["task_type"], found["confidence"]), ("kaggle-survey", "override"))
+                self.assertNotIn("kaggle_hint", found)
+        self.assertNotIn("kaggle_hint", classify(REQUEST, "investigation"))
 
 
 class SurveyPlanTests(KaggleCase):
     def survey(self, host="claude", profile=None, **overrides):
-        return router.build_plan(REQUEST, profile, self.detect(host), host, {"state_root": self.state, **overrides})
+        return router.build_plan(REQUEST, profile, self.detect(host), host, {"type": "kaggle-survey", "state_root": self.state, **overrides})
 
     def collecting(self, plan):
         return {step["id"]: step for step in plan["steps"] if step["id"] in STEPS}
@@ -240,7 +187,7 @@ class SurveyPlanTests(KaggleCase):
     def test_the_step_for_the_models_rules_out_the_page_source(self):
         self.install(*SKILLS)
         for request in (REQUEST, "Kaggle の name-that-llm コンペで使われているモデルを --source page で調べて"):
-            plan = router.build_plan(request, None, self.detect(), "claude", {"state_root": self.state})
+            plan = router.build_plan(request, None, self.detect(), "claude", {"type": "kaggle-survey", "state_root": self.state})
             with self.subTest(request=request):
                 self.assertEqual(plan["task_type"], "kaggle-survey")
                 invoke = self.step(plan, "models")["invoke"]
@@ -257,13 +204,13 @@ class SurveyPlanTests(KaggleCase):
                     self.assertIn("The run ended with exit code 0, or the report of the step says what is incomplete and why.", skill["done_when"])
 
     def test_the_command_line_prints_an_install_command_that_runs(self):
-        code, out, _ = self.cli("plan", REQUEST, "--host", "claude", "--no-save", "--json")
+        code, out, _ = self.cli("plan", REQUEST, "--type", "kaggle-survey", "--host", "claude", "--no-save", "--json")
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)["missing_skills"][0]["install"], registry.load("upstreams")["kaggle-discussion-sync"]["hosts"]["claude"]["install"])
 
     def test_the_steps_run_in_any_order_and_the_summary_comes_last(self):
         self.install(*SKILLS)
-        _, out, _ = self.cli("plan", REQUEST, "--json")
+        _, out, _ = self.cli("plan", REQUEST, "--type", "kaggle-survey", "--json")
         task = json.loads(out)["task_id"]
         for step in reversed(STEPS):
             self.assertEqual(self.cli("step", "start", task, step)[0], 0)
@@ -275,9 +222,15 @@ class SurveyPlanTests(KaggleCase):
         self.assertEqual([self.cli("step", action, task, "summary")[0] for action in ("start", "done")], [0, 0])
         self.assertEqual(set(state.get(task)["step_status"].values()), {"done"})
 
+    def test_a_reading_is_refused_because_the_plan_cannot_keep_to_one(self):
+        with self.assertRaisesRegex(ValueError, "a kaggle-survey plan cannot keep to a reading"):
+            self.survey(reading=least("paper-draft"))
+
     def test_the_skill_tells_the_host_when_to_choose_the_type_and_how_to_run_its_steps(self):
         procedure = (ROOT / "skills/nstack/SKILL.md.tmpl").read_text(encoding="utf-8")
-        for item, words in ((1, "plan it with `--type kaggle-survey`"), (4, "the slug of the competition in place of `<slug>`"), (4, "append the exit code of the run, the path of its report and what is incomplete to `review_findings`")):
+        for item, words in ((1, "asks only to collect or check what is public about a Kaggle competition, the type is `kaggle-survey`, whether or not `classification.kaggle_hint` names it, and you choose it"),
+                            (1, "It is not `kaggle-survey` if the request asks to change code, to fix something, or to check the user's own model, data split, features or scores, also when it mentions a leak"),
+                            (1, "If a request asks for both, ask the user which plan to make first, and do not choose"), (4, "the slug of the competition in place of `<slug>`"), (4, "append the exit code of the run, the path of its report and what is incomplete to `review_findings`")):
             with self.subTest(words=words):
                 self.assertIn(words, procedure.split(f"\n{item}. ")[1].split(f"\n{item + 1}. ")[0])
 

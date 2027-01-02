@@ -3,7 +3,7 @@
 The fixture tests/fixtures/engineering_plans.json holds what 9574a9b does, the last version without writing skills:
 the rules of its classifier, its plan for each task type, and the plan that it gives to each request of
 engineering_requests.txt and writing_requests.txt when nobody names a type. A plan is kept whole, with its
-classification, warnings and skipped steps. Only the hint, which that version does not have, is left out. To record a
+classification, warnings and skipped steps. Only the hints, which that version does not have, are left out. To record a
 version, run this file with a checkout of that version first on the path:
 
     PYTHONPATH=<checkout> python3 tests/engineering_plans.py > tests/fixtures/engineering_plans.json
@@ -54,15 +54,16 @@ def _planner():
     def plan(request, host, installed, **overrides):
         found = router.build_plan(request, "engineering", available[installed], host, {"state_root": folder.name, **overrides})
         found = json.loads(json.dumps(found).replace(folder.name, "<playbooks>"))
-        found["classification"].pop("writing_hint", None)
+        for hint in ("writing_hint", "kaggle_hint"):
+            found["classification"].pop(hint, None)
         return found
 
     return folder, plan
 
 
 def rules():
-    """The patterns and the weights that choose one of TYPES."""
-    return [rule for rule in tomllib.loads((repo_root() / "config/routing.toml").read_text(encoding="utf-8"))["rules"] if rule["type"] in TYPES]
+    """The patterns and the weights that choose a type."""
+    return tomllib.loads((repo_root() / "config/routing.toml").read_text(encoding="utf-8"))["rules"]
 
 
 def plans():
