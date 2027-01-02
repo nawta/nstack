@@ -15,6 +15,7 @@ Status: MVP implementation, 2026-12-06. Upstream facts cited here are verified i
 | Memory | gbrain is optional. NStack reads from it, proposes save candidates, and writes only after an explicit approval command. |
 | Research | RStack lives in `rstack/`. MVP ships `rstack-experiment-design`, `rstack-research-hillclimb` and `rstack-reproducibility-check`; the other three skills are registered as `planned`. |
 | Writing | WStack is a provider with five upstream skills, four for text and one for plots. Their modes, checks, languages and conditions are registry data. |
+| Kaggle | KStack is a provider with four upstream skills. Each owns one step of the workflow `kaggle-survey`. |
 
 ## Why a separate layer is needed
 
@@ -46,14 +47,14 @@ nstack CLI (nstack/, Python stdlib)
    │
    ▼
 Host agent executes each step through the upstream entry point
-   (gstack leaf skill, pstack poteto-mode playbook, WStack skill or script, RStack skill, or built-in agent work)
+   (gstack leaf skill, pstack poteto-mode playbook, WStack skill or script, KStack skill, RStack skill, or built-in agent work)
 ```
 
 ## Components
 
 ### Registry (`registry/`)
 
-- `upstreams.json`: for each upstream, the repository, the pinned commit and version, the license, and per-host install locations. `nstack registry validate` rejects a writing upstream with no 40-character pin, no `license` key, or a host that has neither `locations` nor an `unsupported` status with a note.
+- `upstreams.json`: for each upstream, the repository, the pinned commit and version, the license, and per-host install locations. `nstack registry validate` rejects an upstream of WStack or KStack with no 40-character pin, no `license` key, or a host that has neither `locations` nor an `unsupported` status with a note.
 - `skills.json`: one entry per entry point that NStack may route to. Fields:
   - `id` (e.g. `gstack.review`, `pstack.playbook.hillclimb`, `rstack.experiment-design`, `builtin.implement`)
   - `provider`
@@ -64,7 +65,7 @@ Host agent executes each step through the upstream entry point
   - `inputs`, `outputs`, `permissions`, `done_when`. A writing entry's permissions say whether it reads the network (`network_read`), writes a cache in the home folder (`writes_cache`), runs a script that the skill ships (`runs_bundled_script`) or runs a plot script that the step wrote (`runs_written_script`)
   - per-host `invoke` instructions
   - `status`: `available`, `degraded`, `unsupported` or `planned`
-  - for writing skills: `upstream` (the key in `upstreams.json`), and where they apply `suits` (fields of the host's reading with the values that the entry accepts), `only_if_asked` (the entry owns a step only when the user names its skill, with the reason), `gives_way` (the entry keeps its place in the order of owners when the user names its skill), `python_module` (a module that a script needs) and `needs` (the other files that the entry runs or reads). An upstream can list `mode_files`, which every mode of the skill needs
+  - for the skills of WStack and KStack: `upstream` (the key in `upstreams.json`), and where they apply `suits` (fields of the host's reading with the values that the entry accepts), `only_if_asked` (the entry owns a step only when the user names its skill, with the reason), `gives_way` (the entry keeps its place in the order of owners when the user names its skill), `python_module` (a module that a script needs) and `needs` (the other files that the entry runs or reads). An upstream can list `mode_files`, which every mode of the skill needs
 
   These annotations are NStack-maintained, because upstream frontmatter carries only names and descriptions.
 - `capabilities.json`: capability → ordered owner list per profile, and whether the capability is *exclusive*. Exclusive capabilities are `commit`, `open_pr`, `release`, `merge`, `memory_write` and `autonomous_control`; one task may have only one owner for each. A capability can also list the `evidence` that `step done` needs.
@@ -80,12 +81,12 @@ Host detection checks real files:
 | gstack on Claude Code | `~/.claude/skills/gstack/<dir>/SKILL.md` |
 | gstack on Codex | `~/.codex/skills/gstack-<dir>/SKILL.md` |
 | pstack on Claude Code | the Claude plugin cache, found by searching `~/.claude/plugins` for `pstack/**/skills/poteto-mode/SKILL.md` |
-| WStack skills | `SKILL.md` in each folder that `locations` lists for the skill and host in `upstreams.json`, and every file that the entry needs; see [compatibility.md](compatibility.md#fallbacks) |
+| WStack and KStack skills | `SKILL.md` in each folder that `locations` lists for the skill and host in `upstreams.json`, and every file that the entry needs; see [compatibility.md](compatibility.md#fallbacks) |
 | gbrain | `gbrain` on `PATH`, answering a `gbrain call search` health probe |
 
 ### Classifier (`nstack/classify.py`)
 
-Without `--type`, the classifier assigns one of nine task types:
+Without `--type`, the classifier assigns one of ten task types:
 
 - `product-development`
 - `feature`
@@ -96,8 +97,11 @@ Without `--type`, the classifier assigns one of nine task types:
 - `research`
 - `investigation`
 - `review-only`
+- `kaggle-survey`
 
 It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement`, `unattended`, `paper`, `has_spec`). It uses keyword and pattern rules in `config/routing.toml`, so a user can edit them. Every classification records the rules that matched, so the agent can see why. `--type` overrides it.
+
+A rule scores its weight for each of its `patterns` that matches. A rule can also have `needs` and `unless`, and then it scores only when every pattern of `needs` and none of `unless` matches. `kaggle-survey` is the one rule with them. It `needs` a competition and a word for collecting or checking. `unless` holds work on code, a question about how something works, and a change to the user's own entry. With a weight of 20 it wins over a word of another rule that only describes what to collect, such as "errors" in "collect the discussions about submission errors". A request that the rule does not match gets the type that it had before the rule existed, because no other rule changed.
 
 The seven writing types, `paper-draft`, `paper-improve`, `paper-review`, `paper-figures`, `paper-revision`, `paper-plan` and `prose-polish`, are reached only through `--type`. When a request has a word that suggests writing work, such as "manuscript" or "推敲", the result also has a `writing_hint` with the candidate types. It is advice for the host agent. It is not precise, and it changes no type, no confidence and no step. A request to improve or validate a paper gets the hint `paper-improve`, and one to polish it, to brush it up or to make it read less like a model wrote it gets `prose-polish`. The upstream has a mode for each of the three. The classifier can still class such a request as `bug-fix`, because its rules go by words: "Fix the grammar in my paper" has "fix", and 「main.tex の原稿からAIっぽい言い回しを直して」 (mend the wording that sounds like an AI) has 「直して」. The host chooses `prose-polish` for both, by the hint and by the step "Choose the type" of the NStack skill.
 
@@ -137,7 +141,7 @@ The last check finds too much on purpose, and it decides nothing. It makes the h
 
 **Paragraphs.** Where a sentence ends is not always certain. An abbreviation that NStack does not know looks like an end. So the briefs quote more than the sentence. They give each limit as the host copied it, and then once each paragraph that holds a limit and something else. A paragraph ends at an empty line, unless a colon stands before it, or a digit or a sign after it, as in a list. What stands next to a limit in its paragraph, such as a list that it introduces or a second restriction, is in the brief that way.
 
-`--reading` with one of the nine other types is an error, because those workflows cannot keep to it.
+`--reading` with one of the ten other types is an error, because those workflows cannot keep to it.
 
 **Stage.** `stage` is `plan`, `draft` or `submit`, and each type has its usual one last in the form: `plan` for `paper-plan`, `submit` for `paper-review` and `draft` for the rest. The invocation of the rubric step names it, for the script as `--stage` and for every owner in a sentence. Every plan for a paper starts with that step, and a `prose-polish` of another text has none. The stage allows nothing, so a child states its own. In a `paper-review` it also decides about the packet, which is described under [Router](#router-nstackrouterpy).
 
@@ -272,6 +276,7 @@ gstack `/gstack-ship` also commits, pushes and opens a PR. NStack therefore give
 | autonomous | pstack `autopilot-stack` | pstack playbook | pstack `autopilot-stack`, which never merges. NStack never selects `autopilot-full`; merging stays with the user. |
 | research | builtin agent work and RStack skills | builtin | none by default |
 | the seven writing workflows | WStack skills or builtin agent work | none; the user commits | none |
+| kaggle-survey | KStack skills or builtin agent work, which write reports and no code | none; the user commits | none |
 
 Each pstack step in a plan carries a `stop_before` list, by default `open_pr`, `push` and `merge`. The plan text tells the agent to stop at that point unless `nstack approve` has recorded the action. Both autopilot playbooks are `degraded` on Claude Code, because they depend on Cursor cloud agents and Cursor's `/loop`.
 
@@ -364,11 +369,17 @@ Commands that show a task, write notes, evidence or used budget, make a checkpoi
   3. follow that one playbook.
 
   The plan prints both absolute paths. Upstream pstack has no Codex adapter. On Codex the step is marked `degraded` and routes to the `builtin` owner with the playbook's done-criteria copied into the plan. The standalone mirror `backnotprop/pstack` is listed as an optional Codex source, but NStack does not install it.
-- **WStack.** Detects the five skills from registry data and builds their invocations. The name in a `SKILL.md` has to be the name of the skill's folder in its repository, or the key in `upstreams.json` when the skill is the whole repository. So the skill of figures4papers is `scientific-figure-making`.
+- **WStack.** `separate_skills.py` detects the five skills from registry data and builds their invocations. It takes the provider, so KStack shares it. The name in a `SKILL.md` has to be the name of the skill's folder in its repository, or the key in `upstreams.json` when the skill is the whole repository. So the skill of figures4papers is `scientific-figure-making`.
   - A mode is called through its skill: `/paper-writing …` on Claude Code and `$paper-writing …` on Codex.
   - A check is a `python3` command with the absolute path of the installed script.
   - A skill that is installed only as a plugin is called by its plugin name, such as `/yomiyasu:yomiyasu`.
   - NStack reads files only. It never runs a skill, script, hook or installer. When the host agent runs a paper-writing mode, that skill may run its own script, fetch public writing guides from GitHub and keep them in `~/.cache/paper-writing`. The registry lists this as the permissions `runs_bundled_script`, `network_read` and `writes_cache`. When the host agent draws a plot, it runs the script that it wrote, which the registry lists as `runs_written_script`.
+- **KStack.** Detects the four Kaggle skills with the same module, by the same rules: the folder, the name in the `SKILL.md`, the needed files and the commit against the pin. Each skill is the whole repository, and is called as `/<name> --competition <slug>` on Claude Code.
+  - NStack leaves `<slug>` to the host agent, because it cannot tell a slug from another word with hyphens.
+  - The invocation names what the skill does by default. The one for kaggle-model-sync rules out `--source page`.
+  - When the built-in agent does the step of a Kaggle skill, the router adds to the brief which APIs it may use, and that the result is labelled as done by hand.
+  - A skill that is missing or lacks a file is in `missing_skills`, as in a writing plan. A skill on a host that it does not document, or of a provider that is turned off, is not, because no install would change that. The `reason` of the step says why.
+  - NStack does not look for the Python packages of these skills, because the `python3` that runs a skill need not be the one that runs NStack.
 - **gbrain.**
   - `recall` runs `gbrain call search` and keeps hits whose frontmatter `project` matches, using the `where` filter that the live `search` schema supports.
   - `propose` writes save candidates into the task state.
@@ -424,6 +435,7 @@ It writes proposals to `.nstack/proposals/<date>-<slug>.md` as diffs against `co
 | One rule for which task may work, asked again when a command writes; replacement in one step; authority of the children of writing tasks | implemented; what an engineering child of an engineering task edits is not checked |
 | gstack, pstack and host adapters | implemented |
 | WStack detection, routing and writing workflows | implemented; six runs on two real hosts with the paper-writing skill only, before the polish mode, the questions and the drawing had steps, and before the study plan, the record, the rounds, the packet and the panel |
+| KStack detection and the `kaggle-survey` workflow | implemented; tested with fake installs, and the registry against the four checkouts at their pins. No real host has run it |
 | The host's reading of a writing request | form, checks and grants implemented; two hosts filled it in for three requests each, and how often a host misreads a request is not measured. No host has filled in `stage` or `panel` |
 | gbrain adapter (recall, propose, approved commit) | implemented |
 | Installer, uninstaller, doctor | implemented |
@@ -495,3 +507,5 @@ In a live test on 2026-12-06, Codex 0.166.0 found project skills in both `.agent
 | D30 | Each reviewer of a panel gets the paper under two prompts, and the reading has no field for a user who takes one of them | A field with the prompts; the review form alone | The upstream asks for both. The single line asks for no weakness, so a point under it is one that the model raises by itself. The choice can only make the panel send less, and the yes of the user names the prompts. | A plan does not show that the user took one prompt. The host has to keep to the words of the user, and the done criteria ask for the prompts that the paper went out with. |
 | D31 | For a `paper-review`, the host offers the panel once before it states its reading, and `panel` holds the answer | Only on request; a field that says that the user was asked; the offer inside the review step, as the upstream makes it | A user who has not heard of the panel does not ask for it, and the upstream offers it in its review mode only. Inside a step the answer comes too late for the plan. So the invocation of every step but the panel rules the offer out. | NStack cannot tell whether the host asked. A plan with `"panel": []` looks the same after a no and after an offer that the host forgot. The review says that no panel read the paper, so the user sees it there. |
 | D32 | A yes that the user gave before the plan to exactly the sending of the panel is recorded at its gate, once and without a second question | Ask at the gate each time; take a reviewer in the reading for the approval | The offer asks all that the gate asks, and a second question for the same sending tells the user nothing new. A plain yes to the offer counts, because the offer tells the user to say yes only when the co-authors agree and nothing forbids the sending. A name in the reading does not show what the user was told, so it approves nothing. The skill names what the yes has to cover, and has the host ask in every other case. | NStack cannot tell such a yes from a missing one. It has to take the word of the host, as for every approval. |
+| D33 | `kaggle-survey` takes no reading and has one step for each skill | A reading, as for writing; only the steps that the request names | The four skills change nothing that exists but their own reports, so there is no permission to state. The steps do not depend on each other, and the summary needs all four. | A request for the discussions alone gets three more steps. The user or the host can skip them with `nstack step skip`. |
+| D34 | The rule for `kaggle-survey` has `needs` and `unless` | Patterns with lookaheads over the whole request; a low weight | A single word such as "competition" or "discussion" says too little. With a low weight, a word that describes what to collect would win. | The classifier has a second way to write a rule. |

@@ -542,3 +542,26 @@ These facts shape the registry:
 - The revision mode of paper-writing includes the reply to the reviewers (`paper-writing:skills/paper-writing/references/revision.md`, step 5). The registry invocation for manuscript changes excludes the reply and the figures.
 
 yomiyasu, humanizer and humanizer_academic have MIT `LICENSE` files. The `LICENSE` of figures4papers is Creative Commons Attribution-NonCommercial 4.0. The paper-writing repository has none at the pin.
+
+## 10. Kaggle skills (KStack)
+
+These facts come from reading the four checkouts at the pins in `registry/upstreams.json`. No skill was run.
+
+| Upstream | Host in its own text | Files it writes | Network and credentials |
+| --- | --- | --- | --- |
+| kaggle-discussion-sync | Claude Code | `survey/discussion/scraped_discussions/` in the current folder, and with `--summarize` an index, a state file and a summary one folder above | Kaggle's MCP endpoint. It works without credentials and sends a token or a key if it finds one |
+| kaggle-writeup-fetch | Claude Code | `writeups/<slug>/` in the current folder | Kaggle's MCP endpoint, with the key in `~/.kaggle/kaggle.json` |
+| kaggle-model-sync | Claude Code | `survey/models/<slug>/` in the current folder | Kaggle's MCP endpoint without a login. With `--source page` it reads the page behind the Models tab |
+| kaggle-model-leak-scan | Claude Code | `survey/leak_scan/<slug>/` in the current folder | The Hugging Face Hub without a token. Its page also has the agent search the web |
+
+Evidence: `SKILL.md` and `README.md` of each repository, `kaggle-writeup-fetch:scripts/fetch_kaggle_writeups.py`, `kaggle-writeup-fetch:scripts/kaggle_api_client.py`, `kaggle-discussion-sync:scripts/kaggle_api_client.py`.
+
+These facts shape the registry:
+
+- Each repository is the skill folder, and the commands in each `SKILL.md` start with `python3 ~/.claude/skills/<name>/scripts/`. So the registry lists the user folder of Claude Code and no folder in a project.
+- kaggle-writeup-fetch documents no exit codes. Its script exits 1 when write-ups failed and none was saved or changed in the run, and 0 when some failed and another one was saved. It also exits 0 when it finds no write-up. So the done criteria ask for the count of failures too.
+- The exit code 0 of kaggle-discussion-sync says nothing about missing comments (`kaggle-discussion-sync:README.md`, 終了コード).
+- kaggle-model-sync allows `--source page` only when a person asks for the numbers of the Models tab, and forbids an agent to switch to it when the default fails (`kaggle-model-sync:SKILL.md`, 守ること).
+- The README of kaggle-writeup-fetch says that the skill has no slash command. Claude Code offers a skill in its skill folder by name, so the invocation has the form `/kaggle-writeup-fetch`. This was not tried on a host.
+
+None of the four repositories has a license file at its pin.

@@ -26,7 +26,7 @@ Tests run in temporary directories; they set `NSTACK_STATE_ROOT`, pass `--home <
 
 ### Upstream regression test
 
-`tests/test_upstream_paths.py` checks that every `upstream_path` in `registry/skills.json` exists in the pinned checkouts, that pstack playbooks also exist in the generated Claude Code copy (`harness/pstack/claude-code`), that each writing skill still has its registered name and the files that `tests/fixtures/upstream_files.json` lists, and that each checkout is at the pinned commit. The same check runs on fake checkouts in every test run. The run on real checkouts is skipped unless you give them:
+`tests/test_upstream_paths.py` checks that every `upstream_path` in `registry/skills.json` exists in the pinned checkouts, that pstack playbooks also exist in the generated Claude Code copy (`harness/pstack/claude-code`), that each skill of WStack and KStack still has its registered name and the files that `tests/fixtures/upstream_files.json` lists, and that each checkout is at the pinned commit. The same check runs on fake checkouts in every test run. The run on real checkouts is skipped unless you give them:
 
 ```sh
 scripts/check_upstreams.sh ~/.cache/nstack-upstreams   # clones or fetches the pinned commits, then runs the test
@@ -35,7 +35,7 @@ NSTACK_UPSTREAM_GSTACK=/path/to/gstack NSTACK_UPSTREAM_PSTACK=/path/to/cursor-pl
   python3 -m unittest tests.test_upstream_paths -v
 ```
 
-The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTACK_UPSTREAM_YOMIYASU`, `NSTACK_UPSTREAM_HUMANIZER`, `NSTACK_UPSTREAM_HUMANIZER_ACADEMIC` and `NSTACK_UPSTREAM_FIGURES4PAPERS`. The test also compares the license of each writing skill with its checkout, and runs five scripts of paper-writing as the plan names them: the rubric at each stage, the question check, the empty concern sheet, the record and the packet. It sends nothing and starts no other program. Only the checkouts that you name are checked.
+The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTACK_UPSTREAM_YOMIYASU`, `NSTACK_UPSTREAM_HUMANIZER`, `NSTACK_UPSTREAM_HUMANIZER_ACADEMIC` and `NSTACK_UPSTREAM_FIGURES4PAPERS`. Those for the Kaggle skills are `NSTACK_UPSTREAM_KAGGLE_DISCUSSION_SYNC`, `NSTACK_UPSTREAM_KAGGLE_WRITEUP_FETCH`, `NSTACK_UPSTREAM_KAGGLE_MODEL_SYNC` and `NSTACK_UPSTREAM_KAGGLE_MODEL_LEAK_SCAN`. For these, the test also compares the install command with the README, `needs` with the files that the page and the scripts use, and the defaults in the invocation with the page. The test also compares the license of each writing and Kaggle skill with its checkout, and runs five scripts of paper-writing as the plan names them: the rubric at each stage, the question check, the empty concern sheet, the record and the packet. It sends nothing and starts no other program. Only the checkouts that you name are checked.
 
 ## Common changes
 
@@ -43,10 +43,10 @@ The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTAC
 
 1. Read the upstream diff, including hooks, install scripts and the skills NStack routes to.
 2. Update `registry/upstreams.json`.
-3. Run `python3 -m tests.test_upstream_paths --record` with the variables of the writing skills set, as shown under [Upstream regression test](#upstream-regression-test). It writes the file list of each new checkout to `tests/fixtures/upstream_files.json`. The tests build their fake installs from that list.
+3. Run `python3 -m tests.test_upstream_paths --record` with the variables of the writing and Kaggle skills set that moved, as shown under [Upstream regression test](#upstream-regression-test). It writes the file list of each new checkout to `tests/fixtures/upstream_files.json`. The tests build their fake installs from that list.
 4. Run the upstream regression test.
-5. Fix renamed or removed paths in `registry/skills.json` and recheck each entry's side effects (commits, pushes, PRs, merges, memory writes) against the new text. For a writing skill, recheck `needs` and `mode_files`, and correct `USED_BY` in `tests/test_writing_detection.py`, which names the entries that need each file.
-6. Update `docs/upstream-analysis.md` and `docs/compatibility.md`.
+5. Fix renamed or removed paths in `registry/skills.json` and recheck each entry's side effects (commits, pushes, PRs, merges, memory writes) against the new text. For a writing skill, recheck `needs` and `mode_files`, and correct `USED_BY` in `tests/test_writing_detection.py`, which names the entries that need each file. For a Kaggle skill, recheck `needs`, the install command, the exit codes in `notes` and the defaults in `invoke`, and correct `NEEDS` in `tests/test_kaggle_skills.py`.
+6. Update `docs/upstream-analysis.md`, `docs/compatibility.md` and the pin in the table of upstreams in `README.md`.
 
 **Adding a registry entry.** Fill in every field: capabilities, side effects, inputs, outputs, permissions, done criteria, the invocation for each host, and the status on each host. Then run `bin/nstack registry validate` and the full test suite. `tests/test_docs_matrix.py` fails if `docs/compatibility.md` disagrees with the registry.
 
@@ -62,6 +62,14 @@ The variables for the writing skills are `NSTACK_UPSTREAM_PAPER_WRITING`, `NSTAC
 5. Run `bin/nstack registry validate`, the full test suite and the upstream regression test.
 
 Apart from `CALLED`, no test has a list of skills that you have to extend. `USED_BY` in `tests/test_writing_detection.py` states by hand which files the first five skills need, and you can add yours to it. The reading takes the names of the writing skills from the registry.
+
+**Adding a Kaggle skill.** Follow the steps for a writing skill, with `"provider": "kstack"`, and with these differences.
+
+- `suits`, `only_if_asked`, `gives_way` and `{stage}` belong to a reading, and a `kaggle-survey` plan has none.
+- Give the skill a capability of its own with `evidence` and `done_when`, and add the capability to `builtin.investigate`, which stands in for the skill.
+- Add a step to `workflows/kaggle-survey.toml` that names the entry as `owner`, and add the step to `requires` of `summary`.
+- List a location in the project only if the commands of the skill run from there.
+- Add the skill to `NEEDS` and `ENTRY` in `tests/test_kaggle_skills.py` and to `STEPS` in `tests/test_kaggle_survey.py`.
 
 **Adding a workflow.** Add `workflows/<task-type>.toml` and classifier rules in `config/routing.toml`, then extend the router tests. The tests build every workflow under every profile, host and provider-availability combination, and fail on conflicting owners or on routing to an upstream orchestrator.
 
@@ -83,7 +91,7 @@ A step starts only when every step behind it is done or skipped. A skipped or fo
 
 **Adding a command.** A command that does work for a task writes inside `state.working`, which asks the rule under the lock that replacing and closing a task take. Read every file and stream that the command was given before you enter it, and take everything about the task inside it. If the command writes in the project, name what it writes: `writes=state.EXPERIMENT`, or `writes=<step>` for the files of a step. If it waits for something else first, such as a lease, call `state.permit` before the wait too, so that it refuses early. A command that changes what a task may do, such as its status, takes `state.tasks_lock`. Start Git with `parallel.git`, which has a time limit. Add the command to `WORKS` in `tests/test_task_rule.py` with its arguments. Add a command that only shows, records or cleans up to `OPEN`, or to `OTHERS` when it takes no task. A test fails for a command that is in none of the three. The tests in `tests/test_tasks_lock.py` then check that the command gives up its wait and that nobody replaces the task before its effect is over. If the effect is not a write to the state of a task, add it to `EFFECTS` there.
 
-**Changing the classifier.** The classifier chooses among the nine types that are not for writing. `tests/fixtures/engineering_plans.json` holds what the last version without writing skills, `9574a9b`, does: its classifier rules, its plan for each type, and its plan for each request of `tests/fixtures/engineering_requests.txt` and `tests/fixtures/writing_requests.txt`, on two hosts, with all other providers installed and with none. The test compares every field of a plan, and leaves out only the hint. After you add a request or change a plan on purpose, record the file again as the first lines of `tests/engineering_plans.py` describe. Each line of the two lists is `type|request`. In the writing list, the type is the one that a host would choose, and no test checks it.
+**Changing the classifier.** The classifier chooses among the ten types that are not for writing. `tests/fixtures/engineering_plans.json` holds what the last version without writing skills, `9574a9b`, does: its classifier rules, its plan for each type, and its plan for each request of `tests/fixtures/engineering_requests.txt` and `tests/fixtures/writing_requests.txt`, on two hosts, with all other providers installed and with none. The test compares every field of a plan, and leaves out only the hint. After you add a request or change a plan on purpose, record the file again as the first lines of `tests/engineering_plans.py` describe. Each line of the two lists is `type|request`. In the writing list, the type is the one that a host would choose, and no test checks it. The fixture covers the nine types of that version and its rules. `kaggle-survey` came later, so its requests are in `tests/test_kaggle_survey.py`, together with similar requests that keep the type they had. Add a request there when you change that rule.
 
 ## Release checklist
 

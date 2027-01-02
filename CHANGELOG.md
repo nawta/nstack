@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add KStack, a provider for four pinned skills that collect what is public about a Kaggle competition: kaggle-discussion-sync, kaggle-writeup-fetch, kaggle-model-sync and kaggle-model-leak-scan. They are supported on Claude Code only, which is the one host that they document. `doctor` and the `missing_skills` of a plan treat them like the writing skills. `providers.kstack.enabled` turns them off, and the `minimal` profile does so too.
+- Add the task type `kaggle-survey`, with one step for each of these skills and a summary that only reads. The classifier chooses it for a request that is about a competition and asks to collect or check discussions, write-ups or solutions, public models or datasets, or leaked models. Every other request keeps its type. Without a skill, the built-in agent does the step with official APIs only and labels the result as done by hand. No plan uses `--source page` of kaggle-model-sync.
+- Let a classifier rule have `needs` and `unless`, next to its `patterns`.
+- Keep `git@github.com:` in the output. The check for e-mail addresses took it out of install commands.
 - Add WStack, a provider for five pinned skills: paper-writing, yomiyasu, humanizer and humanizer_academic for text, and figures4papers for plots.
 - Add the task types `paper-draft`, `paper-figures`, `paper-improve`, `paper-plan`, `paper-review`, `paper-revision` and `prose-polish`. Only `--type` reaches them. A request without `--type` keeps the whole plan of 0.1.0, with its warnings and skipped steps. When it looks like writing work, the output also names the writing types to consider in `writing_hint`.
 - Add `nstack plan --reading`. A writing plan needs the host agent's reading of the request: the target, what may be edited, the language, the skills that the user asked for and ruled out, the restrictions word for word, and the edits that they rule out. Without it, the command prints the form for the type. NStack refuses a reading that is incomplete, contradicts itself, misquotes the request or passes over a sentence that may restrict the work. It cannot tell whether a reading is right.

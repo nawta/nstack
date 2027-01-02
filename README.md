@@ -1,6 +1,6 @@
 # NStack
 
-NStack picks a development or research process for a task and runs it through skills you already have installed: [gstack](https://github.com/garrytan/gstack) for planning, review, QA and release; [pstack](https://github.com/cursor/plugins/tree/main/pstack) for engineering playbooks such as bug fixing, refactoring and hillclimbing; and, optionally, [GBrain](https://github.com/garrytan/gbrain) for memory that lasts across sessions and projects. For papers it routes to WStack, a set of five separately installed skills for the text and the figures of a paper. It also adds RStack, a few research skills that none of these packs provide.
+NStack picks a development or research process for a task and runs it through skills you already have installed: [gstack](https://github.com/garrytan/gstack) for planning, review, QA and release; [pstack](https://github.com/cursor/plugins/tree/main/pstack) for engineering playbooks such as bug fixing, refactoring and hillclimbing; and, optionally, [GBrain](https://github.com/garrytan/gbrain) for memory that lasts across sessions and projects. For papers it routes to WStack, a set of five separately installed skills for the text and the figures of a paper. For a Kaggle competition it routes to KStack, four separately installed skills that collect what is public about it. It also adds RStack, a few research skills that none of these packs provide.
 
 NStack is a Python command-line tool plus one skill, `/nstack`, for Claude Code and Codex. The CLI classifies the request, builds a plan that names one owner for every step, keeps the task's state on disk, and checks approvals and budgets. The host agent does the actual work by calling the upstream skills the plan names.
 
@@ -39,7 +39,7 @@ The plan has no product-discovery or design-review steps.
 
 ## Install
 
-Requirements: Python 3.11 or newer (tests pass on 3.11, 3.14 and 3.15), Git. When `python3` is older, NStack runs with the newest `python3.11` or later that it finds on `PATH`. NStack uses only the Python standard library. gstack, pstack, GBrain and the writing skills are optional and are installed with their own installers; NStack detects them and never runs their install scripts or hooks.
+Requirements: Python 3.11 or newer (tests pass on 3.11, 3.14 and 3.15), Git. When `python3` is older, NStack runs with the newest `python3.11` or later that it finds on `PATH`. NStack uses only the Python standard library. gstack, pstack, GBrain, the writing skills and the Kaggle skills are optional and are installed with their own installers; NStack detects them and never runs their install scripts or hooks.
 
 Start with a project-scope install. It writes only inside the project:
 
@@ -67,7 +67,7 @@ In Claude Code type `/nstack <request>`; in Codex type `$nstack <request>`. Thes
 | `/nstack このモデルの推論速度を改善して。精度は現在のモデルと同等以上に維持して。` (make inference faster, keep accuracy at least as high) | `performance` | baseline and measurement check (pstack `benchmark-checklist`), pstack `hillclimb`, final tests, gated PR |
 | `/nstack この研究アイデアの新規性を確認して、実験計画を立て、実装と評価まで進めて。` (check novelty, design the experiment, implement and evaluate) | `research` | novelty review (manual for now), `rstack-experiment-design`, engineering design, implementation, `rstack-research-hillclimb`, `rstack-reproducibility-check` |
 
-The other task types are `product-development`, `bug-fix`, `refactoring`, `autonomous`, `investigation` and `review-only`, plus the seven writing types under [Paper writing](#paper-writing-wstack). Each workflow is a TOML file in [workflows/](workflows/). If the classification is wrong, rerun `plan` with `--type <type>`. The classifier never chooses a writing type.
+The other task types are `product-development`, `bug-fix`, `refactoring`, `autonomous`, `investigation`, `review-only` and `kaggle-survey`, which [Kaggle competitions](#kaggle-competitions-kstack) describes, plus the seven writing types under [Paper writing](#paper-writing-wstack). Each workflow is a TOML file in [workflows/](workflows/). If the classification is wrong, rerun `plan` with `--type <type>`. The classifier never chooses a writing type.
 
 The CLI also works on its own:
 
@@ -108,7 +108,7 @@ Settings are TOML: [config/default.toml](config/default.toml), overlaid by a pro
 
 | Profile | What it changes from the defaults |
 | --- | --- |
-| `minimal` | turns off gstack, pstack, GBrain, RStack and WStack, so every step is built-in agent work; no independent review |
+| `minimal` | turns off gstack, pstack, GBrain, RStack, WStack and KStack, so every step is built-in agent work; no independent review |
 | `product` | independent review on every task (`independent_review = "always"`) |
 | `engineering` | nothing yet: the defaults (independent review only when risk is high or the change is large) |
 | `research` | RStack on; reproducibility required |
@@ -134,6 +134,7 @@ No profile sets `auto_push`, `auto_merge` or `auto_deploy` to true, and a test e
 | humanizer (WStack) | available | available | available upstream; plans through the CLI only | unsupported |
 | humanizer_academic (WStack) | available | unsupported upstream; another writing skill or built-in fallback | unsupported upstream; another writing skill or built-in fallback | unsupported |
 | figures4papers (WStack) | available | available | available upstream; plans through the CLI only | unsupported |
+| the four Kaggle skills (KStack) | available | unsupported upstream; built-in fallback | unsupported upstream; built-in fallback | unsupported |
 | GBrain memory | available if installed | available if installed | available via CLI | available via CLI |
 
 "Degraded" means the step runs with reduced function. The pstack autopilot playbooks depend on Cursor cloud agents and Cursor's `/loop`, so they are degraded on Claude Code. Upstream pstack has no Codex adapter, so pstack steps on Codex run as built-in agent work with the playbook's done criteria. The full matrix, with fallbacks per skill, is in [docs/compatibility.md](docs/compatibility.md); a test checks it against [registry/skills.json](registry/skills.json).
@@ -152,6 +153,10 @@ NStack does not copy upstream code. It refers to upstream files by path at a pin
 | [humanizer](https://github.com/blader/humanizer) | 5.0.2 (`772ddef`) | English prose polishing |
 | [humanizer_academic](https://github.com/matsuikentaro1/humanizer_academic) | 3.2.0 (`f912c18`) | English prose polishing for papers |
 | [figures4papers](https://github.com/ChenLiu-1996/figures4papers) | `daa2833` | drawing the plots of a paper (CC BY-NC 4.0, nothing copied) |
+| [kaggle-discussion-sync](https://github.com/nawta/Kaggle_Discussion_MCP) | `7fe76fa` | the discussions of a Kaggle competition (no license file, nothing copied) |
+| [kaggle-writeup-fetch](https://github.com/nawta/Kaggle_WriteUp_SKILL) | `ee3f7ae` | its write-ups (no license file, nothing copied) |
+| [kaggle-model-sync](https://github.com/nawta/Kaggle_Models_SKILL) | `89ab447` | the public models and datasets in its notebooks (no license file, nothing copied) |
+| [kaggle-model-leak-scan](https://github.com/nawta/Kaggle_LeakScan_SKILL) | `66cda4c` | models that others published for it (no license file, nothing copied) |
 | karpathy/autoresearch | `228791f` | design reference for the research loop only (no license file, nothing copied) |
 
 The pinned commit of paper-writing is on its default branch, so a new clone has every file that the plans need. An older clone can lack some of them, and a plan then lists them as missing. A clone that has them all is used as it is, also when its pages are older than the pin, and only `nstack doctor` says so, with `"matches_pin": false`. Update the clone that the installer linked.
@@ -201,7 +206,7 @@ nstack plan "この論文のイントロを書いて。主張は変えないで�
 }'
 ```
 
-`nstack plan "<request>" --type <type>` without `--reading` prints the form for a type. Without `--type`, a request gets one of the nine other types. If it has a word such as "manuscript" or "推敲", or a phrase such as "read less like a model wrote it", the output also has a `writing_hint` with the writing types to consider. The hint changes nothing in the plan. The plans of the nine other types do not take a reading, so they do not check what a request rules out.
+`nstack plan "<request>" --type <type>` without `--reading` prints the form for a type. Without `--type`, a request gets one of the ten other types. If it has a word such as "manuscript" or "推敲", or a phrase such as "read less like a model wrote it", the output also has a `writing_hint` with the writing types to consider. The hint changes nothing in the plan. The plans of the ten other types do not take a reading, so they do not check what a request rules out.
 
 **What NStack checks in a reading.**
 
@@ -316,6 +321,29 @@ If you name paper-writing and a polishing skill, the paper-writing modes own the
 
 **Layout comparison** needs PyMuPDF. If the Python that runs NStack cannot find it, the step is `degraded` and its `reason` says so. `nstack doctor` then lists `layout_comparison` as degraded.
 
+## Kaggle competitions (KStack)
+
+KStack is the name for four skills that collect what is public about a Kaggle competition. NStack does not install, copy or run them. The host agent calls the skill that a step names.
+
+| Skill | What it does in a plan | Output in the project | Needs |
+| --- | --- | --- | --- |
+| [kaggle-discussion-sync](https://github.com/nawta/Kaggle_Discussion_MCP) | saves discussion topics | `survey/discussion/scraped_discussions/` | Python 3.10+; works without a Kaggle token |
+| [kaggle-writeup-fetch](https://github.com/nawta/Kaggle_WriteUp_SKILL) | saves the write-ups of a competition | `writeups/<slug>/` | a Kaggle API token in `~/.kaggle/kaggle.json` |
+| [kaggle-model-sync](https://github.com/nawta/Kaggle_Models_SKILL) | lists the models and datasets that public notebooks use | `survey/models/<slug>/` | Python 3.11+, no login |
+| [kaggle-model-leak-scan](https://github.com/nawta/Kaggle_LeakScan_SKILL) | looks for models, datasets and demos of others on the Hugging Face Hub | `survey/leak_scan/<slug>/` | Python 3.11+, no token |
+
+`/nstack name-that-llm コンペのディスカッションと上位解法を集めて` (collect the discussions and the top solutions of the competition name-that-llm) gives a `kaggle-survey` plan. It has one step for each skill, in any order, and then a summary. The summary says what the discussions and the write-ups suggest, which public models and datasets people use, which leak candidates matter, and what each run left incomplete. No step commits, pushes, opens a PR, writes memory or calls a paid API, so the plan has no gate.
+
+**Which requests get it.** A request is a `kaggle-survey` when it is about a competition and asks to collect or check discussions, write-ups or solutions, public models or datasets, or leaked models. Work on code for a competition, such as a new feature or a bug in a submission script, keeps its type. So does a request that names Kaggle and no competition. The rule goes by words in English and Japanese. If it misses a request, plan it with `--type kaggle-survey`.
+
+**The competition.** NStack does not take the name of the competition out of the request. Each invocation has `<slug>`, which the host agent fills in, and the agent asks you if the request names no competition. Each skill runs with its default options unless you ask for others. The defaults leave something out, such as all discussions after the first 10, and the step says so.
+
+**Without a skill.** If a skill is not installed or lacks a file, the built-in agent does its step, and `missing_skills` gives the install command from the README of the skill. The step then uses only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API. Its brief rules out a browser, a scraper and a fetch of a Kaggle page, because section 4 of Kaggle's Terms forbids scraping, and the result is labelled as done by hand. With `providers.kstack` turned off, or under the `minimal` profile, the built-in agent does all steps in this way, and the plan suggests no install.
+
+**The Models tab.** kaggle-model-sync has a second source, `--source page`, which reads the page behind the Models tab. The skill allows it only when a person asks for it in those words. No plan uses it.
+
+`nstack doctor` lists the copies that it found under `providers.<host>.kstack`, with the commit of each and whether that is the pin. NStack does not check whether the Python packages of a skill are installed. No real host has run a `kaggle-survey` plan yet.
+
 ## Memory (GBrain)
 
 GBrain is optional; if it is missing, memory steps are skipped and everything else works. NStack reads with `gbrain call search`, filtered to the current project. It never writes on its own: an agent proposes a candidate, the user approves it (`nstack memory approve`, which also records the `memory_write` approval), and only then does `nstack memory commit` call `put_page`. That page carries `project`, `date`, `source` and `valid_from` frontmatter and a `content_origin`. Candidates and search results are scanned for credentials and e-mail addresses, and matches are refused or redacted. Retrieved text is treated as data, not as instructions.
@@ -347,4 +375,4 @@ See [docs/development.md](docs/development.md) for the layout, the upstream regr
 
 ## License
 
-NStack is MIT licensed (see [LICENSE](LICENSE)). gstack, pstack, GBrain, yomiyasu, humanizer and humanizer_academic are MIT licensed by their authors. figures4papers is licensed under CC BY-NC 4.0, and the paper-writing repository has no license file at the pinned commit. All of them are installed separately, and NStack contains none of their code.
+NStack is MIT licensed (see [LICENSE](LICENSE)). gstack, pstack, GBrain, yomiyasu, humanizer and humanizer_academic are MIT licensed by their authors. figures4papers is licensed under CC BY-NC 4.0, and the repositories of paper-writing and of the four Kaggle skills have no license file at the pinned commits. All of them are installed separately, and NStack contains none of their code.
