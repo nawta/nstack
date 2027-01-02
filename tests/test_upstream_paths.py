@@ -837,6 +837,8 @@ class KaggleSkillTests(unittest.TestCase):
             ("kaggle-writeup-fetch", "取得する Write-up 数 (上位 N 件、Vote 順)", "--top-n N takes the N write-ups with the most votes."),
             ("kaggle-writeup-fetch", "- `competition_ranking` — 賞金/メダル順位 (非メダルは `null`)", "The rank is `competition_ranking` in the head of each file, or null if Kaggle gives none."),
             ("kaggle-writeup-fetch", "_PAGE_HARD_CAP = 50 ", "It lists at most 50 pages.", "scripts/discover_writeup_topics.py"),
+            ("kaggle-writeup-fetch", "            sleep_time = request_interval + random.uniform(-0.2, 0.5)\n", "It waits about a second between two write-ups", "scripts/fetch_kaggle_writeups.py"),
+            ("kaggle-writeup-fetch", "| `--request-interval` | No | 1.0 |", "It waits about a second between two write-ups"),
             ("kaggle-writeup-fetch", "WARNING: hit page hard cap {_PAGE_HARD_CAP}", "a line with `hit page hard cap`", "scripts/discover_writeup_topics.py"),
             ("kaggle-writeup-fetch", '        print(f"[FATAL] Failed to discover writeups: {e}")\n        sys.exit(1)\n', "a line with [FATAL]", "scripts/fetch_kaggle_writeups.py"),
             ("kaggle-writeup-fetch", '    if summary["failed"] > 0 and (summary["new"] + summary["updated"]) == 0:\n        sys.exit(1)\n', "1 means that write-ups failed and no file is new or changed.", "scripts/fetch_kaggle_writeups.py"),

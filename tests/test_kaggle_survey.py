@@ -15,14 +15,14 @@ STEPS = {"discussions": "kaggle-discussion-sync", "writeups": "kaggle-writeup-fe
 BY_HAND = ("do it by hand", "Write no file.", "only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API", "no browser, no scraper and no fetch of a Kaggle page", "section 4 of Kaggle's Terms forbids scraping")
 # What a finding has to hold, and when the step is not done, for a step that the skill did and for one that was done by hand.
 RAN = ("The run ended with exit code 0, also when nothing was new, nothing was found or everything was unchanged, and the finding gives the counts. Or it ended with exit code 1 and a result of this run, which it saved or checked and found unchanged, and the finding says what failed. "
-       "After exit code 1 and no result of this run, and after exit code 2 or 3, run `nstack step fail` for this step with the exit code and the reason in the note. Then append no finding of that run, and use no report that lies in the folder. There is no result of this run if the output has a line with [FATAL] or a traceback, or if every item failed. If the output says that the skill `needs Python`, show the user that message and run the command in its last line only after a yes, because it installs libraries.",
+       "After exit code 1 and no result of this run, after exit code 2 or 3, and after a run that ended without one of the exit codes 0 to 3, for example because a time limit or a signal ended it, run `nstack step fail` for this step with the exit code, if there is one, and the reason in the note. Then append no finding of that run, use no file that it left, and use no report that lies in the folder. There is no result of this run if the output has a line with [FATAL] or a traceback, or if every item failed. If the output says that the skill `needs Python`, show the user that message and run the command in its last line only after a yes, because it installs libraries.",
        "The finding holds the command with its options, the exit code, the commit of the copy of the skill, the path of the report, the time that the report gives for itself if it gives one, and what is incomplete. The commit is the answer of `git -C <folder> rev-parse HEAD` for the folder of the skill, or \"unknown\" if that folder has no .git of its own. "
        "The finding also names each item of this run that succeeded: the topics, the write-ups or the report file. A file that only an earlier run left in the folder is no such item.")
 # How a run can end, as an exit code and whether there is a result of this run, and whether the step is done then. Every text that decides about a run names these ends and no other one.
-ENDS = {("0", None): "done", ("1", "a"): "done", ("1", "no"): "failed", ("2 or 3", None): "failed"}
-END = r"exit code (\d(?: or \d)?)(?:,? (?:with|and) (a|no) result of this run)?"
+ENDS = {("0", None): "done", ("1", "a"): "done", ("1", "no"): "failed", ("2 or 3", None): "failed", ("without one of the exit codes 0 to 3", None): "failed"}
+END = r"(?:exit code (\d(?: or \d)?)|(without one of the exit codes 0 to 3))(?:,? (?:with|and) (a|no) result of this run)?"
 # The words with which a text may explain an end, and words that would name another one.
-EXPLAINED = r"nothing (?:was )?(?:new|found)|everything (?:was )?unchanged|saved or checked and (?:found )?unchanged|\[FATAL\]|a traceback|every item failed|what failed"
+EXPLAINED = r"no file that it left|nothing (?:was )?(?:new|found)|everything (?:was )?unchanged|saved or checked and (?:found )?unchanged|\[FATAL\]|a traceback|every item failed|what failed"
 OTHER_END = r"(?i)exit code \d|\bnothing\b|\bsaved?\b|\bwr[io]te|\bwritten\b|\bfiles?\b|\bcrash|\btraceback|\bFATAL\b|\bmissing\b|\bpartial|\bincomplete\b|\bcomplete\b|\bstopped\b"
 # What the invocation of each skill says of the end that its launcher gives.
 NO_PYTHON = "If the output then says that the skill `needs Python`, it found no Python that can run it, and it requested and wrote nothing."
@@ -153,11 +153,11 @@ class SurveyPlanTests(KaggleCase):
         for name, text in texts.items():
             with self.subTest(text=name):
                 found = {end: "failed" if re.search(r"(?i)step fail|\b(?:run|it) failed after|\| failed", sentence) else "done"
-                         for sentence in re.split(r"(?<=\.)\s|\n", text) for end in ((match[1], match[2]) for match in re.finditer(END, sentence))}
+                         for sentence in re.split(r"(?<=\.)\s|\n", text) for end in ((match[1] or match[2], match[3]) for match in re.finditer(END, sentence))}
                 self.assertEqual({(code, result or None): end for (code, result), end in found.items()}, ENDS)
                 self.assertNotRegex(re.sub(f"{END}|{EXPLAINED}", "", text), OTHER_END)
                 self.assertRegex(text, r"saved or checked and (?:found )?unchanged")
-                for example in ("new", "found", "unchanged", "[FATAL]", "a traceback", "every item failed", "the counts", "what failed"):
+                for example in ("new", "found", "unchanged", "[FATAL]", "a traceback", "every item failed", "the counts", "what failed", "a time limit or a signal", "no file that it left"):
                     self.assertIn(example, text)
 
     def test_every_text_leaves_the_command_that_installs_libraries_to_the_user(self):
@@ -183,6 +183,10 @@ class SurveyPlanTests(KaggleCase):
                 # kaggle-model-sync and kaggle-model-leak-scan end with 1 only after they wrote their report.
                 self.assertEqual([bool(re.search("no result of this run", sentence)) for sentence in codes.split(". ") if "the step failed" in sentence], [] if step["id"] in ("models", "leak_scan") else [True])
                 self.assertNotIn("saved nothing", step["invoke"])
+
+    def test_the_step_for_the_write_ups_says_why_its_command_needs_time(self):
+        self.install(*SKILLS)
+        self.assertIn("Give the command a long time limit, or run it in the background. It waits about a second between two write-ups, so a long list takes minutes, and its output can stay empty until it ends. A run that is cut off can leave files without a line of output, and then the step failed.", self.step(self.survey(), "writeups")["invoke"])
 
     def test_the_finding_names_what_this_run_gave_and_the_summary_reads_nothing_else(self):
         self.install(*SKILLS)
@@ -474,6 +478,22 @@ class SurveyPlanTests(KaggleCase):
         self.assertEqual(found["step_status"], {"discussions": "done", "writeups": "skipped", "models": "skipped", "leak_scan": "skipped", "summary": "running"})
         self.assertEqual([(item["step"], item["note"]) for item in found["known_failures"]], [("writeups", "exit code 3")])
 
+    def test_after_a_second_failure_only_reopen_lets_the_step_be_skipped_and_every_text_says_so(self):
+        self.install(*SKILLS)
+        _, out, _ = self.cli("plan", REQUEST, "--type", "kaggle-survey", "--json")
+        task = json.loads(out)["task_id"]
+        for _ in range(2):
+            self.assertEqual([self.cli("step", action, task, "writeups")[0] for action in ("start", "fail")], [0, 0])
+        skip = ("step", "skip", task, "writeups", "--note", "the run was cut off twice")
+        self.assertNotEqual(self.cli("step", "start", task, "models")[0], 0)
+        self.assertNotEqual(self.cli(*skip)[0], 0)
+        self.assertEqual([self.cli(*command)[0] for command in (("reopen", task, "--reason", "go on without the write-ups"), skip, ("step", "start", task, "models"))], [0, 0, 0])
+        procedure, readme = ((ROOT / file).read_text(encoding="utf-8") for file in ("skills/nstack/SKILL.md.tmpl", "README.md"))
+        for name, text in (("the skill", procedure.split("\n4. ")[1].split("\n5. ")[0]), ("the README", readme.split("**After a run.**")[1].split("**No Python that fits.**")[0])):
+            with self.subTest(text=name):
+                self.assertRegex(text, r"(?s)Before a second attempt,.* decides? whether the cause is gone\..*second failure of the same step.*`(?:nstack )?reopen TASK --reason \"<why>\"`.*skip")
+        self.assertIn("a collecting step of a `kaggle-survey` goes on as item 4 says", procedure.split("\n9. ")[1])
+
     def test_a_reading_is_refused_because_the_plan_cannot_keep_to_one(self):
         with self.assertRaisesRegex(ValueError, "a kaggle-survey plan cannot keep to a reading"):
             self.survey(reading=least("paper-draft"))
@@ -484,7 +504,7 @@ class SurveyPlanTests(KaggleCase):
                             (1, "It is not `kaggle-survey` if the request asks to change code, to fix something, or to check the user's own model, data split, features or scores, also when it mentions a leak"),
                             (1, "If a request asks for both, ask the user which plan to make first, and do not choose"), (1, "list each skill, the steps that wanted it, its `install` or `update` command and its `note`, where it has them"), (1, "Never run one of these commands yourself."), (4, "the slug of the competition in place of `<slug>`"), (4, "Meet every item in `done_when`, which says what the finding holds"),
                             (4, 'run `step skip TASK STEP --note "not asked for"` for each of them that the request rules out or does not ask for'),
-                            (4, "Run `step fail TASK STEP --note \"<the command, the exit code and the reason>\"`"), (4, "Append no finding of that run, and use no report that lies in the folder."),
+                            (4, "Run `step fail TASK STEP --note \"<the command, the exit code or how the run ended, and the reason>\"`"), (4, "Append no finding of that run, use no file that it left, and use no report that lies in the folder."),
                             (4, "because the summary waits for every step"),
                             (4, "It reads only the items that the findings of this task name as the result of their run, and the findings themselves.")):
             with self.subTest(words=words):
