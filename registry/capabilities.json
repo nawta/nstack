@@ -698,6 +698,7 @@
     ],
     "done_when": [
       "It says how many write-ups were saved or read and how many failed. The script of the skill can exit with 0 although some failed, so the count comes from the summary of the run. If there is none, for example because the competition still runs, it says so.",
+      "It gives the rank of each write-up in the competition where it is known, and says that the order and a top N go by votes and not by rank.",
       "If the listing stopped at a limit, which is 50 pages for the skill, it says that the result is partial and that there may be more write-ups."
     ]
   },
@@ -712,6 +713,7 @@
     ],
     "done_when": [
       "It names the metric of the competition, which direction of it is better, where that came from, and the options or the choice of notebooks.",
+      "It gives two counts for each model and dataset that it names, and says which is which: the inspected notebooks that attach it, and the distinct authors of the notebooks that attach it.",
       "It calls a model or a dataset attached to the public notebooks that were inspected, and says that an attachment does not prove that a notebook uses the model. The counts cover only these notebooks, and a public score is the score of a notebook and not of a model."
     ]
   },

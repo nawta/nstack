@@ -12,15 +12,15 @@ id = "writeups"
 capability = "kaggle_writeups"
 owner = "kstack.writeup-fetch"
 requires = []
-brief = "Save the write-ups of the competition, and report their ranks and titles."
-by_hand = "Collect the write-ups of the competition, the best ranks first, and report the rank, the title and the approach of each one that you read."
+brief = "Save the write-ups of the competition. The most votes come first, and the top N of a request are the N with the most votes, which need not have the best ranks. Report the title of each one, and the rank of each one in the competition where it is known."
+by_hand = "Collect the write-ups of the competition. The most votes come first, and the top N of a request are the N with the most votes, which need not have the best ranks. Report the title and the approach of each one that you read, and the rank of each one in the competition where it is known."
 [[steps]]
 id = "models"
 capability = "kaggle_models"
 owner = "kstack.model-sync"
 requires = []
-brief = "Before the run, find the metric of the competition and which direction of it is better, in the files of the project or through Kaggle's official API. Ask the user if neither tells you. Then list the models and datasets that are attached to the public notebooks that the run inspects, and report which are attached most often and which are new since the last run."
-by_hand = "First find the metric of the competition and which direction of it is better, in the files of the project or through Kaggle's official API. Ask the user if neither tells you. Then inspect the public notebooks with the best scores and the most votes, list the models and datasets that are attached to them, and report which are attached most often."
+brief = "Before the run, find the metric of the competition and which direction of it is better, in the files of the project or through Kaggle's official API. Ask the user if neither tells you. Then list the models and datasets that are attached to the public notebooks that the run inspects, and report two counts for each of them, under their names: how many of these notebooks attach it, and how many distinct authors the notebooks that attach it have. Report too which of them are new since the last run."
+by_hand = "First find the metric of the competition and which direction of it is better, in the files of the project or through Kaggle's official API. Ask the user if neither tells you. Then inspect the public notebooks with the best scores and the most votes, list the models and datasets that are attached to them, and report two counts for each of them, under their names: how many of these notebooks attach it, and how many distinct authors the notebooks that attach it have."
 [[steps]]
 id = "leak_scan"
 capability = "kaggle_leak_scan"

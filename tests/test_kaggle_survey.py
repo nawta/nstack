@@ -260,6 +260,31 @@ class SurveyPlanTests(KaggleCase):
         self.assertIn("--since drops no older repository. It gives 2 points to one that was created on that day or later, so an older one stands lower, and by default the script reads the cards of the first 40 only.", invoke)
         self.assertIn("Data that was public before the competition is a usual source of a leak, so look at the older candidates too.", invoke)
 
+    def test_the_write_ups_come_in_the_order_of_their_votes_for_every_owner_and_keep_their_rank(self):
+        by_hand = self.survey()
+        self.install(*SKILLS)
+        for plan in (by_hand, self.survey()):
+            step = self.step(plan, "writeups")
+            with self.subTest(owner=step["owner"]):
+                self.assertIn("The most votes come first, and the top N of a request are the N with the most votes, which need not have the best ranks.", step["brief"])
+                self.assertIn("rank of each one in the competition where it is known", step["brief"])
+                self.assertNotIn("best ranks first", step["brief"])
+                self.assertIn("It gives the rank of each write-up in the competition where it is known, and says that the order and a top N go by votes and not by rank.", step["done_when"])
+        for words in ("--top-n N takes the N write-ups with the most votes.", "The rank is `competition_ranking` in the head of each file, or null if Kaggle gives none."):
+            with self.subTest(words=words):
+                self.assertIn(words, step["invoke"])
+
+    def test_the_step_for_the_models_gives_two_counts_under_their_names(self):
+        by_hand = self.survey()
+        self.install(*SKILLS)
+        for plan in (by_hand, self.survey()):
+            step = self.step(plan, "models")
+            with self.subTest(owner=step["owner"]):
+                self.assertIn("report two counts for each of them, under their names: how many of these notebooks attach it, and how many distinct authors the notebooks that attach it have", step["brief"])
+                self.assertIn("It gives two counts for each model and dataset that it names, and says which is which: the inspected notebooks that attach it, and the distinct authors of the notebooks that attach it.", step["done_when"])
+                self.assertNotIn("most often", step["brief"])
+        self.assertIn("The report has both counts: `Notebooks` is the number of inspected notebooks that attach a model or a dataset, and `Users` is the number of distinct authors of those notebooks. By default `Users` decides the order, so the first row need not have the most notebooks.", step["invoke"])
+
     def test_the_criteria_name_the_limits_of_the_skills(self):
         for step, words in (("discussions", "all topics after the first 10 by votes, where pinned topics count among the 10, and all comments"), ("writeups", "If the listing stopped at a limit, which is 50 pages for the skill, it says that the result is partial and that there may be more write-ups.")):
             with self.subTest(step=step):
