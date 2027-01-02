@@ -430,7 +430,7 @@
   "kaggle-discussion-sync": {
     "provider": "kstack",
     "repo": "https://github.com/nawta/Kaggle_Discussion_MCP",
-    "pinned_commit": "e43029f833fda1ccae27586d1eade31e4ab0cc72",
+    "pinned_commit": "9e187ad72342b3a14756c84ffedc0ac7149d16c6",
     "license": null,
     "skill_path": "SKILL.md",
     "hosts": {
@@ -460,7 +460,7 @@
   "kaggle-writeup-fetch": {
     "provider": "kstack",
     "repo": "https://github.com/nawta/Kaggle_WriteUp_SKILL",
-    "pinned_commit": "a2367defb532ceaf8d0b68a6e0bc9b6c8d6101a5",
+    "pinned_commit": "f9061e4391ce2131818f375acbc841c97a7ada55",
     "license": null,
     "skill_path": "SKILL.md",
     "hosts": {

@@ -153,8 +153,8 @@ NStack does not copy upstream code. It refers to upstream files by path at a pin
 | [humanizer](https://github.com/blader/humanizer) | 5.0.2 (`772ddef`) | English prose polishing |
 | [humanizer_academic](https://github.com/matsuikentaro1/humanizer_academic) | 3.2.0 (`f912c18`) | English prose polishing for papers |
 | [figures4papers](https://github.com/ChenLiu-1996/figures4papers) | `daa2833` | drawing the plots of a paper (CC BY-NC 4.0, nothing copied) |
-| [kaggle-discussion-sync](https://github.com/nawta/Kaggle_Discussion_MCP) | `e43029f` | the discussions of a Kaggle competition (no license file, nothing copied) |
-| [kaggle-writeup-fetch](https://github.com/nawta/Kaggle_WriteUp_SKILL) | `a2367de` | its write-ups (no license file, nothing copied) |
+| [kaggle-discussion-sync](https://github.com/nawta/Kaggle_Discussion_MCP) | `9e187ad` | the discussions of a Kaggle competition (no license file, nothing copied) |
+| [kaggle-writeup-fetch](https://github.com/nawta/Kaggle_WriteUp_SKILL) | `f9061e4` | its write-ups (no license file, nothing copied) |
 | [kaggle-model-sync](https://github.com/nawta/Kaggle_Models_SKILL) | `bbba416` | the models and datasets attached to its public notebooks (no license file, nothing copied) |
 | [kaggle-model-leak-scan](https://github.com/nawta/Kaggle_LeakScan_SKILL) | `7031740` | models that others published for it (no license file, nothing copied) |
 | karpathy/autoresearch | `228791f` | design reference for the research loop only (no license file, nothing copied) |
