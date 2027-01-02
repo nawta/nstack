@@ -253,6 +253,7 @@
       "Each hypothesis test that a claim rests on is checked for the assessment of normality where the test assumes it, for its p-value and for a named effect size. A missing confidence interval is a finding only when the request, the authors, the venue, the analysis plan or the method asks for one, as a claim of equivalence does. The review adds no adjusted value of its own.",
       "Missing evidence is marked unknown. The sections, figures and references that were not checked are listed, and no score is turned into a prediction of acceptance.",
       "The review says that no panel read the paper if none did, and names each reviewer of a panel that gave no review.",
+      "A boundary that the paper tells as a failure, such as a gain that shrinks with a larger model, is a finding on presentation with the frame that its data would carry, and no weakness of the result.",
       "The manuscript is unchanged."
     ]
   },
@@ -320,7 +321,8 @@
       "The text covers the scope that was asked for and no more, in the language of the manuscript.",
       "Every quantitative or comparative statement names its comparator, direction and unit, and matches a row of the claim table.",
       "Numbers, labels, citation keys and LaTeX commands outside the intended change are the same as before.",
-      "A missing fact is a visible placeholder. Changes of meaning and missing facts are listed after the text, and no editorial note is left in the manuscript."
+      "A missing fact is a visible placeholder. Changes of meaning and missing facts are listed after the text, and no editorial note is left in the manuscript.",
+      "A result that is smaller in another setting, such as with a larger model, more compute or a network, is stated once as the condition where it holds and where it is smaller, with both numbers, and not as a failure, and neither the abstract nor the conclusion ends on it. A problem setting that starts from a constraint, such as a model that fits on the device or no network, is written only where the request or the authors' material names the constraint and its reason, and is otherwise a question to the authors. Every result inside the claimed scope is reported, and no sentence tells an order of the work that did not happen."
     ],
     "owners": [
       "wstack.paper-writing.write",
@@ -479,7 +481,8 @@
       "Each changed passage names the ID that it answers, the error that it mends or the change that it follows from, and everything else is as before. An error is mended only in the places that the user allowed, and only where the manuscript shows what is right. Every other error is reported with its place, and any other improvement is a proposal in the report.",
       "New results, numbers and citations come from the supplied files. A change that needs a new experiment stays a plan.",
       "The main claim, the thesis and the order of the argument are as before, unless the user asked to change them. The main claim has two exceptions. A hedge on it that only shows caution can go if the results carry the plain claim and the manuscript says its scope. A claim that the results contradict, that states outright a result or a scope that nobody measured, or that states a cause outright where only an association was shown gives way to the shortest one that the results carry. Each such change is marked for the authors to decide on, and is a proposal in the report if a limit of the user rules it out.",
-      "The main claim in the title, the abstract, the introduction and the conclusion was compared with the version before the changes. If it changed, the captions were checked against it again."
+      "The main claim in the title, the abstract, the introduction and the conclusion was compared with the version before the changes. If it changed, the captions were checked against it again.",
+      "A new problem setting, such as one that starts from a constraint, is a proposal in the report, because the thesis stays. Every result inside the claimed scope stays, and so does the boundary with its numbers."
     ],
     "owners": [
       "wstack.paper-writing.revision",
@@ -547,7 +550,8 @@
       "LaTeX commands, labels, math, code and link targets are untouched, and so is the text outside the requested scope. In a paper, an error such as a broken reference or a number that differs from its table is mended if the brief allows that change and the draft shows what is right, and any other such error is reported with its place and not edited.",
       "The result comes with the list of changes and placeholders, and with a question for the writer wherever the meaning could not be decided.",
       "The original can be recovered: it is kept beside the result, or the change is a diff.",
-      "If the skill has its own check, the result of the check is recorded, or the reason why it did not run."
+      "If the skill has its own check, the result of the check is recorded, or the reason why it did not run.",
+      "In a paper, a word that tells a result as a let-down, such as unfortunately or 残念ながら, gives way to the condition and its number where the sentence keeps its meaning. A new problem setting, such as one that starts from a constraint, is a proposal for the authors and no edit. Every result inside the claimed scope stays, and so does the boundary with its numbers."
     ],
     "owners": [
       "wstack.yomiyasu",
@@ -628,7 +632,8 @@
       "A passage that was added answers an open question or an open concern from the paper's own material, and the list of changes names the source. What needs any other fact is a question to the authors, and so is a limit that they did not state, also when the draft holds the facts for it.",
       "No passage was changed to lower a count, to reach a range or to please a model, and a change with no other effect was taken back.",
       "The report gives the counts that each round changed, says what the draft already does well, and calls no count a score or a forecast.",
-      "The original can be recovered: it is kept beside the result, or the change is a diff."
+      "The original can be recovered: it is kept beside the result, or the change is a diff.",
+      "A word that tells a result as a let-down, such as unfortunately or 残念ながら, gives way to the condition and its number where the sentence keeps its meaning and the request covers it. A new problem setting, such as one that starts from a constraint, is a proposal for the authors and no edit. Every result inside the claimed scope stays, and so does the boundary with its numbers."
     ],
     "owners": [
       "wstack.paper-writing.improve",
