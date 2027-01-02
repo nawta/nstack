@@ -545,7 +545,7 @@ yomiyasu, humanizer and humanizer_academic have MIT `LICENSE` files. The `LICENS
 
 ## 10. Kaggle skills (KStack)
 
-These facts come from reading the four checkouts at the pins in `registry/upstreams.json`. No skill was run.
+These facts come from reading the four checkouts at the pins in `registry/upstreams.json`. No skill was run. Each main script was started once with a Python that lacks its packages, to see its exit code. None of them sent a request.
 
 | Upstream | Host in its own text | Files it writes | Network and credentials |
 | --- | --- | --- | --- |
@@ -560,6 +560,11 @@ These facts shape the registry:
 
 - Each repository is the skill folder, and the commands in each `SKILL.md` start with `python3 ~/.claude/skills/<name>/scripts/`. So the registry lists the user folder of Claude Code and no folder in a project.
 - kaggle-writeup-fetch documents no exit codes. Its script exits 1 when write-ups failed and none was saved or changed in the run, and 0 when some failed and another one was saved. It also exits 0 when it finds no write-up. So the done criteria ask for the count of failures too.
+- kaggle-writeup-fetch lists at most 50 pages, and its output then has a line with `hit page hard cap` (`kaggle-writeup-fetch:scripts/discover_writeup_topics.py`). The exit code stays as it is.
+- Exit code 1 does not always mean that there are files of the run. kaggle-discussion-sync and kaggle-writeup-fetch also end with it when they could not list the topics (`[FATAL]` in the output), and with a traceback when a Python package is missing. kaggle-writeup-fetch does so without its token too. kaggle-model-sync and kaggle-model-leak-scan end with 3 when nothing was written.
+- The 10 topics that kaggle-discussion-sync saves by default include the pinned ones, which stand first in the listing (`kaggle-discussion-sync:SKILL.md`, 引数, and `scripts/discover_discussion_urls.py`).
+- kaggle-model-sync reads which models and datasets are attached to a notebook, and its page says that this does not prove a use (`kaggle-model-sync:SKILL.md`, 3). It takes the larger score for the better one without `--lower-is-better`.
+- kaggle-model-leak-scan reads the card of a candidate and up to 3 JSON files of at most 64 KB in the root of its repository whose names have "metric", "result", "score" or "eval", also for a dataset (`kaggle-model-leak-scan:scripts/leakscan/scan.py`). Its page suggests kaggle-model-sync and kaggle-discussion-sync when they are installed (`kaggle-model-leak-scan:SKILL.md`, 3).
 - The exit code 0 of kaggle-discussion-sync says nothing about missing comments (`kaggle-discussion-sync:README.md`, 終了コード).
 - kaggle-model-sync allows `--source page` only when a person asks for the numbers of the Models tab, and forbids an agent to switch to it when the default fails (`kaggle-model-sync:SKILL.md`, 守ること).
 - The README of kaggle-writeup-fetch says that the skill has no slash command. Claude Code offers a skill in its skill folder by name, so the invocation has the form `/kaggle-writeup-fetch`. This was not tried on a host.

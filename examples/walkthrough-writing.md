@@ -23,7 +23,7 @@ $ nstack doctor --project-dir . --json
 
 ## From the request to a plan
 
-The request is "この論文のイントロを書いて。主張は変えないで。" (write the introduction of this paper, do not change the claims). Without `--type`, NStack finds none of its ten other types and names the writing types to consider:
+The request is "この論文のイントロを書いて。主張は変えないで。" (write the introduction of this paper, do not change the claims). Without `--type`, NStack finds none of its nine other types and names the writing types to consider:
 
 ```text
 $ nstack plan "この論文のイントロを書いて。主張は変えないで。" --no-save --json

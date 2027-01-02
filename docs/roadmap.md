@@ -25,7 +25,7 @@ The phases follow the NStack design brief. Each row is sized to become one GitHu
 | Issue | Acceptance criteria | Status |
 | --- | --- | --- |
 | Skill and capability registry pinned to upstream commits | `registry validate` passes; upstream path test passes at pinned commits | done |
-| Task classifier (English and Japanese) | classifier tests for the ten task types | done |
+| Task classifier (English and Japanese) | classifier tests for the nine task types | done |
 | Workflow router with fallback | every workflow × profile × host × availability combination builds without conflicts | done |
 | Conflict detection and recursion guard | tests for duplicate publishers, depth limit and concurrent child reservation | done |
 | gstack adapter | host invocation strings; orchestrators refused | done |

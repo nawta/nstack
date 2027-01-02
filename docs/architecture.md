@@ -86,7 +86,7 @@ Host detection checks real files:
 
 ### Classifier (`nstack/classify.py`)
 
-Without `--type`, the classifier assigns one of ten task types:
+Without `--type`, the classifier assigns one of nine task types:
 
 - `product-development`
 - `feature`
@@ -97,13 +97,12 @@ Without `--type`, the classifier assigns one of ten task types:
 - `research`
 - `investigation`
 - `review-only`
-- `kaggle-survey`
 
 It also returns a size, a risk level and flags (`touches_ui`, `needs_measurement`, `unattended`, `paper`, `has_spec`). It uses keyword and pattern rules in `config/routing.toml`, so a user can edit them. Every classification records the rules that matched, so the agent can see why. `--type` overrides it.
 
-A rule scores its weight for each of its `patterns` that matches. A rule can also have `needs` and `unless`, and then it scores only when every pattern of `needs` and none of `unless` matches. `kaggle-survey` is the one rule with them. It `needs` a competition and a word for collecting or checking. `unless` holds work on code, a question about how something works, and a change to the user's own entry. With a weight of 20 it wins over a word of another rule that only describes what to collect, such as "errors" in "collect the discussions about submission errors". A request that the rule does not match gets the type that it had before the rule existed, because no other rule changed.
-
 The seven writing types, `paper-draft`, `paper-improve`, `paper-review`, `paper-figures`, `paper-revision`, `paper-plan` and `prose-polish`, are reached only through `--type`. When a request has a word that suggests writing work, such as "manuscript" or "推敲", the result also has a `writing_hint` with the candidate types. It is advice for the host agent. It is not precise, and it changes no type, no confidence and no step. A request to improve or validate a paper gets the hint `paper-improve`, and one to polish it, to brush it up or to make it read less like a model wrote it gets `prose-polish`. The upstream has a mode for each of the three. The classifier can still class such a request as `bug-fix`, because its rules go by words: "Fix the grammar in my paper" has "fix", and 「main.tex の原稿からAIっぽい言い回しを直して」 (mend the wording that sounds like an AI) has 「直して」. The host chooses `prose-polish` for both, by the hint and by the step "Choose the type" of the NStack skill.
+
+`kaggle-survey` is reached only through `--type` too, and needs no reading. A request that has "Kaggle", "competition" or "コンペ" and a word such as "discussion", "write-up", "公開" or "リーク" gets a `kaggle_hint`, which is advice in the same way. It also finds requests for other work, such as a check of the user's own model for a leak. The skill tells the host which requests are a survey and which are not, and to ask the user when a request wants both.
 
 ### The host's reading of a writing request (`nstack/reading.py`)
 
@@ -141,7 +140,7 @@ The last check finds too much on purpose, and it decides nothing. It makes the h
 
 **Paragraphs.** Where a sentence ends is not always certain. An abbreviation that NStack does not know looks like an end. So the briefs quote more than the sentence. They give each limit as the host copied it, and then once each paragraph that holds a limit and something else. A paragraph ends at an empty line, unless a colon stands before it, or a digit or a sign after it, as in a list. What stands next to a limit in its paragraph, such as a list that it introduces or a second restriction, is in the brief that way.
 
-`--reading` with one of the ten other types is an error, because those workflows cannot keep to it.
+`--reading` with one of the nine other types or with `kaggle-survey` is an error, because those workflows cannot keep to it.
 
 **Stage.** `stage` is `plan`, `draft` or `submit`, and each type has its usual one last in the form: `plan` for `paper-plan`, `submit` for `paper-review` and `draft` for the rest. The invocation of the rubric step names it, for the script as `--stage` and for every owner in a sentence. Every plan for a paper starts with that step, and a `prose-polish` of another text has none. The stage allows nothing, so a child states its own. In a `paper-review` it also decides about the packet, which is described under [Router](#router-nstackrouterpy).
 
@@ -246,7 +245,7 @@ Bug fixes and refactorings never get product-discovery or design-review steps, b
 
 ### Which checks are advisory
 
-NStack is a command line that the host agent runs. An agent that skips the commands meets no check at all. Within the commands, four checks are weaker than the procedure in the skill suggests. They behave as in 0.1.0.
+NStack is a command line that the host agent runs. An agent that skips the commands meets no check at all. Within the commands, five checks are weaker than the procedure in the skill suggests. The first four behave as in 0.1.0.
 
 | What | What NStack accepts | What the skill asks for |
 | --- | --- | --- |
@@ -254,6 +253,7 @@ NStack is a command line that the host agent runs. An agent that skips the comma
 | Content of test results | `state append TASK test_results <value>` takes any JSON value, also `null` or `false`, and that value closes a `verification` step. NStack cannot tell a passed test from a failed one. | The results of the tests that ran |
 | Who approves a push or a pull request | `approve TASK push --by <name>` and `approve TASK open_pr --by <name>` take any name, also `agent`, and `gate check` then passes. | The user's explicit yes |
 | Waiting for a push or a pull request | `step start TASK open_pr` starts without these approvals. Only `gate check` reports that they are missing. | `gate check` before the step |
+| Content of a finding in a `kaggle-survey` | `step done` closes a collecting step or the summary with any finding that is not empty, also with `{"exit_code": 3}`. NStack does not read the exit code, does not look for the report, and cannot tell which reports the summary read. | The finding that `done_when` describes, `step fail` after a run that failed, and a summary from the reports that the findings name |
 
 Three approvals take only `--by user`: `paid_api`, a memory candidate, and `final_test_set` for `research confirm`. For these too, NStack cannot tell who typed the command.
 
@@ -377,9 +377,12 @@ Commands that show a task, write notes, evidence or used budget, make a checkpoi
 - **KStack.** Detects the four Kaggle skills with the same module, by the same rules: the folder, the name in the `SKILL.md`, the needed files and the commit against the pin. Each skill is the whole repository, and is called as `/<name> --competition <slug>` on Claude Code.
   - NStack leaves `<slug>` to the host agent, because it cannot tell a slug from another word with hyphens.
   - The invocation names what the skill does by default. The one for kaggle-model-sync rules out `--source page`.
-  - When the built-in agent does the step of a Kaggle skill, the router adds to the brief which APIs it may use, and that the result is labelled as done by hand.
-  - A skill that is missing or lacks a file is in `missing_skills`, as in a writing plan. A skill on a host that it does not document, or of a provider that is turned off, is not, because no install would change that. The `reason` of the step says why.
+  - The invocation also says what each exit code of the skill means. The router gives the step two done criteria about the run: the codes after which it is not done, and what its finding holds.
+  - The step of a Kaggle skill has a second brief, `by_hand`, for the built-in agent, unless the first one fits both. The router adds which APIs the agent may use and that it writes no file, and gives the step a done criterion for a finding without an exit code.
+  - The router tells every owner to take the competition from the request, and to ask the user if the request names none.
+  - A skill that is missing or lacks a file is in `missing_skills`, as in a writing plan. An installed copy that lacks files comes with the `update` command of the upstream in place of `install`, because `git clone` fails where the folder exists. A skill on a host that it does not document, or of a provider that is turned off, is not, because no install would change that. The `reason` of the step says why.
   - NStack does not look for the Python packages of these skills, because the `python3` that runs a skill need not be the one that runs NStack.
+  - A plan does not warn about an installed copy at another commit than the pin. `nstack doctor` shows it, as for a writing skill. The install command clones the default branch and not the pin.
 - **gbrain.**
   - `recall` runs `gbrain call search` and keeps hits whose frontmatter `project` matches, using the `where` filter that the live `search` schema supports.
   - `propose` writes save candidates into the task state.
@@ -507,5 +510,5 @@ In a live test on 2026-12-06, Codex 0.166.0 found project skills in both `.agent
 | D30 | Each reviewer of a panel gets the paper under two prompts, and the reading has no field for a user who takes one of them | A field with the prompts; the review form alone | The upstream asks for both. The single line asks for no weakness, so a point under it is one that the model raises by itself. The choice can only make the panel send less, and the yes of the user names the prompts. | A plan does not show that the user took one prompt. The host has to keep to the words of the user, and the done criteria ask for the prompts that the paper went out with. |
 | D31 | For a `paper-review`, the host offers the panel once before it states its reading, and `panel` holds the answer | Only on request; a field that says that the user was asked; the offer inside the review step, as the upstream makes it | A user who has not heard of the panel does not ask for it, and the upstream offers it in its review mode only. Inside a step the answer comes too late for the plan. So the invocation of every step but the panel rules the offer out. | NStack cannot tell whether the host asked. A plan with `"panel": []` looks the same after a no and after an offer that the host forgot. The review says that no panel read the paper, so the user sees it there. |
 | D32 | A yes that the user gave before the plan to exactly the sending of the panel is recorded at its gate, once and without a second question | Ask at the gate each time; take a reviewer in the reading for the approval | The offer asks all that the gate asks, and a second question for the same sending tells the user nothing new. A plain yes to the offer counts, because the offer tells the user to say yes only when the co-authors agree and nothing forbids the sending. A name in the reading does not show what the user was told, so it approves nothing. The skill names what the yes has to cover, and has the host ask in every other case. | NStack cannot tell such a yes from a missing one. It has to take the word of the host, as for every approval. |
-| D33 | `kaggle-survey` takes no reading and has one step for each skill | A reading, as for writing; only the steps that the request names | The four skills change nothing that exists but their own reports, so there is no permission to state. The steps do not depend on each other, and the summary needs all four. | A request for the discussions alone gets three more steps. The user or the host can skip them with `nstack step skip`. |
-| D34 | The rule for `kaggle-survey` has `needs` and `unless` | Patterns with lookaheads over the whole request; a low weight | A single word such as "competition" or "discussion" says too little. With a low weight, a word that describes what to collect would win. | The classifier has a second way to write a rule. |
+| D33 | `kaggle-survey` takes no reading and always has one step for each skill | A reading, as for writing; only the steps that the request names | The four skills change nothing that exists but their own reports, so there is no permission to state. NStack cannot tell from the words of a request which steps it rules out. | A plan for the discussions alone has three steps that nobody asked for. The skill tells the host to skip them before it starts one, and the summary says that they were not asked for. |
+| D34 | Only `--type` reaches `kaggle-survey`, and the classifier gives a hint | A rule of the classifier with patterns for the words of a survey, for a competition and for other work | Such a rule was built and taken out before a release. It gave a survey to a leak check of the user's own model, to an audit of a data split and to a code review, with confidence `high`. Such a plan has no step for the work that was asked, and its result looks complete. More patterns do not close this, because the same words ask for both. | NStack does not find a survey by itself. Without a host agent, the user has to give the type. |
