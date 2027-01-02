@@ -34,6 +34,11 @@ class Run5Tests(unittest.TestCase):
 
     def test_c1_email_case_and_full_private_key(self):
         self.assertNotIn("person@example.com", gbrain.redact("person@example.com"))
+        # The address of a clone over SSH names no person, and without it an install command does not run.
+        clone = "git clone git@github.com:nawta/nstack.git"
+        self.assertEqual(gbrain.redact(clone), clone)
+        for address in ("git@example.com", "git@github.com", "legit@github.com:x", "git@github.com.example.org:x"):
+            self.assertNotIn("@", gbrain.redact(f"write to {address} today"))
         key = "-----BEGIN PRIVATE KEY-----\nDEMO_VALUE\n-----END PRIVATE KEY-----"
         self.assertNotIn("DEMO_VALUE", gbrain.redact(key))
 
