@@ -16,6 +16,9 @@ NEEDS = {
 }
 ENTRY = {"kaggle-discussion-sync": "kstack.discussion-sync", "kaggle-writeup-fetch": "kstack.writeup-fetch", "kaggle-model-sync": "kstack.model-sync", "kaggle-model-leak-scan": "kstack.model-leak-scan"}
 SKILLS = tuple(ENTRY)
+# What stands next to a command that may not be enough, with the name of the skill.
+CHANGED = "If the files are still missing after the update, the copy was changed by hand, and `git -C ~/.claude/skills/{} status` shows how."
+BLOCKED = "~/.claude/skills/{} exists and holds no SKILL.md. Move it away first, because the install command does not work while it is there."
 
 
 class KaggleCase(WritingCase):
@@ -73,7 +76,40 @@ class KaggleDetectionTests(KaggleCase):
         (self.home / ".claude/skills/kaggle-writeup-fetch/scripts/kaggle_api_client.py").unlink()
         for name, item in self.found()["upstreams"].items():
             with self.subTest(skill=name):
-                self.assertEqual((item.get("update"), "install" in item), (f"git -C ~/.claude/skills/{name} pull --ff-only" if name == "kaggle-writeup-fetch" else None, False))
+                damaged = name == "kaggle-writeup-fetch"
+                self.assertEqual((item.get("update"), item.get("note"), "install" in item), (f"git -C ~/.claude/skills/{name} pull --ff-only" if damaged else None, CHANGED.format(name) if damaged else None, False))
+
+    def test_what_stands_in_the_way_of_a_clone_has_to_be_moved_first(self):
+        folder = self.home / ".claude/skills/kaggle-model-sync"
+        folder.parent.mkdir(parents=True)
+
+        def note():
+            return install.doctor(self.home, self.project)["providers"]["claude"]["kstack"]["upstreams"]["kaggle-model-sync"].get("note")
+
+        # git clone takes a path that is free and an empty folder, and nothing else.
+        self.assertIsNone(note())
+        folder.mkdir()
+        self.assertIsNone(note())
+        (folder / "notes.txt").write_text("mine")
+        self.assertEqual(note(), BLOCKED.format("kaggle-model-sync"))
+        (folder / "notes.txt").rename(self.root / "file")
+        folder.rmdir()
+        for other in ("file", "nowhere"):
+            with self.subTest(other=other):
+                folder.symlink_to(self.root / other)
+                self.assertEqual(note(), BLOCKED.format("kaggle-model-sync"))
+                folder.unlink()
+
+    def test_no_command_and_no_note_discards_what_was_changed_in_a_copy(self):
+        self.install(*SKILLS)
+        for name, file in zip(SKILLS, ("SKILL.md", *(next(iter(sorted(NEEDS[name]))) for name in SKILLS[1:])), strict=True):
+            (self.home / ".claude/skills" / name / file).unlink()
+        for name, item in self.found()["upstreams"].items():
+            with self.subTest(skill=name):
+                folder = f"~/.claude/skills/{name}"
+                command = item.get("update") or item["install"]
+                self.assertTrue(folder in command and folder in item["note"], item)
+                self.assertNotRegex(f"{command} {item['note']}", r"\b(checkout|restore|reset|stash|clean|rm|force)\b")
 
     def test_doctor_reports_each_copy_with_its_commit_against_the_pin(self):
         def git(folder, *args):

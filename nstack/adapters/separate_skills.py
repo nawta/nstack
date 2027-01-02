@@ -1,11 +1,16 @@
 """Find the separately installed skills of a provider. Everything about a skill comes from registry/, so adding one is a registry edit."""
 import importlib.util
+import os
 import re
 import subprocess
 from pathlib import Path
 
 from .. import registry
 from ..text import visible
+
+# What stands next to the command of an upstream that is installed by a git clone, when that command may not be enough.
+CHANGED = "If the files are still missing after the update, the copy was changed by hand, and `git -C {} status` shows how."
+BLOCKED = "{} exists and holds no SKILL.md. Move it away first, because the install command does not work while it is there."
 
 
 def upstreams(provider):
@@ -77,6 +82,11 @@ def _find(settings, home, project):
     return copies, calls[0] if calls else None
 
 
+def _blocks_clone(path):
+    """Whether `git clone` into this path fails. It takes a path that is free and an empty folder."""
+    return os.path.lexists(path) and not (path.is_dir() and not any(path.iterdir()))
+
+
 def detect(provider, home, project, host):
     """Return the part of an availability record for this provider and the paths its invocations need."""
     found, skills, paths = {}, {}, {}
@@ -97,6 +107,8 @@ def detect(provider, home, project, host):
         if copies:
             paths[f"skill:{name}"] = call
             found[name].update(invocation=call, missing_files=sorted(absent))
+        elif "update" in settings and _blocks_clone(home / settings["locations"][0]["path"]):
+            found[name]["clone_blocked"] = True
         if absent and found[name]["supported"]:
             found[name].update(install_hint(name, host, {"upstreams": found}))
     modules = {entry["python_module"]: importlib.util.find_spec(entry["python_module"]) is not None for entry in entries if entry.get("python_module")}
@@ -134,9 +146,15 @@ def revision(copy, upstream):
 
 
 def install_hint(name, host, detail=None):
-    """How to install the skill on this host, in the words of its upstream, or how to update an installed copy that lacks files, and which ones it lacks."""
+    """How to install the skill on this host, in the words of its upstream, or how to update an installed copy that lacks files, and which ones it lacks.
+
+    Only a skill that is installed by a git clone has an `update` command. Its `note` says what to do when the command is not enough.
+    """
     upstream = registry.load("upstreams")[name]
     settings = upstream["hosts"][host]
-    files = (detail or {}).get("upstreams", {}).get(name, {}).get("missing_files")
-    commands = ("update",) if files and "update" in settings else ("install", "install_project")
-    return {**({"missing_files": files} if files else {}), "repo": upstream["repo"], **{key: settings[key] for key in commands if key in settings}}
+    found = (detail or {}).get("upstreams", {}).get(name, {})
+    files = found.get("missing_files")
+    damaged = bool(files) and "update" in settings
+    commands = ("update",) if damaged else ("install", "install_project")
+    note = CHANGED if damaged else BLOCKED if found.get("clone_blocked") else None
+    return {**({"missing_files": files} if files else {}), "repo": upstream["repo"], **{key: settings[key] for key in commands if key in settings}, **({"note": note.format(f"~/{settings['locations'][0]['path']}")} if note else {})}

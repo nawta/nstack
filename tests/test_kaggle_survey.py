@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from nstack import install, policy, registry, router, state
 from nstack.classify import classify
-from tests.test_kaggle_skills import ENTRY, SKILLS, KaggleCase
+from tests.test_kaggle_skills import BLOCKED, CHANGED, ENTRY, SKILLS, KaggleCase
 from tests.writing_fixtures import ROOT, least
 
 REQUEST = "name-that-llm コンペのディスカッションと上位解法を集めて"
@@ -186,6 +186,7 @@ class SurveyPlanTests(KaggleCase):
             with self.subTest(skill=item["skill"]):
                 self.assertEqual(item["install"], registry.load("upstreams")[item["skill"]]["hosts"]["claude"]["install"])
                 self.assertIn(f"~/.claude/skills/{item['skill']}", item["install"])
+                self.assertNotIn("note", item)
 
     def test_one_missing_skill_leaves_the_other_steps_as_they_are(self):
         for gone, missing in STEPS.items():
@@ -193,7 +194,9 @@ class SurveyPlanTests(KaggleCase):
             (self.home / ".claude/skills" / missing / "SKILL.md").unlink()
             plan = self.survey()
             with self.subTest(missing=missing):
-                self.assertEqual([(item["skill"], "install" in item, "update" in item) for item in plan["missing_skills"]], [(missing, True, False)])
+                item, = plan["missing_skills"]
+                self.assertEqual((item["skill"], "install" in item, "update" in item), (missing, True, False))
+                self.assertEqual(item["note"], BLOCKED.format(missing))
                 for name, step in self.collecting(plan).items():
                     (self.assertByHand if name == gone else self.assertSkill)(step)
 
@@ -205,8 +208,8 @@ class SurveyPlanTests(KaggleCase):
         self.assertByHand(models)
         self.assertEqual(models["reason"], "kstack.model-sync not used: the installed copy has no scripts/modelsync/rows.py")
         self.assertEqual((missing["skill"], missing["steps"], missing["missing_files"]), ("kaggle-model-sync", ["models"], ["scripts/modelsync/rows.py"]))
-        # A second git clone into the folder of the copy fails.
-        self.assertEqual((missing["update"], "install" in missing), ("git -C ~/.claude/skills/kaggle-model-sync pull --ff-only", False))
+        # A second git clone into the folder of the copy fails, and git pull does not bring back a file that was deleted there.
+        self.assertEqual((missing["update"], "install" in missing, missing["note"]), ("git -C ~/.claude/skills/kaggle-model-sync pull --ff-only", False, CHANGED.format("kaggle-model-sync")))
 
     def test_a_step_passes_over_a_skill_that_is_not_installed_one_by_one(self):
         capabilities = registry.capabilities()
@@ -325,7 +328,7 @@ class SurveyPlanTests(KaggleCase):
         procedure = (ROOT / "skills/nstack/SKILL.md.tmpl").read_text(encoding="utf-8")
         for item, words in ((1, "asks only to collect or check what is public about a Kaggle competition, the type is `kaggle-survey`, whether or not `classification.kaggle_hint` names it, and you choose it"),
                             (1, "It is not `kaggle-survey` if the request asks to change code, to fix something, or to check the user's own model, data split, features or scores, also when it mentions a leak"),
-                            (1, "If a request asks for both, ask the user which plan to make first, and do not choose"), (1, "list each skill, the steps that wanted it and its `install` or `update` command"), (1, "Never run one of these commands yourself."), (4, "the slug of the competition in place of `<slug>`"), (4, "Meet every item in `done_when`, which says what the finding holds"),
+                            (1, "If a request asks for both, ask the user which plan to make first, and do not choose"), (1, "list each skill, the steps that wanted it, its `install` or `update` command and its `note`, if it has one"), (1, "Never run one of these commands yourself."), (4, "the slug of the competition in place of `<slug>`"), (4, "Meet every item in `done_when`, which says what the finding holds"),
                             (4, 'run `step skip TASK STEP --note "not asked for"` for each of them that the request rules out or does not ask for'),
                             (4, "**After exit code 2 or 3, or a run that saved nothing,** run `step fail TASK STEP"), (4, "Append no finding of that run, and use no report that lies in the folder."),
                             (4, "because the summary waits for every step"), (4, "After exit code 1 with files of the run, the step is done, and its finding says what is incomplete."),
