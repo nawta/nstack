@@ -15,7 +15,7 @@ STEPS = {"discussions": "kaggle-discussion-sync", "writeups": "kaggle-writeup-fe
 BY_HAND = ("do it by hand", "Write no file.", "only Kaggle's official API, command line or MCP endpoint and the Hugging Face Hub API", "no browser, no scraper and no fetch of a Kaggle page", "section 4 of Kaggle's Terms forbids scraping")
 # What a finding has to hold, and when the step is not done, for a step that the skill did and for one that was done by hand.
 RAN = ("The run ended with exit code 0, also when nothing was new, nothing was found or everything was unchanged, and the finding gives the counts. Or it ended with exit code 1 and a result of this run, which it saved or checked and found unchanged, and the finding says what failed. "
-       "After exit code 1 and no result of this run, and after exit code 2 or 3, run `nstack step fail` for this step with the exit code and the reason in the note. Then append no finding of that run, and use no report that lies in the folder. There is no result of this run if the output has a line with [FATAL] or a traceback, or if every item failed.",
+       "After exit code 1 and no result of this run, and after exit code 2 or 3, run `nstack step fail` for this step with the exit code and the reason in the note. Then append no finding of that run, and use no report that lies in the folder. There is no result of this run if the output has a line with [FATAL] or a traceback, or if every item failed. If the output says that the skill `needs Python`, show the user that message and run the command in its last line only after a yes, because it installs libraries.",
        "The finding holds the command with its options, the exit code, the commit of the copy of the skill, the path of the report, the time that the report gives for itself if it gives one, and what is incomplete. The commit is the answer of `git -C <folder> rev-parse HEAD` for the folder of the skill, or \"unknown\" if that folder has no .git of its own. "
        "The finding also names each item of this run that succeeded: the topics, the write-ups or the report file. A file that only an earlier run left in the folder is no such item.")
 # How a run can end, as an exit code and whether there is a result of this run, and whether the step is done then. Every text that decides about a run names these ends and no other one.
@@ -26,6 +26,8 @@ EXPLAINED = r"nothing (?:was )?(?:new|found)|everything (?:was )?unchanged|saved
 OTHER_END = r"(?i)exit code \d|\bnothing\b|\bsaved?\b|\bwr[io]te|\bwritten\b|\bfiles?\b|\bcrash|\btraceback|\bFATAL\b|\bmissing\b|\bpartial|\bincomplete\b|\bcomplete\b|\bstopped\b"
 # What the invocation of each skill says of the end that its launcher gives.
 NO_PYTHON = "If the output then says that the skill `needs Python`, it found no Python that can run it, and it requested and wrote nothing."
+# What every text about the end of a run has the host agent do then.
+ONLY_AFTER_A_YES = r"`needs Python`.*that message,? and runs? the command in its last line only after a yes, because it installs libraries\."
 FOUND_BY_HAND = ("The finding says that the step was done by hand, and holds what was found, the address of each source, the time and what is incomplete. It has no exit code, because no skill ran. No file was written.",)
 
 # What each request gets without --type: the type and the confidence that 736dc17 gave it, the last version without the Kaggle skills.
@@ -157,6 +159,21 @@ class SurveyPlanTests(KaggleCase):
                 self.assertRegex(text, r"saved or checked and (?:found )?unchanged")
                 for example in ("new", "found", "unchanged", "[FATAL]", "a traceback", "every item failed", "the counts", "what failed"):
                     self.assertIn(example, text)
+
+    def test_every_text_leaves_the_command_that_installs_libraries_to_the_user(self):
+        self.install(*SKILLS)
+        procedure, readme, changelog = ((ROOT / file).read_text(encoding="utf-8") for file in ("skills/nstack/SKILL.md.tmpl", "README.md", "CHANGELOG.md"))
+        texts = {f"the step {step['id']}": step["done_when"][0] for step in self.collecting(self.survey()).values()}
+        texts["the skill"] = procedure.split("\n4. ")[1].split("\n5. ")[0]
+        texts["the README"] = readme.split("## Kaggle competitions (KStack)")[1].split("\n## ")[0]
+        texts["the changelog"] = next(line for line in changelog.splitlines() if "the exit codes of its skill" in line)
+        for name, text in texts.items():
+            with self.subTest(text=name):
+                self.assertEqual(len(re.findall(ONLY_AFTER_A_YES, text)), 1)
+        # What a person has to know before the yes, and what follows the command.
+        for words in ("the command can empty the environment that all Kaggle skills share, and that the other skills then need their own setup again", "If the command ends with exit code 0, start the step again. If it ends in any other way, tell the user what it printed. Then, or after a no, run `step skip` as above.", "Remove no folder yourself, also when a message says to."):
+            with self.subTest(words=words):
+                self.assertIn(words, texts["the skill"])
 
     def test_the_invocation_says_when_a_run_with_exit_code_1_has_no_result(self):
         self.install(*SKILLS)
