@@ -2796,6 +2796,7 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/framing.md",
       "skills/paper-writing/references/trends.md",
       "skills/paper-writing/references/trends.json",
       "skills/paper-writing/references/plain.md",
@@ -2949,6 +2950,7 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/framing.md",
       "skills/paper-writing/references/plain.md",
       "skills/paper-writing/references/changes.md",
       "skills/paper-writing/references/wording.json",
@@ -3029,6 +3031,7 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/framing.md",
       "skills/paper-writing/references/plain.md",
       "skills/paper-writing/references/changes.md",
       "skills/paper-writing/references/wording.json",
@@ -3111,6 +3114,7 @@
       "skills/paper-writing/references/trends.md",
       "skills/paper-writing/references/trends.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/framing.md",
       "skills/paper-writing/references/writing.md",
       "skills/paper-writing/references/figures.md",
       "skills/paper-writing/references/exemplars.json",
@@ -3242,6 +3246,7 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/framing.md",
       "skills/paper-writing/references/trends.md",
       "skills/paper-writing/references/trends.json",
       "skills/paper-writing/references/plain.md",
@@ -3475,6 +3480,7 @@
       "skills/paper-writing/references/questions.md",
       "skills/paper-writing/references/questions.json",
       "skills/paper-writing/references/reporting.md",
+      "skills/paper-writing/references/framing.md",
       "skills/paper-writing/references/concerns.md",
       "skills/paper-writing/references/concerns.json",
       "skills/paper-writing/references/trends.md",
@@ -3556,7 +3562,8 @@
       "skills/paper-writing/scripts/facts.py",
       "skills/paper-writing/scripts/files.py",
       "skills/paper-writing/scripts/hiding.py",
-      "skills/paper-writing/scripts/wording.py"
+      "skills/paper-writing/scripts/wording.py",
+      "skills/paper-writing/references/framing.md"
     ],
     "capabilities": [
       "manuscript_revision"
@@ -3625,7 +3632,8 @@
       "skills/paper-writing/scripts/facts.py",
       "skills/paper-writing/scripts/files.py",
       "skills/paper-writing/scripts/hiding.py",
-      "skills/paper-writing/scripts/wording.py"
+      "skills/paper-writing/scripts/wording.py",
+      "skills/paper-writing/references/framing.md"
     ],
     "capabilities": [
       "reviewer_concerns"
@@ -3693,7 +3701,8 @@
       "skills/paper-writing/scripts/facts.py",
       "skills/paper-writing/scripts/files.py",
       "skills/paper-writing/scripts/hiding.py",
-      "skills/paper-writing/scripts/wording.py"
+      "skills/paper-writing/scripts/wording.py",
+      "skills/paper-writing/references/framing.md"
     ],
     "capabilities": [
       "reviewer_response"
@@ -3760,7 +3769,8 @@
       "skills/paper-writing/scripts/facts.py",
       "skills/paper-writing/scripts/files.py",
       "skills/paper-writing/scripts/hiding.py",
-      "skills/paper-writing/scripts/wording.py"
+      "skills/paper-writing/scripts/wording.py",
+      "skills/paper-writing/references/framing.md"
     ],
     "capabilities": [
       "reviewer_response_check"
@@ -3828,7 +3838,8 @@
       "skills/paper-writing/scripts/facts.py",
       "skills/paper-writing/scripts/files.py",
       "skills/paper-writing/scripts/hiding.py",
-      "skills/paper-writing/scripts/wording.py"
+      "skills/paper-writing/scripts/wording.py",
+      "skills/paper-writing/references/framing.md"
     ],
     "capabilities": [
       "reviewer_response_rewrite"
