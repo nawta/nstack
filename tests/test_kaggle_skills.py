@@ -7,12 +7,13 @@ from unittest.mock import patch
 from nstack import install, registry
 from tests.writing_fixtures import WritingCase, put_skill
 
-# What each skill reads or runs besides its SKILL.md, from the commands of that page and from what the scripts import.
+# What each skill reads or runs besides its SKILL.md, from the commands of that page and from what the scripts import. The launcher reads the other two files at every start.
+LAUNCHER = {"scripts/skill_env.py", "scripts/skill_env.json", "scripts/requirements.txt"}
 NEEDS = {
-    "kaggle-discussion-sync": {f"scripts/{name}.py" for name in ("sync_kaggle_discussions", "discover_discussion_urls", "extract_compact_records", "fetch_discussion_detail", "kaggle_api_client", "parse_discussion_html", "upsert_discussion_markdown")},
-    "kaggle-writeup-fetch": {f"scripts/{name}.py" for name in ("fetch_kaggle_writeups", "discover_writeup_topics", "fetch_writeup_detail", "kaggle_api_client", "parse_writeup_markdown", "upsert_writeup_markdown")},
-    "kaggle-model-sync": {"scripts/sync_competition_models.py", *(f"scripts/modelsync/{name}.py" for name in ("__init__", "fields", "http", "report", "rows", "source_api", "source_page"))},
-    "kaggle-model-leak-scan": {"scripts/hf_leak_scan.py", *(f"scripts/leakscan/{name}.py" for name in ("__init__", "candidates", "hub", "report", "scan")), "references/output_format.md"},
+    "kaggle-discussion-sync": {f"scripts/{name}.py" for name in ("sync_kaggle_discussions", "discover_discussion_urls", "extract_compact_records", "fetch_discussion_detail", "kaggle_api_client", "parse_discussion_html", "upsert_discussion_markdown")} | LAUNCHER,
+    "kaggle-writeup-fetch": {f"scripts/{name}.py" for name in ("fetch_kaggle_writeups", "discover_writeup_topics", "fetch_writeup_detail", "kaggle_api_client", "parse_writeup_markdown", "upsert_writeup_markdown")} | LAUNCHER,
+    "kaggle-model-sync": {"scripts/sync_competition_models.py", *(f"scripts/modelsync/{name}.py" for name in ("__init__", "fields", "http", "report", "rows", "source_api", "source_page"))} | LAUNCHER,
+    "kaggle-model-leak-scan": {"scripts/hf_leak_scan.py", *(f"scripts/leakscan/{name}.py" for name in ("__init__", "candidates", "hub", "report", "scan")), "references/output_format.md"} | LAUNCHER,
 }
 ENTRY = {"kaggle-discussion-sync": "kstack.discussion-sync", "kaggle-writeup-fetch": "kstack.writeup-fetch", "kaggle-model-sync": "kstack.model-sync", "kaggle-model-leak-scan": "kstack.model-leak-scan"}
 SKILLS = tuple(ENTRY)

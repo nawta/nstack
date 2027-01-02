@@ -430,13 +430,13 @@
   "kaggle-discussion-sync": {
     "provider": "kstack",
     "repo": "https://github.com/nawta/Kaggle_Discussion_MCP",
-    "pinned_commit": "7fe76fa114787fb6dfd06a8c037efdd1f73eed80",
+    "pinned_commit": "e1280121e1ef05a0fbd363960e15a2154301a56e",
     "license": null,
     "skill_path": "SKILL.md",
     "hosts": {
       "claude": {
         "invocation": "/kaggle-discussion-sync",
-        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_Discussion_MCP.git ~/.claude/skills/kaggle-discussion-sync && pip3 install -r ~/.claude/skills/kaggle-discussion-sync/scripts/requirements.txt",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_Discussion_MCP.git ~/.claude/skills/kaggle-discussion-sync && python3 ~/.claude/skills/kaggle-discussion-sync/scripts/skill_env.py status",
         "update": "git -C ~/.claude/skills/kaggle-discussion-sync pull --ff-only",
         "locations": [
           {
@@ -460,13 +460,13 @@
   "kaggle-writeup-fetch": {
     "provider": "kstack",
     "repo": "https://github.com/nawta/Kaggle_WriteUp_SKILL",
-    "pinned_commit": "ee3f7aeabe785705415b254a1551efed6d6c27e8",
+    "pinned_commit": "d7158a905dd88411e35438b2eecc19778d26f1c5",
     "license": null,
     "skill_path": "SKILL.md",
     "hosts": {
       "claude": {
         "invocation": "/kaggle-writeup-fetch",
-        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_WriteUp_SKILL.git ~/.claude/skills/kaggle-writeup-fetch && python3 -m pip install --user -r ~/.claude/skills/kaggle-writeup-fetch/scripts/requirements.txt",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_WriteUp_SKILL.git ~/.claude/skills/kaggle-writeup-fetch && python3 ~/.claude/skills/kaggle-writeup-fetch/scripts/skill_env.py status",
         "update": "git -C ~/.claude/skills/kaggle-writeup-fetch pull --ff-only",
         "locations": [
           {
@@ -490,13 +490,13 @@
   "kaggle-model-sync": {
     "provider": "kstack",
     "repo": "https://github.com/nawta/Kaggle_Models_SKILL",
-    "pinned_commit": "89ab44728ba3c04e9968524aff73fd59051009c8",
+    "pinned_commit": "848d6d5eb40d13664c4d5566b695c6cafd364e71",
     "license": null,
     "skill_path": "SKILL.md",
     "hosts": {
       "claude": {
         "invocation": "/kaggle-model-sync",
-        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_Models_SKILL.git ~/.claude/skills/kaggle-model-sync && pip3 install -r ~/.claude/skills/kaggle-model-sync/scripts/requirements.txt",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_Models_SKILL.git ~/.claude/skills/kaggle-model-sync && python3 ~/.claude/skills/kaggle-model-sync/scripts/skill_env.py status",
         "update": "git -C ~/.claude/skills/kaggle-model-sync pull --ff-only",
         "locations": [
           {
@@ -520,13 +520,13 @@
   "kaggle-model-leak-scan": {
     "provider": "kstack",
     "repo": "https://github.com/nawta/Kaggle_LeakScan_SKILL",
-    "pinned_commit": "66cda4c0bd0266a12d19e3b69c9ee1a75504af63",
+    "pinned_commit": "a58602a378bb727f37d905ff160ab617ba655c81",
     "license": null,
     "skill_path": "SKILL.md",
     "hosts": {
       "claude": {
         "invocation": "/kaggle-model-leak-scan",
-        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_LeakScan_SKILL.git ~/.claude/skills/kaggle-model-leak-scan && pip3 install -r ~/.claude/skills/kaggle-model-leak-scan/scripts/requirements.txt",
+        "install": "mkdir -p ~/.claude/skills && git clone git@github.com:nawta/Kaggle_LeakScan_SKILL.git ~/.claude/skills/kaggle-model-leak-scan && python3 ~/.claude/skills/kaggle-model-leak-scan/scripts/skill_env.py status",
         "update": "git -C ~/.claude/skills/kaggle-model-leak-scan pull --ff-only",
         "locations": [
           {

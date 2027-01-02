@@ -24,6 +24,8 @@ END = r"exit code (\d(?: or \d)?)(?:,? (?:with|and) (a|no) result of this run)?"
 # The words with which a text may explain an end, and words that would name another one.
 EXPLAINED = r"nothing (?:was )?(?:new|found)|everything (?:was )?unchanged|saved or checked and (?:found )?unchanged|\[FATAL\]|a traceback|every item failed|what failed"
 OTHER_END = r"(?i)exit code \d|\bnothing\b|\bsaved?\b|\bwr[io]te|\bwritten\b|\bfiles?\b|\bcrash|\btraceback|\bFATAL\b|\bmissing\b|\bpartial|\bincomplete\b|\bcomplete\b|\bstopped\b"
+# What the invocation of each skill says of the end that its launcher gives.
+NO_PYTHON = "If the output then says that the skill `needs Python`, it found no Python that can run it, and it requested and wrote nothing."
 FOUND_BY_HAND = ("The finding says that the step was done by hand, and holds what was found, the address of each source, the time and what is incomplete. It has no exit code, because no skill ran. No file was written.",)
 
 # What each request gets without --type: the type and the confidence that 736dc17 gave it, the last version without the Kaggle skills.
@@ -130,10 +132,10 @@ class SurveyPlanTests(KaggleCase):
         self.install(*SKILLS)
         steps = self.collecting(self.survey())
         for step, *meanings in (
-            ("discussions", "0 means that every chosen topic was saved or is unchanged, or that the competition has none. Comments can still be missing.", "1 means that topics are missing. If the output then has a line with [FATAL], a Python traceback or `No discussions found`, or if every topic failed, there is no result of this run, so the step failed.", "2 means a wrong argument", "3 means a crash, which can come after topics were saved. The files may be older than the run."),
-            ("writeups", "0 means that the run ended, also when some write-ups failed and when it found none", "1 means that write-ups failed and no file is new or changed. The write-ups that are unchanged are then the result of this run. If the output has a line with [FATAL] or a Python traceback, or if every write-up failed, there is no result of this run, so the step failed.", "2 means a wrong argument", "The skill has no exit code 3"),
-            ("models", "0 means a complete run, also when it found nothing", "1 means an incomplete run, whose report gives the reason in its first line", "2 means a wrong argument, and no file is of this run", "3 means that no file is of this run, also when this run found nothing and an earlier one in the same folder found something"),
-            ("leak_scan", "0 means that no request failed, also when there is no candidate", "1 means that some requests failed and the results are partial. If the output has a Python traceback instead, Python is too old and there is no result of this run, so the step failed.", "2 means a wrong argument", "3 means that the files are not of this run"),
+            ("discussions", "0 means that every chosen topic was saved or is unchanged, or that the competition has none. Comments can still be missing.", "1 means that topics are missing. If the output then has a line with [FATAL] or `No discussions found`, or if every topic failed, there is no result of this run, so the step failed.", "2 means a wrong argument", "3 means a crash, which can come after topics were saved, or that the skill did not start. The files may be older than the run.", NO_PYTHON),
+            ("writeups", "0 means that the run ended, also when some write-ups failed and when it found none", "1 means that write-ups failed and no file is new or changed. The write-ups that are unchanged are then the result of this run. If the output has a line with [FATAL] or a Python traceback, or if every write-up failed, there is no result of this run, so the step failed.", "2 means a wrong argument", "3 means that the skill did not start.", NO_PYTHON),
+            ("models", "0 means a complete run, also when it found nothing", "1 means an incomplete run, whose report gives the reason in its first line", "2 means a wrong argument, and no file is of this run", "3 means that no file is of this run, also when this run found nothing and an earlier one in the same folder found something, and when the skill did not start.", NO_PYTHON),
+            ("leak_scan", "0 means that no request failed, also when there is no candidate", "1 means that some requests failed and the results are partial. 2 means", "2 means a wrong argument", "3 means that the files are not of this run, also when the skill did not start.", NO_PYTHON),
         ):
             for words in meanings:
                 with self.subTest(step=step, words=words):
@@ -161,8 +163,8 @@ class SurveyPlanTests(KaggleCase):
         for step in self.collecting(self.survey()).values():
             with self.subTest(step=step["id"]):
                 codes = step["invoke"].split("Exit codes: ")[1]
-                # kaggle-model-sync ends with 1 only after it wrote its report.
-                self.assertEqual([bool(re.search("no result of this run", sentence)) for sentence in codes.split(". ") if "the step failed" in sentence], [] if step["id"] == "models" else [True])
+                # kaggle-model-sync and kaggle-model-leak-scan end with 1 only after they wrote their report.
+                self.assertEqual([bool(re.search("no result of this run", sentence)) for sentence in codes.split(". ") if "the step failed" in sentence], [] if step["id"] in ("models", "leak_scan") else [True])
                 self.assertNotIn("saved nothing", step["invoke"])
 
     def test_the_finding_names_what_this_run_gave_and_the_summary_reads_nothing_else(self):
