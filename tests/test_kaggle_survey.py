@@ -152,6 +152,7 @@ class SurveyPlanTests(KaggleCase):
                          for sentence in re.split(r"(?<=\.)\s|\n", text) for end in ((match[1], match[2]) for match in re.finditer(END, sentence))}
                 self.assertEqual({(code, result or None): end for (code, result), end in found.items()}, ENDS)
                 self.assertNotRegex(re.sub(f"{END}|{EXPLAINED}", "", text), OTHER_END)
+                self.assertRegex(text, r"saved or checked and (?:found )?unchanged")
                 for example in ("new", "found", "unchanged", "[FATAL]", "a traceback", "every item failed", "the counts", "what failed"):
                     self.assertIn(example, text)
 
