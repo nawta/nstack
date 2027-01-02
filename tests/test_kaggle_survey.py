@@ -325,6 +325,7 @@ class SurveyPlanTests(KaggleCase):
             with self.subTest(installed=installed):
                 self.assertEqual((summary["owner"], summary["status"], summary["fallback_used"]), ("builtin.investigate", "available", False))
                 self.assertTrue(registry.by_id(summary["owner"])["read_only"])
+                self.assertIn("Fetch no Kaggle page with any tool.", summary["brief"])
                 self.assertIn("Change no file.", summary["brief"])
                 self.assertIn("whether the step failed, was not asked for or was done by hand. No older file stands in for such a step.", " ".join(summary["done_when"]))
 
@@ -426,6 +427,15 @@ class SurveyPlanTests(KaggleCase):
                         self.assertLessEqual({effect for effect, present in owner["side_effects"].items() if present}, {"edits_files"})
                         self.assertEqual((policy.gates(step), publishing.intersection([step["capability"]])), ([], set()))
 
+    def test_no_step_installs_anything_without_a_yes_whoever_owns_it(self):
+        by_hand = self.survey()
+        self.install(*SKILLS)
+        for plan in (by_hand, self.survey(), self.survey("codex")):
+            for step in plan["steps"]:
+                with self.subTest(host=plan["host"], step=step["id"], owner=step["owner"]):
+                    self.assertIn("Install no library and no command-line tool without a yes of the user.", step["brief"])
+        self.assertNotIn("Install no library", self.step(router.build_plan(REQUEST, None, self.detect(), "claude", {"state_root": self.state}), "investigate")["brief"])
+
     def test_a_skill_gets_the_options_that_its_page_asks_for(self):
         self.install(*SKILLS)
         for step in self.collecting(self.survey()).values():
@@ -516,7 +526,7 @@ class SurveyPlanTests(KaggleCase):
                             (1, "If a request asks for both, ask the user which plan to make first, and do not choose"), (1, "list each skill, the steps that wanted it, its `install` or `update` command and its `note`, where it has them"), (1, "Never run one of these commands yourself."), (4, "the slug of the competition in place of `<slug>`"), (4, "Meet every item in `done_when`, which says what the finding holds"),
                             (4, 'run `step skip TASK STEP --note "not asked for"` for each of them that the request rules out or does not ask for'),
                             (4, "Run `step fail TASK STEP --note \"<the command, the exit code or how the run ended, and the reason>\"`"), (4, "Append no finding of that run, use no file that it left, and use no report that lies in the folder."),
-                            (4, "because the summary waits for every step"),
+                            (4, "because the summary waits for every step"), (4, "In every step, install no library and no command-line tool without a yes of the user"),
                             (4, "It reads only the items that the findings of this task name as the result of their run, and the findings themselves.")):
             with self.subTest(words=words):
                 self.assertIn(words, procedure.split(f"\n{item}. ")[1].split(f"\n{item + 1}. ")[0])
